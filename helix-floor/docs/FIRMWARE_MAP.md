@@ -2204,8 +2204,9 @@ changed every image (SPMN `9c08879e…`, SPMNL `3d1e4ede…`), and so did DSP_OP
 (2026-12-08): the current references (SPMN `77d19864…`, SPMNL `369da176…`, rebuilt 2026-12-11) are all new,
 and of the 24 without H **none carries a tested mark** [code]. PM `0dd606f3…` is also the recovery build of
 PHONES_MONITOR_TEST1.md (built with build_floor2.py, the same file; built, not flashed). PMH `c6105927…` is that
-doc's test build, the same file, flashed on the owner's Floor and passing all its unit checks on 2026-12-11: the only
-mix in `TESTED` [Floor].
+doc's test build, the same file, flashed on the owner's Floor and passing all its unit checks on 2026-12-11. PMNH `6fbf6a03…` (run as RGN1, RGN_TEST1.md, passed 2026-12-12) and
+SPMNH `f3b58a63…` (run as SPMNH1, SPMNH_TEST1.md, passed 2026-12-13) are the same files tagged: with PMH, the three
+mixes in `TESTED` [Floor].
 
 <!-- TABLE: builder-mixes -->
 | Letters | Reference MD5 | Marked tested |
@@ -2248,8 +2249,8 @@ mix in `TESTED` [Floor].
 | MNH | `9a7d3cf4be3fea164dc58b51e16e9136` | no |
 | SPNH | `6c85c434b6d5b6dbc9cb6bfe6b97a861` | no |
 | SMNH | `e50886aa8767f2e7a8d56333c29005bc` | no |
-| PMNH | `6fbf6a0390c20d0874f51a31cf0a8106` | no |
-| SPMNH | `f3b58a63d425b7574828cf717168c02f` | no |
+| PMNH | `6fbf6a0390c20d0874f51a31cf0a8106` | yes |
+| SPMNH | `f3b58a63d425b7574828cf717168c02f` | yes |
 | MLH | `ade51757264685703542750f06c59a85` | no |
 | SMLH | `034ec6b53ecb9ed9d56a8b98b7c31ffa` | no |
 | PMLH | `d4634c423c4c4114a9362bbd3fae65c3` | no |

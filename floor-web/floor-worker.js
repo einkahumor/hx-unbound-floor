@@ -70,6 +70,8 @@ var REFERENCE = {        // mix -> MD5 of the PC build of the same mix (build_fl
 };
 var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor
   "PMH": "c6105927da4461f29ec59df36a51b1bc",   // PHONES_MONITOR_TEST1.md: built with build_floor2.py, all unit checks passed 2026-12-11
+  "PMNH": "6fbf6a0390c20d0874f51a31cf0a8106",  // RGN_TEST1.md: run as RGN1 (d8c9a38f, the same build tagged), all unit checks passed 2026-12-12
+  "SPMNH": "f3b58a63d425b7574828cf717168c02f", // SPMNH_TEST1.md: run as SPMNH1 (68f5e6fb, the same build tagged), all unit checks passed 2026-12-13
   // (no other mix of this build yet: the identify query changed every image; SPMN c4cdd52b was play-tested 2026-11-29)
 };
 
