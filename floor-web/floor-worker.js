@@ -2,7 +2,7 @@
 // Pyodide runs the repository's own Python on the user's stock Helix Floor 3.80.0 file, without the SHARC simulator check
 // (minutes here), then compares the result's MD5 with the same mix built on a PC.
 //
-// In:  { stock: ArrayBuffer, options: { splash, pedal, meter, names, look } }
+// In:  { stock: ArrayBuffer, options: { splash, pedal, meter, names, look, phones } }
 // Out: { type: "progress", step, of, text } | { type: "log", text }
 //      { type: "done", file, bytes: ArrayBuffer, md5, mix, reference, tested, live } | { type: "error", text }
 //      live: the developer file (<file>.live.json, as build_floor2.py writes it) for helix-floor/floor/auto's live tools, or null
@@ -15,7 +15,8 @@ var NAMES_CSV = "helix-floor/names/real_names.csv";
 var SPLASH = "helix-floor/floor/splash/unbound_boot.png";
 
 // A mix is a letter per toggle that is on: S boot screen, P NAM Pedal + NAM Lite 16 / 14, M meter and Focus View,
-// N real-gear names, L the new screens (Look A, helix-floor/floor/stage_look.py; needs M).
+// N real-gear names, L the new screens (Look A, helix-floor/floor/stage_look.py; needs M),
+// H Headphones Monitor values 4..7 with FX Return 3/4 (NAM_PHONES_MENU, helix-floor/docs/PHONES_MONITOR.md).
 // (P builds the extra NAM blocks together: the layer code is laid out for the pedal kernel.)
 var REFERENCE = {        // mix -> MD5 of the PC build of the same mix (build_floor2.py, same environment)
   "": "a739f2c31de12b8963c8131a3df8843b",
@@ -42,9 +43,34 @@ var REFERENCE = {        // mix -> MD5 of the PC build of the same mix (build_fl
   "SMNL": "48d0f2d65227aabe12042893a6f16a94",
   "PMNL": "0ec352c9db127e9e6961b7a3a64ca77d",
   "SPMNL": "369da1767d4ecf34cf7b35abd7ea64f6",
+  "H": "0033eee2d1e8f0c7a67ceec3eb2d4cdd",
+  "SH": "2bf7f6d4786d184d99447d8ea38c9b2c",
+  "PH": "c80d0e4d208e3588b002d58ae2c710c5",
+  "MH": "a595804533d65e24b89cf9f020258710",
+  "SPH": "9e807c8c9d765240a60dace419cd49f6",
+  "SMH": "25403d1f50ce687abcde4535ab6d49c2",
+  "PMH": "c6105927da4461f29ec59df36a51b1bc",
+  "SPMH": "32ead3bc82cc5c8482d9dca105fff5cc",
+  "NH": "0b410f62fd958b55ef8d3bd8917bb084",
+  "SNH": "1d9edc5cd5f7e581debd3d3a35d4a76c",
+  "PNH": "7728ff1d421dfec73d11a4325c04533f",
+  "MNH": "9a7d3cf4be3fea164dc58b51e16e9136",
+  "SPNH": "6c85c434b6d5b6dbc9cb6bfe6b97a861",
+  "SMNH": "e50886aa8767f2e7a8d56333c29005bc",
+  "PMNH": "6fbf6a0390c20d0874f51a31cf0a8106",
+  "SPMNH": "f3b58a63d425b7574828cf717168c02f",
+  "MLH": "ade51757264685703542750f06c59a85",
+  "SMLH": "034ec6b53ecb9ed9d56a8b98b7c31ffa",
+  "PMLH": "d4634c423c4c4114a9362bbd3fae65c3",
+  "SPMLH": "7b9f15bff07b878911f121b7992826cb",
+  "MNLH": "2d6a359317fc7b293d75bd375a6179d2",
+  "SMNLH": "3f9531da1dda8b2ce06655b1d5d24aba",
+  "PMNLH": "7a5c70b32104484fefd5c9d3f3e175ed",
+  "SPMNLH": "5488a1526415e24b413c3145cb4d1b73",
 };
 var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor
-  // (none of this build yet: the identify query changed every image; SPMN c4cdd52b was play-tested 2026-11-29)
+  "PMH": "c6105927da4461f29ec59df36a51b1bc",   // PHONES_MONITOR_TEST1.md: built with build_floor2.py, all unit checks passed 2026-12-11
+  // (no other mix of this build yet: the identify query changed every image; SPMN c4cdd52b was play-tested 2026-11-29)
 };
 
 // Every build: the faster two-NAM kernel layout, the DSP rewrites, the editor's screen mirror, the stopped-clock fix.
@@ -57,6 +83,7 @@ var TOGGLE_ENV = {
   pedal: { NAM_PEDAL: "1", NAM_LAYERS: "1" },        // NAM Pedal, NAM Lite 16 and NAM Lite 14
   meter: { NAM_DSP_METER: "1", NAM_FOCUS_VIEW: "1", NAM_EMMC_ART: "1" },
   names: { NAM_NAMES: "/work/names.csv" },
+  phones: { NAM_PHONES_MENU: "1" },                  // + stage_phones_menu after stage_main, as build_floor2.py runs it
 };
 
 // What the build reads, relative to the repository root (the page sits in floor-web/).
@@ -72,6 +99,10 @@ var SOURCES = [
   "helix-floor/floor/partition_guard.py",
   "helix-floor/floor/spec555.py",
   "helix-floor/floor/unbound_info.py",
+  "helix-floor/floor/phones_menu_arm.py",           // Headphones Monitor 4..7 (H): the names in stage_main,
+  "helix-floor/floor/stage_phones_menu.py",         // Entries 4 / 5,
+  "helix-floor/floor/stage_phones_ret34b.py",
+  "helix-floor/floor/test_phones_menu.py",          // and its checks on the stock file
   "helix-floor/floor/floor_hxf.py",
   "helix-floor/floor/nam_floor.py",
   "helix-floor/floor/nam_floor2.py",
@@ -178,12 +209,13 @@ async function boot() {
 }
 
 function mixOf(o) {
-  return (o.splash ? "S" : "") + (o.pedal ? "P" : "") + (o.meter ? "M" : "") + (o.names ? "N" : "") + (o.look ? "L" : "");
+  return (o.splash ? "S" : "") + (o.pedal ? "P" : "") + (o.meter ? "M" : "") + (o.names ? "N" : "") + (o.look ? "L" : "") +
+    (o.phones ? "H" : "");
 }
 
 async function build(stock, options) {
   if (options.look && !options.meter) throw new Error("The new screens need the DSP meter and Focus View: switch it on too.");
-  var mix = mixOf(options), total = 8 + (options.splash ? 1 : 0) + (options.look ? 1 : 0), n = 0;
+  var mix = mixOf(options), total = 8 + (options.splash ? 1 : 0) + (options.look ? 1 : 0) + (options.phones ? 1 : 0), n = 0;
   function step(text) { post({ type: "progress", step: ++n, of: total, text: text }); }
   step("Loading Python and the build tools (first time: about a minute)");
   if (!py) await boot();
@@ -222,6 +254,10 @@ async function build(stock, options) {
     live = JSON.parse(liveText); py.FS.unlink(cur + ".live.json");
     py.FS.writeFile("/work/live.json", liveText);    // (stage_look reads the meter's addresses from it)
   } catch (e) { }
+  if (options.phones) {                              // as build_floor2.py: the stock-file checks, then Entries 4 / 5
+    post({ type: "log", text: run(py.toPy([F + "test_phones_menu.py", "/work/stock.hxf"])) });
+    stage("Adding Headphones Monitor 4..7", function (a, b) { return [F + "stage_phones_menu.py", a, b]; });
+  }
   var v = run(py.toPy(["tools/l6ia_verify.py", cur]));
   if (v.indexOf("ALL OK") < 0) throw new Error("The firmware check failed:\n" + v);
   stage("Adding the faster DSP code", function (a, b) { return [F + "stage_dsp_opt.py", a, b, F + "dsp_opt_floor.json"]; });

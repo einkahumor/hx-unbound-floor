@@ -78,14 +78,16 @@ def test_every_toggle_mix_has_a_reference():
     letters = ("S", "P", "M", "N")
     mixes = {"".join(c) for n in range(5) for c in itertools.combinations(letters, n)}
     mixes |= {m + "L" for m in mixes if "M" in m}           # Look A needs the meter
+    mixes |= {m + "H" for m in mixes}                       # Headphones Monitor 4..7 with any of them
     table = WORKER.split("var REFERENCE")[1].split("};")[0]
-    assert set(re.findall(r'"([SPMNL]*)": "[0-9a-f]{32}"', table)) == mixes
+    assert set(re.findall(r'"([SPMNLH]*)": "[0-9a-f]{32}"', table)) == mixes
 
 
 def test_page_toggles_match_the_worker():
     page = (ROOT / "floor-web/index.html").read_text(encoding="utf-8")
     assert re.findall(r'data-opt="(\w+)" checked', page) == ["splash", "pedal", "meter", "names"]
-    assert re.findall(r'<input type="checkbox" data-opt="(\w+)"', page) == ["splash", "pedal", "meter", "names", "look"]  # Look A off
+    assert re.findall(r'<input type="checkbox" data-opt="(\w+)"', page) == ["splash", "pedal", "meter", "names", "look",
+                                                                          "phones"]  # Look A and Headphones 4..7 off
     # one toggle builds the NAM Pedal and the NAM Lite 16 / 14 blocks together (layer code laid out for the pedal kernel)
     assert 'pedal: { NAM_PEDAL: "1", NAM_LAYERS: "1" }' in WORKER
     assert "NAM_LAYERS" not in WORKER.split("var BASE_ENV")[1].split("};")[0]
@@ -112,6 +114,17 @@ def test_dma_abort_fix_stays_on():
 
 def test_tested_mixes_are_their_reference_build():
     """A mix marked as run on a Floor must be the exact file the page builds for it (its reference MD5)."""
-    ref = dict(re.findall(r'"([SPMN]*)": "([0-9a-f]{32})"', WORKER.split("var REFERENCE")[1].split("};")[0]))
-    tested = dict(re.findall(r'"([SPMN]*)": "([0-9a-f]{32})"', WORKER.split("var TESTED")[1].split("};")[0]))
+    ref = dict(re.findall(r'"([SPMNLH]*)": "([0-9a-f]{32})"', WORKER.split("var REFERENCE")[1].split("};")[0]))
+    tested = dict(re.findall(r'"([SPMNLH]*)": "([0-9a-f]{32})"', WORKER.split("var TESTED")[1].split("};")[0]))
     assert all(ref.get(mix) == md5 for mix, md5 in tested.items()), tested
+
+
+def test_phones_menu_runs_as_build_floor2_does():
+    """H: NAM_PHONES_MENU for stage_main, then the stock-file checks and stage_phones_menu before the firmware check;
+    the page tells the user to set Headphones Monitor back to 1..3 before installing other firmware."""
+    assert 'phones: { NAM_PHONES_MENU: "1" }' in WORKER
+    body = WORKER.split("async function build")[1]
+    assert body.index("stage_main.py") < body.index("test_phones_menu.py") < body.index("stage_phones_menu.py") \
+        < body.index("l6ia_verify.py")
+    page = (ROOT / "floor-web/index.html").read_text(encoding="utf-8")
+    assert page.count("set Headphones Monitor back to 1, 2 or 3") == 1 and page.count("set it to 1, 2 or 3") == 1

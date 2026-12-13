@@ -78,6 +78,12 @@ editor's slot value, presets, snapshots) is taken as it is (`ir_filter.py`, `m4/
 Focus View.
 `NAM_TABLES_SDRAM=1` puts the NAM model tables in SDRAM, in seg2's unused copy of Entry 2, instead of the seg0 cave, and
 leaves their 55 KB of the cave free (zeros) for other modules (FINDINGS.md, "Where the relocated tables go").
+`NAM_PHONES_MENU=1` Headphones Monitor 4..7: Global Settings > Ins/Outs > Headphones Monitor gets four more values
+that add FX Return 3/4 to the headphones (Multi+Ret 3/4, 1/4"+Ret 3/4, XLR+Ret 3/4, Return 3/4 only), for example
+for a backing track or a click. Values 1..3 work as in stock. Not with `NAM_TABLES_SDRAM` (both use seg2's copy of
+Entry 2). Run on one Floor with `NAM_DSP_METER` and NAM Pedal; the other mixes not yet. Details:
+[docs/PHONES_MONITOR.md](docs/PHONES_MONITOR.md). **Before installing any other firmware, stock included, set
+Headphones Monitor back to 1, 2 or 3.**
 Every build prints the partition guard's table (each entry against its partition; `floor_hxf.py pack` refuses an image
 that does not fit, whatever script calls it) and, when the mirror or meter is on, writes `<out>.hxf.live.json` (the
 modules' addresses and the image's MD5: copy it to `floor/auto/live.json` or set `HX_LIVE_JSON` for the live tools).
@@ -97,6 +103,10 @@ firmware install the Floor starts on a factory setlist.
 
 To go back: hold footswitches **6 + 12** while powering on (update mode), then install the stock
 3.80.0 file. Presets survive.
+
+If the installed build has Headphones Monitor 4..7 (`NAM_PHONES_MENU=1`), set Global Settings > Ins/Outs >
+Headphones Monitor back to 1, 2 or 3 before installing any other firmware, stock included: values 4..7 exist only in
+those builds. If you can't reach Global Settings, go ahead with the 6 + 12 recovery anyway.
 
 Tip for testing new builds: leave the unit on a preset **without** a NAM block before installing.
 The Floor restarts on the last preset, so if a build misbehaves with NAM running, a power cycle

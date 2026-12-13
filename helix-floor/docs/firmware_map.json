@@ -92,7 +92,7 @@
     "data_sector": "0x1",
     "size_sectors": "0x4001"
    },
-   "changed_by": "stage_main (cave, tail, every hook; header size, image CRC, segment headers); optional stage_look (Look A)"
+   "changed_by": "stage_main (cave, tail, every hook; header size, image CRC, segment headers); optional stage_look (Look A); optional phones_menu_arm in stage_main (NAM_PHONES_MENU: one literal, 160 B in the Entry 2 copy)"
   },
   {
    "entry": 1,
@@ -144,7 +144,7 @@
     "data_sector": "0x890d",
     "size_sectors": "0x800"
    },
-   "changed_by": "stage_model (model records 863..866)"
+   "changed_by": "stage_model (model records 863..866); optional stage_phones_menu (phonesSelect int max 3 -> 7)"
   },
   {
    "entry": 5,
@@ -157,7 +157,7 @@
     "data_sector": "0x9110",
     "size_sectors": "0x7bf8"
    },
-   "changed_by": "stage_slots / slots2 (slot member sizes), stage_model (new blobs, composite, Blob 0 grows), stage_kernel (tables appended to Blob 0)"
+   "changed_by": "stage_slots / slots2 (slot member sizes), stage_model (new blobs, composite, Blob 0 grows), stage_kernel (tables appended to Blob 0); optional stage_phones_menu (0x600001's new member table appended to Blob 0, HD2_AppDSP1's blob rebuilt)"
   },
   {
    "entry": 6,
@@ -511,9 +511,9 @@
    "id": "tables-sdram-zone",
    "space": "arm",
    "start": "0x28001000",
-   "end": "0x2807bdc0",
+   "end": "0x2807bd20",
    "owner": "nam-core",
-   "what": "Where NAM_TABLES_SDRAM=1 puts the NAM model tables: inside the unused DSP-program copy, clear of its first 4 KB. The tables take about 56 KB from 0x28001000; the remaining ~446 KB of the copy are unclaimed.",
+   "what": "Where NAM_TABLES_SDRAM=1 puts the NAM model tables: inside the unused DSP-program copy, clear of its first 4 KB. The tables take about 56 KB from 0x28001000; the remaining ~446 KB of the copy are unclaimed. Ends where phones-names starts (NAM_PHONES_MENU excludes this flag).",
    "kind": "zone",
    "within": "e2-copy",
    "persist": "image",
@@ -527,6 +527,27 @@
    ],
    "evidence": "FLOOR",
    "evidence_note": "tables at 0x28001000 checked on headnoodle's unit 2026-12-03 (FINDINGS, 'Where the relocated tables go'); not yet run with Look A"
+  },
+  {
+   "id": "phones-names",
+   "space": "arm",
+   "start": "0x2807bd20",
+   "end": "0x2807bdc0",
+   "owner": "phones-menu",
+   "what": "Headphones Monitor's 8 value names (8 x 20 B, slot 0 unused as stock): the last 160 B of the unused Entry 2 copy. The same place in every mix, so no module moves.",
+   "kind": "fixed",
+   "within": "e2-copy",
+   "persist": "image",
+   "when": "NAM_PHONES_MENU=1",
+   "code_check": [
+    {
+     "file": "helix-floor/floor/phones_menu_arm.py",
+     "regex": "^HOME = (0x[0-9A-Fa-f]+)",
+     "field": "start"
+    }
+   ],
+   "evidence": "STOCK",
+   "evidence_note": "inside e2-copy, which no code reads; data only, read by stock case 158 through the literal. Not yet on a unit at this address"
   },
   {
    "id": "sdram-bss",
@@ -6309,6 +6330,29 @@
    "source": "helix-floor/docs/FINDINGS.md:417",
    "evidence": "FLOOR",
    "evidence_note": "kernel entry 0xe404c in the first build; NAM plays on the unit 2026-11-03 (diag v4 / NAM2_SHARE, FINDINGS.md:580-582)"
+  },
+  {
+   "id": "phones-names-literal",
+   "space": "arm",
+   "addr": "0x28095260",
+   "len": 4,
+   "stock": ".word 0x280999f4 (Global Settings value formatter, case 158 Headphones Monitor: its name list; loaded only by 0x28094ff6)",
+   "becomes": ".word 0x2807bd20 (phones-names)",
+   "owner": "phones-menu",
+   "when": "NAM_PHONES_MENU=1",
+   "installed": "build",
+   "asserts_stock": true,
+   "source": "helix-floor/floor/phones_menu_arm.py:16-17,41-52",
+   "code_check": [
+    {
+     "file": "helix-floor/floor/phones_menu_arm.py",
+     "regex": "^LIT = (0x[0-9A-Fa-f]+)",
+     "field": "addr"
+    }
+   ],
+   "evidence": "FLOOR",
+   "evidence_note": "the same literal repointed on the owner's Floor 2026-11-16 (helix-floor-nam-lite, list in its cave): 7 names shown. Deeper in the value-text function than the DSP meter's / Look A's trampoline at 0x280941c0",
+   "stock_sha": "59a22fb2aea2b8a2"
   }
  ],
  "stock_symbols": [
@@ -12652,14 +12696,14 @@
    },
    {
     "id": 158,
-    "name": "",
+    "name": "Headphones Monitor (phonesSelect)",
     "owner": "stock",
     "status": "stock",
-    "values": "limits not from 0x2814ea2c (returns -3 for this ID); source not found",
+    "values": "1..3 Multi / 1/4\" / XLR (stock); 1..7 with NAM_PHONES_MENU (4..7 add FX Return 3/4). Limits not from 0x2814ea2c (-3 for this ID): from Entry 4's HD2_AppDSP1 phonesSelect record (int max); names from the list at the literal 0x28095260",
     "stored": "Floor store A, value at 0x284e6864 (0x284e66fc + 0x2c*(id-150) + 0x8)",
-    "source": "project notes (disasm 0x28150854 / 0x28150876 / 0x2815089e; limits.py)",
-    "evidence": "STOCK",
-    "evidence_note": "on a stock Ins/Outs page (pages.py)"
+    "source": "project notes (disasm 0x28150854 / 0x28150876 / 0x2815089e; limits.py); helix-floor/floor/stage_phones_menu.py apply_e4; phones_menu_arm.py",
+    "evidence": "FLOOR",
+    "evidence_note": "stock on a stock Ins/Outs page (pages.py); 1..7 shown after the Entry 4 change on the owner's Floor 2026-11-16 (helix-floor-nam-lite build) and 2026-12-11 (this repo, test 1). Not carried over an install: back to 1..3 before installing other firmware"
    },
    {
     "id": 159,
@@ -15388,7 +15432,9 @@
    "default": "off",
    "what": "NAM tables to 0x28001000 in seg2's unused Entry 2 copy",
    "needs": [],
-   "excludes": [],
+   "excludes": [
+    "NAM_PHONES_MENU"
+   ],
    "group": "experimental",
    "read_at": "helix-floor/floor/stage_main.py:51",
    "offline_evidence": "tests/test_floor_tables_sdram.py",
@@ -16031,6 +16077,19 @@
    "read_at": "helix-floor/floor/auto/hx/hx_ctl.py:606",
    "offline_evidence": "",
    "floor_evidence": ""
+  },
+  {
+   "name": "NAM_PHONES_MENU",
+   "default": "off (builder H)",
+   "what": "Headphones Monitor values 4..7: FX Return 3/4 in the headphones (DSP1 graph, HD2_AppDSP1 map, 8 value names)",
+   "needs": [],
+   "excludes": [
+    "NAM_TABLES_SDRAM"
+   ],
+   "group": "experimental",
+   "read_at": "helix-floor/floor/phones_menu_arm.py:14",
+   "offline_evidence": "tests/test_floor_phones_menu.py; floor/test_phones_menu.py, floor/test_phones_ret34b.py",
+   "floor_evidence": "owner's Floor 2026-11-16, helix-floor-nam-lite build (names in its seg0 cave); from this repo 2026-12-11, test 1 c6105927 (names in the Entry 2 copy), all unit checks passed"
   }
  ],
  "stages": [
@@ -16046,7 +16105,7 @@
    "order": 1,
    "script": "build_floor2.py flag gates",
    "entry_changed": [],
-   "what": "NAM_PEDAL needs PAIR+NOSENT; NAM_LAYERS needs PEDAL (build_floor2.py:30-34)",
+   "what": "NAM_PEDAL needs PAIR+NOSENT; NAM_LAYERS needs PEDAL (build_floor2.py:30-34); NAM_PHONES_MENU excludes NAM_TABLES_SDRAM (build_floor.py / build_staged.py refuse NAM_PHONES_MENU)",
    "self_checks": "sys.exit",
    "in_builder": false
   },
@@ -16104,6 +16163,17 @@
   },
   {
    "order": 7,
+   "script": "helix-floor/floor/stage_phones_menu.py (NAM_PHONES_MENU=1; builder H)",
+   "entry_changed": [
+    4,
+    5
+   ],
+   "what": "Headphones Monitor 4..7: 0x600001 gets 243 members (Return 3/4 receives + a bus-10 write, table appended to Blob 0), root port 48; HD2_AppDSP1's map +12 nodes; phonesSelect max 3 -> 7. test_phones_menu.py on the stock file first",
+   "self_checks": "stock asserts (records by SHA-256), sharc_blob0_check, truth table 1..7 (1..3 = stock), heaps, relocations",
+   "in_builder": true
+  },
+  {
+   "order": 8,
    "script": "tools/l6ia_verify.py",
    "entry_changed": [],
    "what": "All checksums",
@@ -16111,7 +16181,7 @@
    "in_builder": true
   },
   {
-   "order": 8,
+   "order": 9,
    "script": "build_floor.py slots()",
    "entry_changed": [],
    "what": "Entries 0-5 against PART_SECTORS",
@@ -16119,7 +16189,7 @@
    "in_builder": false
   },
   {
-   "order": 9,
+   "order": 10,
    "script": "test_arm_guards.py, test_ir_title.py",
    "entry_changed": [],
    "what": "Guard rule and IR-title tests",
@@ -16127,7 +16197,7 @@
    "in_builder": false
   },
   {
-   "order": 10,
+   "order": 11,
    "script": "helix-floor/floor/stage_art.py (NAM_ART)",
    "entry_changed": [
     8,
@@ -16138,7 +16208,7 @@
    "in_builder": false
   },
   {
-   "order": 11,
+   "order": 12,
    "script": "helix-floor/floor/stage_dsp_opt.py (NAM_DSP_OPT=1; builder always)",
    "entry_changed": [
     2
@@ -16148,7 +16218,7 @@
    "in_builder": true
   },
   {
-   "order": 12,
+   "order": 13,
    "script": "helix-floor/floor/stage_splash.py (NAM_SPLASH; builder S)",
    "entry_changed": [
     9
@@ -16158,7 +16228,7 @@
    "in_builder": true
   },
   {
-   "order": 13,
+   "order": 14,
    "script": "helix-floor/floor/stage_look.py (separate PC step; builder L)",
    "entry_changed": [
     0
@@ -16168,7 +16238,7 @@
    "in_builder": true
   },
   {
-   "order": 14,
+   "order": 15,
    "script": "build_floor2.py bf.report",
    "entry_changed": [],
    "what": "CHANGES_NAM2.txt",
@@ -16176,7 +16246,7 @@
    "in_builder": false
   },
   {
-   "order": 15,
+   "order": 16,
    "script": "helix-floor/floor/floor_hxf.py pack",
    "entry_changed": [],
    "what": "Pack the one-dinf .hxf with the stock file as donor",
@@ -16184,7 +16254,7 @@
    "in_builder": true
   },
   {
-   "order": 16,
+   "order": 17,
    "script": "build_floor2.py live.json",
    "entry_changed": [],
    "what": "<out>.hxf.live.json (builder hands it out as the developer file)",
@@ -16381,6 +16451,24 @@
    "whose_floor": "headnoodle's",
    "outcome": "boots, tables read back",
    "source": "git c204993; project notes"
+  },
+  {
+   "name": "Headphones Monitor test 1 (PM_DSPOPT_PHONES)",
+   "flags": "BASE + P + M + DSP_OPT + PHONES_MENU (no TABLES_SDRAM)",
+   "md5": "c6105927da4461f29ec59df36a51b1bc",
+   "date": "2026-12-11",
+   "whose_floor": "the owner's",
+   "outcome": "all 9 unit checks passed (owner): 7 names, 1..3 stock, 4..7 with Return 3/4, tuner, power cycle",
+   "source": "docs/PHONES_MONITOR_TEST1.md"
+  },
+  {
+   "name": "Headphones Monitor test 2 (PM_DSPOPT_PHONES_PHM2)",
+   "flags": "test 1's mix + build_floor2 --tag PHM2 (stage_build_tag: Entry 0's two version strings)",
+   "md5": "dcd4dc2f840771d723f5c263ce2bf6e2",
+   "date": "2026-12-11",
+   "whose_floor": "the owner's",
+   "outcome": "all unit checks passed (owner): grey PHM2 on the boot screen, \"PHM2 Firmware 3.80.0-7d01f5e\" in Global Settings, rest as test 1",
+   "source": "docs/PHONES_MONITOR_TEST2.md"
   }
  ],
  "builder_mixes": [
@@ -16502,6 +16590,126 @@
   {
    "mix": "SPMNL",
    "reference_md5": "369da1767d4ecf34cf7b35abd7ea64f6",
+   "tested_mark": false
+  },
+  {
+   "mix": "H",
+   "reference_md5": "0033eee2d1e8f0c7a67ceec3eb2d4cdd",
+   "tested_mark": false
+  },
+  {
+   "mix": "SH",
+   "reference_md5": "2bf7f6d4786d184d99447d8ea38c9b2c",
+   "tested_mark": false
+  },
+  {
+   "mix": "PH",
+   "reference_md5": "c80d0e4d208e3588b002d58ae2c710c5",
+   "tested_mark": false
+  },
+  {
+   "mix": "MH",
+   "reference_md5": "a595804533d65e24b89cf9f020258710",
+   "tested_mark": false
+  },
+  {
+   "mix": "SPH",
+   "reference_md5": "9e807c8c9d765240a60dace419cd49f6",
+   "tested_mark": false
+  },
+  {
+   "mix": "SMH",
+   "reference_md5": "25403d1f50ce687abcde4535ab6d49c2",
+   "tested_mark": false
+  },
+  {
+   "mix": "PMH",
+   "reference_md5": "c6105927da4461f29ec59df36a51b1bc",
+   "tested_mark": true
+  },
+  {
+   "mix": "SPMH",
+   "reference_md5": "32ead3bc82cc5c8482d9dca105fff5cc",
+   "tested_mark": false
+  },
+  {
+   "mix": "NH",
+   "reference_md5": "0b410f62fd958b55ef8d3bd8917bb084",
+   "tested_mark": false
+  },
+  {
+   "mix": "SNH",
+   "reference_md5": "1d9edc5cd5f7e581debd3d3a35d4a76c",
+   "tested_mark": false
+  },
+  {
+   "mix": "PNH",
+   "reference_md5": "7728ff1d421dfec73d11a4325c04533f",
+   "tested_mark": false
+  },
+  {
+   "mix": "MNH",
+   "reference_md5": "9a7d3cf4be3fea164dc58b51e16e9136",
+   "tested_mark": false
+  },
+  {
+   "mix": "SPNH",
+   "reference_md5": "6c85c434b6d5b6dbc9cb6bfe6b97a861",
+   "tested_mark": false
+  },
+  {
+   "mix": "SMNH",
+   "reference_md5": "e50886aa8767f2e7a8d56333c29005bc",
+   "tested_mark": false
+  },
+  {
+   "mix": "PMNH",
+   "reference_md5": "6fbf6a0390c20d0874f51a31cf0a8106",
+   "tested_mark": false
+  },
+  {
+   "mix": "SPMNH",
+   "reference_md5": "f3b58a63d425b7574828cf717168c02f",
+   "tested_mark": false
+  },
+  {
+   "mix": "MLH",
+   "reference_md5": "ade51757264685703542750f06c59a85",
+   "tested_mark": false
+  },
+  {
+   "mix": "SMLH",
+   "reference_md5": "034ec6b53ecb9ed9d56a8b98b7c31ffa",
+   "tested_mark": false
+  },
+  {
+   "mix": "PMLH",
+   "reference_md5": "d4634c423c4c4114a9362bbd3fae65c3",
+   "tested_mark": false
+  },
+  {
+   "mix": "SPMLH",
+   "reference_md5": "7b9f15bff07b878911f121b7992826cb",
+   "tested_mark": false
+  },
+  {
+   "mix": "MNLH",
+   "reference_md5": "2d6a359317fc7b293d75bd375a6179d2",
+   "tested_mark": false
+  },
+  {
+   "mix": "SMNLH",
+   "reference_md5": "3f9531da1dda8b2ce06655b1d5d24aba",
+   "tested_mark": false
+  },
+  {
+   "mix": "PMNLH",
+   "reference_md5": "7a5c70b32104484fefd5c9d3f3e175ed",
+   "tested_mark": false
+  },
+  {
+   "mix": "SPMNLH",
+   "reference_md5": "5488a1526415e24b413c3145cb4d1b73",
    "tested_mark": false
   }
  ],

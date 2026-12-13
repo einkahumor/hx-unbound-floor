@@ -7,6 +7,7 @@ Stages (as build_floor.py, with):
   2. stage_model   NAM_KERNEL=nam_floor4: the instance sizes and SDRAM (0x5800) of the 2-slot kernel
   3. stage_kernel  NAM_KERNEL=nam_floor4: weights streamed on EP DMA channel 1 (KernelCheck first)
   4. stage_main    NAM_MAX_BLOCKS=16: no block cap (all 16 slots stay), max 2 big-slot blocks per DSP
+  (NAM_PHONES_MENU=1: stage_phones_menu right after stage_main; Headphones Monitor values 4..7, docs/PHONES_MONITOR.md)
 
 usage: build_floor2.py <stock Helix_Floor_v3.80.0_0x7d01f5efb.hxf> [-o out.hxf]
 """
@@ -34,6 +35,9 @@ def main():
     if os.environ.get("NAM_LAYERS") == "1" and os.environ.get("NAM_PEDAL") != "1":
         sys.exit("NAM_LAYERS=1 needs NAM_PEDAL=1 too: the layer code is laid out for the pedal kernel (its saves and spare words); "
                  "a layers build without the pedal is not written or tested yet")
+    phones = os.environ.get("NAM_PHONES_MENU") == "1"    # Headphones Monitor + Return 3/4 (docs/PHONES_MONITOR.md)
+    if phones and os.environ.get("NAM_TABLES_SDRAM") == "1":
+        sys.exit("NAM_PHONES_MENU=1 excludes NAM_TABLES_SDRAM=1: both use seg2's unused Entry 2 copy")
     assert hashlib.md5(open(stock, "rb").read()).hexdigest() == bf.STOCK_MD5, "not the stock Floor 3.80.0 file"
     out = os.path.abspath(argv[argv.index("-o") + 1]) if "-o" in argv else \
         os.path.join(ROOT, "build", "Helix_Floor_v3.80.0_NAM2_PERSONAL.hxf")
@@ -65,10 +69,16 @@ def main():
         ("nam_floor5d" if diag else "nam_floor5c" if cal else "nam_floor5t" if probe else "nam_floor5p" if profile else "nam_floor5q" if profile2 else "exp_ch1_meter" if (meter and ch1) else "nam_floor5m" if meter
          else "exp_ch1_nomask" if ch1 else "nam_floor5"), "16"
     os.environ["NAM_MAX_STEADY"] = "60000"           # (bit-exact still checked; speed judged on the unit)
+    if phones and "-o" not in argv:
+        out = out[:-len(".hxf")] + "_PHONES.hxf"
     bf.run(os.path.join(HERE, "stage_slots2.py"), s0, s1)
     bf.run(os.path.join(HERE, "stage_model.py"), s1, s2)
     bf.run(os.path.join(HERE, "stage_kernel.py"), s2, s3)
     bf.run(os.path.join(HERE, "stage_main.py"), s3, s4)
+    if phones:                               # Entries 4 / 5, before DSP_OPT, splash and art (stage_main added the names)
+        bf.run(os.path.join(HERE, "test_phones_menu.py"), stock)
+        bf.run(os.path.join(HERE, "stage_phones_menu.py"), s4, s4 + ".phones")
+        os.replace(s4 + ".phones", s4)
     del os.environ["NAM_KERNEL"], os.environ["NAM_MAX_BLOCKS"]
     os.environ.pop("NAM_DIAG", None)
     v = bf.run(os.path.join(TOOLS, "l6ia_verify.py"), s4)

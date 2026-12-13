@@ -312,10 +312,11 @@ Indentation (·) shows a region that lies inside the one above it. "When" says w
 | `sdram` | `0x28000000..0x2a000000` | 32,768 KB | hardware |  | The SDRAM (32 MB as our tools use it). | Floor |
 | · `seg2-stock` | `0x28000000..0x28156d20` | 1,371 KB | stock |  | Segment 2 as Line 6 ships it (1.34 MB): most of the main program's code and data, loaded into SDRAM. | stock |
 | · · `e2-copy` | `0x28000000..0x2807bdc0` | 495 KB | stock |  | The first 507,328 bytes of segment 2: a byte-for-byte copy of the DSP program (Entry 2) that no code reads. It is data, not ARM code. | stock |
-| · · · `tables-sdram-zone` | `0x28001000..0x2807bdc0` | 491 KB | nam-core | NAM_TABLES_SDRAM=1 | Where NAM_TABLES_SDRAM=1 puts the NAM model tables: inside the unused DSP-program copy, clear of its first 4 KB. | Floor |
+| · · · `tables-sdram-zone` | `0x28001000..0x2807bd20` | 491 KB | nam-core | NAM_TABLES_SDRAM=1 | Where NAM_TABLES_SDRAM=1 puts the NAM model tables: inside the unused DSP-program copy, clear of its first 4 KB. | Floor |
 | · · · · `arm-sdram-tables` | `0x28001000..0x28010a68` | 62 KB | nam-core | NAM_TABLES_SDRAM=1 | Table 1, Table 2 and relocated browser lists (55,912 B with NAM Pedal and Lite models; 55,312 B without) placed in the unused Entry 2 copy instead of the seg0 cave. | Floor |
 | · · · · · `nam-tables-sdram-home-4models` | `0x28001000..0x2800ea68` | 54 KB | nam-core | NAM_TABLES_SDRAM=1 NAM_PEDAL=1 NAM_LAYERS=1 | NAM_TABLES_SDRAM=1 with NAM_PEDAL=1 NAM_LAYERS=1 (4 models): Table 1 0x28001000, Table 2 0x280036c4, lists 0x2800c4e8 / 0x2800d748 / folder 0x2800e9a8 (192 B); cave hole … | code |
 | · · · · · · `nam-tables-sdram-home-plain` | `0x28001000..0x2800e810` | 54 KB | nam-core | NAM_TABLES_SDRAM=1 | NAM_TABLES_SDRAM=1, one-model (plain) mix: Table 1 0x28001000, Table 2 0x280036a0, lists 0x2800c440 / 0x2800d610 / folder 0x2800e7e0, copied from the cave (whose 55,312 … | code |
+| · · · `phones-names` | `0x2807bd20..0x2807bdc0` | 160 B | phones-menu | NAM_PHONES_MENU=1 | Headphones Monitor's 8 value names (8 x 20 B, slot 0 unused as stock): the last 160 B of the unused Entry 2 copy. The same place in every mix, so no module moves. | stock |
 | · · `stock-sdram-code` | `0x2807bdc0..0x28156d20` | 875 KB | stock |  | Main M4 code, rodata and veneers (rest of seg2). | stock |
 | · · · `stock-settings-long-labels` | `0x28097c58..0x28098acb` | 3,699 B | stock |  | Long setting labels, 27 bytes x IDs 0..0x88 (end computed) | code |
 | · · · `stock-settings-short-labels` | `0x28098acc..0x2809993f` | 3,699 B | stock |  | Short setting labels, 27 bytes x IDs 0..0x88 (end computed) | code |
@@ -551,6 +552,7 @@ the check lists that clash so it is visible until the PR is reconciled (see Glob
 | `0x2809372c` | 4 | dsp-meter | literal 0x280d6be9 = home view paint pointer, loaded by ldr r0 at 0x28093590 and passed to the view registrar at 0x28093592 | (meter base + dm_paint) \| 1 | build | Floor | hash |
 | `0x280941c0` | 8 | dsp-meter | value-text function (id, value*, out, size) -> 0: push.w {r4-r9,lr}; vpush {d8} | ldr.w pc,[pc,#-0]; .word dm_text\|1 (dm_text replays the 8 B and continues at 0x280941c8) | build | Floor | hash |
 | `0x280941c4` | 4 | look-a | literal of the value-text trampoline at 0x280941C0, the DSP meter's dm_text (stock prologue 2de9f0432ded028b, not a trampoline); check 13 requires a trampoline to local … | lp_text (VA+108); old target at VA+112 | runtime | stock | hash |
+| `0x28095260` | 4 | phones-menu | .word 0x280999f4 (Global Settings value formatter, case 158 Headphones Monitor: its name list; loaded only by 0x28094ff6) | .word 0x2807bd20 (phones-names) | build | Floor | hash |
 | `0x28098426` | 27 | dsp-meter | long label of setting ID 74 (table 0x28097c58, 27 B per ID, IDs 0..0x88): empty | "DSP Meter\nBlocks" NUL-padded to 27 B | build | stock | hash |
 | `0x280988ca` | 27 | look-a | empty (all-zero) long label of setting id 118 | "Model List\nView" padded with zeros | runtime | stock | hash |
 | `0x280988e5` | 27 | look-a | empty (all-zero) long label of setting id 119 | "Name Entry\nKeyboard" padded with zeros | runtime | stock | hash |
@@ -1970,12 +1972,12 @@ All rows [stock] for sizes, [code] for the stage mapping. Entries 3, 6, 7 and 10
 <!-- TABLE: archive-entries -->
 | Entry | What | Processor | Stock size | Changed by |
 |---|---|---|---|---|
-| 0 | Main program, LPC43xx image (magic 0x230b0c5e), 4 load segments | ARM Cortex-M4 (+ M0 image in seg 3) | 0x171cc0 | stage_main (cave, tail, every hook; header size, image CRC, segment headers); optional stage_look (Look A) |
+| 0 | Main program, LPC43xx image (magic 0x230b0c5e), 4 load segments | ARM Cortex-M4 (+ M0 image in seg 3) | 0x171cc0 | stage_main (cave, tail, every hook; header size, image CRC, segment headers); optional stage_look (Look A); optional phones_menu_arm in stage_main (NAM_PHONES_MENU: one … |
 | 1 | Byte-identical copy of Entry 0 | ARM Cortex-M4 | 0x171cc0 | nothing: stage_main asserts it stays stock (stage_main.py:589, 599-602) |
 | 2 | SHARC ADSP-21469 LDR boot stream, booted by both SHARCs from sector 0x8007 | SHARC x2 | 0x7bdc0 | stage_slots / stage_slots2 (heaps a/b), stage_model (Blob 0 size, Heap 6), stage_kernel (kernel + primitive record); stage_dsp_opt in build_floor2/web (not read). |
 | 3 | Small program for another MCU (mcu/ui/src/app/app.c) | other MCU | 0x7444 | nothing |
-| 4 | Model DB (magic 0x4023245e, 863 models, 4,244 strings) | data (M4) | 0xcc3f4 | stage_model (model records 863..866) |
-| 5 | DSP graph library, 863 blobs, Blob 0 = 0x7a612 words | data (SHARC) | 0xc25434 | stage_slots / slots2 (slot member sizes), stage_model (new blobs, composite, Blob 0 grows), stage_kernel (tables appended to Blob 0) |
+| 4 | Model DB (magic 0x4023245e, 863 models, 4,244 strings) | data (M4) | 0xcc3f4 | stage_model (model records 863..866); optional stage_phones_menu (phonesSelect int max 3 -> 7) |
+| 5 | DSP graph library, 863 blobs, Blob 0 = 0x7a612 words | data (SHARC) | 0xc25434 | stage_slots / slots2 (slot member sizes), stage_model (new blobs, composite, Blob 0 grows), stage_kernel (tables appended to Blob 0); optional stage_phones_menu … |
 | 6 | I/O model DB (sqAudio0/1, LinkPort) |  | 0x36ac | nothing |
 | 7 | I/O graph library |  | 0x5cd8 | nothing |
 | 8 | Image store index |  | 0xeac8 | stage_art only (not core) |
@@ -2018,22 +2020,23 @@ KernelCheck takes about 4-5 minutes, the browser's first load about a minute.
 | Order | Script | Entries changed | What | Self-checks | In the builder |
 |---|---|---|---|---|---|
 | 0 | build_floor2.py MD5 gate |  | Refuses any input but stock 3.80.0 (MD5 805caa03e8a30fd6ff7892f32ed5a9f4) | assert (build_floor.py:23) | yes |
-| 1 | build_floor2.py flag gates |  | NAM_PEDAL needs PAIR+NOSENT; NAM_LAYERS needs PEDAL (build_floor2.py:30-34) | sys.exit | no |
+| 1 | build_floor2.py flag gates |  | NAM_PEDAL needs PAIR+NOSENT; NAM_LAYERS needs PEDAL (build_floor2.py:30-34); NAM_PHONES_MENU excludes NAM_TABLES_SDRAM (build_floor.py / build_staged.py refuse … | sys.exit | no |
 | 2 | tools/hxf.py unpack |  | Unpack .hxf to L6IA |  | yes |
 | 3 | helix-floor/floor/stage_slots2.py | 2, 5 | Normal slot sizes for each path graph's last big slot; heaps a/b shrink | heap ends match nam_floor2 regions (stage_slots2.py:32-33) | yes |
 | 4 | helix-floor/floor/stage_model.py | 2, 4, 5 | Add NAM model(s) to model DB and graph library; grow Blob 0, move Heap 6 | Blob 0 relocation check, models parse back, no stock model changed (stage_model.py:280-290) | yes |
 | 5 | helix-floor/floor/stage_kernel.py | 2, 5 | Assemble the NAM kernel into the SHARC boot stream and its tables; repoint primitive 0x128 | KernelCheck simulator (skipped with NAM_DIAG, so never in the builder); section placement; Entry 2 <= 0x400 sectors (stage_kernel.py:110-160) | yes |
 | 6 | helix-floor/floor/stage_main.py | 0 | Seg0 cave: guards, Tables 1/2, browser lists, optional modules (mirror, meter, clk stop, info, IR filter, Focus View, names, TABLES_SDRAM); writes live.json | verify() read-back (stage_main.py:495-555); stock bytes at hooked sites; Entry 1 stock (:602) | yes |
-| 7 | tools/l6ia_verify.py |  | All checksums | must print ALL OK | yes |
-| 8 | build_floor.py slots() |  | Entries 0-5 against PART_SECTORS | assert (build_floor.py:39-50) | no |
-| 9 | test_arm_guards.py, test_ir_title.py |  | Guard rule and IR-title tests | exit code | no |
-| 10 | helix-floor/floor/stage_art.py (NAM_ART) | 8, 9 | Add pictures to the image store (map mode: Entry 9 only) | 1093 items in map mode (stage_art.py:100) | no |
-| 11 | helix-floor/floor/stage_dsp_opt.py (NAM_DSP_OPT=1; builder always) | 2 | nocaseguy's 24 DSP rewrite groups | stock bytes hashed per group; Entry 2 length unchanged | yes |
-| 12 | helix-floor/floor/stage_splash.py (NAM_SPLASH; builder S) | 9 | Overwrite boot image 372 | stock pixel MD5, read-back (stage_splash.py:92-109) | yes |
-| 13 | helix-floor/floor/stage_look.py (separate PC step; builder L) | 0 | Look A: grows seg1 header module, SDRAM parts in seg2, hooks in seg3; needs M | other entries unchanged (stage_look.py:221-222); seg1 end <= 0x1008cd00 (:157-159); live.json hxf_md5 (:240-243) | yes |
-| 14 | build_floor2.py bf.report |  | CHANGES_NAM2.txt |  | no |
-| 15 | helix-floor/floor/floor_hxf.py pack |  | Pack the one-dinf .hxf with the stock file as donor | partition guard (floor_hxf.py:34-39) | yes |
-| 16 | build_floor2.py live.json |  | <out>.hxf.live.json (builder hands it out as the developer file) |  | yes |
+| 7 | helix-floor/floor/stage_phones_menu.py (NAM_PHONES_MENU=1; builder H) | 4, 5 | Headphones Monitor 4..7: 0x600001 gets 243 members (Return 3/4 receives + a bus-10 write, table appended to Blob 0), root port 48; HD2_AppDSP1's map +12 nodes; … | stock asserts (records by SHA-256), sharc_blob0_check, truth table 1..7 (1..3 = stock), heaps, relocations | yes |
+| 8 | tools/l6ia_verify.py |  | All checksums | must print ALL OK | yes |
+| 9 | build_floor.py slots() |  | Entries 0-5 against PART_SECTORS | assert (build_floor.py:39-50) | no |
+| 10 | test_arm_guards.py, test_ir_title.py |  | Guard rule and IR-title tests | exit code | no |
+| 11 | helix-floor/floor/stage_art.py (NAM_ART) | 8, 9 | Add pictures to the image store (map mode: Entry 9 only) | 1093 items in map mode (stage_art.py:100) | no |
+| 12 | helix-floor/floor/stage_dsp_opt.py (NAM_DSP_OPT=1; builder always) | 2 | nocaseguy's 24 DSP rewrite groups | stock bytes hashed per group; Entry 2 length unchanged | yes |
+| 13 | helix-floor/floor/stage_splash.py (NAM_SPLASH; builder S) | 9 | Overwrite boot image 372 | stock pixel MD5, read-back (stage_splash.py:92-109) | yes |
+| 14 | helix-floor/floor/stage_look.py (separate PC step; builder L) | 0 | Look A: grows seg1 header module, SDRAM parts in seg2, hooks in seg3; needs M | other entries unchanged (stage_look.py:221-222); seg1 end <= 0x1008cd00 (:157-159); live.json hxf_md5 (:240-243) | yes |
+| 15 | build_floor2.py bf.report |  | CHANGES_NAM2.txt |  | no |
+| 16 | helix-floor/floor/floor_hxf.py pack |  | Pack the one-dinf .hxf with the stock file as donor | partition guard (floor_hxf.py:34-39) | yes |
+| 17 | build_floor2.py live.json |  | <out>.hxf.live.json (builder hands it out as the developer file) |  | yes |
 <!-- END TABLE -->
 
 The differences matter. The builder sets `NAM_DIAG=1` in its base, so no builder image has been checked by the SHARC
@@ -2138,6 +2141,7 @@ Memory section's table of measured sizes. Groups:
 | `HX_STOMP_HXF` | tool | the Stomp 3.80.0 .hxf in the repo root | Stomp stock file hx_ctl reads factory presets from |  | helix-floor/floor/auto/hx/hx_ctl.py:202 |  |  |
 | `HX_NO_NOTIFY` | tool | off | hx_ctl: do not open the notify channel |  | helix-floor/floor/auto/hx/hx_ctl.py:594 |  |  |
 | `HX_SHOW_NOTIFY` | tool | off | hx_ctl: print the notify messages at close |  | helix-floor/floor/auto/hx/hx_ctl.py:606 |  |  |
+| `NAM_PHONES_MENU` | experimental | off (builder H) | Headphones Monitor values 4..7: FX Return 3/4 in the headphones (DSP1 graph, HD2_AppDSP1 map, 8 value names) |  | helix-floor/floor/phones_menu_arm.py:14 | tests/test_floor_phones_menu.py; floor/test_phones_menu.py, floor/test_phones_ret34b.py | owner's Floor 2026-11-16, helix-floor-nam-lite build (names in its seg0 cave); from this repo 2026-12-11, test 1 c6105927 (names in the Entry 2 copy), all unit checks … |
 <!-- END TABLE -->
 
 Everyday flags. "Default" is the stage's own default; the builder's value follows in brackets.
@@ -2191,13 +2195,17 @@ Experimental flags:
 | M | `NAM_DSP_METER=1 NAM_FOCUS_VIEW=1 NAM_EMMC_ART=1` |
 | N | `NAM_NAMES` = `helix-floor/names/real_names.csv` |
 | L | the `stage_look.py` stage (Look A, savedadodo's work); needs M |
+| H | `NAM_PHONES_MENU=1`, plus `test_phones_menu.py` on the stock file and `stage_phones_menu.py` after `stage_main` (as build_floor2.py runs them); any mix |
 
-These give 24 mixes, each with a reference MD5 of the same mix built on a PC (`REFERENCE` in `floor-worker.js`)
+These give 48 mixes (24 without H, the same 24 with H; H added 2026-12-11), each with a reference MD5 of the same mix built on a PC (`REFERENCE` in `floor-worker.js`)
 [code]. L meant "NAM Lite" until commit 5dc218d (2026-12-01); since then it means Look A, so "SPMNL" was
 `c4cdd52b` in notes from 2026-11-29 and `21a39fdc` on 2026-12-02. The identify-query change of 36fce8c (2026-12-03)
 changed every image (SPMN `9c08879e…`, SPMNL `3d1e4ede…`), and so did DSP_OPT's 26 -> 24 groups in e9813d1
-(2026-12-08): the current references (SPMN `77d19864…`, SPMNL `369da176…`, rebuilt 2026-12-11) are all new, `TESTED`
-is empty, and **no current mix carries a tested mark** [code].
+(2026-12-08): the current references (SPMN `77d19864…`, SPMNL `369da176…`, rebuilt 2026-12-11) are all new,
+and of the 24 without H **none carries a tested mark** [code]. PM `0dd606f3…` is also the recovery build of
+PHONES_MONITOR_TEST1.md (built with build_floor2.py, the same file; built, not flashed). PMH `c6105927…` is that
+doc's test build, the same file, flashed on the owner's Floor and passing all its unit checks on 2026-12-11: the only
+mix in `TESTED` [Floor].
 
 <!-- TABLE: builder-mixes -->
 | Letters | Reference MD5 | Marked tested |
@@ -2226,6 +2234,30 @@ is empty, and **no current mix carries a tested mark** [code].
 | SMNL | `48d0f2d65227aabe12042893a6f16a94` | no |
 | PMNL | `0ec352c9db127e9e6961b7a3a64ca77d` | no |
 | SPMNL | `369da1767d4ecf34cf7b35abd7ea64f6` | no |
+| H | `0033eee2d1e8f0c7a67ceec3eb2d4cdd` | no |
+| SH | `2bf7f6d4786d184d99447d8ea38c9b2c` | no |
+| PH | `c80d0e4d208e3588b002d58ae2c710c5` | no |
+| MH | `a595804533d65e24b89cf9f020258710` | no |
+| SPH | `9e807c8c9d765240a60dace419cd49f6` | no |
+| SMH | `25403d1f50ce687abcde4535ab6d49c2` | no |
+| PMH | `c6105927da4461f29ec59df36a51b1bc` | yes |
+| SPMH | `32ead3bc82cc5c8482d9dca105fff5cc` | no |
+| NH | `0b410f62fd958b55ef8d3bd8917bb084` | no |
+| SNH | `1d9edc5cd5f7e581debd3d3a35d4a76c` | no |
+| PNH | `7728ff1d421dfec73d11a4325c04533f` | no |
+| MNH | `9a7d3cf4be3fea164dc58b51e16e9136` | no |
+| SPNH | `6c85c434b6d5b6dbc9cb6bfe6b97a861` | no |
+| SMNH | `e50886aa8767f2e7a8d56333c29005bc` | no |
+| PMNH | `6fbf6a0390c20d0874f51a31cf0a8106` | no |
+| SPMNH | `f3b58a63d425b7574828cf717168c02f` | no |
+| MLH | `ade51757264685703542750f06c59a85` | no |
+| SMLH | `034ec6b53ecb9ed9d56a8b98b7c31ffa` | no |
+| PMLH | `d4634c423c4c4114a9362bbd3fae65c3` | no |
+| SPMLH | `7b9f15bff07b878911f121b7992826cb` | no |
+| MNLH | `2d6a359317fc7b293d75bd375a6179d2` | no |
+| SMNLH | `3f9531da1dda8b2ce06655b1d5d24aba` | no |
+| PMNLH | `7a5c70b32104484fefd5c9d3f3e175ed` | no |
+| SPMNLH | `5488a1526415e24b413c3145cb4d1b73` | no |
 <!-- END TABLE -->
 
 ### Which builds have run on a Floor
@@ -2278,6 +2310,8 @@ reading after that [guess]. The owner's Floor ran its first HX Unbound image on 
 | SPMNL (Look A, builder at 6e7b23e) | SPMN + L | 21a39fdc8c2fdef72eb668d283edce55 | 2026-12-02 | the owner's | runs Look A with the picture store (from project notes, not re-checked); never in TESTED | project notes (result blank) |
 | savedadodo's Look A build | stage_look on his build (not a builder mix) | not given | 2026-12-01 | savedadodo's | 2 h soak passed; 22 settings reset | git 5a56d94; look-a README |
 | headnoodle's TABLES_SDRAM build | mirror + meter + IR filter + names + TABLES_SDRAM | not given | 2026-12-03 | headnoodle's | boots, tables read back | git c204993; project notes |
+| Headphones Monitor test 1 (PM_DSPOPT_PHONES) | BASE + P + M + DSP_OPT + PHONES_MENU (no TABLES_SDRAM) | c6105927da4461f29ec59df36a51b1bc | 2026-12-11 | the owner's | all 9 unit checks passed (owner): 7 names, 1..3 stock, 4..7 with Return 3/4, tuner, power cycle | docs/PHONES_MONITOR_TEST1.md |
+| Headphones Monitor test 2 (PM_DSPOPT_PHONES_PHM2) | test 1's mix + build_floor2 --tag PHM2 (stage_build_tag: Entry 0's two version strings) | dcd4dc2f840771d723f5c263ce2bf6e2 | 2026-12-11 | the owner's | all unit checks passed (owner): grey PHM2 on the boot screen, "PHM2 Firmware 3.80.0-7d01f5e" in Global Settings, rest as test 1 | docs/PHONES_MONITOR_TEST2.md |
 <!-- END TABLE -->
 
 ### The address file
