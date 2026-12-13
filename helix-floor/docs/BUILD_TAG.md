@@ -1,0 +1,66 @@
+# Build tag on the unit (`build_floor2.py --tag TAG`)
+
+The unit shows which build is installed. Every test build and recovery build gets a tag from now on (owner's
+request, 2026-12-11).
+
+- **Code:** `helix-floor/floor/stage_build_tag.py`, ported from helix-floor-nam-lite. There it has been on every
+  build since GK5 (passed on the unit 2026-11-22) up to GK33. This port drops nam-lite's GK18 probe case.
+- **Tests:** `tests/test_floor_build_tag.py`.
+- **On the unit (this repo):** build PHM2 (`dcd4dc2f`, 2026-12-11) carried `--tag PHM2` and passed on the owner's
+  Floor: the tag showed in both places below and the rest worked as the untagged build. PHM2 was a Headphones
+  Monitor build (branch `floor-phones-monitor`); the tag stage is the same file as here.
+
+## What the unit shows
+
+| Where | Stock | With `--tag PHM2` |
+|---|---|---|
+| Boot screen | grey "Firmware", white version | grey "PHM2", white "Firmware 3.80.0" (as seen with GK5) |
+| Global Settings | "Firmware Version 3.80.0-7d01f5e" | "PHM2 Firmware 3.80.0-7d01f5e" |
+
+## What it changes
+
+Text only, in Entry 0. Entry 1 and Entries 2..15 stay as they are.
+
+- **The boot screen label:** `Firmware` at `0x28114f60` (12 bytes, one reference at `0x281155ec`) becomes the
+  tag.
+- **The Global Settings format:** `Firmware Version %01d.%02d.%01d%c` at `0x280c422c` (37 bytes, one reference
+  at `0x280c443c`) becomes `TAG Firmware %01d.%02d.%01d%c`. The printf conversions are the same, in the same
+  order.
+- **Not changed:** the version numbers and the build hash `7d01f5e` at `0x280c4250` (4 references, possibly what
+  USB reports).
+
+The stage checks before writing:
+- the stock bytes are there;
+- each string has exactly one reference, and no word points inside either string;
+- afterwards, no byte outside the two strings has changed.
+
+Applying it to an already tagged image is refused.
+
+**Tag rules:** 1..9 characters, from letters, digits, space and `. _ + -`.
+
+## In the build
+
+- **Order:** `--tag` runs right after `stage_main`, so `l6ia_verify` and the guard tests run on the tagged image.
+- **Early check:** the tag is validated before the long stages start.
+- **File name:** without `-o`, the tag is added to the file name (`..._PHM2.hxf`). With `-o`, put the tag in the
+  name yourself.
+
+Offline check (2026-12-11): `--tag PM2` on an unpacked build (`c6105927`):
+- only Entry 0 differs, in 43 bytes (the two strings and its header checksum);
+- `l6ia_verify` ALL OK;
+- a 10-character tag is refused.
+
+## Naming
+
+A tag says what the build is for: **a short code for the feature being built or tested, plus a running number
+for that feature**. For example, nam-lite used `GK<n>` for its Gate Key builds, and other prefixes for the
+features before that. Start a new code when the work moves to a new feature, and record each tag in its
+`*_TEST*.md`.
+
+| Code | Feature |
+|---|---|
+| `PHM` | Headphones Monitor + Return 3/4 (`NAM_PHONES_MENU`, branch `floor-phones-monitor`) |
+
+| Tag | Build | Status |
+|---|---|---|
+| PHM2 | a Headphones Monitor build + `--tag PHM2`: the first tagged build from this repo | passed 2026-12-11 |
