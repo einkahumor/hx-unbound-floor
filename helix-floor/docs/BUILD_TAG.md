@@ -60,7 +60,19 @@ features before that. Start a new code when the work moves to a new feature, and
 | Code | Feature |
 |---|---|
 | `PHM` | Headphones Monitor + Return 3/4 (`NAM_PHONES_MENU`, branch `floor-phones-monitor`) |
+| `RGN` | real-gear names, the builder page's N (RGN_TEST1.md, branch `floor-phones-monitor`) |
+| `SPMNH` | the builder page mix S P M N H: every option except New Screens (SPMNH_TEST1.md, branch `floor-phones-monitor`) |
+| `FG` | Focus View parameter grid (`NAM_FOCUS_GRID`, FOCUS_GRID_TEST1..5.md, branch `focus-grid`; parked 2026-12-13) |
+| `DM` | DSP meter without Focus View and the gear pictures (DM_TEST1.md, branch `floor-phones-monitor`) |
 
 | Tag | Build | Status |
 |---|---|---|
 | PHM2 | a Headphones Monitor build + `--tag PHM2`: the first tagged build from this repo | passed 2026-12-11 |
+| RGN1 | PHM2 + real-gear names (mix PMNH), `d8c9a38f`; step 1 of 2 | flashed 2026-12-12, passed 2026-12-12 |
+| SPMNH1 | RGN1 + boot screen (mix SPMNH + DSP_OPT), `68f5e6fb`; step 2 of 2 | flashed 2026-12-12, passed 2026-12-13; flashed again 2026-12-13 after FG5, boot checks passed |
+| FG1 | SPMNH1 + Focus View parameter grid, `1613bc03` | partly passed 2026-12-13 (Dual Cab / Amp+Cab half only, no live update) |
+| FG2 | FG1 + live values, both models of Dual Cab / Amp+Cab, `0e983688` | partly passed 2026-12-13 (knob lag grows with rows) |
+| FG3 | FG2 + one cell read per knob turn, `e6620804` | partly passed 2026-12-13 (lag unchanged) |
+| FG4 | FG2's full reads + a timing line, `18eb9aeb` | partly passed 2026-12-13 (timings 0: cycle counter off) |
+| FG5 | FG4 + one cell drawn per knob step, cycle counter on, `61bce750` | failed 2026-12-13 (lag same; reading ~30x drawing); grid parked |
+| DM1 | SPMNH1 without Focus View and the gear pictures, `15f1b398` | built 2026-12-13, not flashed |
