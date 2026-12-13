@@ -1,6 +1,6 @@
 # DM1: SPMNH1 without Focus View and the gear pictures (DSP meter kept)
 
-Status: **built 2026-12-13, not flashed.** Tag: `DM1` (code DM = DSP meter without Focus View; naming: [BUILD_TAG.md](BUILD_TAG.md)).
+Status: **built 2026-12-13; flashed 2026-12-13 22:08–22:27 from the Pi (Claude, at the owner's request): all 5740 steps answered, 17.7 min, unit back as P21; frame log `captures/flasher-20261213-220822-flash.log` on the Pi. Unit checks: all PASSED (owner, 2026-12-13): boots, meter as in SPMNH1, no Focus View, the rest as before.** Tag: `DM1` (code DM = DSP meter without Focus View; naming: [BUILD_TAG.md](BUILD_TAG.md)).
 
 The owner keeps the DSP meter but doesn't use Focus View or the gear pictures. The firmware already has separate
 options for them: `NAM_DSP_METER` (the meter), `NAM_FOCUS_VIEW` (Home enters Focus View) and `NAM_EMMC_ART`
