@@ -75,4 +75,4 @@ features before that. Start a new code when the work moves to a new feature, and
 | FG3 | FG2 + one cell read per knob turn, `e6620804` | partly passed 2026-12-13 (lag unchanged) |
 | FG4 | FG2's full reads + a timing line, `18eb9aeb` | partly passed 2026-12-13 (timings 0: cycle counter off) |
 | FG5 | FG4 + one cell drawn per knob step, cycle counter on, `61bce750` | failed 2026-12-13 (lag same; reading ~30x drawing); grid parked |
-| DM1 | SPMNH1 without Focus View and the gear pictures, `15f1b398` | built 2026-12-13, not flashed |
+| DM1 | SPMNH1 without Focus View and the gear pictures, `15f1b398` | flashed 2026-12-13, passed 2026-12-13 |
