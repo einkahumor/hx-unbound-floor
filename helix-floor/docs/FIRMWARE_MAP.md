@@ -2023,7 +2023,7 @@ KernelCheck takes about 4-5 minutes, the browser's first load about a minute.
 | 3 | helix-floor/floor/stage_slots2.py | 2, 5 | Normal slot sizes for each path graph's last big slot; heaps a/b shrink | heap ends match nam_floor2 regions (stage_slots2.py:32-33) | yes |
 | 4 | helix-floor/floor/stage_model.py | 2, 4, 5 | Add NAM model(s) to model DB and graph library; grow Blob 0, move Heap 6 | Blob 0 relocation check, models parse back, no stock model changed (stage_model.py:280-290) | yes |
 | 5 | helix-floor/floor/stage_kernel.py | 2, 5 | Assemble the NAM kernel into the SHARC boot stream and its tables; repoint primitive 0x128 | KernelCheck simulator (skipped with NAM_DIAG, so never in the builder); section placement; Entry 2 <= 0x400 sectors (stage_kernel.py:110-160) | yes |
-| 6 | helix-floor/floor/stage_sidechain.py (NAM_SIDECHAIN=1) | 2, 4, 5 | InputTap (input_tap.py) in unused primitives 0x100/0x209's code (ISA 0x8d0a5.., 0x8d3c1..), registry row 0x2000d8; composite = Hard Gate Mono + InputTap; its model blob … | stock code CRCs and registry rows; ids unused in Blob 0 and Entries 6/7; ssim against the stock readers / link receive; Blob 0 SHARC check; model blob stock rules; model … | no |
+| 6 | helix-floor/floor/stage_sidechain.py (NAM_SIDECHAIN=1; NAM_KEY_FILTERS=1) | 2, 4, 5 | InputTap (input_tap.py) in unused primitives 0x100/0x209's code (ISA 0x8d0a5.., 0x8d3c1..), registry row 0x2000d8; composite = Hard Gate Mono + InputTap; its model blob … | stock code CRCs and registry rows; ids unused in Blob 0 and Entries 6/7; ssim against the stock readers / link receive; Blob 0 SHARC check; model blob stock rules; model … | no |
 | 7 | helix-floor/floor/stage_main.py | 0 | Seg0 cave: guards, Tables 1/2, browser lists, optional modules (mirror, meter, clk stop, info, IR filter, Focus View, names, TABLES_SDRAM); writes live.json | verify() read-back (stage_main.py:495-555); stock bytes at hooked sites; Entry 1 stock (:602) | yes |
 | 8 | tools/l6ia_verify.py |  | All checksums | must print ALL OK | yes |
 | 9 | build_floor.py slots() |  | Entries 0-5 against PART_SECTORS | assert (build_floor.py:39-50) | no |
@@ -2139,7 +2139,8 @@ Memory section's table of measured sizes. Groups:
 | `HX_STOMP_HXF` | tool | the Stomp 3.80.0 .hxf in the repo root | Stomp stock file hx_ctl reads factory presets from |  | helix-floor/floor/auto/hx/hx_ctl.py:202 |  |  |
 | `HX_NO_NOTIFY` | tool | off | hx_ctl: do not open the notify channel |  | helix-floor/floor/auto/hx/hx_ctl.py:594 |  |  |
 | `HX_SHOW_NOTIFY` | tool | off | hx_ctl: print the notify messages at close |  | helix-floor/floor/auto/hx/hx_ctl.py:606 |  |  |
-| `NAM_SIDECHAIN` | experimental | off | Dynamics -> Sidechain/Key folder with Hard Gate Key (InputTap: key from any input) |  | helix-floor/floor/stage_sidechain.py:41 | tests/test_floor_sidechain.py |  |
+| `NAM_SIDECHAIN` | experimental | off | Dynamics -> Sidechain/Key folder with Hard Gate Key (InputTap: key from any input) |  | helix-floor/floor/stage_sidechain.py:48 | tests/test_floor_sidechain.py |  |
+| `NAM_KEY_FILTERS` | experimental | off | Key Low Cut / Key High Cut on Hard Gate Key: two stock biquads filter the key after InputTap (nam-lite GK11's filters) | NAM_SIDECHAIN | helix-floor/floor/stage_sidechain.py:49 | tests/test_floor_sidechain.py |  |
 <!-- END TABLE -->
 
 Everyday flags. "Default" is the stage's own default; the builder's value follows in brackets.

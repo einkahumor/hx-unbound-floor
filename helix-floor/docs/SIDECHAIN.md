@@ -26,6 +26,19 @@ block family on one new DSP primitive, **InputTap**. Plan: nam-lite `helix-floor
   Presets store the index, so this order is final: new sources are only ever added at the end.
 - **Preset id 382**, DSP cost **140** (Hard Gate: 115).
 
+### Key Low Cut / Key High Cut (`NAM_KEY_FILTERS=1`, step 2, needs `NAM_SIDECHAIN=1`)
+
+- Two more knobs on Hard Gate Key: **Key Low Cut** (19.9 Hz = Off .. 1 kHz) and **Key High Cut** (1 kHz .. 20.1 kHz =
+  Off), the EQ "Low and High Cut" block's ranges. They filter only the key, whichever source it comes from
+  (Self too), never the audio. Both at Off: the gate behaves as without them.
+- DSP cost **195** (nam-lite GK11: + 55 for the two biquads). Parameters are now 8 (slots 7 and 8).
+- These are nam-lite GK11's filters (passed on the unit 2026-11-24): two stock biquads (primitive `0x102`, copies of
+  the EQ block's member 2, 12 dB/oct) as members 3 (high-pass, type 4) and 4 (low-pass, type 3), buffer 1 → 1 after
+  InputTap. Core, Level and output become members 5, 6, 7. The model blob sets the biquads' pids (type, frequency,
+  gain 0, Q 0.707), and two float inputs on slots 7, 8 write their pid 2. Map word 23 = 5, its member table moved to
+  the map's end (the fix GK11 needed). The composite's members, the filters' init records and the knobs' defaults
+  are GK11's, member 2 aside (InputTap for GK11's Peek). No DSP code changes.
+
 ## How it works
 
 **InputTap** is a new SHARC primitive (`floor/input_tap.py`).
@@ -76,6 +89,9 @@ block family on one new DSP primitive, **InputTap**. Plan: nam-lite `helix-floor
   init lists and memory (+4 DM words).
 - **Model blob:** stock array rules; every old writer still reaches the same member type; Key → InputTap pid 1.
 - **Model DB:** read back; the old models are unchanged.
+- **With the key filters:** the biquads are the EQ's member 2 (primitive, sizes, no init list), buffer 1 → 1; the core
+  still takes [audio, key]; each knob's writer reaches its biquad's pid 2; the gain-reduction reader still reads the
+  core; the member table is 5 × 8 zero words at the map's end; the knobs' ranges and states are the EQ's.
 - **Entry 0:** read back: rows, preset id unique, the folder and its item.
 
 Tests: `tests/test_floor_sidechain.py`. With `HX_FLOOR_HXF`, it runs the stages, and the simulator must catch
@@ -86,7 +102,7 @@ four kinds of broken InputTap code.
 - **Preset ids:** ids must be ≤ 832, and only 10 are free in stock. NAM takes 380, 516, 572 and 768, and Hard Gate
   Key takes 382. That leaves 381, 383, 517, 518 and 605 for further Sidechain models.
 - **Planned steps** (each its own flag and build):
-  - `NAM_KEY_FILTERS`: Key Low/High Cut;
+  - `NAM_KEY_FILTERS`: Key Low/High Cut (built: KF1);
   - `NAM_KEY_LISTEN`: Key Listen with all its guards, headphones only;
   - `NAM_KEY_LISTEN_OUT`: Listen output routing;
   - then more keyed blocks and a stereo Hard Gate Key.
