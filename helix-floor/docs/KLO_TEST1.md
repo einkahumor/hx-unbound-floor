@@ -1,6 +1,6 @@
 # KLO1: Key Listen Output (`NAM_KEY_LISTEN_OUT=1`)
 
-Status: **built 2026-12-14, not flashed.** Tag: `KLO1` (code KLO = Sidechain Key Listen Output; [SIDECHAIN.md](SIDECHAIN.md)).
+Status: **built 2026-12-14; flashed 2026-12-14 22:21–22:39 from the Pi (Claude, at the owner's request): all 5742 steps answered, 17.7 min, unit back as P21; frame log `captures/flasher-20261214-222108-flash.log` on the Pi. Unit checks pending.** Tag: `KLO1` (code KLO = Sidechain Key Listen Output; [SIDECHAIN.md](SIDECHAIN.md)).
 
 ## Build
 
