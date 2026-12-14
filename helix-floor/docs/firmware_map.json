@@ -16090,6 +16090,19 @@
    "read_at": "helix-floor/floor/phones_menu_arm.py:14",
    "offline_evidence": "tests/test_floor_phones_menu.py; floor/test_phones_menu.py, floor/test_phones_ret34b.py",
    "floor_evidence": "owner's Floor 2026-11-16, helix-floor-nam-lite build (names in its seg0 cave); from this repo 2026-12-11, test 1 c6105927 (names in the Entry 2 copy), all unit checks passed"
+  },
+  {
+   "name": "NAM_SIDECHAIN",
+   "default": "off",
+   "what": "Dynamics -> Sidechain/Key folder with Hard Gate Key (InputTap: key from any input)",
+   "needs": [],
+   "excludes": [
+    "NAM_555"
+   ],
+   "group": "experimental",
+   "read_at": "helix-floor/floor/stage_sidechain.py:41",
+   "offline_evidence": "tests/test_floor_sidechain.py",
+   "floor_evidence": ""
   }
  ],
  "stages": [
@@ -16153,6 +16166,18 @@
   },
   {
    "order": 6,
+   "script": "helix-floor/floor/stage_sidechain.py (NAM_SIDECHAIN=1)",
+   "entry_changed": [
+    2,
+    4,
+    5
+   ],
+   "what": "InputTap (input_tap.py) in unused primitives 0x100/0x209's code (ISA 0x8d0a5.., 0x8d3c1..), registry row 0x2000d8; composite = Hard Gate Mono + InputTap; its model blob (Key slot 6 -> InputTap pid 1); model HD2_GateHardGateKeyMono. Entry 0 rows and the Dynamics folder come from stage_main (e0_rows): preset id 382, cost 140",
+   "self_checks": "stock code CRCs and registry rows; ids unused in Blob 0 and Entries 6/7; ssim against the stock readers / link receive; Blob 0 SHARC check; model blob stock rules; model DB read-back; --check on the finished image",
+   "in_builder": false
+  },
+  {
+   "order": 7,
    "script": "helix-floor/floor/stage_main.py",
    "entry_changed": [
     0
@@ -16162,7 +16187,7 @@
    "in_builder": true
   },
   {
-   "order": 7,
+   "order": 8,
    "script": "helix-floor/floor/stage_phones_menu.py (NAM_PHONES_MENU=1; builder H)",
    "entry_changed": [
     4,
@@ -16173,7 +16198,7 @@
    "in_builder": true
   },
   {
-   "order": 8,
+   "order": 9,
    "script": "tools/l6ia_verify.py",
    "entry_changed": [],
    "what": "All checksums",
@@ -16181,7 +16206,7 @@
    "in_builder": true
   },
   {
-   "order": 9,
+   "order": 10,
    "script": "build_floor.py slots()",
    "entry_changed": [],
    "what": "Entries 0-5 against PART_SECTORS",
@@ -16189,7 +16214,7 @@
    "in_builder": false
   },
   {
-   "order": 10,
+   "order": 11,
    "script": "test_arm_guards.py, test_ir_title.py",
    "entry_changed": [],
    "what": "Guard rule and IR-title tests",
@@ -16197,7 +16222,7 @@
    "in_builder": false
   },
   {
-   "order": 11,
+   "order": 12,
    "script": "helix-floor/floor/stage_art.py (NAM_ART)",
    "entry_changed": [
     8,
@@ -16208,7 +16233,7 @@
    "in_builder": false
   },
   {
-   "order": 12,
+   "order": 13,
    "script": "helix-floor/floor/stage_dsp_opt.py (NAM_DSP_OPT=1; builder always)",
    "entry_changed": [
     2
@@ -16218,7 +16243,7 @@
    "in_builder": true
   },
   {
-   "order": 13,
+   "order": 14,
    "script": "helix-floor/floor/stage_splash.py (NAM_SPLASH; builder S)",
    "entry_changed": [
     9
@@ -16228,7 +16253,7 @@
    "in_builder": true
   },
   {
-   "order": 14,
+   "order": 15,
    "script": "helix-floor/floor/stage_look.py (separate PC step; builder L)",
    "entry_changed": [
     0
@@ -16238,7 +16263,7 @@
    "in_builder": true
   },
   {
-   "order": 15,
+   "order": 16,
    "script": "build_floor2.py bf.report",
    "entry_changed": [],
    "what": "CHANGES_NAM2.txt",
@@ -16246,7 +16271,7 @@
    "in_builder": false
   },
   {
-   "order": 16,
+   "order": 17,
    "script": "helix-floor/floor/floor_hxf.py pack",
    "entry_changed": [],
    "what": "Pack the one-dinf .hxf with the stock file as donor",
@@ -16254,7 +16279,7 @@
    "in_builder": true
   },
   {
-   "order": 17,
+   "order": 18,
    "script": "build_floor2.py live.json",
    "entry_changed": [],
    "what": "<out>.hxf.live.json (builder hands it out as the developer file)",
