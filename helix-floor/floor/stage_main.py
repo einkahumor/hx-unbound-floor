@@ -36,6 +36,7 @@ import unbound_info  # noqa: E402
 import ir_filter  # noqa: E402
 import nam_pedal  # noqa: E402
 import nam_cost  # noqa: E402
+import stage_sidechain as sidechain  # noqa: E402
 
 E_MAIN, E_COPY, E_DB = 0, 1, 4
 TAB1_BASE_PTRS = (0x28134D70, 0x28134DBC, 0x28134DD4, 0x28134EC8, 0x28134F80)
@@ -123,7 +124,7 @@ class Image:
         return struct.unpack('<I', self.rd(va, 4))[0]
 
 
-def tables(im, src_ni, new_ni, n_params, xeno_ni=None, extras=()):
+def tables(im, src_ni, new_ni, n_params, xeno_ni=None, extras=(), sc_db=None):
     """The new Table 1, Table 2 and browser lists (upstream add_model_entry0's steps 1-3). extras: (name index, display
     name, preset id, DSP cost) of each model beside NAM A2 Lite (EXTRAS'), after it in each table and list."""
     log = []
@@ -226,7 +227,16 @@ def tables(im, src_ni, new_ni, n_params, xeno_ni=None, extras=()):
     assert folder_item is not None
     lists.append((4 * cat + nsub, len(folder_item) // 48, folder_item))
     log.append(f"new folder '{fname}' = subcategory {nsub} of category {cat}, {len(folder_item) // 48} item(s)")
-    return pids, (rd_cnt, n1 + 1, bytes(t1)), (rd2, n2 + n2x, bytes(t2)), lists, (cat, nsub, fb), log
+    sc_folder = None
+    if sc_db is not None:                     # NAM_SIDECHAIN=1: Hard Gate Key's rows after the NAM ones, its own folder
+        r1, r2, slist, sc_folder, slog = sidechain.e0_rows(im, sys.modules[__name__], sc_db, free, pids)
+        t1 += r1
+        n1 += 1
+        t2 += r2
+        n2x += 1
+        lists.append(slist)
+        log += slog
+    return pids, (rd_cnt, n1 + 1, bytes(t1)), (rd2, n2 + n2x, bytes(t2)), lists, (cat, nsub, fb), log, sc_folder
 
 
 def rename(im, names):
@@ -313,11 +323,12 @@ def sdram_tables(im, cave, a1, a2, la):
     return (TABLES_HOME, TABLES_HOME + a2 - lo, [(i, c, TABLES_HOME + va - lo) for i, c, va in la], (lo, hi, built))
 
 
-def build_e0(e0, src_ni, new_ni, n_params, xeno_ni=None, names=None, extras=()):
+def build_e0(e0, src_ni, new_ni, n_params, xeno_ni=None, names=None, extras=(), sc_db=None):
     im = Image(e0)
     name_log = rename(im, names) if names else None
     assert (im.segs[0][3], im.segs[0][2]) == SEG0, "seg0 is not the stock one"
-    pids, (rd1, c1, t1), (rd2, c2, t2), lists, (cat, nsub, fb), log = tables(im, src_ni, new_ni, n_params, xeno_ni, extras)
+    pids, (rd1, c1, t1), (rd2, c2, t2), lists, (cat, nsub, fb), log, sc_folder = \
+        tables(im, src_ni, new_ni, n_params, xeno_ni, extras, sc_db)
     pid = pids[0]
     if name_log:
         log.append(name_log)
@@ -424,6 +435,11 @@ def build_e0(e0, src_ni, new_ni, n_params, xeno_ni=None, names=None, extras=()):
         im.wr(BLIST_CNT_TAB + 4 * idx, struct.pack('<I', cnt))
     im.wr(SUBCAT_CNT + 4 * cat, struct.pack('<I', nsub + 1))
     im.wr(SUBCAT_NAMES + 104 * cat + 26 * nsub, fb)
+    if sc_folder:                                      # NAM_SIDECHAIN=1: Dynamics' "Sidechain/Key"
+        scat, ssub, sfb = sc_folder
+        assert scat != cat
+        im.wr(SUBCAT_CNT + 4 * scat, struct.pack('<I', ssub + 1))
+        im.wr(SUBCAT_NAMES + 104 * scat + 26 * ssub, sfb)
     stock_check = im.rd(arm_guards.TRAMP, 16)
     assert stock_check[:4] == bytes.fromhex("42f22830"), f"0x28135070 is not the stock budget check: {stock_check.hex()}"
     im.wr(arm_guards.TRAMP, arm_guards.tramp_bytes())
@@ -494,11 +510,12 @@ def build_e0(e0, src_ni, new_ni, n_params, xeno_ni=None, names=None, extras=()):
     return out, pid, log, (a1, a2, la, ca, cb, tcode, mirror, meter, fe, ck, ui, filt, hole)
 
 
-def verify(e0, src_ni, new_ni, addrs, xeno_ni=None, extras=()):
+def verify(e0, src_ni, new_ni, addrs, xeno_ni=None, extras=(), sc_ni=None):
     """Read the result back: segments chain, pointers and counts, the new rows, and the guard
     code in the cave run through the guard tests' interpreter."""
     nx = len(extras)
-    n_t1 = 823 if E555 else 824 + nx
+    nsc = 0 if sc_ni is None else 1                     # NAM_SIDECHAIN: Hard Gate Key's rows after the NAM ones
+    n_t1 = (823 if E555 else 824 + nx) + nsc
     ours = [new_ni] + [x[0] for x in extras]            # NAM A2 Lite's and the extra models' name indexes, in order
     im = Image(e0)
     a1, a2, la, ca, cb, tcode, mirror, meter, fe, ck, ui, filt, hole = addrs
@@ -537,12 +554,14 @@ def verify(e0, src_ni, new_ni, addrs, xeno_ni=None, extras=()):
             assert im.rd(va, len(b)) == b, f"clock-stop site {va:#x}"
     assert all(im.u32(p) == a1 for p in TAB1_BASE_PTRS)
     assert pa._decode_thumb_movw(im.rd(TAB1_CNT_INSN, 4))[1] == n_t1 and im.u32(TAB1_END_PTR) == a1 + 12 * n_t1
-    assert im.u32(TAB2_BASE_PTR) == a2 and pa._decode_thumb_movw(im.rd(TAB2_CNT_INSN, 4))[1] == 824 + nx
-    assert [struct.unpack_from('<I', im.rd(a1 + 12 * (n_t1 - 1 - nx + j), 12))[0] for j in range(nx + 1)] == ours
+    assert im.u32(TAB2_BASE_PTR) == a2 and pa._decode_thumb_movw(im.rd(TAB2_CNT_INSN, 4))[1] == 824 + nx + nsc
+    assert [struct.unpack_from('<I', im.rd(a1 + 12 * (n_t1 - 1 - nx - nsc + j), 12))[0] for j in range(nx + 1)] == ours
     assert [struct.unpack_from('<I', im.rd(a2 + 44 * (823 + j), 44))[0] for j in range(nx + 1)] == ours
     for idx, cnt, va in la:
         assert im.u32(BLIST_PTR_TAB + 4 * idx) == va and im.u32(BLIST_CNT_TAB + 4 * idx) == cnt
         mis = [struct.unpack_from('<I', im.rd(va + 48 * k, 48), 4)[0] for k in range(cnt)]
+        if nsc and idx == 4 * sidechain.FOLDER[0] + 3:  # (the Sidechain/Key folder: sidechain.check_e0 below)
+            continue
         if E555:                                       # (the Distortion list lost Xenomorph; NAM is in the folder)
             assert xeno_ni not in mis and (new_ni in mis or idx // 4 == 2)
         else:
@@ -554,7 +573,10 @@ def verify(e0, src_ni, new_ni, addrs, xeno_ni=None, extras=()):
                                                          for k in range(cnt)] for idx, cnt, va in la)
     assert im.rd(arm_guards.TRAMP, 8) == arm_guards.tramp_bytes()
     assert im.rd(CAVE, len(arm_guards.build().assemble())) == arm_guards.build().assemble()
-    return "read back: pointers, counts, new rows, trampoline and HOOK bytes as built"
+    if nsc:
+        sidechain.check_e0(im, sys.modules[__name__], sc_ni)
+    return "read back: pointers, counts, new rows, trampoline and HOOK bytes as built" + \
+        (", Sidechain/Key rows and folder" if nsc else "")
 
 
 def live_addresses(addrs):
@@ -597,8 +619,14 @@ def main():
         names = {pa.find_model(db, r['internal'])['words'][2]: r['real_name']
                  for r in csv.DictReader(open(os.environ["NAM_NAMES"], encoding='utf-8'))}
         assert all(len(v) <= 16 and v.isascii() for v in names.values())
-    new0, pid, log, addrs = build_e0(e0, src_ni, new_ni, n_params, xeno_ni, names, extras)
-    msg = verify(new0, src_ni, new_ni, addrs, xeno_ni, extras)
+    sc_db, sc_ni = None, None
+    if sidechain.ENABLED:                           # NAM_SIDECHAIN=1: stage_sidechain added the model
+        assert not E555, "NAM_SIDECHAIN is not for the 555 experiment"
+        sc = pa.find_model(db, sidechain.NAME)
+        assert sc['name'] == sidechain.NAME, "NAM_SIDECHAIN=1: run stage_sidechain first"
+        sc_db, sc_ni = db, sc['words'][2]
+    new0, pid, log, addrs = build_e0(e0, src_ni, new_ni, n_params, xeno_ni, names, extras, sc_db)
+    msg = verify(new0, src_ni, new_ni, addrs, xeno_ni, extras, sc_ni)
     # Entry 1 stays stock: on the Floor the app itself runs update mode ("Entered Update Mode!"),
     # so an untouched copy may be the way back if the patched one fails; it also shows which copy runs.
     img, _, _ = l6ia.rebuild_archive(data, {E_MAIN: new0})

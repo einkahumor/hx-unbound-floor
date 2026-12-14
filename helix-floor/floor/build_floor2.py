@@ -68,6 +68,9 @@ def main():
     bf.run(os.path.join(HERE, "stage_slots2.py"), s0, s1)
     bf.run(os.path.join(HERE, "stage_model.py"), s1, s2)
     bf.run(os.path.join(HERE, "stage_kernel.py"), s2, s3)
+    if os.environ.get("NAM_SIDECHAIN") == "1":       # Dynamics -> Sidechain/Key: Hard Gate Key on InputTap (stage_sidechain.py)
+        bf.run(os.path.join(HERE, "stage_sidechain.py"), s3, s3 + ".sc")
+        os.replace(s3 + ".sc", s3)
     bf.run(os.path.join(HERE, "stage_main.py"), s3, s4)
     del os.environ["NAM_KERNEL"], os.environ["NAM_MAX_BLOCKS"]
     os.environ.pop("NAM_DIAG", None)
@@ -92,6 +95,8 @@ def main():
     if splash:
         bf.run(os.path.join(HERE, "stage_splash.py"), s4, s4 + ".splash", splash)
         os.replace(s4 + ".splash", s4)
+    if os.environ.get("NAM_SIDECHAIN") == "1":       # InputTap and Hard Gate Key as built, on the finished image (after DSP_OPT)
+        bf.run(os.path.join(HERE, "stage_sidechain.py"), "--check", s4)
     # (the partition guard runs inside floor_hxf.pack below and prints its table into this log)
     rep = bf.report(s0, s4)
     print(rep)
