@@ -66,6 +66,7 @@ features before that. Start a new code when the work moves to a new feature, and
 | `DM` | DSP meter without Focus View and the gear pictures (DM_TEST1.md, branch `floor-phones-monitor`) |
 | `SC` | Sidechain/Key blocks (`NAM_SIDECHAIN`, SIDECHAIN.md, SC_TEST1.md, branch `floor-sidechain`) |
 | `KF` | Sidechain key filters: Key Low / High Cut (`NAM_KEY_FILTERS`, SIDECHAIN.md, KF_TEST1.md, branch `floor-sidechain`) |
+| `KL` | Sidechain Key Listen: hear the key on the headphones, with all guards (`NAM_KEY_LISTEN`, SIDECHAIN.md, KL_TEST1.md, branch `floor-sidechain`) |
 
 | Tag | Build | Status |
 |---|---|---|
@@ -80,3 +81,4 @@ features before that. Start a new code when the work moves to a new feature, and
 | DM1 | SPMNH1 without Focus View and the gear pictures, `15f1b398` | flashed 2026-12-13, passed 2026-12-13 |
 | SC1 | DM1 + Dynamics → Sidechain/Key → Hard Gate Key, `90e58f27` | flashed 2026-12-14, PASSED 2026-12-14 |
 | KF1 | SC1 + Key Low Cut / Key High Cut on Hard Gate Key, `74980515` | flashed 2026-12-14, PASSED 2026-12-14 |
+| KL1 | KF1 + Key Listen (all guards, headphones) on Hard Gate Key, `26d36afc` | built 2026-12-14, not flashed |
