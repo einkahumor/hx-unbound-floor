@@ -16100,7 +16100,7 @@
     "NAM_555"
    ],
    "group": "experimental",
-   "read_at": "helix-floor/floor/stage_sidechain.py:48",
+   "read_at": "helix-floor/floor/stage_sidechain.py:56",
    "offline_evidence": "tests/test_floor_sidechain.py",
    "floor_evidence": ""
   },
@@ -16115,7 +16115,22 @@
     "NAM_555"
    ],
    "group": "experimental",
-   "read_at": "helix-floor/floor/stage_sidechain.py:49",
+   "read_at": "helix-floor/floor/stage_sidechain.py:57",
+   "offline_evidence": "tests/test_floor_sidechain.py",
+   "floor_evidence": ""
+  },
+  {
+   "name": "NAM_KEY_LISTEN",
+   "default": "off",
+   "what": "Key Listen on Hard Gate Key: hear the key (after Key Low / High Cut) on the headphones; ListenWrite / ListenRead (bus 11, DSP0 -> link 2 / 3 -> DSP1's headphone read) and nam-lite GK30's guards (save, load, flow, clipboard, exclusive, assignments, Clear Listen, warning)",
+   "needs": [
+    "NAM_KEY_FILTERS"
+   ],
+   "excludes": [
+    "NAM_555"
+   ],
+   "group": "experimental",
+   "read_at": "helix-floor/floor/key_listen.py:39",
    "offline_evidence": "tests/test_floor_sidechain.py",
    "floor_evidence": ""
   }
@@ -16181,14 +16196,14 @@
   },
   {
    "order": 6,
-   "script": "helix-floor/floor/stage_sidechain.py (NAM_SIDECHAIN=1; NAM_KEY_FILTERS=1)",
+   "script": "helix-floor/floor/stage_sidechain.py (NAM_SIDECHAIN=1; NAM_KEY_FILTERS=1; NAM_KEY_LISTEN=1)",
    "entry_changed": [
     2,
     4,
     5
    ],
-   "what": "InputTap (input_tap.py) in unused primitives 0x100/0x209's code (ISA 0x8d0a5.., 0x8d3c1..), registry row 0x2000d8; composite = Hard Gate Mono + InputTap; its model blob (Key slot 6 -> InputTap pid 1); model HD2_GateHardGateKeyMono. Entry 0 rows and the Dynamics folder come from stage_main (e0_rows): preset id 382, cost 140; NAM_KEY_FILTERS=1: two biquads (0x102, the EQ Low and High Cut's member) as members 3, 4 on the key buffer, knobs KeyLowCut / KeyHighCut on slots 7, 8 -> their pid 2, cost 195",
-   "self_checks": "stock code CRCs and registry rows; ids unused in Blob 0 and Entries 6/7; ssim against the stock readers / link receive; Blob 0 SHARC check; model blob stock rules; model DB read-back; --check on the finished image",
+   "what": "InputTap (input_tap.py) in unused primitives 0x100/0x209's code (ISA 0x8d0a5.., 0x8d3c1..), registry row 0x2000d8; composite = Hard Gate Mono + InputTap; its model blob (Key slot 6 -> InputTap pid 1); model HD2_GateHardGateKeyMono. Entry 0 rows and the Dynamics folder come from stage_main (e0_rows): preset id 382, cost 140; NAM_KEY_FILTERS=1: two biquads (0x102, the EQ Low and High Cut's member) as members 3, 4 on the key buffer, knobs KeyLowCut / KeyHighCut on slots 7, 8 -> their pid 2, cost 195; NAM_KEY_LISTEN=1 (key_listen.py): ListenWrite 0x20f as member 7 (bus 11), ListenRead 0x105 in 0x8ea06..0x8ea4e (0x104's code stays stock), knob KeyListen on slot 9, cost 205; --graphs (last, after Headphones Monitor): DSP0 member 85 reads bus 11, DSP1's headphone read -> ListenRead; the ARM guards are stage_main's (key_listen_arm.py, after segment 1)",
+   "self_checks": "stock code CRCs and registry rows; ids unused in Blob 0 and Entries 6/7; ssim against the stock readers / link receive; Blob 0 SHARC check; model blob stock rules; model DB read-back; --check on the finished image; Listen: stock 0x104 CRC, ssim of ListenWrite / ListenRead against the stock link receive, bus 11 users, the 10 guard tests (capstone)",
    "in_builder": false
   },
   {

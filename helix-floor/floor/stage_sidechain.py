@@ -25,7 +25,14 @@ core, Level and output become members 5, 6, 7. The model blob sets their pids (t
 Q 0.707) and two float inputs on slots 7, 8 write their pid 2; map word 23 = 5. Entry 4 gets KeyLowCut /
 KeyHighCut with the EQ block's ranges ("Key Low Cut" / "Key High Cut"); DSP cost 140 -> 195 (GK11: + 55).
 
+NAM_KEY_LISTEN=1 (needs NAM_KEY_FILTERS=1; step 3, key_listen.py): Key Listen. ListenWrite / ListenRead code and rows
+(Entry 2); ListenWrite as member 7 of Hard Gate Key (output -> 8), enabled by root port 0; an int input on slot 9
+writing root port 0; Entry 4 KeyListen (Off / On); DSP cost + 10. The system graphs (DSP0 member 85 -> bus 11, DSP1's
+headphone read -> ListenRead) change in a separate pass, `--graphs`, after Headphones Monitor's stage. The guards
+(main program: save / load / paste / exclusive / Clear Listen / warning) are stage_main's (key_listen_arm.py).
+
 usage: stage_sidechain.py <in.l6ia> <out.l6ia>
+       stage_sidechain.py --graphs <in.l6ia> <out.l6ia>   (NAM_KEY_LISTEN: the system graphs, after Headphones Monitor)
        stage_sidechain.py --check <image>      (the finished image: InputTap and the model still as built)
 """
 import os
@@ -41,12 +48,14 @@ import patch_amp as pa  # noqa: E402
 import graph_lib as gl  # noqa: E402
 import model_blob as mb  # noqa: E402
 import input_tap as it  # noqa: E402
+import key_listen as kl  # noqa: E402
 from stage_kernel import E2_MAX  # noqa: E402
 from stage_slots import sums  # noqa: E402
 
 E_MAIN, E_COPY, E_DSP, E_DB, E_GL = 0, 1, 2, 4, 5
 ENABLED = os.environ.get("NAM_SIDECHAIN") == "1"
 KEY_FILTERS = os.environ.get("NAM_KEY_FILTERS") == "1"
+KEY_LISTEN = kl.ENABLED
 SRC_MODEL = "HD2_GateHardGateMono"
 NAME, DISPLAY, SHORT = "HD2_GateHardGateKeyMono", "Hard Gate Key", "Hard Gate Key"
 FOLDER = (3, "Sidechain/Key")                  # category 3 = Dynamics (Mono, Stereo, Legacy): its 4th folder
@@ -73,19 +82,21 @@ FILTERS = ((4, 4, 19.9, 7, "KeyLowCut", "LowCut", "Key Low Cut", "Key LoCut"),
 
 
 class Layout:
-    """Member layout of Hard Gate Key: step 1 (SC) or with the key filters (KF)."""
-    def __init__(self, kf):
-        self.kf = kf
+    """Member layout of Hard Gate Key: step 1 (SC), with the key filters (KF), with Key Listen too (KL)."""
+    def __init__(self, kf, listen=False):
+        assert kf or not listen, "Key Listen builds on the key filters (Listen = value 8)"
+        self.kf, self.listen = kf, listen
         self.filters = FILTERS if kf else ()
-        n = len(self.filters)
-        self.types = [0, 0, it.TAP_ID] + [BIQUAD] * n + [CORE, LEVEL, 0]
-        self.slot_move = {3: 4 + n, 4: 5 + n, 5: 6 + n}      # core, Level, output (tree slot / path = member + 1)
+        n, nl = len(self.filters), int(listen)
+        self.types = [0, 0, it.TAP_ID] + [BIQUAD] * n + [CORE, LEVEL] + [kl.LW_ID] * nl + [0]
+        self.slot_move = {3: 4 + n, 4: 5 + n, 5: 6 + n + nl}  # core, Level, output (tree slot / path = member + 1)
         self.core_path, self.level_path = 4 + n, 5 + n
-        self.cost = COST_KF if kf else COST_SC
-        self.n_par = N_SRC_PAR + 1 + n
+        self.lw_member = 5 + n if listen else None
+        self.cost = (COST_KF if kf else COST_SC) + kl.COST_ADD * nl
+        self.n_par = N_SRC_PAR + 1 + n + nl
 
 
-LAY = Layout(KEY_FILTERS)
+LAY = Layout(KEY_FILTERS, KEY_LISTEN)
 COST = LAY.cost
 SLOT_MOVE = LAY.slot_move
 N_STOCK_BLOBS = 863                            # Floor 3.80.0: blobs 0..862 (stage_model.N_MODELS)
@@ -107,7 +118,7 @@ def check_stock_e2(pm, dm):
     assert ids.count(it.TAP_ID) == 1 and ids.count(it.TAIL_ID) == 1
 
 
-def apply_e2(e2):
+def apply_e2(e2, lay=LAY):
     w = gl.e2_words(e2)
     pm, dm = gl.ldr_view(w)
     check_stock_e2(pm, dm)
@@ -117,14 +128,18 @@ def apply_e2(e2):
         assert s.kind == "pm"
         ldr += pa.pack_init_l48(s.addr, s.words)
     ldr += pa.pack_init_l32(it.TAP_REC, it.NEW_REC)
+    nl = 0
+    if lay.listen:                                     # Key Listen: ListenWrite / ListenRead and their rows
+        lb, nl = kl.e2_blocks(pm, dm, pa.pack_init_l48, pa.pack_init_l32)
+        ldr += lb
     _, fin = gl.ldr_blocks(w)
     w2 = w[:fin] + ldr + w[fin:]
     new = struct.pack('<%dI' % len(w2), *w2)
     assert len(new) <= E2_MAX, f"Entry 2 {len(new):#x} > {E2_MAX:#x}"
-    return new, (na, nb), len(e2), len(new)
+    return new, (na, nb, nl), len(e2), len(new)
 
 
-def check_e2(e2):
+def check_e2(e2, lay=LAY):
     """InputTap's code and row as built, and the simulator on this Entry 2. Returns the simulator's numbers."""
     pm, dm = gl.ldr_view(gl.e2_words(e2))
     _, _, code, _ = it.assemble()
@@ -134,7 +149,11 @@ def check_e2(e2):
     assert [dm.get(it.TAIL_REC + k) for k in range(8)] == it.STOCK_RECS[it.TAIL_REC], "0x209's row changed"
     fails, n_max, n_self = it.simulate(pm, dm)
     assert not fails, "InputTap simulator: " + "; ".join(fails[:5]) + (f" (+{len(fails) - 5})" if len(fails) > 5 else "")
-    return n_max, n_self, len(pad)
+    if lay.listen:
+        n_l, n_lmax = kl.check_e2(pm, dm)
+        return n_max, n_self, len(pad), (n_l, n_lmax)
+    assert [dm.get(kl.LW_REC + k) for k in range(8)] == kl.STOCK_RECS[kl.LW_REC], "0x20f's row changed"
+    return n_max, n_self, len(pad), None
 
 
 # ---------------------------------------------------------------- Entry 5, Blob 0
@@ -159,6 +178,13 @@ def check_stock_gate(b0):
     return h, g
 
 
+def stereo_write_template(b0):
+    """A stock stereo bus write of DSP1 (bus 2: member 23), 1 DM word; GK30 took DSP1's 201 (the same record)."""
+    r = list(gl.table(b0, kl.DSP1)[23])
+    assert r[6] == kl.ST_WRITE and r[4] == 0 and r[13:16] == [1, 0, 0] and r[11] == 1 and gl.init_list(b0, r) == [1, 2]
+    return r
+
+
 def biquad_template(b0):
     """The EQ "Low and High Cut" block's member 2: a stock biquad, buffer 1 -> 1, no init list."""
     tmpl = list(gl.table(b0, EQ)[2])
@@ -175,6 +201,7 @@ def add_composite(b0, lay=LAY):
     assert not gl.users_of(b0, (it.TAP_ID, it.TAIL_ID)), "InputTap's ids are already used in Blob 0"
     h, g = check_stock_gate(b0)
     nf = len(lay.filters)
+    nl = int(lay.listen)
     n, ctab = b0[0xf], b0[0x10]
     tab0, tab_end, src_end = h[3], h[3] + 20 * len(g), h[5] + 4 * h[4]
     for r in g:
@@ -185,10 +212,24 @@ def add_composite(b0, lay=LAY):
     new_ctab = len(nb)
     nb += b0[ctab: ctab + 7 * n] + [0] * 7
     dst = len(nb)
-    lists_at = dst + 20 * (len(g) + 1 + nf)
+    lists_at = dst + 20 * (len(g) + 1 + nf + nl)
     rel = lambda ref: ref - tab_end + lists_at
     tap_init = lists_at + len(lists)
-    end = tap_init + 2
+    extra = [1, 0]                                     # InputTap's init list
+    lw = []
+    if nl:                                             # ListenWrite (GK30's member): key buffer 1 -> bus 11, one DM
+        tmpl = stereo_write_template(b0)               # word, enabled by root port 0 ({2 * port, 0}, as GK3's Peek)
+        lw_init, port = tap_init + 2, tap_init + 4
+        en = port + 2
+        extra += [1, kl.LBUS, 2 * kl.PORT, 0, 2, port, 0]
+        r = list(tmpl)
+        r[6] = kl.LW_ID
+        r[1], r[2] = 3, en
+        r[7], r[8] = 1, rel(g[1][10])                  # in [1]: the key (the self tap's out list)
+        r[9], r[10] = 0, rel(g[1][10])
+        r[12] = lw_init
+        lw = [r]
+    end = tap_init + len(extra)
     out_ref = rel(g[1][10])                            # the self tap's output list [1]
     tap = [TAP_MEMBER, 0, end, 0, 0, TAP_MEMBER, it.TAP_ID, 0, out_ref, 1, out_ref, 1, tap_init,
            it.DM_WORDS, 0, 0, 0, 0, 0, 0]              # (the link receive's shape: no inputs, one output, pid 1)
@@ -202,18 +243,18 @@ def add_composite(b0, lay=LAY):
             r[12] = rel(g[1][12])
             filt.append(r)
     members = []
-    for r in g[:TAP_MEMBER] + [tap] + filt + g[TAP_MEMBER:]:
+    for r in g[:TAP_MEMBER] + [tap] + filt + g[TAP_MEMBER:-1] + lw + g[-1:]:
         r = list(r)
-        if r[6] not in (it.TAP_ID, BIQUAD):
+        if r[6] not in (it.TAP_ID, BIQUAD, kl.LW_ID):
             for col in (2, 8, 10, 12):
                 r[col] = rel(r[col])
         k = len(members)
         r[0] = r[5] = k
         members.append(r)
-    nb += [x for r in members for x in r] + lists + [1, 0]
+    nb += [x for r in members for x in r] + lists + extra
     assert len(nb) == end
     comp = 0x600000 + n
-    nb[new_ctab + 7 * n: new_ctab + 7 * n + 7] = [h[0], h[1], len(members), dst, h[4], end, h[6]]
+    nb[new_ctab + 7 * n: new_ctab + 7 * n + 7] = [h[0] + nl, h[1], len(members), dst, h[4], end, h[6]]
     nb[0xf], nb[0x10] = n + 1, new_ctab
     return nb, comp
 
@@ -226,10 +267,12 @@ def verify_composite(b0, nb, comp, cap, lay=LAY):
     assert [gl.header(nb, 0x600000 + c)[1] for c in range(n)] == [gl.header(b0, 0x600000 + c)[1] for c in range(n)], \
         "an existing composite header changed"
     old, new = gl.table(b0, GATE), gl.table(nb, comp)
-    nf = len(lay.filters)
+    nf, nl = len(lay.filters), int(lay.listen)
     assert [r[6] for r in new] == lay.types
     assert all(r[0] == r[5] == k for k, r in enumerate(new))
-    for k, j in ((0, 0), (1, 1), (2, 3 + nf), (3, 4 + nf), (4, 5 + nf)):
+    hn, ho = gl.header(nb, comp)[1], gl.header(b0, GATE)[1]
+    assert hn[0] == ho[0] + nl and hn[1] == ho[1] and hn[2] == len(new), f"header {hn}"
+    for k, j in ((0, 0), (1, 1), (2, 3 + nf), (3, 4 + nf), (4, 5 + nf + nl)):
         a, b = old[k], new[j]
         assert [a[c] for c in range(20) if c not in (0, 2, 5, 8, 10, 12)] == \
             [b[c] for c in range(20) if c not in (0, 2, 5, 8, 10, 12)], f"member {k} changed"
@@ -239,6 +282,13 @@ def verify_composite(b0, nb, comp, cap, lay=LAY):
     assert t[4] == 0 and t[1] == 0 and gl.io(nb, t, 7) == [] and gl.io(nb, t, 9) == [1]
     assert gl.init_list(nb, t) == [1, 0] and t[13:] == [it.DM_WORDS, 0, 0, 0, 0, 0, 0]
     extra = [it.DM_WORDS, 0, 0]
+    if nl:                                             # ListenWrite: key in, nothing out, bus 11, root port 0
+        r, tw = new[lay.lw_member], stereo_write_template(b0)
+        assert r[6] == kl.LW_ID and gl.io(nb, r, 7) == [1] and gl.io(nb, r, 9) == [] and gl.init_list(nb, r) == [1, kl.LBUS]
+        assert r[1] == 3 and nb[r[2]] == 2 and nb[r[2] + 2] == 0 and nb[nb[r[2] + 1]: nb[r[2] + 1] + 2] == [2 * kl.PORT, 0]
+        assert r[3:5] == tw[3:5] and r[11] == tw[11] and r[13:] == tw[13:] == [1, 0, 0, 0, 0, 0, 0]
+        assert lay.lw_member == len(new) - 2 and new[-1][4] == 8, "ListenWrite is not right before the output"
+        extra = [extra[0] + 1, 0, 0]
     if nf:
         tmpl = biquad_template(b0)
         for j in range(nf):
@@ -322,6 +372,18 @@ def key_blob(words, comp, lay=LAY):
             et.append([i, len(et), len(et), 0])
             nodes.append([data, 0, wi] + list(wtp[3:]))
             ct.append([i, wi, 0, 0])
+    if lay.listen:                                     # GK30's Listen map: an int input on slot 9 -> root port 0
+        root_ref = x.array([0])
+        data = len(pm)
+        pm += [root_ref, kl.PORT, 0]                   # writer data: {root, port 0, 0} (as GK3's Key writer)
+        x.map_refs.append(data)
+        x.reloc_order.append(("m", data))
+        i, wi = len(nodes), len(nodes) + 1
+        nodes.append([nodes[0][0], 0, i, INT_INPUT_OP, 1, 2, 0, 0, 1, 0])
+        dt.append([i, len(et), kl.SLOT, 0])
+        et.append([i, len(et), len(et), 0])
+        nodes.append([data, 0, wi, WRITE_OP, 0, 3, 3, 3, 0, 0])
+        ct.append([i, wi, 0, 0])
     pm[0] = len(pm)
     pm += [w for nd in nodes for w in nd]
     pm[4] = len(pm)
@@ -341,6 +403,8 @@ def key_blob(words, comp, lay=LAY):
                  [p, 3, x.value_array([0]), 1], [p, 4, x.value_array([F(Q)]), 1]]
     for path, typ, hz, knob, *_ in lay.filters:        # the knobs' root defaults
         pins.append([root, knob, x.value_array([F(hz)]), 1])
+    if lay.listen:                                     # Key Listen = Off, root port 0 = 0 (GK30's defaults)
+        pins += [[root, kl.SLOT, x.value_array([0]), 1], [root, kl.PORT, x.value_array([0]), 2]]
     for r in pins:
         x.reloc_order.append(("p", len(x.pins)))
         x.pins.append(r)
@@ -370,7 +434,8 @@ def verify_key_blob(old_words, new_words, nb0, comp, lay=LAY):
     assert new.tree[0][1] == comp and sorted(t[0] for t in new.tree[1:]) == \
         sorted([TAP_PATH, lay.core_path, lay.level_path] + [fl[0] for fl in lay.filters])
     wo, wn = writers_of(old), writers_of(new)
-    assert len(wn) == len(wo) + 1 + nf
+    nl = int(lay.listen)
+    assert len(wn) == len(wo) + 1 + nf + nl
     for (po, pid, kd, so, sl), (pn, qid, kn, sn, sm) in zip(wo, wn):
         assert (pid, kd, so, sl) == (qid, kn, sn, sm) and pn == [SLOT_MOVE.get(po[0], po[0])]
         if po != [0]:
@@ -378,6 +443,8 @@ def verify_key_blob(old_words, new_words, nb0, comp, lay=LAY):
     assert wn[len(wo)] == ([TAP_PATH], 1, 1, [INT_INPUT_OP], [KEY_SLOT]) and types[TAP_PATH - 1] == it.TAP_ID
     for w, (path, typ, hz, knob, *_) in zip(wn[len(wo) + 1:], lay.filters):
         assert w == ([path], 2, 1, [FLOAT_INPUT_OP], [knob]) and types[path - 1] == BIQUAD, w
+    if nl:
+        assert wn[-1] == ([0], kl.PORT, 0, [INT_INPUT_OP], [kl.SLOT]), wn[-1]
     v = new.value
     pins_o = [(old.value(r[0]), r[1], old.value(r[2]), r[3]) for r in old.pins]
     pins_n = [(v(r[0]), r[1], v(r[2]), r[3]) for r in new.pins]
@@ -386,6 +453,8 @@ def verify_key_blob(old_words, new_words, nb0, comp, lay=LAY):
     for path, typ, hz, knob, *_ in lay.filters:
         want += [([path], 1, [typ], 1), ([path], 2, [F(hz)], 1), ([path], 3, [0], 1), ([path], 4, [F(Q)], 1)]
     want += [([0], knob, [F(hz)], 1) for path, typ, hz, knob, *_ in lay.filters]
+    if nl:
+        want += [([0], kl.SLOT, [0], 1), ([0], kl.PORT, [0], 2)]
     assert pins_n[len(pins_o):] == want
     assert [(v(a), v(b)) for a, b in new.sub] == [([lay.level_path], [1]), ([lay.core_path], [2]), ([TAP_PATH], [3])] + \
         [([fl[0]], [4 + j]) for j, fl in enumerate(lay.filters)]
@@ -431,6 +500,10 @@ def apply_e5(data, e5, src_blob, lay=LAY):
     b0 = gl.blob(w, 0)
     hits = other_graph_users(data, (it.TAP_ID, it.TAIL_ID))
     assert not hits, f"InputTap's ids are used by the I/O pair graphs: {hits[:4]}"
+    if lay.listen:
+        hits = other_graph_users(data, (kl.LW_ID, kl.LR_ID))
+        assert not hits, f"ListenWrite / ListenRead's ids are used by the I/O pair graphs: {hits[:4]}"
+        assert not gl.users_of(b0, (kl.LW_ID, kl.LR_ID)), "ListenWrite / ListenRead's ids are already used in Blob 0"
     nb0, comp = add_composite(b0, lay)
     verify_composite(b0, nb0, comp, BLOB0_CAP, lay)
     old = gl.blob(w, src_blob)
@@ -480,6 +553,8 @@ def apply_e4(e4, blob_index, lay=LAY):
         meta.append(('displayNameShort', 7, short))
         raw[4] = knob
         params.append({'name': name, 'type': d['type'], 'raw': raw, 'meta': meta, 'state': name + 'State'})
+    if lay.listen:
+        params.append(kl.param())
     new, model_id, groups = add_model_entry3(e4, m, NAME, DISPLAY, blob_index, params)
     # states as the gate's (its own word 1, one per map input in E-table order), the Key's after them
     db2 = pa.parse_entry3_full(new)
@@ -490,6 +565,8 @@ def apply_e4(e4, blob_index, lay=LAY):
         struct.pack('<5I', 0, states[0][1], S2.index("KeyState"), 2, N_SRC_PAR)
     for j, fl in enumerate(lay.filters):              # (map inputs in E-table order: the gate's, Key, the filters)
         st_new += struct.pack('<5I', 0, states[0][1], S2.index(fl[4] + "State"), 3, N_SRC_PAR + 1 + j)
+    if lay.listen:                                    # then Key Listen (an int list, as Key)
+        st_new += struct.pack('<5I', 0, states[0][1], S2.index(kl.NAME + "State"), 2, lay.n_par - 1)
     assert nm['words'][6] == lay.n_par
     e[nm['words'][10]: nm['words'][10] + len(st_new)] = st_new
     h = list(struct.unpack_from('<10I', e, 0))
@@ -508,7 +585,12 @@ def verify_e4(old, new, blob_index, lay=LAY):
     g, k = pa.find_model(b, SRC_MODEL), pa.find_model(b, NAME)
     assert k['name'] == NAME and k['blob_index'] == blob_index and len(b['models']) == len(a['models']) + 1
     assert [p['name'] for p in k['params']] == [p['name'] for p in g['params']] + [KEY_NAME] + \
-        [fl[4] for fl in lay.filters]
+        [fl[4] for fl in lay.filters] + [kl.NAME] * int(lay.listen)
+    if lay.listen:
+        q = k['params'][-1]
+        assert q['slot'] == kl.SLOT and q['type'] == 2 and q['meta'] == {
+            'displayName': kl.DISPLAY, 'displayNameShort': kl.SHORT, 'displayType': 'list', '0': 'Off', '1': 'On'}
+        assert struct.unpack('<3I', struct.pack('<3f', q['min'], q['max'], q['default'])) == (0, 1, 0)
     for p, q in zip(g['params'], k['params']):
         assert {x: p[x] for x in p if x != 'off'} == {x: q[x] for x in q if x != 'off'}, p['name']
     dn = {p['name']: p for p in pa.find_model(b, EQ_DONOR)['params']}
@@ -531,7 +613,8 @@ def verify_e4(old, new, blob_index, lay=LAY):
     st = lambda dd: [struct.unpack_from('<5I', new, dd[10] + 20 * j) for j in range(dd[6])]
     assert st(kw)[:N_SRC_PAR] == st(gw) and st(kw)[N_SRC_PAR] == (0, st(gw)[0][1], S.index("KeyState"), 2, N_SRC_PAR)
     assert st(kw)[N_SRC_PAR + 1:] == [(0, st(gw)[0][1], S.index(fl[4] + "State"), 3, N_SRC_PAR + 1 + j)
-                                      for j, fl in enumerate(lay.filters)]
+                                      for j, fl in enumerate(lay.filters)] + \
+        ([(0, st(gw)[0][1], S.index(kl.NAME + "State"), 2, lay.n_par - 1)] if lay.listen else [])
     return k
 
 
@@ -593,8 +676,8 @@ def check_e0(im, smain, ni, lay=LAY):
 # ---------------------------------------------------------------- the stage
 def apply(data, lay=LAY):
     e2 = e2_payload(data)
-    new2, (na, nb), n_old, n_new = apply_e2(e2)
-    n_max, n_self, _ = check_e2(new2)
+    new2, (na, nb, nl), n_old, n_new = apply_e2(e2, lay)
+    n_max, n_self, _, lsim = check_e2(new2, lay)
     e4 = pa.get_entry_swapped(data, E_DB)
     e5 = pa.get_entry_swapped(data, E_GL)
     db = pa.parse_entry3_full(e4)
@@ -611,9 +694,64 @@ def apply(data, lay=LAY):
            f"sidechain: model DB '{DISPLAY}' ({NAME}) = model {model_id} on blob {k}, name index {ni}, groups {groups}"]
     if lay.filters:
         log.append(f"sidechain: key filters (NAM_KEY_FILTERS): members 3 high-pass, 4 low-pass ({BIQUAD:#x}, buffer 1 -> 1), "
-                   f"core / Level / output -> 5 / 6 / 7; knobs {', '.join(fl[6] for fl in lay.filters)} on slots "
+                   f"core / Level / output -> 5 / 6 / {lay.slot_move[5]}; knobs {', '.join(fl[6] for fl in lay.filters)} on slots "
                    f"{', '.join(str(fl[3]) for fl in lay.filters)} -> pid 2; DSP cost {lay.cost}")
+    if lay.listen:
+        log.append(f"sidechain: key listen (NAM_KEY_LISTEN): ListenWrite {kl.LW_ID:#x} / ListenRead {kl.LR_ID:#x} "
+                   f"({nl} instructions at {kl.DEAD_LO:#x}, 0x104's code from {kl.KEEP_104:#x} stock); rows "
+                   f"{kl.LW_REC:#x}, {kl.LR_REC:#x}; simulator PASS (blocks on either DSP, DSP0's feed from the frame, "
+                   f"flags at the 0.5 edge, dirty L / M registers; at most {lsim[1]} instructions a call)")
+        log.append(f"sidechain: key listen: ListenWrite = member {lay.lw_member} (output -> {lay.lw_member + 1}), root port "
+                   f"{kl.PORT}; slot {kl.SLOT} '{kl.DISPLAY}' (Off / On) -> root port {kl.PORT}; DSP cost {lay.cost}; "
+                   f"system graphs: stage_sidechain.py --graphs")
     return {E_DSP: new2, E_DB: new4, E_GL: new5}, log
+
+
+def members_of_id(b0, ids):
+    """[(composite, member)] of every member of a type in ids (an int or a tuple)."""
+    ids = (ids,) if isinstance(ids, int) else ids
+    return gl.users_of(b0, ids)
+
+
+def apply_graphs_image(data):
+    """--graphs (NAM_KEY_LISTEN): DSP0 member 85 reads bus 11, DSP1's headphone read becomes ListenRead. Runs after
+    Headphones Monitor's stage (which checks the stock headphone group); finds the read wherever it is."""
+    w = gl.e2_words(pa.get_entry_swapped(data, E_GL))
+    b0 = gl.blob(w, 0)
+    hits = other_graph_users(data, (kl.LW_ID, kl.LR_ID))
+    assert not hits, f"ListenWrite / ListenRead's ids are used by the I/O pair graphs: {hits[:4]}"
+    nb, k = kl.apply_graphs(b0, gl.table, gl.header, gl.init_list)
+    from stage_model import BLOB0_CAP
+    err = pa.sharc_blob0_check(nb, max_words=BLOB0_CAP)
+    assert err is None, f"the SHARC would refuse this Blob 0: {err}"
+    k2 = kl.check_graphs(b0, nb, gl.table, gl.header, gl.init_list, members_of_id)
+    assert k2 == k
+    check_listen_users(nb)
+    out = gl.replace_blob(w, 0, nb)
+    for j, (ln, off) in enumerate(gl.directory(w)):
+        if j:
+            assert gl.blob(out, j) == w[off: off + ln], f"blob {j} changed"
+    return struct.pack('<%dI' % len(out), *out), k
+
+
+def check_listen_users(b0):
+    """ListenWrite only in Hard Gate Key's composite (the member the layout says), ListenRead only in DSP1, bus 11
+    read only by DSP0 85 / ListenRead and written only by ListenWrite; 0x104 used by no Blob 0 graph."""
+    lw = members_of_id(b0, kl.LW_ID)
+    assert len(lw) == 1 and gl.table(b0, lw[0][0])[lw[0][1]][6] == kl.LW_ID, lw
+    assert lw[0][1] == LAY.lw_member
+    assert [c for c, _ in members_of_id(b0, kl.LR_ID)] == [kl.DSP1]
+    assert not members_of_id(b0, 0x104), "0x104 is used in Blob 0"
+    users = []
+    for c in range(0x600000, 0x600000 + b0[0xf]):
+        try:
+            tt = gl.table(b0, c)
+        except Exception:
+            continue
+        for k, r in enumerate(tt):
+            if r[4] == 0 and r[6] in (kl.ST_READ, kl.ST_WRITE) and gl.init_list(b0, r)[1:] == [kl.LBUS]:
+                users.append((c, k, r[6]))
+    assert users == [(kl.DSP0, kl.D0_RD, kl.ST_READ)], f"bus 11 users: {users}"
 
 
 def check_image(path, lay=LAY):
@@ -621,7 +759,7 @@ def check_image(path, lay=LAY):
     its composite and blob, the Entry 0 rows."""
     import stage_main as smain
     data, _ = pa.load_l6ia_from_any(path)
-    n_max, n_self, _ = check_e2(e2_payload(data))
+    n_max, n_self, _, lsim = check_e2(e2_payload(data), lay)
     db = pa.parse_entry3_full(pa.get_entry_swapped(data, E_DB))
     k = pa.find_model(db, NAME)
     assert k['name'] == NAME
@@ -633,21 +771,54 @@ def check_image(path, lay=LAY):
     assert gl.users_of(b0, (it.TAP_ID, it.TAIL_ID)) == [(comp, TAP_MEMBER)]
     x = mb.Blob.load(kb)
     nf = len(lay.filters)
-    assert not mb.stock_rules(x) and writers_of(x)[-1 - nf] == ([TAP_PATH], 1, 1, [INT_INPUT_OP], [KEY_SLOT])
-    assert [w for w in writers_of(x)[len(writers_of(x)) - nf:]] == \
-        [([fl[0]], 2, 1, [FLOAT_INPUT_OP], [fl[3]]) for fl in lay.filters]
+    nl = int(lay.listen)
+    wr = writers_of(x)
+    assert not mb.stock_rules(x) and wr[-1 - nf - nl] == ([TAP_PATH], 1, 1, [INT_INPUT_OP], [KEY_SLOT])
+    assert wr[len(wr) - nf - nl: len(wr) - nl] == [([fl[0]], 2, 1, [FLOAT_INPUT_OP], [fl[3]]) for fl in lay.filters]
+    if nl:
+        assert wr[-1] == ([0], kl.PORT, 0, [INT_INPUT_OP], [kl.SLOT])
+        check_listen_users(b0)
+        d0 = gl.table(b0, kl.DSP0)[kl.D0_RD]
+        assert d0[6] == kl.ST_READ and gl.init_list(b0, d0) == [1, kl.LBUS], "DSP0 member 85 does not read bus 11"
+        hk = kl.hp_read(b0, gl.table, gl.init_list)
+        assert gl.table(b0, kl.DSP1)[hk][6] == kl.LR_ID, "DSP1's headphone read is not ListenRead (--graphs not run?)"
+    else:
+        assert not members_of_id(b0, (kl.LW_ID, kl.LR_ID))
     assert len(k['params']) == lay.n_par
     check_e0(smain.Image(pa.get_entry_swapped(data, E_MAIN)), smain, k['words'][2], lay)
     return (f"sidechain check: {os.path.basename(path)}: InputTap code, row and simulator PASS (at most {n_max} "
             f"instructions a call); '{DISPLAY}' on composite {comp:#x}, blob {k['blob_index']}, preset id {MODEL_PID}, "
-            f"folder '{FOLDER[1]}'" + (", key filters" if lay.filters else ""))
+            f"folder '{FOLDER[1]}'" + (", key filters" if lay.filters else "")
+            + (f", key listen (ListenRead DSP1 member {hk}, simulator PASS, at most {lsim[1]} instructions a call)"
+               if nl else ""))
 
 
 def main():
     assert ENABLED or not KEY_FILTERS, "NAM_KEY_FILTERS=1 needs NAM_SIDECHAIN=1"
+    assert KEY_FILTERS or not KEY_LISTEN, "NAM_KEY_LISTEN=1 needs NAM_KEY_FILTERS=1"
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if "--check" in sys.argv:
         print(check_image(args[0]))
+        return
+    if "--graphs" in sys.argv:                         # NAM_KEY_LISTEN: the system graphs, after Headphones Monitor
+        assert KEY_LISTEN, "--graphs is NAM_KEY_LISTEN's"
+        src, dst = args
+        data, _ = pa.load_l6ia_from_any(src)
+        new5, k = apply_graphs_image(data)
+        img, _, _ = l6ia.rebuild_archive(data, {E_GL: new5})
+        for j in range(16):
+            if j == E_GL:
+                continue
+            try:
+                a, b = pa.get_entry_swapped(img, j), pa.get_entry_swapped(data, j)
+            except IndexError:
+                break
+            assert a == b, f"Entry {j} changed"
+        assert pa.get_entry_swapped(img, E_GL) == new5
+        open(dst, "wb").write(img)
+        print(f"sidechain --graphs: DSP0 member {kl.D0_RD} reads bus {kl.LBUS} (-> link {kl.LINK_L} / {kl.LINK_R}); DSP1 "
+              f"member {k} (the headphone bus {kl.HBUS} read) -> ListenRead {kl.LR_ID:#x}; DSP1 members unchanged in number")
+        print(f"wrote {dst}")
         return
     src, dst = args
     data, _ = pa.load_l6ia_from_any(src)

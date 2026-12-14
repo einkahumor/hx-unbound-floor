@@ -48,6 +48,10 @@ TAB2_BASE_PTR, TAB2_CNT_INSN = 0x280E027C, 0x280E01DC
 BLIST_PTR_TAB, BLIST_CNT_TAB = 0x28134220, 0x28134350
 SUBCAT_CNT, SUBCAT_NAMES = 0x28134480, 0x281344CC
 CAVE, CAVE_END = 0x10011870, 0x10020000
+# NAM_KEY_LISTEN: the guards go after segment 1, behind the other modules there, and must stay below the top 4 KB of
+# bank 2 (kept free for Look A, docs/FIRMWARE_MAP.md); Look A's own header starts at 0x1008cd00 (logged, not required:
+# the Key Listen builds have no Look A)
+KEY_LISTEN_END, LOOK_A_HEADER = 0x10091000, 0x1008cd00
 SEG0 = (0x10000000, 0x11870)
 # NAM_TABLES_SDRAM=1: seg2 (SDRAM, loaded with the program) starts with a byte-identical copy of stock Entry 2 that no
 # code reads (FINDINGS.md, "Where the relocated tables go"). The tables go there, clear of its first 4 KB.
@@ -408,6 +412,23 @@ def build_e0(e0, src_ni, new_ni, n_params, xeno_ni=None, names=None, extras=(), 
             assert fbase + len(fcode) <= focus_emmc.END, "the IR filter does not fit after segment 1"
             filt = (fbase, fcode, fsyms)
     assert CAVE + len(cave) <= CAVE_END, f"cave {len(cave)} bytes, room {CAVE_END - CAVE}"
+    kla = None
+    if os.environ.get("NAM_KEY_LISTEN") == "1":        # Key Listen's guards (key_listen_arm.py): after segment 1, last
+        import key_listen_arm
+        ends = [focus_emmc.VA + (len(focus_emmc.load()) if focus_emmc.ENABLED else 0)]
+        ends += [m[0] + len(m[1]) for m in (ck, ui, mirror, filt) if m and m[0] >= focus_emmc.VA]
+        lbase = (max(ends) + 3) & ~3
+        lcave = bytearray()
+
+        def lput(data):
+            va = lbase + len(lcave)
+            lcave.extend(data)
+            lcave.extend(bytes((-len(lcave)) & 3))
+            return va
+        kaddrs = key_listen_arm.apply(im, lput, log)
+        assert lbase + len(lcave) <= KEY_LISTEN_END, \
+            f"Key Listen's guards end at {lbase + len(lcave):#x}, past {KEY_LISTEN_END:#x}"
+        kla = (lbase, bytes(lcave), kaddrs)
     fe = None
     if focus_emmc.ENABLED:                             # NAM_EMMC_ART=1: Focus View's pictures from the eMMC store
         assert meter, "NAM_EMMC_ART needs NAM_DSP_METER"
@@ -476,7 +497,7 @@ def build_e0(e0, src_ni, new_ni, n_params, xeno_ni=None, names=None, extras=(), 
     struct.pack_into('<I', out, 4, len(out))
     mtail = bool(mirror and PEDAL)                     # (NAM_PEDAL: the mirror module after segment 1)
     ftail = bool(filt and filt[0] >= focus_emmc.VA)    # (the IR filter after segment 1 when the cave is full)
-    if fe or ck or ui or mtail or ftail:               # code after segment 1's bytes: the Focus View reader, the clock-stop wrappers, the mirror, the info, the filter
+    if fe or ck or ui or mtail or ftail or kla:        # code after segment 1's bytes: the Focus View reader, the clock-stop wrappers, the mirror, the info, the filter, Key Listen
         tail = (fe[0] + bytes((-len(fe[0])) & 3)) if fe else b""
         if ck:
             assert focus_emmc.VA + len(tail) == ck[0], "clock-stop wrappers are not where the sites point"
@@ -491,6 +512,10 @@ def build_e0(e0, src_ni, new_ni, n_params, xeno_ni=None, names=None, extras=(), 
             tail += bytes((-len(tail)) & 3)
             assert focus_emmc.VA + len(tail) == filt[0], "the IR filter is not where its patches point"
             tail += filt[1]
+        if kla:
+            tail += bytes((-len(tail)) & 3)
+            assert focus_emmc.VA + len(tail) == kla[0], "Key Listen's guards are not where their sites point"
+            tail += kla[1]
         out = bytearray(focus_emmc.append_to_seg1(bytes(out), segments, tail))
         if fe:
             log.append(f"Focus View from the eMMC store: {len(fe[0])} B at {focus_emmc.VA:#x} (after segment 1); "
@@ -501,6 +526,10 @@ def build_e0(e0, src_ni, new_ni, n_params, xeno_ni=None, names=None, extras=(), 
             log.append(f"unbound info appended after segment 1 at {ui[0]:#x} ({len(ui[1])} B)")
         if ftail:
             log.append(f"IR filter appended after segment 1 at {filt[0]:#x} ({len(filt[1])} B)")
+        if kla:
+            log.append(f"Key Listen guards appended after segment 1 at {kla[0]:#x}..{kla[0] + len(kla[1]):#x} "
+                       f"({len(kla[1])} B; {'before' if kla[0] + len(kla[1]) <= LOOK_A_HEADER else 'past'} Look A's "
+                       f"header {LOOK_A_HEADER:#x})")
     out = l6ia.fix_internal_crcs(bytes(out))
     log.append(f"seg0 {l0:#x} -> {l0 + delta:#x} bytes (cave {CAVE:#x}..{CAVE + delta:#x}, "
                f"{CAVE_END - CAVE - delta} bytes left); Entry 0 {len(e0):#x} -> {len(out):#x}")
@@ -510,7 +539,7 @@ def build_e0(e0, src_ni, new_ni, n_params, xeno_ni=None, names=None, extras=(), 
     log.append(f"tables at Table 1 {a1:#x}, Table 2 {a2:#x}, lists " + ", ".join(f"({i // 4},{i % 4}) {v:#x}" for i, _, v in la)
                + (f" (SDRAM, the Entry 2 copy); cave hole {hole[0]:#x}..{hole[1]:#x} ({hole[1] - hole[0]} B) free"
                   if hole else ""))
-    return out, pid, log, (a1, a2, la, ca, cb, tcode, mirror, meter, fe, ck, ui, filt, hole)
+    return out, pid, log, (a1, a2, la, ca, cb, tcode, mirror, meter, fe, ck, ui, filt, hole, kla)
 
 
 def verify(e0, src_ni, new_ni, addrs, xeno_ni=None, extras=(), sc_ni=None):
@@ -521,7 +550,13 @@ def verify(e0, src_ni, new_ni, addrs, xeno_ni=None, extras=(), sc_ni=None):
     n_t1 = (823 if E555 else 824 + nx) + nsc
     ours = [new_ni] + [x[0] for x in extras]            # NAM A2 Lite's and the extra models' name indexes, in order
     im = Image(e0)
-    a1, a2, la, ca, cb, tcode, mirror, meter, fe, ck, ui, filt, hole = addrs
+    a1, a2, la, ca, cb, tcode, mirror, meter, fe, ck, ui, filt, hole, kla = addrs
+    if kla:                                            # NAM_KEY_LISTEN: the guards after segment 1 and their sites
+        import key_listen_arm
+        assert im.rd(kla[0], len(kla[1])) == kla[1], "Key Listen's guard code"
+        key_listen_arm.verify(im, kla[2])
+    else:
+        assert os.environ.get("NAM_KEY_LISTEN") != "1"
     if hole:                                           # NAM_TABLES_SDRAM: the tables inside the Entry 2 copy, zeros in the cave
         n = hole[1] - hole[0]
         assert all(TABLES_HOME <= va < TABLES_HOME + n for va in [a1, a2] + [va for _, _, va in la])
