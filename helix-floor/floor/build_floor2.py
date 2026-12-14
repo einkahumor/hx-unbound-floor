@@ -70,8 +70,10 @@ def main():
     bf.run(os.path.join(HERE, "stage_kernel.py"), s2, s3)
     assert os.environ.get("NAM_KEY_FILTERS") != "1" or os.environ.get("NAM_SIDECHAIN") == "1", \
         "NAM_KEY_FILTERS=1 needs NAM_SIDECHAIN=1"
+    listen = os.environ.get("NAM_KEY_LISTEN") == "1"  # Key Listen + its guards (key_listen.py, key_listen_arm.py)
+    assert not listen or os.environ.get("NAM_KEY_FILTERS") == "1", "NAM_KEY_LISTEN=1 needs NAM_KEY_FILTERS=1"
     if os.environ.get("NAM_SIDECHAIN") == "1":       # Dynamics -> Sidechain/Key: Hard Gate Key on InputTap (stage_sidechain.py;
-        #                                             NAM_KEY_FILTERS=1: + Key Low / High Cut)
+        #                                             NAM_KEY_FILTERS=1: + Key Low / High Cut; NAM_KEY_LISTEN=1: + Key Listen)
         bf.run(os.path.join(HERE, "stage_sidechain.py"), s3, s3 + ".sc")
         os.replace(s3 + ".sc", s3)
     bf.run(os.path.join(HERE, "stage_main.py"), s3, s4)
@@ -82,6 +84,10 @@ def main():
     bf.slots(s4)
     bf.run(os.path.join(HERE, "test_arm_guards.py"))          # (the 13-cap rule set; 16 differs by the constant)
     bf.run(os.path.join(HERE, "test_ir_title.py"))
+    if listen:                               # Key Listen's guards in capstone's Thumb interpreter (key_listen_arm.TESTS)
+        import key_listen_arm
+        for t in key_listen_arm.TESTS:
+            bf.run(os.path.join(HERE, t))
     art = os.environ.get("NAM_ART")          # a folder of PNGs: personal pictures added to the image store (stage_art.py)
     if art:
         bf.run(os.path.join(HERE, "stage_art.py"), s4, s4 + ".art", art, os.environ.get("NAM_ART_SIZE", "128"))
@@ -98,6 +104,9 @@ def main():
     if splash:
         bf.run(os.path.join(HERE, "stage_splash.py"), s4, s4 + ".splash", splash)
         os.replace(s4 + ".splash", s4)
+    if listen:       # Key Listen's system graphs (DSP0 85, DSP1's headphone read); last, after Headphones Monitor (it checks
+        bf.run(os.path.join(HERE, "stage_sidechain.py"), "--graphs", s4, s4 + ".graphs")   # the stock headphone group)
+        os.replace(s4 + ".graphs", s4)
     if os.environ.get("NAM_SIDECHAIN") == "1":       # InputTap and Hard Gate Key as built, on the finished image (after DSP_OPT)
         bf.run(os.path.join(HERE, "stage_sidechain.py"), "--check", s4)
     # (the partition guard runs inside floor_hxf.pack below and prints its table into this log)

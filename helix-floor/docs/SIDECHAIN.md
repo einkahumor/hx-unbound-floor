@@ -39,6 +39,26 @@ block family on one new DSP primitive, **InputTap**. Plan: nam-lite `helix-floor
   the map's end (the fix GK11 needed). The composite's members, the filters' init records and the knobs' defaults
   are GK11's, member 2 aside (InputTap for GK11's Peek). No DSP code changes.
 
+### Key Listen (`NAM_KEY_LISTEN=1`, step 3, needs `NAM_KEY_FILTERS=1`)
+
+- One more knob: **Key Listen** (Off / On, slot 9). On: the **headphones** play the key (after Key Low / High Cut)
+  instead of the mix, so the filters and the source can be set by ear. The main outputs never change. Off: the
+  headphones play the mix as before.
+- DSP cost **205** (+ 10, as nam-lite GK30). Parameters are now 9.
+- **Guards** (nam-lite GK30's, all of them, never without them): Key Listen is never saved On. That holds for
+  presets, block copies (user default, Favorites), the whole-flow images, and copy / paste. A loaded preset starts
+  Off. Only one block has Listen On: turning one on turns the others off. A controller or snapshot can't turn it
+  On. **Clear Listen** sits on every panel's page 2, slot 3. While any Listen is On, the screen shows "Key Listen On"
+  every few seconds.
+- How: ListenWrite (`0x20f`) as member 7 adds the key to stereo bus 11 (left key, right 1.0), enabled by root
+  port 0. On DSP1 the headphones' bus 10 read becomes ListenRead (`0x105`). Where the flag is on, it plays bus 11
+  plus DSP0's part; elsewhere the stock mix. DSP0's part comes over the link on channels 2 / 3: DSP0 member 85 now
+  reads bus 11 instead of the unused bus 1. Code: 54 instructions in `0x8ea06..0x8ea4e`; `0x104`'s code after it
+  stays stock. It is GK30's design, with InputTap for Peek and port 0 for port 1.
+- `stage_sidechain.py --graphs` changes the two system graphs. It runs last, after Headphones Monitor, which checks
+  the stock headphone group. The ARM guards are `key_listen_arm.py`, placed by `stage_main` after segment 1.
+  `listen_table_arm.MODELS` lists Hard Gate Key (382, value 8).
+
 ## How it works
 
 **InputTap** is a new SHARC primitive (`floor/input_tap.py`).
@@ -93,6 +113,14 @@ block family on one new DSP primitive, **InputTap**. Plan: nam-lite `helix-floor
   still takes [audio, key]; each knob's writer reaches its biquad's pid 2; the gain-reduction reader still reads the
   core; the member table is 5 × 8 zero words at the map's end; the knobs' ranges and states are the EQ's.
 - **Entry 0:** read back: rows, preset id unique, the folder and its item.
+- **With Key Listen:**
+  - `0x104`'s code, the stock stereo read/write code and the rows are stock before;
+  - the Listen code and rows are as built after (also after DSP_OPT);
+  - ssim runs ListenWrite and ListenRead on the built Entry 2: flag off / on / partial / at the 0.5 edge, with and
+    without DSP0's feed, dirty L / M registers, the frame read checked against the stock link receive; at most
+    347 instructions a call;
+  - only Hard Gate Key's member 7 writes bus 11, ListenRead only on DSP1, and DSP0 85 is bus 11's only reader;
+  - the 10 guard tests run in capstone's Thumb interpreter.
 
 Tests: `tests/test_floor_sidechain.py`. With `HX_FLOOR_HXF`, it runs the stages, and the simulator must catch
 four kinds of broken InputTap code.
@@ -103,7 +131,7 @@ four kinds of broken InputTap code.
   Key takes 382. That leaves 381, 383, 517, 518 and 605 for further Sidechain models.
 - **Planned steps** (each its own flag and build):
   - `NAM_KEY_FILTERS`: Key Low/High Cut (built: KF1);
-  - `NAM_KEY_LISTEN`: Key Listen with all its guards, headphones only;
+  - `NAM_KEY_LISTEN`: Key Listen with all its guards, headphones only (built: KL1);
   - `NAM_KEY_LISTEN_OUT`: Listen output routing;
   - then more keyed blocks and a stereo Hard Gate Key.
 - **HX Edit:** HX Unbound's editor doesn't list Hard Gate Key yet.
