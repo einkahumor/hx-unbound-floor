@@ -59,6 +59,43 @@ block family on one new DSP primitive, **InputTap**. Plan: nam-lite `helix-floor
   the stock headphone group. The ARM guards are `key_listen_arm.py`, placed by `stage_main` after segment 1.
   `listen_table_arm.MODELS` lists Hard Gate Key (382, value 8).
 
+### Key Listen Output (`NAM_KEY_LISTEN_OUT=1`, step 4, needs `NAM_KEY_LISTEN=1`)
+
+- **Global Settings → Ins/Outs, page 3, knob 5: Key Listen Output.** Where Key Listen plays the key, besides the
+  headphones:
+
+  | Value | Key Listen plays on |
+  |---|---|
+  | 1 Phones (default) | the headphones only, as without this flag |
+  | 2 Phones + 1/4" | the headphones and the 1/4" outputs |
+  | 3 Phones + XLR | the headphones and the XLR outputs |
+  | 4 Phones + Digital | the headphones and the Digital (S/PDIF / AES) outputs, left and right |
+
+  Same flag rule as on the headphones: where Listen is on, that output plays the key instead of the mix. With
+  Listen Off, every output plays the mix whatever this says. Before installing other firmware: set it back to
+  **Phones**.
+- **Setting ID 120.** A spare main-store ID (stock limits bool, default 1, so a unit that never wrote it reads 1 =
+  Phones). nam-lite GK33 used 118, which is Look A's on main. 120 is also in open PR #38's unassigned pool; the map
+  lists that as a known clash.
+- **DSP:** ListenOut takes ListenRead's place: the same row (`0x200598`) and region (70 of 72 instructions in
+  `0x8ea06..0x8ea4e`, `0x104`'s code still stock). Its control (pid 2) writes the setting's value to word 0 of mono
+  bus 11 (`0xe70c2`, used by no graph). On the headphone read (bus 10) it works as ListenRead, then hands bus 11
+  over to DSP0's feed. On the 1/4", XLR and Digital L / R reads (DSP1 members 123, 145, 167, 182; bus 5 counts as
+  Digital) it replaces the mix only when the value selects that output. Those four reads change type only, so each
+  keeps its 1 DM word.
+- **HD2_AppDSP1:** a new int parameter `keyListenOutput` (slot 55, 1..4, default 1). In its blob, slot 55 writes
+  pid 2 of the four output reads (phonesSelect's input node as the template). The parameter and its strings are
+  appended to Entry 4 in place.
+- **ARM** (nam-lite GK33's hooks, after Key Listen's guards; `listen_out_arm.py`, `listen_store_arm.py`):
+  - **L** the setting's limits (`0x2814ea2c`): int 1..4, default 1;
+  - **F** its value names: entered after the value-text function's push (`0x280941c8`), so it works behind the DSP
+    meter's trampoline at `0x280941c0`;
+  - **W** the store write (`0x2814f448`): a write to ID 120 also sets HD2_AppDSP1's `keyListenOutput`, under the
+    settings lock, only when it differs;
+  - **B** boot settings init (`0x28151320`): sends the stored value once;
+  - the label "Key Listen\nOutput" (long label only) and the Ins/Outs page 3 slot.
+- `--graphs` does the DSP1 reads, HD2_AppDSP1's blob and Entry 4, and writes hook W's string index into Entry 0.
+
 ## How it works
 
 **InputTap** is a new SHARC primitive (`floor/input_tap.py`).
@@ -121,9 +158,19 @@ block family on one new DSP primitive, **InputTap**. Plan: nam-lite `helix-floor
     347 instructions a call;
   - only Hard Gate Key's member 7 writes bus 11, ListenRead only on DSP1, and DSP0 85 is bus 11's only reader;
   - the 10 guard tests run in capstone's Thumb interpreter.
+- **With Key Listen Output:**
+  - ListenWrite is Key Listen's word for word; ListenOut and its control are as built (also after DSP_OPT);
+  - ssim runs ListenOut on every output read with every value, flags all / part / none / at the 0.5 edge, the
+    phones' hand-over of DSP0's feed, two blocks in a row with ListenWrite, and the control up to its jump to the
+    stock one; dirty M / L registers; at most 303 instructions a call;
+  - ListenOut only on DSP1's headphone and four output reads; mono bus 11 used by no graph;
+  - HD2_AppDSP1's blob: evaluated, slot 55 reaches pid 2 of the four reads only; the old nodes unchanged; Entry 4
+    read back, the old parameters unchanged;
+  - hooks L / F / W / B read back with the real string index; `l6ia_verify` again after `--graphs`;
+  - the 2 hook tests (61 and 104 cases) run in capstone's Thumb interpreter.
 
 Tests: `tests/test_floor_sidechain.py`. With `HX_FLOOR_HXF`, it runs the stages, and the simulator must catch
-four kinds of broken InputTap code.
+four kinds of broken InputTap code, five of broken Key Listen code and seven of broken Listen Output code.
 
 ## Limits and next steps
 
@@ -132,6 +179,6 @@ four kinds of broken InputTap code.
 - **Planned steps** (each its own flag and build):
   - `NAM_KEY_FILTERS`: Key Low/High Cut (built: KF1);
   - `NAM_KEY_LISTEN`: Key Listen with all its guards, headphones only (built: KL1);
-  - `NAM_KEY_LISTEN_OUT`: Listen output routing;
+  - `NAM_KEY_LISTEN_OUT`: Listen output routing (built: KLO1);
   - then more keyed blocks and a stereo Hard Gate Key.
 - **HX Edit:** HX Unbound's editor doesn't list Hard Gate Key yet.

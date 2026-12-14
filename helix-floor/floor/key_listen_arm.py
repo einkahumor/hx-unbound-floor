@@ -13,6 +13,11 @@ One table, many hooks (each module's docstring has the details; the nam-lite tes
   clear_listen_arm   I + J Action panel page 2 "Clear Listen" (every panel, GK29) and its press [GK27, GK28]
   listen_warn_arm    K "Key Listen On" every ~5 s while any Listen is On [GK30]
 Every site's stock bytes are checked before it is written; the hooks only ever turn Listen Off or read it.
+
+NAM_KEY_LISTEN_OUT=1 (key_listen_out.py) adds, behind them, Global Settings > Ins/Outs "Key Listen Output" (setting ID
+listen_store_arm.ID) [GK33]:
+  listen_out_arm     L the setting's limits (1..4), F its value names (Phones / Phones + 1/4" / + XLR / + Digital)
+  listen_store_arm   W the store write sends the value to HD2_AppDSP1 keyListenOutput, B once at boot
 """
 import os
 
@@ -22,14 +27,18 @@ import clip_guard_arm
 import flow_guard_arm
 import listen_table_arm
 import listen_warn_arm
+import listen_out_arm
+import listen_store_arm
 import load_guard_arm
 import notify_guard_arm
 import save_guard_arm
 
 ENABLED = os.environ.get("NAM_KEY_LISTEN") == "1"
+OUT = os.environ.get("NAM_KEY_LISTEN_OUT") == "1"      # (key_listen_out.ENABLED)
 TESTS = ("test_save_guard.py", "test_excl_guard.py", "test_load_guard.py", "test_flow_guard.py", "test_clip_guard.py",
          "test_notify_guard.py", "test_listen_table.py", "test_assign_guard.py", "test_clear_listen.py",
          "test_listen_warn.py")                       # build_floor2 runs them (capstone's Thumb interpreter)
+TESTS_OUT = ("test_listen_out.py", "test_listen_store_arm.py")    # with NAM_KEY_LISTEN_OUT
 
 
 def apply(im, put, log):
@@ -48,6 +57,9 @@ def apply(im, put, log):
            "clear": clear_listen_arm.apply(im, put, log, find)}
     clear_listen_arm.apply_all_panels(im, log)
     out["warn"] = listen_warn_arm.apply(im, put, log, find)
+    if OUT:
+        out["lout"] = listen_out_arm.apply(im, put, log)
+        out["store"] = listen_store_arm.apply(im, put, log, boot=True)
     return out
 
 
@@ -64,3 +76,8 @@ def verify(im, a):
     listen_warn_arm.verify(im, *a["warn"])
     assert a["load"][2:4] == (False, False) and a["save"][3:5] == (False, False), "no probes or markers"
     assert a["flow"][2] is not None, "hook E (the stored preset images) is in"
+    if OUT:
+        listen_out_arm.verify(im, *a["lout"])
+        assert listen_store_arm.verify(im, *a["store"]), "hook B is in"
+    else:
+        assert "lout" not in a and "store" not in a

@@ -83,6 +83,8 @@ def main():
         "NAM_KEY_FILTERS=1 needs NAM_SIDECHAIN=1"
     listen = os.environ.get("NAM_KEY_LISTEN") == "1"  # Key Listen + its guards (key_listen.py, key_listen_arm.py)
     assert not listen or os.environ.get("NAM_KEY_FILTERS") == "1", "NAM_KEY_LISTEN=1 needs NAM_KEY_FILTERS=1"
+    lout = os.environ.get("NAM_KEY_LISTEN_OUT") == "1"   # + Key Listen Output (key_listen_out.py, listen_out_arm.py,
+    assert not lout or listen, "NAM_KEY_LISTEN_OUT=1 needs NAM_KEY_LISTEN=1"   # listen_store_arm.py)
     if os.environ.get("NAM_SIDECHAIN") == "1":       # Dynamics -> Sidechain/Key: Hard Gate Key on InputTap (stage_sidechain.py;
         #                                             NAM_KEY_FILTERS=1: + Key Low / High Cut; NAM_KEY_LISTEN=1: + Key Listen)
         bf.run(os.path.join(HERE, "stage_sidechain.py"), s3, s3 + ".sc")
@@ -106,7 +108,7 @@ def main():
     bf.run(os.path.join(HERE, "test_ir_title.py"))
     if listen:                               # Key Listen's guards in capstone's Thumb interpreter (key_listen_arm.TESTS)
         import key_listen_arm
-        for t in key_listen_arm.TESTS:
+        for t in key_listen_arm.TESTS + (key_listen_arm.TESTS_OUT if lout else ()):
             bf.run(os.path.join(HERE, t))
     art = os.environ.get("NAM_ART")          # a folder of PNGs: personal pictures added to the image store (stage_art.py)
     if art:
@@ -127,6 +129,8 @@ def main():
     if listen:       # Key Listen's system graphs (DSP0 85, DSP1's headphone read); last, after Headphones Monitor (it checks
         bf.run(os.path.join(HERE, "stage_sidechain.py"), "--graphs", s4, s4 + ".graphs")   # the stock headphone group)
         os.replace(s4 + ".graphs", s4)
+        if lout:                             # Listen Output's --graphs also writes Entries 0 and 4: the archive again
+            assert "ALL OK" in bf.run(os.path.join(TOOLS, "l6ia_verify.py"), s4)
     if os.environ.get("NAM_SIDECHAIN") == "1":       # InputTap and Hard Gate Key as built, on the finished image (after DSP_OPT)
         bf.run(os.path.join(HERE, "stage_sidechain.py"), "--check", s4)
     # (the partition guard runs inside floor_hxf.pack below and prints its table into this log)
