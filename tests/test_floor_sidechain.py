@@ -3,7 +3,8 @@ Sidechain/Key with Hard Gate Key, whose key comes from any input through InputTa
 
 The first tests need no firmware. The rest run the stages on the stock Floor 3.80.0 file (not in the repo: point
 HX_FLOOR_HXF at Helix_Floor_v3.80.0_0x7d01f5efb.hxf): stage_slots2, stage_model, stage_sidechain, then stage_main with
-the flag on, and the --check on the result; and the simulator must catch broken InputTap code.
+the flag on, and the --check on the result; and the simulator must catch broken InputTap code. NAM_KEY_FILTERS=1
+(step 2): the same with Key Low Cut / Key High Cut.
 """
 import os
 import struct
@@ -40,6 +41,16 @@ def test_ids_and_names():
     assert sc.MODEL_PID not in (380, 516, 572, 768)            # NAM A2 Lite (first free), Lite 16 / 14, Pedal
     assert len(sc.SHORT) <= 16 and len(sc.DISPLAY) <= 25 and len(sc.FOLDER[1]) <= 25
     assert sc.FOLDER == (3, "Sidechain/Key") and sc.COST > sc.SRC_COST
+
+
+def test_key_filter_layout():
+    """GK11's member order (passed on the unit): InputTap, high-pass, low-pass, core, Level, output."""
+    a, b = sc.Layout(False), sc.Layout(True)
+    assert a.types == [0, 0, it.TAP_ID, sc.CORE, sc.LEVEL, 0] and a.n_par == 6 and a.cost == 140
+    assert b.types == [0, 0, it.TAP_ID, sc.BIQUAD, sc.BIQUAD, sc.CORE, sc.LEVEL, 0] and b.n_par == 8 and b.cost == 195
+    assert b.slot_move == {3: 6, 4: 7, 5: 8} and (b.core_path, b.level_path) == (6, 7)
+    assert [(f[0], f[1], f[3]) for f in sc.FILTERS] == [(4, 4, 7), (5, 3, 8)]     # high-pass type 4, low-pass 3
+    assert all(len(f[6]) <= 16 and len(f[7]) <= 10 for f in sc.FILTERS)
 
 
 # ---- with the stock Floor file ----
@@ -127,3 +138,49 @@ def test_e0_rows_refuse_a_taken_id(built):
     for f, taken in (([380, 381, 383], [380]), (free, [380, 382])):
         with pytest.raises(AssertionError, match="preset id 382"):
             sc.e0_rows(im, sm, db, f, taken)
+
+
+# ---- NAM_KEY_FILTERS=1 (step 2) ----
+
+@pytest.fixture(scope="module")
+def built_kf(built):
+    d = built[0]
+    env = {"NAM_KERNEL": "nam_floor5", "NAM_MAX_BLOCKS": "16", "NAM_SIDECHAIN": "1", "NAM_KEY_FILTERS": "1"}
+    log_sc = run(FLOOR / "stage_sidechain.py", d / "s2.l6ia", d / "kf3.l6ia", env=env)
+    log_main = run(FLOOR / "stage_main.py", d / "kf3.l6ia", d / "kf4.l6ia", env=env)
+    return d, log_sc, log_main
+
+
+def test_key_filters_stage_and_check(built_kf):
+    d, log_sc, log_main = built_kf
+    assert "key filters (NAM_KEY_FILTERS)" in log_sc and "DSP cost 195" in log_sc
+    assert "DSP cost 195" in log_main and "Table 2 row (8 parameters)" in log_main
+    env = {"NAM_SIDECHAIN": "1", "NAM_KEY_FILTERS": "1"}
+    out = run(FLOOR / "stage_sidechain.py", "--check", d / "kf4.l6ia", env=env)
+    assert "simulator PASS" in out and "key filters" in out
+    # a KF image is not an SC image, and the other way round
+    for path, flags in ((d / "kf4.l6ia", {"NAM_SIDECHAIN": "1"}), (d / "s4.l6ia", env)):
+        r = subprocess.run([sys.executable, str(FLOOR / "stage_sidechain.py"), "--check", str(path)], cwd=ROOT,
+                           capture_output=True, text=True,
+                           env={**{k: v for k, v in os.environ.items() if not k.startswith("NAM_")}, **flags})
+        assert r.returncode != 0
+
+
+def test_key_filters_only_its_entries_change(built_kf):
+    import patch_amp as pa
+    d, _, _ = built_kf
+    a, _ = pa.load_l6ia_from_any(str(d / "s3.l6ia"))
+    b, _ = pa.load_l6ia_from_any(str(d / "kf3.l6ia"))
+    assert pa.get_entry_swapped(a, 2) == pa.get_entry_swapped(b, 2), "the key filters change no DSP code"
+    db = pa.parse_entry3_full(pa.get_entry_swapped(b, 4))
+    k = pa.find_model(db, sc.NAME)
+    assert [p['name'] for p in k['params']][5:] == ["Key", "KeyLowCut", "KeyHighCut"]
+    assert [p['displayName'] for p in k['params']][6:] == ["Key Low Cut", "Key High Cut"]
+
+
+def test_key_filters_need_sidechain(built):
+    d = built[0]
+    r = subprocess.run([sys.executable, str(FLOOR / "stage_sidechain.py"), str(d / "s2.l6ia"), str(d / "x.l6ia")],
+                       cwd=ROOT, capture_output=True, text=True,
+                       env={**{k: v for k, v in os.environ.items() if not k.startswith("NAM_")}, "NAM_KEY_FILTERS": "1"})
+    assert r.returncode != 0 and "needs NAM_SIDECHAIN=1" in r.stderr

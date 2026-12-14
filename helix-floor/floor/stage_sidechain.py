@@ -18,6 +18,13 @@ Entry 4   The model HD2_GateHardGateKeyMono, "Hard Gate Key": Hard Gate Mono's r
 Entry 0   (e0_rows, called by stage_main) Table 1 row (preset id 382, DSP cost 140), Table 2 row (6 parameters),
           folder 3 of category 3 "Sidechain/Key" with the one item.
 
+NAM_KEY_FILTERS=1 (needs NAM_SIDECHAIN=1; step 2, docs/SIDECHAIN.md): Key Low Cut / Key High Cut, nam-lite GK11's
+filters (passed on the unit 2026-11-24) on Hard Gate Key. Two stock biquads (primitive 0x102, copies of the EQ
+"Low and High Cut" block's member 2) filter the key buffer 1 -> 1 after InputTap: members 3 high-pass, 4 low-pass;
+core, Level and output become members 5, 6, 7. The model blob sets their pids (type 4 / 3, 19.9 / 20100 Hz, gain 0,
+Q 0.707) and two float inputs on slots 7, 8 write their pid 2; map word 23 = 5. Entry 4 gets KeyLowCut /
+KeyHighCut with the EQ block's ranges ("Key Low Cut" / "Key High Cut"); DSP cost 140 -> 195 (GK11: + 55).
+
 usage: stage_sidechain.py <in.l6ia> <out.l6ia>
        stage_sidechain.py --check <image>      (the finished image: InputTap and the model still as built)
 """
@@ -39,21 +46,48 @@ from stage_slots import sums  # noqa: E402
 
 E_MAIN, E_COPY, E_DSP, E_DB, E_GL = 0, 1, 2, 4, 5
 ENABLED = os.environ.get("NAM_SIDECHAIN") == "1"
+KEY_FILTERS = os.environ.get("NAM_KEY_FILTERS") == "1"
 SRC_MODEL = "HD2_GateHardGateMono"
 NAME, DISPLAY, SHORT = "HD2_GateHardGateKeyMono", "Hard Gate Key", "Hard Gate Key"
 FOLDER = (3, "Sidechain/Key")                  # category 3 = Dynamics (Mono, Stereo, Legacy): its 4th folder
 # Preset id: fixed (saved presets name it). Ids must be <= 832 (a reverse map of 833 entries, FINDINGS.md); stock
 # leaves 380..383, 516..518, 572, 605, 768 free; NAM takes 380 (A2 Lite), 516, 572 (Lite 16 / 14), 768 (Pedal).
 MODEL_PID = 382
-SRC_COST, COST = 115, 140                      # Hard Gate 115; InputTap at most 315 instructions a call (~0.2% of
-#                                                a DSP, ~19 units of 9,000), rounded up with a margin
+SRC_COST, COST_SC, COST_KF = 115, 140, 195    # Hard Gate 115; InputTap at most 315 instructions a call (~0.2% of
+#                                                a DSP, ~19 units of 9,000), rounded up with a margin; the two
+#                                                biquads + 55 (GK11: Hard Gate 115 -> 170)
 GATE, CORE, LEVEL = 0x6000e0, 0x23f0, 0x80
 GATE_TYPES, GATE_KINDS = [0, 0, CORE, LEVEL, 0], [4, 1, 0, 0, 8]
 TAP_MEMBER = 2
 TAP_PATH = TAP_MEMBER + 1                      # paths are 1-based member numbers
-SLOT_MOVE = {3: 4, 4: 5, 5: 6}                 # core, Level, output move up one
 N_SRC_PAR, KEY_SLOT, KEY_NAME = 5, 6, "Key"
-INT_INPUT_OP, WRITE_OP, READ_OP = 0x0b, 1, 2
+INT_INPUT_OP, WRITE_OP, READ_OP, FLOAT_INPUT_OP = 0x0b, 1, 2, 10
+# NAM_KEY_FILTERS: the EQ block's biquad, two copies after InputTap
+EQ_DONOR, EQ = "HD2_EQLowCutHighCutMono", 0x6000d2
+BIQUAD = 0x102
+Q = 0.707
+F = lambda x: struct.unpack('<I', struct.pack('<f', x))[0]
+# (member path, biquad type, frequency = Off, knob slot, Entry 4 name, the donor's parameter, display, short)
+FILTERS = ((4, 4, 19.9, 7, "KeyLowCut", "LowCut", "Key Low Cut", "Key LoCut"),
+           (5, 3, 20100.0, 8, "KeyHighCut", "HighCut", "Key High Cut", "Key HiCut"))
+
+
+class Layout:
+    """Member layout of Hard Gate Key: step 1 (SC) or with the key filters (KF)."""
+    def __init__(self, kf):
+        self.kf = kf
+        self.filters = FILTERS if kf else ()
+        n = len(self.filters)
+        self.types = [0, 0, it.TAP_ID] + [BIQUAD] * n + [CORE, LEVEL, 0]
+        self.slot_move = {3: 4 + n, 4: 5 + n, 5: 6 + n}      # core, Level, output (tree slot / path = member + 1)
+        self.core_path, self.level_path = 4 + n, 5 + n
+        self.cost = COST_KF if kf else COST_SC
+        self.n_par = N_SRC_PAR + 1 + n
+
+
+LAY = Layout(KEY_FILTERS)
+COST = LAY.cost
+SLOT_MOVE = LAY.slot_move
 N_STOCK_BLOBS = 863                            # Floor 3.80.0: blobs 0..862 (stage_model.N_MODELS)
 
 
@@ -125,12 +159,22 @@ def check_stock_gate(b0):
     return h, g
 
 
-def add_composite(b0):
-    """Blob 0 with a new composite: Hard Gate Mono's members, InputTap inserted as member 2. Hard Gate Mono's
-    table and lists are copied as one relocated block (as patch_amp.clone_composite_in_blob0), the table one
-    member longer, InputTap's init list [1, 0] after the lists. No existing composite changes."""
+def biquad_template(b0):
+    """The EQ "Low and High Cut" block's member 2: a stock biquad, buffer 1 -> 1, no init list."""
+    tmpl = list(gl.table(b0, EQ)[2])
+    assert tmpl[6] == BIQUAD and tmpl[13:16] == [9, 4, 0] and tmpl[11] == 0 and tmpl[4] == 0
+    assert tmpl[7] == 1 and tmpl[9] == 1
+    return tmpl
+
+
+def add_composite(b0, lay=LAY):
+    """Blob 0 with a new composite: Hard Gate Mono's members, InputTap inserted as member 2 (and with the key
+    filters, two biquads as members 3, 4). Hard Gate Mono's table and lists are copied as one relocated block (as
+    patch_amp.clone_composite_in_blob0), the table longer, InputTap's init list [1, 0] after the lists. No existing
+    composite changes."""
     assert not gl.users_of(b0, (it.TAP_ID, it.TAIL_ID)), "InputTap's ids are already used in Blob 0"
     h, g = check_stock_gate(b0)
+    nf = len(lay.filters)
     n, ctab = b0[0xf], b0[0x10]
     tab0, tab_end, src_end = h[3], h[3] + 20 * len(g), h[5] + 4 * h[4]
     for r in g:
@@ -141,17 +185,26 @@ def add_composite(b0):
     new_ctab = len(nb)
     nb += b0[ctab: ctab + 7 * n] + [0] * 7
     dst = len(nb)
-    lists_at = dst + 20 * (len(g) + 1)
+    lists_at = dst + 20 * (len(g) + 1 + nf)
     rel = lambda ref: ref - tab_end + lists_at
     tap_init = lists_at + len(lists)
     end = tap_init + 2
     out_ref = rel(g[1][10])                            # the self tap's output list [1]
     tap = [TAP_MEMBER, 0, end, 0, 0, TAP_MEMBER, it.TAP_ID, 0, out_ref, 1, out_ref, 1, tap_init,
            it.DM_WORDS, 0, 0, 0, 0, 0, 0]              # (the link receive's shape: no inputs, one output, pid 1)
+    filt = []
+    if nf:                                             # GK11's biquads: buffer 1 -> 1, no enable, an empty init
+        tmpl = biquad_template(b0)                     # list (the model blob sets the pids)
+        for _ in lay.filters:
+            r = list(tmpl)
+            r[1], r[2] = 0, rel(g[1][2])
+            r[8], r[10] = out_ref, out_ref
+            r[12] = rel(g[1][12])
+            filt.append(r)
     members = []
-    for r in g[:TAP_MEMBER] + [tap] + g[TAP_MEMBER:]:
+    for r in g[:TAP_MEMBER] + [tap] + filt + g[TAP_MEMBER:]:
         r = list(r)
-        if r[6] != it.TAP_ID:
+        if r[6] not in (it.TAP_ID, BIQUAD):
             for col in (2, 8, 10, 12):
                 r[col] = rel(r[col])
         k = len(members)
@@ -165,7 +218,7 @@ def add_composite(b0):
     return nb, comp
 
 
-def verify_composite(b0, nb, comp, cap):
+def verify_composite(b0, nb, comp, cap, lay=LAY):
     err = pa.sharc_blob0_check(nb, max_words=cap)
     assert err is None, f"the SHARC would refuse this Blob 0: {err}"
     assert nb[:len(b0)][:0xf] == b0[:0xf] and nb[0x11:len(b0)] == b0[0x11:], "Blob 0 changed before its end"
@@ -173,9 +226,10 @@ def verify_composite(b0, nb, comp, cap):
     assert [gl.header(nb, 0x600000 + c)[1] for c in range(n)] == [gl.header(b0, 0x600000 + c)[1] for c in range(n)], \
         "an existing composite header changed"
     old, new = gl.table(b0, GATE), gl.table(nb, comp)
-    assert [r[6] for r in new] == [0, 0, it.TAP_ID, CORE, LEVEL, 0]
+    nf = len(lay.filters)
+    assert [r[6] for r in new] == lay.types
     assert all(r[0] == r[5] == k for k, r in enumerate(new))
-    for k, j in ((0, 0), (1, 1), (2, 3), (3, 4), (4, 5)):
+    for k, j in ((0, 0), (1, 1), (2, 3 + nf), (3, 4 + nf), (4, 5 + nf)):
         a, b = old[k], new[j]
         assert [a[c] for c in range(20) if c not in (0, 2, 5, 8, 10, 12)] == \
             [b[c] for c in range(20) if c not in (0, 2, 5, 8, 10, 12)], f"member {k} changed"
@@ -184,13 +238,25 @@ def verify_composite(b0, nb, comp, cap):
     t = new[TAP_MEMBER]
     assert t[4] == 0 and t[1] == 0 and gl.io(nb, t, 7) == [] and gl.io(nb, t, 9) == [1]
     assert gl.init_list(nb, t) == [1, 0] and t[13:] == [it.DM_WORDS, 0, 0, 0, 0, 0, 0]
-    assert sums(nb, comp) == [sums(b0, GATE)[0] + it.DM_WORDS] + sums(b0, GATE)[1:]
+    extra = [it.DM_WORDS, 0, 0]
+    if nf:
+        tmpl = biquad_template(b0)
+        for j in range(nf):
+            r = new[TAP_MEMBER + 1 + j]
+            assert r[1] == 0 and r[4] == 0 and r[6:8] == tmpl[6:8] and r[9] == tmpl[9] and r[11] == 0
+            assert r[13:] == tmpl[13:] and gl.init_list(nb, r) == []
+            assert gl.io(nb, r, 7) == gl.io(nb, r, 9) == [1], "a key filter is not buffer 1 -> 1"
+        extra = [extra[i] + nf * tmpl[13 + i] for i in range(3)]
+    assert gl.io(nb, new[3 + nf], 7) == [0, 1], "the core does not take [audio, key]"
+    assert sums(nb, comp) == [a + b for a, b in zip(sums(b0, GATE), extra)]
     assert gl.users_of(nb, (it.TAP_ID, it.TAIL_ID)) == [(comp, TAP_MEMBER)]
 
 
 # ---------------------------------------------------------------- Entry 5, the model blob
-def key_blob(words, comp):
-    """Hard Gate Mono's model blob on the new composite, with InputTap's entries and the Key input."""
+def key_blob(words, comp, lay=LAY):
+    """Hard Gate Mono's model blob on the new composite, with InputTap's entries and the Key input (and with the
+    key filters: their tree / sub-list entries, init records and two float inputs writing their pid 2)."""
+    SLOT_MOVE = lay.slot_move
     x = mb.Blob.load(words)
     assert x.tree[0][:2] == [0, GATE] and x.tree[0][3] == len(x.tree) - 1
     assert sorted(t[0] for t in x.tree[1:]) == [3, 4] and all(t[1] == 0xffffffff and t[3] == 0 for t in x.tree[1:])
@@ -198,6 +264,8 @@ def key_blob(words, comp):
     for t in x.tree[1:]:
         t[0] = SLOT_MOVE[t[0]]
     x.tree.append([TAP_PATH, 0xffffffff, 0, 0])
+    for fl in lay.filters:
+        x.tree.append([fl[0], 0xffffffff, 0, 0])
     x.tree[0][3] = len(x.tree) - 1
 
     def remap(ref):
@@ -220,6 +288,8 @@ def key_blob(words, comp):
     ords = sorted(x.value(s[1])[0] for s in x.sub)
     assert ords == list(range(1, len(x.sub) + 1)), f"sub list ordinals {ords}"
     x.sub.append([x.array([TAP_PATH]), x.array([len(x.sub) + 1])])
+    for fl in lay.filters:
+        x.sub.append([x.array([fl[0]]), x.array([len(x.sub) + 1])])
     # the map: an int input on the Key slot -> a writer of InputTap's pid 1 (a member parameter, kind 1)
     assert gl.pmap_sizes(pm) == pm[12:18], "the map's sizes do not follow its tables"
     nA, nC, nD, nE = pm[18], pm[20], pm[21], pm[22]
@@ -227,7 +297,7 @@ def key_blob(words, comp):
     dt = [pm[pm[6] + 4 * k: pm[6] + 4 * k + 4] for k in range(nD)]
     et = [pm[pm[8] + 4 * k: pm[8] + 4 * k + 4] for k in range(nE)]
     assert sorted(r[2] for r in dt) == list(range(1, N_SRC_PAR + 1)), "slot map is not slots 1..5"
-    assert pm[23] == len(x.sub) - 1 == 2, "map word 23 is not the gate's sub-list count"
+    assert pm[23] == len(x.sub) - 1 - len(lay.filters) == 2, "map word 23 is not the gate's sub-list count"
     wtp = next(nodes[k] for k in writers if pm[nodes[k][0] + 2] == 1)
     data = len(pm)
     pm += [x.array([TAP_PATH]), 1, 1]                 # writer data: {path [3], pid 1, a member parameter}
@@ -239,6 +309,19 @@ def key_blob(words, comp):
     et.append([i, len(et), len(et), 0])
     nodes.append([data, 0, wi] + list(wtp[3:]))
     ct.append([i, wi, 0, 0])
+    if lay.filters:                                    # GK11's knob map: a float input per filter -> its pid 2
+        fin = next(nd for nd in nodes if nd[3] == FLOAT_INPUT_OP)
+        for path, typ, hz, knob, *_ in lay.filters:
+            data = len(pm)
+            pm += [x.array([path]), 2, 1]              # writer data: {path, pid 2, a member parameter} (the EQ's)
+            x.map_refs.append(data)
+            x.reloc_order.append(("m", data))
+            i, wi = len(nodes), len(nodes) + 1
+            nodes.append([fin[0], 0, i] + list(fin[3:]))
+            dt.append([i, len(et), knob, 0])
+            et.append([i, len(et), len(et), 0])
+            nodes.append([data, 0, wi] + list(wtp[3:]))
+            ct.append([i, wi, 0, 0])
     pm[0] = len(pm)
     pm += [w for nd in nodes for w in nd]
     pm[4] = len(pm)
@@ -251,9 +334,16 @@ def key_blob(words, comp):
     gl.member_table(pm, len(x.sub))
     pm[12:18] = gl.pmap_sizes(pm)
     root = x.array([0])
-    for path, pid in ((root, KEY_SLOT), (x.array([TAP_PATH]), 1)):      # Key = 0 (Self), InputTap pid 1 = 0
+    pins = [[root, KEY_SLOT, x.value_array([0]), 1], [x.array([TAP_PATH]), 1, x.value_array([0]), 1]]
+    for path, typ, hz, knob, *_ in lay.filters:        # (Key = Self, InputTap pid 1 = 0) the filters' pids, Off
+        p = x.array([path])
+        pins += [[p, 1, x.value_array([typ]), 1], [p, 2, x.value_array([F(hz)]), 1],
+                 [p, 3, x.value_array([0]), 1], [p, 4, x.value_array([F(Q)]), 1]]
+    for path, typ, hz, knob, *_ in lay.filters:        # the knobs' root defaults
+        pins.append([root, knob, x.value_array([F(hz)]), 1])
+    for r in pins:
         x.reloc_order.append(("p", len(x.pins)))
-        x.pins.append([path, pid, x.value_array([0]), 1])
+        x.pins.append(r)
     return x.dump()
 
 
@@ -270,27 +360,43 @@ def writers_of(x):
     return out
 
 
-def verify_key_blob(old_words, new_words, nb0, comp):
+def verify_key_blob(old_words, new_words, nb0, comp, lay=LAY):
+    SLOT_MOVE, nf = lay.slot_move, len(lay.filters)
     old, new = mb.Blob.load(old_words), mb.Blob.load(new_words)
     assert new.dump() == new_words, "the new blob does not round-trip"
     assert not mb.stock_rules(new), f"the blob breaks the stock array rules: {mb.stock_rules(new)}"
     types = [r[6] for r in gl.table(nb0, comp)]
-    assert new.tree[0][1] == comp and sorted(t[0] for t in new.tree[1:]) == [TAP_PATH, 4, 5]
+    assert types == lay.types
+    assert new.tree[0][1] == comp and sorted(t[0] for t in new.tree[1:]) == \
+        sorted([TAP_PATH, lay.core_path, lay.level_path] + [fl[0] for fl in lay.filters])
     wo, wn = writers_of(old), writers_of(new)
-    assert len(wn) == len(wo) + 1
+    assert len(wn) == len(wo) + 1 + nf
     for (po, pid, kd, so, sl), (pn, qid, kn, sn, sm) in zip(wo, wn):
         assert (pid, kd, so, sl) == (qid, kn, sn, sm) and pn == [SLOT_MOVE.get(po[0], po[0])]
         if po != [0]:
             assert types[pn[0] - 1] == GATE_TYPES[po[0] - 1], f"writer {po} -> {pn} now hits another type"
-    assert wn[-1] == ([TAP_PATH], 1, 1, [INT_INPUT_OP], [KEY_SLOT]) and types[TAP_PATH - 1] == it.TAP_ID
+    assert wn[len(wo)] == ([TAP_PATH], 1, 1, [INT_INPUT_OP], [KEY_SLOT]) and types[TAP_PATH - 1] == it.TAP_ID
+    for w, (path, typ, hz, knob, *_) in zip(wn[len(wo) + 1:], lay.filters):
+        assert w == ([path], 2, 1, [FLOAT_INPUT_OP], [knob]) and types[path - 1] == BIQUAD, w
     v = new.value
     pins_o = [(old.value(r[0]), r[1], old.value(r[2]), r[3]) for r in old.pins]
     pins_n = [(v(r[0]), r[1], v(r[2]), r[3]) for r in new.pins]
     assert pins_n[:len(pins_o)] == [([SLOT_MOVE.get(p[0], p[0])], pid, val, k) for p, pid, val, k in pins_o]
-    assert pins_n[len(pins_o):] == [([0], KEY_SLOT, [0], 1), ([TAP_PATH], 1, [0], 1)]
-    assert [(v(a), v(b)) for a, b in new.sub] == [([5], [1]), ([4], [2]), ([TAP_PATH], [3])]
+    want = [([0], KEY_SLOT, [0], 1), ([TAP_PATH], 1, [0], 1)]
+    for path, typ, hz, knob, *_ in lay.filters:
+        want += [([path], 1, [typ], 1), ([path], 2, [F(hz)], 1), ([path], 3, [0], 1), ([path], 4, [F(Q)], 1)]
+    want += [([0], knob, [F(hz)], 1) for path, typ, hz, knob, *_ in lay.filters]
+    assert pins_n[len(pins_o):] == want
+    assert [(v(a), v(b)) for a, b in new.sub] == [([lay.level_path], [1]), ([lay.core_path], [2]), ([TAP_PATH], [3])] + \
+        [([fl[0]], [4 + j]) for j, fl in enumerate(lay.filters)]
+    rd = [(v(new.pm[nd[0] + 1])) for nd in gl.map_tables(new.pm)[0] if nd[3] == READ_OP]
+    assert rd == [[lay.core_path]], "the op 2 node (gain-reduction meter) does not read the core"
     pm = new.pm
-    assert pm[23] == 3 and pm[10] == pm[8] + 4 * pm[22] and len(pm) == pm[10] + 24 and not any(pm[pm[10]:])
+    D = [pm[pm[6] + 4 * k: pm[6] + 4 * k + 4] for k in range(pm[21])]
+    assert sorted(r[2] for r in D) == list(range(1, lay.n_par + 1)), "slot map"
+    ns = len(new.sub)
+    assert pm[23] == ns == 3 + nf and pm[10] == pm[8] + 4 * pm[22] and len(pm) == pm[10] + 8 * ns \
+        and not any(pm[pm[10]:]), "the member table is not an empty table of 8 x word 23 after the E table"
 
 
 def append_blob(w, words):
@@ -319,18 +425,18 @@ def append_blob(w, words):
     return out, nblobs
 
 
-def apply_e5(data, e5, src_blob):
+def apply_e5(data, e5, src_blob, lay=LAY):
     from stage_model import BLOB0_CAP
     w = gl.e2_words(e5)
     b0 = gl.blob(w, 0)
     hits = other_graph_users(data, (it.TAP_ID, it.TAIL_ID))
     assert not hits, f"InputTap's ids are used by the I/O pair graphs: {hits[:4]}"
-    nb0, comp = add_composite(b0)
-    verify_composite(b0, nb0, comp, BLOB0_CAP)
+    nb0, comp = add_composite(b0, lay)
+    verify_composite(b0, nb0, comp, BLOB0_CAP, lay)
     old = gl.blob(w, src_blob)
     assert old[old[2] + 1] == GATE, f"blob {src_blob} is not Hard Gate Mono's"
-    kb = key_blob(old, comp)
-    verify_key_blob(old, kb, nb0, comp)
+    kb = key_blob(old, comp, lay)
+    verify_key_blob(old, kb, nb0, comp, lay)
     out = gl.replace_blob(w, 0, nb0)
     out, k = append_blob(out, kb)
     for j, (ln, off) in enumerate(gl.directory(w)):
@@ -341,7 +447,7 @@ def apply_e5(data, e5, src_blob):
 
 
 # ---------------------------------------------------------------- Entry 4 (the model database)
-def apply_e4(e4, blob_index):
+def apply_e4(e4, blob_index, lay=LAY):
     from stage_model import _floor_copy
     add_model_entry3 = _floor_copy(pa.add_model_entry3)
     db = pa.parse_entry3_full(e4)
@@ -363,6 +469,17 @@ def apply_e4(e4, blob_index):
     key_meta = [("displayType", 7, "list")] + [(str(k), 7, s) for k, s in enumerate(it.KEYS)]
     params.append({'name': KEY_NAME, 'type': 2, 'raw': [0, 0, 0, 2, KEY_SLOT, 0, it.N_IDX - 1, 0],
                    'meta': key_meta, 'state': 'KeyState'})
+    if lay.filters:
+        dn = {p['name']: p for p in pa.find_model(db, EQ_DONOR)['params']}
+    for path, typ, hz, knob, name, src, disp, short in lay.filters:
+        d = dn[src]
+        raw = list(struct.unpack_from('<5I3I', e4, d['off']))
+        meta = [(S[a], t, S[v] if t == 7 else v) for a, t, v in
+                (struct.unpack_from('<3I', e4, raw[1] + 12 * k) for k in range(raw[0]))]
+        meta = [(a, t, disp if a == 'displayName' else v) for a, t, v in meta if a != 'displayNameShort']
+        meta.append(('displayNameShort', 7, short))
+        raw[4] = knob
+        params.append({'name': name, 'type': d['type'], 'raw': raw, 'meta': meta, 'state': name + 'State'})
     new, model_id, groups = add_model_entry3(e4, m, NAME, DISPLAY, blob_index, params)
     # states as the gate's (its own word 1, one per map input in E-table order), the Key's after them
     db2 = pa.parse_entry3_full(new)
@@ -371,14 +488,16 @@ def apply_e4(e4, blob_index):
     e = bytearray(new)
     st_new = b"".join(struct.pack('<5I', *s) for s in states) + \
         struct.pack('<5I', 0, states[0][1], S2.index("KeyState"), 2, N_SRC_PAR)
-    assert nm['words'][6] == N_SRC_PAR + 1
+    for j, fl in enumerate(lay.filters):              # (map inputs in E-table order: the gate's, Key, the filters)
+        st_new += struct.pack('<5I', 0, states[0][1], S2.index(fl[4] + "State"), 3, N_SRC_PAR + 1 + j)
+    assert nm['words'][6] == lay.n_par
     e[nm['words'][10]: nm['words'][10] + len(st_new)] = st_new
     h = list(struct.unpack_from('<10I', e, 0))
     assert h[2] == len(e)
     return bytes(e), model_id, groups, nm['words'][2]
 
 
-def verify_e4(old, new, blob_index):
+def verify_e4(old, new, blob_index, lay=LAY):
     a, b = pa.parse_entry3_full(old), pa.parse_entry3_full(new)
     assert [(x['name'], x['model_id'], x['blob_index']) for x in a['models']] == \
         [(x['name'], x['model_id'], x['blob_index']) for x in b['models'][:len(a['models'])]], "a model changed"
@@ -388,10 +507,19 @@ def verify_e4(old, new, blob_index):
     assert b['strings'][:len(a['strings'])] == a['strings']
     g, k = pa.find_model(b, SRC_MODEL), pa.find_model(b, NAME)
     assert k['name'] == NAME and k['blob_index'] == blob_index and len(b['models']) == len(a['models']) + 1
-    assert [p['name'] for p in k['params']] == [p['name'] for p in g['params']] + [KEY_NAME]
+    assert [p['name'] for p in k['params']] == [p['name'] for p in g['params']] + [KEY_NAME] + \
+        [fl[4] for fl in lay.filters]
     for p, q in zip(g['params'], k['params']):
         assert {x: p[x] for x in p if x != 'off'} == {x: q[x] for x in q if x != 'off'}, p['name']
-    kp = k['params'][-1]
+    dn = {p['name']: p for p in pa.find_model(b, EQ_DONOR)['params']}
+    for q, (path, typ, hz, knob, name, src, disp, short) in zip(k['params'][N_SRC_PAR + 1:], lay.filters):
+        d = dn[src]
+        assert q['slot'] == knob and (q['type'], q['min'], q['max'], q['default']) == \
+            (d['type'], d['min'], d['max'], d['default']), name
+        assert q['meta'] == {**{a: (disp if a == 'displayName' else v) for a, v in d['meta'].items()},
+                             'displayNameShort': short}, q['meta']
+        assert struct.unpack('<f', struct.pack('<f', hz))[0] == d['default']
+    kp = k['params'][N_SRC_PAR]
     assert kp['slot'] == KEY_SLOT and kp['type'] == 2 and kp['meta'] == \
         {'displayType': 'list', **{str(j): s for j, s in enumerate(it.KEYS)}}
     assert struct.unpack('<3I', struct.pack('<3f', kp['min'], kp['max'], kp['default'])) == (0, it.N_IDX - 1, 0)
@@ -402,17 +530,21 @@ def verify_e4(old, new, blob_index):
     assert meta(new, kw) == [(x, t, DISPLAY if x == 'displayName' else v) for x, t, v in meta(new, gw)]
     st = lambda dd: [struct.unpack_from('<5I', new, dd[10] + 20 * j) for j in range(dd[6])]
     assert st(kw)[:N_SRC_PAR] == st(gw) and st(kw)[N_SRC_PAR] == (0, st(gw)[0][1], S.index("KeyState"), 2, N_SRC_PAR)
+    assert st(kw)[N_SRC_PAR + 1:] == [(0, st(gw)[0][1], S.index(fl[4] + "State"), 3, N_SRC_PAR + 1 + j)
+                                      for j, fl in enumerate(lay.filters)]
     return k
 
 
 # ---------------------------------------------------------------- Entry 0 (from stage_main.tables)
-def e0_rows(im, smain, db, free, taken):
+def e0_rows(im, smain, db, free, taken, lay=LAY):
     """Hard Gate Key's Table 1 and Table 2 rows and its new folder: (t1 row, t2 row, (list index, count, items),
     (category, folder index, name bytes), log). Called by stage_main.tables() when NAM_SIDECHAIN=1."""
     g_ni = pa.find_model(db, SRC_MODEL)['words'][2]
     k = pa.find_model(db, NAME)
     assert k['name'] == NAME, "run stage_sidechain first"
     ni, n_par = k['words'][2], len(k['params'])
+    assert n_par == lay.n_par, f"Hard Gate Key has {n_par} parameters, the layout {lay.n_par} (NAM_KEY_FILTERS?)"
+    COST = lay.cost
     assert MODEL_PID in free and MODEL_PID not in taken, f"preset id {MODEL_PID} is not free (free: {free})"
     tab1 = im.u32(smain.TAB1_BASE_PTRS[0])
     rows = [struct.unpack('<IHHI', im.rd(tab1 + 12 * i, 12)) for i in range(823)]
@@ -442,13 +574,13 @@ def e0_rows(im, smain, db, free, taken):
     return t1, bytes(row), (4 * cat + nsub, 1, bytes(item)), (cat, nsub, fb), log
 
 
-def check_e0(im, smain, ni):
+def check_e0(im, smain, ni, lay=LAY):
     """The finished Entry 0: the rows, the folder and its one item."""
     cat, fname = FOLDER
     tab1 = im.u32(smain.TAB1_BASE_PTRS[0])
     n1 = smain.pa._decode_thumb_movw(im.rd(smain.TAB1_CNT_INSN, 4))[1]
     rows = [struct.unpack('<IHHI', im.rd(tab1 + 12 * i, 12)) for i in range(n1)]
-    assert [r for r in rows if r[0] == ni] == [(ni, MODEL_PID, 0, COST)] and [r[1] for r in rows].count(MODEL_PID) == 1
+    assert [r for r in rows if r[0] == ni] == [(ni, MODEL_PID, 0, lay.cost)] and [r[1] for r in rows].count(MODEL_PID) == 1
     tab2 = im.u32(smain.TAB2_BASE_PTR)
     n2 = smain.pa._decode_thumb_movw(im.rd(smain.TAB2_CNT_INSN, 4))[1]
     assert [im.u32(tab2 + 44 * i) for i in range(n2)].count(ni) == 1
@@ -459,7 +591,7 @@ def check_e0(im, smain, ni):
 
 
 # ---------------------------------------------------------------- the stage
-def apply(data):
+def apply(data, lay=LAY):
     e2 = e2_payload(data)
     new2, (na, nb), n_old, n_new = apply_e2(e2)
     n_max, n_self, _ = check_e2(new2)
@@ -467,9 +599,9 @@ def apply(data):
     e5 = pa.get_entry_swapped(data, E_GL)
     db = pa.parse_entry3_full(e4)
     src_blob = pa.find_model(db, SRC_MODEL)['blob_index']
-    new5, comp, k, (l0, l1) = apply_e5(data, e5, src_blob)
-    new4, model_id, groups, ni = apply_e4(e4, k)
-    verify_e4(e4, new4, k)
+    new5, comp, k, (l0, l1) = apply_e5(data, e5, src_blob, lay)
+    new4, model_id, groups, ni = apply_e4(e4, k, lay)
+    verify_e4(e4, new4, k, lay)
     log = [f"sidechain: InputTap {it.TAP_ID:#x} at {it.A_LO:#x} ({na} instructions) + {it.B_LO:#x} ({nb}); registry row "
            f"{it.TAP_REC:#x} -> {[hex(x) for x in it.NEW_REC]}; Entry 2 {n_old:#x} -> {n_new:#x} bytes ({E2_MAX - n_new} spare)",
            f"sidechain: simulator PASS ({it.N_IDX} keys + out-of-range, both DSPs, 4 cycles; at most {n_max} "
@@ -477,10 +609,14 @@ def apply(data):
            f"sidechain: composite {comp:#x} = Hard Gate Mono with InputTap as member {TAP_MEMBER}; Blob 0 {l0:#x} -> {l1:#x} words",
            f"sidechain: model blob {k} (Hard Gate Mono's blob {src_blob}, renumbered; Key slot {KEY_SLOT} -> InputTap pid 1)",
            f"sidechain: model DB '{DISPLAY}' ({NAME}) = model {model_id} on blob {k}, name index {ni}, groups {groups}"]
+    if lay.filters:
+        log.append(f"sidechain: key filters (NAM_KEY_FILTERS): members 3 high-pass, 4 low-pass ({BIQUAD:#x}, buffer 1 -> 1), "
+                   f"core / Level / output -> 5 / 6 / 7; knobs {', '.join(fl[6] for fl in lay.filters)} on slots "
+                   f"{', '.join(str(fl[3]) for fl in lay.filters)} -> pid 2; DSP cost {lay.cost}")
     return {E_DSP: new2, E_DB: new4, E_GL: new5}, log
 
 
-def check_image(path):
+def check_image(path, lay=LAY):
     """The finished image (after DSP_OPT and everything else): InputTap as built and simulated again, the model,
     its composite and blob, the Entry 0 rows."""
     import stage_main as smain
@@ -493,17 +629,22 @@ def check_image(path):
     kb = gl.blob(w, k['blob_index'])
     comp = kb[kb[2] + 1]
     b0 = gl.blob(w, 0)
-    assert [r[6] for r in gl.table(b0, comp)] == [0, 0, it.TAP_ID, CORE, LEVEL, 0]
+    assert [r[6] for r in gl.table(b0, comp)] == lay.types
     assert gl.users_of(b0, (it.TAP_ID, it.TAIL_ID)) == [(comp, TAP_MEMBER)]
     x = mb.Blob.load(kb)
-    assert not mb.stock_rules(x) and writers_of(x)[-1] == ([TAP_PATH], 1, 1, [INT_INPUT_OP], [KEY_SLOT])
-    check_e0(smain.Image(pa.get_entry_swapped(data, E_MAIN)), smain, k['words'][2])
+    nf = len(lay.filters)
+    assert not mb.stock_rules(x) and writers_of(x)[-1 - nf] == ([TAP_PATH], 1, 1, [INT_INPUT_OP], [KEY_SLOT])
+    assert [w for w in writers_of(x)[len(writers_of(x)) - nf:]] == \
+        [([fl[0]], 2, 1, [FLOAT_INPUT_OP], [fl[3]]) for fl in lay.filters]
+    assert len(k['params']) == lay.n_par
+    check_e0(smain.Image(pa.get_entry_swapped(data, E_MAIN)), smain, k['words'][2], lay)
     return (f"sidechain check: {os.path.basename(path)}: InputTap code, row and simulator PASS (at most {n_max} "
             f"instructions a call); '{DISPLAY}' on composite {comp:#x}, blob {k['blob_index']}, preset id {MODEL_PID}, "
-            f"folder '{FOLDER[1]}'")
+            f"folder '{FOLDER[1]}'" + (", key filters" if lay.filters else ""))
 
 
 def main():
+    assert ENABLED or not KEY_FILTERS, "NAM_KEY_FILTERS=1 needs NAM_SIDECHAIN=1"
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if "--check" in sys.argv:
         print(check_image(args[0]))

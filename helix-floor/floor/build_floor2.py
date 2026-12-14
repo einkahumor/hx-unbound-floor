@@ -79,7 +79,10 @@ def main():
     bf.run(os.path.join(HERE, "stage_slots2.py"), s0, s1)
     bf.run(os.path.join(HERE, "stage_model.py"), s1, s2)
     bf.run(os.path.join(HERE, "stage_kernel.py"), s2, s3)
-    if os.environ.get("NAM_SIDECHAIN") == "1":       # Dynamics -> Sidechain/Key: Hard Gate Key on InputTap (stage_sidechain.py)
+    assert os.environ.get("NAM_KEY_FILTERS") != "1" or os.environ.get("NAM_SIDECHAIN") == "1", \
+        "NAM_KEY_FILTERS=1 needs NAM_SIDECHAIN=1"
+    if os.environ.get("NAM_SIDECHAIN") == "1":       # Dynamics -> Sidechain/Key: Hard Gate Key on InputTap (stage_sidechain.py;
+        #                                             NAM_KEY_FILTERS=1: + Key Low / High Cut)
         bf.run(os.path.join(HERE, "stage_sidechain.py"), s3, s3 + ".sc")
         os.replace(s3 + ".sc", s3)
     bf.run(os.path.join(HERE, "stage_main.py"), s3, s4)
