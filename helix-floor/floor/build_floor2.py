@@ -8,8 +8,9 @@ Stages (as build_floor.py, with):
   3. stage_kernel  NAM_KERNEL=nam_floor4: weights streamed on EP DMA channel 1 (KernelCheck first)
   4. stage_main    NAM_MAX_BLOCKS=16: no block cap (all 16 slots stay), max 2 big-slot blocks per DSP
   (NAM_PHONES_MENU=1: stage_phones_menu right after stage_main; Headphones Monitor values 4..7, docs/PHONES_MONITOR.md)
+  (--tag TAG: stage_build_tag, the tag on the boot screen and in Global Settings; docs/BUILD_TAG.md)
 
-usage: build_floor2.py <stock Helix_Floor_v3.80.0_0x7d01f5efb.hxf> [-o out.hxf]
+usage: build_floor2.py <stock Helix_Floor_v3.80.0_0x7d01f5efb.hxf> [-o out.hxf] [--tag TAG]
 """
 import hashlib
 import os
@@ -38,6 +39,10 @@ def main():
     phones = os.environ.get("NAM_PHONES_MENU") == "1"    # Headphones Monitor + Return 3/4 (docs/PHONES_MONITOR.md)
     if phones and os.environ.get("NAM_TABLES_SDRAM") == "1":
         sys.exit("NAM_PHONES_MENU=1 excludes NAM_TABLES_SDRAM=1: both use seg2's unused Entry 2 copy")
+    tag = argv[argv.index("--tag") + 1] if "--tag" in argv else None   # build tag (docs/BUILD_TAG.md)
+    if tag is not None:
+        import stage_build_tag
+        stage_build_tag.check_tag(tag)       # before the long stages
     assert hashlib.md5(open(stock, "rb").read()).hexdigest() == bf.STOCK_MD5, "not the stock Floor 3.80.0 file"
     out = os.path.abspath(argv[argv.index("-o") + 1]) if "-o" in argv else \
         os.path.join(ROOT, "build", "Helix_Floor_v3.80.0_NAM2_PERSONAL.hxf")
@@ -79,6 +84,11 @@ def main():
         bf.run(os.path.join(HERE, "test_phones_menu.py"), stock)
         bf.run(os.path.join(HERE, "stage_phones_menu.py"), s4, s4 + ".phones")
         os.replace(s4 + ".phones", s4)
+    if tag is not None:                      # Entry 0's two version strings only (stage_build_tag checks that)
+        bf.run(os.path.join(HERE, "stage_build_tag.py"), s4, s4 + ".tag", "--tag", tag)
+        os.replace(s4 + ".tag", s4)
+        if "-o" not in argv:
+            out = out[:-len(".hxf")] + "_" + "".join(c if c.isalnum() else "-" for c in tag) + ".hxf"
     del os.environ["NAM_KERNEL"], os.environ["NAM_MAX_BLOCKS"]
     os.environ.pop("NAM_DIAG", None)
     v = bf.run(os.path.join(TOOLS, "l6ia_verify.py"), s4)
