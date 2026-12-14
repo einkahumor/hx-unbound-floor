@@ -1,6 +1,6 @@
 # SC1: Hard Gate Key in Dynamics → Sidechain/Key (`NAM_SIDECHAIN=1`)
 
-Status: **built 2026-12-14, not flashed.** Flashing via the Pi only on the owner's word. Tag: `SC1` (code SC =
+Status: **built 2026-12-14; flashed 2026-12-14 11:38–11:57 from the Pi (Claude, at the owner's request): all 5741 steps answered, 17.7 min, unit back as P21; frame log `captures/flasher-20261214-113857-flash.log` on the Pi. Unit checks: to do.** Tag: `SC1` (code SC =
 Sidechain/Key blocks; [SIDECHAIN.md](SIDECHAIN.md)).
 
 ## Build
