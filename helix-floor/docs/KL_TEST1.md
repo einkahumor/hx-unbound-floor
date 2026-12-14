@@ -1,6 +1,6 @@
 # KL1: Key Listen on Hard Gate Key (`NAM_KEY_LISTEN=1`)
 
-Status: **built 2026-12-14, not flashed.** Tag: `KL1` (code KL = Sidechain Key Listen; [SIDECHAIN.md](SIDECHAIN.md)).
+Status: **built 2026-12-14; flashed 2026-12-14 21:02–21:21 from the Pi (Claude, at the owner's request): all 5741 steps answered, 17.7 min, unit back as P21; frame log `captures/flasher-20261214-210229-flash.log` on the Pi. Unit checks pending.** Tag: `KL1` (code KL = Sidechain Key Listen; [SIDECHAIN.md](SIDECHAIN.md)).
 
 ## Build
 
