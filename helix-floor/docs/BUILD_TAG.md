@@ -77,4 +77,4 @@ features before that. Start a new code when the work moves to a new feature, and
 | FG4 | FG2's full reads + a timing line, `18eb9aeb` | partly passed 2026-12-13 (timings 0: cycle counter off) |
 | FG5 | FG4 + one cell drawn per knob step, cycle counter on, `61bce750` | failed 2026-12-13 (lag same; reading ~30x drawing); grid parked |
 | DM1 | SPMNH1 without Focus View and the gear pictures, `15f1b398` | flashed 2026-12-13, passed 2026-12-13 |
-| SC1 | DM1 + Dynamics → Sidechain/Key → Hard Gate Key, `90e58f27` | built 2026-12-14, not flashed |
+| SC1 | DM1 + Dynamics → Sidechain/Key → Hard Gate Key, `90e58f27` | flashed 2026-12-14, unit checks to do |
