@@ -1,6 +1,6 @@
 # KF1: Key Low Cut / Key High Cut on Hard Gate Key (`NAM_KEY_FILTERS=1`)
 
-Status: **built 2026-12-14, not flashed.** Tag: `KF1` (code KF = Sidechain key filters; [SIDECHAIN.md](SIDECHAIN.md)).
+Status: **built 2026-12-14; flashed 2026-12-14 14:54–15:13 from the Pi (Claude, at the owner's request): all 5741 steps answered, 17.7 min, unit back as P21; frame log `captures/flasher-20261214-145440-flash.log` on the Pi. Unit checks: ALL PASSED 2026-12-14 (owner).** Tag: `KF1` (code KF = Sidechain key filters; [SIDECHAIN.md](SIDECHAIN.md)).
 
 ## Build
 
@@ -48,7 +48,7 @@ SC1 with Hard Gate Key get the two new parameters at their defaults (Off).
 **Recovery:** SC1 (or DM1). Hold footswitches 6 + 12 at power-on (update mode), then Line 6 Updater in Offline Mode.
 Before flashing other firmware, set Headphones Monitor back to 1..3.
 
-## Unit checks (to do)
+## Unit checks (all passed 2026-12-14)
 
 1. Boots; boot screen and Global Settings show `KF1`. DSP meter, Headphones Monitor 4..7 and names work as before.
 2. Hard Gate Key has 8 knobs: Open, Close, Hold, Decay, Level, Key, **Key Low Cut**, **Key High Cut**. Both cuts
