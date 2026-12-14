@@ -1434,7 +1434,7 @@ open pull requests: 58..63, 120, 121, 123..125, 129..132 (15 IDs).
 | 119 | Name Entry Keyboard | look-a | main | 0 = Wheel (stock), 1 = QWERTY | stock main settings store 0x284E80AC + 40*119, value at +0xC; written only by the stock Global Settings UI via Preferences page 2 slot 0x280C3EA2; saved with the other … | code |
 | 119 | (POOL reserve, unassigned) | pr-38 | open-pr | in POOL (bit 9 of the marker); not in IDS; PR #38 SETTINGS.md lists it free (clashes with Look A on main) | main store, value u32 at 0x284e9350 (settings.value_addr) | code |
 | 120 | (POOL reserve, unassigned) | pr-38 | open-pr | in POOL (bit 10 of the marker); not in IDS; PR #38 SETTINGS.md lists it free | main store, value u32 at 0x284e9378 (settings.value_addr) | code |
-| 120 |  | none | free | type 1, 0..1 (stock limits function 0x2814ea2c, emulated (limits.py): type 1/2/3 (bool/int/float meaning GUESS)) | main store, value u32 at 0x284e9378 | stock |
+| 120 | Key Listen Output | key-listen-out | main | 1 = Phones, 2 = Phones + 1/4", 3 = Phones + XLR, 4 = Phones + Digital (hook L: int 1..4; stock limits bool 0..1) | main store, value u32 at 0x284e9378; written by the stock Global Settings UI (Ins/Outs page 3 knob 5, table 0x280c3e2c); hook W sends it to HD2_AppDSP1 keyListenOutput … | code |
 | 121 | (POOL reserve, unassigned) | pr-38 | open-pr | in POOL (bit 11 of the marker); not in IDS; PR #38 SETTINGS.md lists it free | main store, value u32 at 0x284e93a0 (settings.value_addr) | code |
 | 121 |  | none | free | type 2, 0..14 (stock limits function 0x2814ea2c, emulated (limits.py): type 1/2/3 (bool/int/float meaning GUESS)) | main store, value u32 at 0x284e93a0 | stock |
 | 122 | DSP Meter / Paths | dsp-meter | main | 0 = Off (header then draws no DSP card) | read by Look A's header via GET_VALUE 0x28150829; also through DM_CFG bytes | code |
@@ -1463,6 +1463,7 @@ Clashes open pull requests would add (the check requires this list to be exact):
 | 74 | dsp-meter, pr-38 |
 | 118 | look-a, pr-38, pr-39 |
 | 119 | look-a, pr-38 |
+| 120 | key-listen-out, pr-38 |
 | 122 | dsp-meter, pr-38 |
 <!-- END TABLE -->
 
@@ -2023,7 +2024,7 @@ KernelCheck takes about 4-5 minutes, the browser's first load about a minute.
 | 3 | helix-floor/floor/stage_slots2.py | 2, 5 | Normal slot sizes for each path graph's last big slot; heaps a/b shrink | heap ends match nam_floor2 regions (stage_slots2.py:32-33) | yes |
 | 4 | helix-floor/floor/stage_model.py | 2, 4, 5 | Add NAM model(s) to model DB and graph library; grow Blob 0, move Heap 6 | Blob 0 relocation check, models parse back, no stock model changed (stage_model.py:280-290) | yes |
 | 5 | helix-floor/floor/stage_kernel.py | 2, 5 | Assemble the NAM kernel into the SHARC boot stream and its tables; repoint primitive 0x128 | KernelCheck simulator (skipped with NAM_DIAG, so never in the builder); section placement; Entry 2 <= 0x400 sectors (stage_kernel.py:110-160) | yes |
-| 6 | helix-floor/floor/stage_sidechain.py (NAM_SIDECHAIN=1; NAM_KEY_FILTERS=1; NAM_KEY_LISTEN=1) | 2, 4, 5 | InputTap (input_tap.py) in unused primitives 0x100/0x209's code (ISA 0x8d0a5.., 0x8d3c1..), registry row 0x2000d8; composite = Hard Gate Mono + InputTap; its model blob … | stock code CRCs and registry rows; ids unused in Blob 0 and Entries 6/7; ssim against the stock readers / link receive; Blob 0 SHARC check; model blob stock rules; model … | no |
+| 6 | helix-floor/floor/stage_sidechain.py (NAM_SIDECHAIN=1; NAM_KEY_FILTERS=1; NAM_KEY_LISTEN=1; NAM_KEY_LISTEN_OUT=1) | 0, 2, 4, 5 | InputTap (input_tap.py) in unused primitives 0x100/0x209's code (ISA 0x8d0a5.., 0x8d3c1..), registry row 0x2000d8; composite = Hard Gate Mono + InputTap; its model blob … | stock code CRCs and registry rows; ids unused in Blob 0 and Entries 6/7; ssim against the stock readers / link receive; Blob 0 SHARC check; model blob stock rules; model … | no |
 | 7 | helix-floor/floor/stage_main.py | 0 | Seg0 cave: guards, Tables 1/2, browser lists, optional modules (mirror, meter, clk stop, info, IR filter, Focus View, names, TABLES_SDRAM); writes live.json | verify() read-back (stage_main.py:495-555); stock bytes at hooked sites; Entry 1 stock (:602) | yes |
 | 8 | tools/l6ia_verify.py |  | All checksums | must print ALL OK | yes |
 | 9 | build_floor.py slots() |  | Entries 0-5 against PART_SECTORS | assert (build_floor.py:39-50) | no |
@@ -2142,6 +2143,7 @@ Memory section's table of measured sizes. Groups:
 | `NAM_SIDECHAIN` | experimental | off | Dynamics -> Sidechain/Key folder with Hard Gate Key (InputTap: key from any input) |  | helix-floor/floor/stage_sidechain.py:56 | tests/test_floor_sidechain.py |  |
 | `NAM_KEY_FILTERS` | experimental | off | Key Low Cut / Key High Cut on Hard Gate Key: two stock biquads filter the key after InputTap (nam-lite GK11's filters) | NAM_SIDECHAIN | helix-floor/floor/stage_sidechain.py:57 | tests/test_floor_sidechain.py |  |
 | `NAM_KEY_LISTEN` | experimental | off | Key Listen on Hard Gate Key: hear the key (after Key Low / High Cut) on the headphones; ListenWrite / ListenRead (bus 11, DSP0 -> link 2 / 3 -> DSP1's headphone read) … | NAM_KEY_FILTERS | helix-floor/floor/key_listen.py:39 | tests/test_floor_sidechain.py |  |
+| `NAM_KEY_LISTEN_OUT` | experimental | off | Key Listen Output (nam-lite GK33): Global Settings > Ins/Outs 'Key Listen Output' (setting ID 120: Phones / Phones + 1/4" / Phones + XLR / Phones + Digital) also sends … | NAM_KEY_LISTEN | helix-floor/floor/key_listen_out.py:45 | tests/test_floor_sidechain.py |  |
 <!-- END TABLE -->
 
 Everyday flags. "Default" is the stage's own default; the builder's value follows in brackets.

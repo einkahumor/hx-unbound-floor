@@ -5,7 +5,8 @@ The first tests need no firmware. The rest run the stages on the stock Floor 3.8
 HX_FLOOR_HXF at Helix_Floor_v3.80.0_0x7d01f5efb.hxf): stage_slots2, stage_model, stage_sidechain, then stage_main with
 the flag on, and the --check on the result; and the simulator must catch broken InputTap code. NAM_KEY_FILTERS=1
 (step 2): the same with Key Low Cut / Key High Cut. NAM_KEY_LISTEN=1 (step 3, key_listen.py, key_listen_arm.py):
-Key Listen, its system graphs (--graphs) and nam-lite GK30's ARM guards (their capstone tests).
+Key Listen, its system graphs (--graphs) and nam-lite GK30's ARM guards (their capstone tests). NAM_KEY_LISTEN_OUT=1
+(step 4, key_listen_out.py, listen_out_arm.py, listen_store_arm.py): Key Listen Output, nam-lite GK33's routing.
 """
 import os
 import struct
@@ -291,5 +292,123 @@ def test_key_listen_simulator_catches(stock, monkeypatch, old, new):
 @pytest.mark.parametrize("script", __import__("key_listen_arm").TESTS)
 def test_key_listen_guards(stock, script):
     """nam-lite GK30's guard tests (capstone's Thumb interpreter on the stock ARM code)."""
+    pytest.importorskip("capstone")
+    run(FLOOR / script)
+
+
+# ---- NAM_KEY_LISTEN_OUT=1 (step 4) ----
+
+KLO_ENV = {**KL_ENV, "NAM_KEY_LISTEN_OUT": "1"}
+
+
+def test_key_listen_out_layout():
+    """Listen Output adds no member: the same composite as Key Listen. Setting ID 120 (118 / 119 are Look A's on main,
+    74 / 122 the DSP meter's); the reads of buses 2..5 (1/4", XLR, Digital L / R); slot 55 of HD2_AppDSP1."""
+    import key_listen as kl
+    import key_listen_out as klo
+    import listen_out_arm as lo
+    import listen_store_arm as ls
+    c, o = sc.Layout(True, True), sc.Layout(True, True, True)
+    assert o.types == c.types and o.n_par == c.n_par and o.cost == c.cost and o.lx is klo and c.lx is kl
+    assert ls.ID == lo.ID == 120 and ls.ID not in (74, 118, 119, 122) and (ls.MIN, ls.MAX) == (klo.MIN, klo.MAX)
+    assert lo.NAMES == ("Phones", 'Phones + 1/4"', "Phones + XLR", "Phones + Digital")
+    assert klo.OUT_BUSES == (2, 3, 4, 5) and klo.BUS_OUT == {2: 2, 3: 3, 4: 4, 5: 4} and klo.SLOT == 55
+    assert (klo.MIN, klo.MAX, klo.DEFAULT, klo.LO_ID) == (1, 4, 1, kl.LR_ID)
+    s, syms = klo.assemble()                               # ListenWrite as Key Listen's; stops before 0x104's code
+    assert s.addr == kl.DEAD_LO and s.addr + len(s.words) <= kl.KEEP_104 and syms["LW"] == kl.assemble()[1]["LW"]
+
+
+@pytest.fixture(scope="module")
+def built_klo(built_kl):
+    d = built_kl[0]
+    log_sc = run(FLOOR / "stage_sidechain.py", d / "s2.l6ia", d / "klo3.l6ia", env=KLO_ENV)
+    log_main = run(FLOOR / "stage_main.py", d / "klo3.l6ia", d / "klo4.l6ia", env=KLO_ENV)
+    log_g = run(FLOOR / "stage_sidechain.py", "--graphs", d / "klo4.l6ia", d / "klo5.l6ia", env=KLO_ENV)
+    return d, log_sc, log_main, log_g
+
+
+def test_key_listen_out_stage_and_check(built_klo):
+    d, log_sc, log_main, log_g = built_klo
+    assert "key listen output (NAM_KEY_LISTEN_OUT)" in log_sc and "DSP cost 205" in log_sc
+    assert "Key Listen Output (ID 120)" in log_main and "Key Listen Output routing (hook W + B)" in log_main
+    assert "-> ListenOut 0x105" in log_g and "123 (bus 2), 145 (bus 3), 167 (bus 4), 182 (bus 5)" in log_g
+    assert "Entry 4 keyListenOutput" in log_g
+    out = run(FLOOR / "stage_sidechain.py", "--check", d / "klo5.l6ia", env=KLO_ENV)
+    assert "key listen output (ListenOut DSP1 members 197 and 123, 145, 167, 182; HD2_AppDSP1 slot 55" in out
+
+
+def test_key_listen_out_refuses(built_klo):
+    """--check needs --graphs; --graphs runs once; a KLO image is not a KL image, nor the other way round; the flag
+    needs NAM_KEY_LISTEN."""
+    d = built_klo[0]
+    for args, flags in ((("--check", d / "klo4.l6ia"), KLO_ENV), (("--graphs", d / "klo5.l6ia", d / "x.l6ia"), KLO_ENV),
+                        (("--check", d / "klo5.l6ia"), KL_ENV), (("--check", d / "kl5.l6ia"), KLO_ENV)):
+        r = subprocess.run([sys.executable, str(FLOOR / "stage_sidechain.py"), *map(str, args)], cwd=ROOT,
+                           capture_output=True, text=True,
+                           env={**{k: v for k, v in os.environ.items() if not k.startswith("NAM_")}, **flags})
+        assert r.returncode != 0, args
+    flags = {k: v for k, v in KLO_ENV.items() if k != "NAM_KEY_LISTEN"}
+    r = subprocess.run([sys.executable, str(FLOOR / "stage_sidechain.py"), str(d / "s2.l6ia"), str(d / "x.l6ia")],
+                       cwd=ROOT, capture_output=True, text=True,
+                       env={**{k: v for k, v in os.environ.items() if not k.startswith("NAM_")}, **flags})
+    assert r.returncode != 0 and "needs NAM_KEY_LISTEN=1" in r.stderr
+
+
+def test_key_listen_out_only_its_entries_change(built_klo):
+    """Against Key Listen: the DSP code (Entry 2); stage_main adds the hooks (Entry 0); --graphs also writes HD2_AppDSP1's
+    parameter (Entry 4), its blob and the output reads (Entry 5), and hook W's string index (Entry 0)."""
+    import patch_amp as pa
+    d = built_klo[0]
+
+    def changed(x, y):
+        a, _ = pa.load_l6ia_from_any(str(d / x))
+        b, _ = pa.load_l6ia_from_any(str(d / y))
+        out = []
+        for k in range(16):
+            try:
+                if pa.get_entry_swapped(a, k) != pa.get_entry_swapped(b, k):
+                    out.append(k)
+            except IndexError:
+                break
+        return out
+    assert changed("kl3.l6ia", "klo3.l6ia") == [2]
+    assert changed("kl4.l6ia", "klo4.l6ia") == [0, 2]
+    assert changed("klo4.l6ia", "klo5.l6ia") == [0, 4, 5]
+    b, _ = pa.load_l6ia_from_any(str(d / "klo5.l6ia"))
+    db = pa.parse_entry3_full(pa.get_entry_swapped(b, 4))
+    app = pa.find_model(db, "HD2_AppDSP1")
+    assert len(app['params']) == 58
+    p = app['params'][-1]
+    assert (p['name'], p['type'], p['slot']) == ("keyListenOutput", 2, 55)
+    assert struct.unpack('<3i', struct.pack('<3f', p['min'], p['max'], p['default'])) == (1, 4, 1)
+
+
+@pytest.mark.parametrize("old,new", [
+    ("        IF GE R7 = PASS R0;", "        IF GT R7 = PASS R0;"),   # left: the 0.5 edge
+    ("        R3 = 32;\n", "        R3 = 16;\n"),                  # DSP0's feed: link channel 1, not 2 (phones hand-over)
+    ("        M2 = 1;                 // every", "        //"),       # M2 left as the executor set it
+    ("        IF EQ R4 = PASS R3;", "        NOP;"),                  # Digital R (bus 5) not counted as Digital
+    ("        COMP(R5, R4);", "        COMP(R5, R3);"),                # the output's own value not compared
+    ("lc1:    DM(0xe70c2) = R2;", "lc1:    DM(0xe70c3) = R2;"),       # the control writes the wrong word
+    ("        R2 = FIX F2;", "        NOP;"),                         # a float value not made int
+])
+def test_key_listen_out_simulator_catches(stock, monkeypatch, old, new):
+    import key_listen_out as klo
+    import l6ia
+    import patch_amp as pa
+    import graph_lib as gl
+    data, _ = pa.load_l6ia_from_any(stock)
+    e = l6ia.parse(data)[2]
+    pm, dm = gl.ldr_view(gl.e2_words(data[e['payload_off']: e['payload_off'] + e['payload_len']]))
+    assert klo.SRC.count(old) == 1
+    monkeypatch.setattr(klo, "SRC", klo.SRC.replace(old, new))
+    s, syms = klo.assemble()
+    with pytest.raises(AssertionError):
+        klo.simulate({**pm, **{s.addr + k: w for k, w in enumerate(s.words)}}, dm, syms)
+
+
+@pytest.mark.parametrize("script", __import__("key_listen_arm").TESTS_OUT)
+def test_key_listen_out_arm(stock, script):
+    """nam-lite GK33's hooks L / F (limits, value names) and W / B (store write, boot), on the stock ARM code."""
     pytest.importorskip("capstone")
     run(FLOOR / script)
