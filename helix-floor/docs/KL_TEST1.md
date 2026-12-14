@@ -1,6 +1,6 @@
 # KL1: Key Listen on Hard Gate Key (`NAM_KEY_LISTEN=1`)
 
-Status: **built 2026-12-14; flashed 2026-12-14 21:02–21:21 from the Pi (Claude, at the owner's request): all 5741 steps answered, 17.7 min, unit back as P21; frame log `captures/flasher-20261214-210229-flash.log` on the Pi. Unit checks pending.** Tag: `KL1` (code KL = Sidechain Key Listen; [SIDECHAIN.md](SIDECHAIN.md)).
+Status: **built 2026-12-14; flashed 2026-12-14 21:02–21:21 from the Pi (Claude, at the owner's request): all 5741 steps answered, 17.7 min, unit back as P21; frame log `captures/flasher-20261214-210229-flash.log` on the Pi. Unit checks: ALL PASSED 2026-12-14 (owner).** Tag: `KL1` (code KL = Sidechain Key Listen; [SIDECHAIN.md](SIDECHAIN.md)).
 
 ## Build
 
@@ -66,7 +66,7 @@ with Hard Gate Key load with Listen Off.
 **Recovery:** KF1 (or SC1 / DM1). Hold footswitches 6 + 12 at power-on (update mode), then Line 6 Updater in Offline
 Mode. **Before installing other firmware: Headphones Monitor back to 1..3.**
 
-## Unit checks
+## Unit checks (all passed 2026-12-14)
 
 Headphones on; guitar in **Guitar In**. Start with Headphones Monitor at its normal value (1..3).
 
