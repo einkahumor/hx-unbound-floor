@@ -1,6 +1,6 @@
 # SC1: Hard Gate Key in Dynamics → Sidechain/Key (`NAM_SIDECHAIN=1`)
 
-Status: **built 2026-12-14; flashed 2026-12-14 11:38–11:57 from the Pi (Claude, at the owner's request): all 5741 steps answered, 17.7 min, unit back as P21; frame log `captures/flasher-20261214-113857-flash.log` on the Pi. Unit checks: to do.** Tag: `SC1` (code SC =
+Status: **built 2026-12-14; flashed 2026-12-14 11:38–11:57 from the Pi (Claude, at the owner's request): all 5741 steps answered, 17.7 min, unit back as P21; frame log `captures/flasher-20261214-113857-flash.log` on the Pi. Unit checks: ALL PASSED 2026-12-14 (owner).** Tag: `SC1` (code SC =
 Sidechain/Key blocks; [SIDECHAIN.md](SIDECHAIN.md)).
 
 ## Build
@@ -65,7 +65,7 @@ S/PDIF L/R, USB 1..8, Variax, Variax Mags). The stock Hard Gate and everything e
 **Recovery:** DM1. Hold footswitches 6 + 12 at power-on (update mode), then Line 6 Updater in Offline Mode with
 DM1 or the stock file. Before flashing other firmware, set Headphones Monitor back to 1..3.
 
-## Unit checks (to do)
+## Unit checks (all passed 2026-12-14)
 
 1. Boots; boot screen and Global Settings show `SC1`. DSP meter, Headphones Monitor 4..7 and names work as in DM1.
 2. Dynamics shows a 4th folder, **Sidechain/Key**, with **Hard Gate Key**. Stock Hard Gate is still in Mono.
@@ -75,3 +75,7 @@ DM1 or the stock file. Before flashing other firmware, set Headphones Monitor ba
    block's own input. Check on path 1 (DSP0) and on path 2 (DSP1).
 6. Save a preset with Key = Return 2, power-cycle, reload: Key is still Return 2.
 7. DSP meter: the block costs about as much as Hard Gate.
+
+Result (owner, 2026-12-14): **checks 1–7 all PASSED.** DSP cost: every slot on DSP0 filled with the stock Hard
+Gate and every slot on DSP1 with Hard Gate Key; the meter showed 1 for each block, 8 in total on each DSP, so
+Hard Gate Key costs the same as Hard Gate.
