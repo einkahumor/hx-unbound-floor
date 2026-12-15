@@ -87,4 +87,4 @@ features before that. Start a new code when the work moves to a new feature, and
 | KL1 | KF1 + Key Listen (all guards, headphones) on Hard Gate Key, `26d36afc` | flashed 2026-12-14, PASSED 2026-12-14 |
 | KLO1 | KL1 + Key Listen Output (Phones / + 1/4" / + XLR / + Digital), `06a8e37f` | flashed 2026-12-14, PASSED 2026-12-15 |
 | HPD1 | KLO1 + Headphones Monitor 8..11 (Digital In), `8cebfc5e` | flashed 2026-12-15, PASSED 2026-12-15 |
-| SCL1 | HPD1 + Hard Gate Key labels (Low Cut / High Cut, Key Digital L / R), `5919e327` | built 2026-12-15 |
+| SCL1 | HPD1 + Hard Gate Key labels (Low Cut / High Cut, Key Digital L / R), `5919e327` | flashed 2026-12-15, unit checks pending |
