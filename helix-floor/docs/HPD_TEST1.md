@@ -1,6 +1,6 @@
 # HPD1: Headphones Monitor + Digital In (`NAM_PHONES_DIGITAL=1`)
 
-Status: **built 2026-12-15; flashed 2026-12-15 02:36–02:54 from the Pi (Claude, owner asked: "if there aren't any issues, go ahead and build it ... flash it"): all 5742 steps answered, 17.7 min, unit back as P21; log `captures/flasher-20261215-023608-flash.log` on the Pi. Unit checks pending.** Tag: `HPD1` (code HPD = Headphones Monitor Digital In;
+Status: **built 2026-12-15; flashed 2026-12-15 02:36–02:54 from the Pi (Claude, owner asked: "if there aren't any issues, go ahead and build it ... flash it"): all 5742 steps answered, 17.7 min, unit back as P21; log `captures/flasher-20261215-023608-flash.log` on the Pi. **PASSED on the unit 2026-12-15** (owner: "All Pass", all 11 steps). Owner's follow-up, not an HPD fault: rename labels in Hard Gate Key (Sidechain): the filter knobs "Key Low Cut" / "Key High Cut" → "Low Cut" / "High Cut", and the Key sources "S/PDIF L" / "S/PDIF R" → "Digital". HPD1 is the new known-good build.** Tag: `HPD1` (code HPD = Headphones Monitor Digital In;
 [PHONES_DIGITAL_PLAN.md](PHONES_DIGITAL_PLAN.md)).
 
 ## Build
@@ -84,7 +84,7 @@ Headphones on, level low; an S/PDIF source at the Floor's sample rate in **S/PDI
 
 | Result | Means | Next |
 |---|---|---|
-| All pass | Digital In works | next step on the owner's word |
+| **All pass (2026-12-15, owner)** | Digital In works | next step on the owner's word (label rename planned) |
 | No boot | DSP1's graph (50 ports or the bound receives) | KLO1 (footswitches 6 + 12) |
 | 8..11 silent, 1..7 fine | channels 34 / 35 not in DSP1's frame, or the S/PDIF clock | check the source's rate; report |
 | 8..11 play Return 3/4 | 199 / 200 not enabled (binding) | report |
