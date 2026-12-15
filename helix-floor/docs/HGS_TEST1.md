@@ -1,0 +1,101 @@
+# HGS1: Hard Gate Key Stereo (`NAM_KEY_STEREO=1`)
+
+Status: **built 2026-12-15, not flashed** (owner: nothing is flashed until SCL1 has been tested on the unit). Tag:
+`HGS1` (code HGS = Hard Gate Key Stereo; plan [HGK_STEREO_PLAN.md](HGK_STEREO_PLAN.md), approved 2026-12-15:
+"Approved, one build, names and 383 and HGS OK").
+
+## Build
+
+SCL1's command plus `NAM_KEY_STEREO=1` and `--tag HGS1`, built in the SCL1 tree (worktree `hx-unbound-floor-sc1`)
+with `floor-sidechain` 38efb5b + 2962e07 merged in (local merge commits 619ddc5, a2a9adb).
+
+```bash
+NAM_KERNEL=nam_floor5 NAM_MAX_BLOCKS=16 NAM_DIAG=1 NAM_PAIR=1 NAM_NOSENT=1 NAM_LB_B0=2 NAM_DSP_COST=3250 \
+NAM_SCREEN_MIRROR=1 NAM_CLK_STOP=1 NAM_PEDAL=1 NAM_LAYERS=1 NAM_DSP_METER=1 \
+NAM_NAMES=$PWD/helix-floor/names/real_names.csv NAM_PHONES_MENU=1 NAM_DSP_OPT=1 \
+NAM_SPLASH=$PWD/helix-floor/floor/splash/unbound_boot.png NAM_SIDECHAIN=1 NAM_KEY_FILTERS=1 NAM_KEY_LISTEN=1 \
+NAM_KEY_LISTEN_OUT=1 NAM_PHONES_DIGITAL=1 NAM_KEY_STEREO=1 \
+python helix-floor/floor/build_floor2.py <stock .hxf> -o ~/Code/floor-builds/Helix_Floor_HGS_HGS1.hxf --tag HGS1
+```
+
+| Build | File | MD5 | Log |
+|---|---|---|---|
+| **Test** | `Helix_Floor_HGS_HGS1.hxf` | `34a2beca46bf88893136c3ca7daa2fed` | `build_hgs1.log` |
+| **Recovery** | SCL1 `Helix_Floor_SCL_SCL1.hxf` (flashed 2026-12-15; HPD1 if SCL1 fails) | `5919e327439ac92fd28e32e1736d57a9` | `build_scl1.log` |
+
+The first build attempt stopped in `build_floor2` at `test_assign_guard.py`: three guard tests (hook S, Clear
+Listen, the warning) used preset id 383 as "a model not in the table", which it now is. Fixed in 2962e07 (they take
+the first id in no row and each got a case with both rows); the code was right, only the tests assumed one model.
+
+Checks that passed (log and offline):
+- **The refactor:** with the flag off, the per-model stage rebuilds SCL1 byte for byte (MD5 5919e327).
+- **Log vs. SCL1:** the stereo model's lines (composite `0x6001ce`, 14 members, key buffer 2, cost 308; blob 868;
+  Table 2 row word 20 `0x10500`; folder 2 items); the Listen table 84 B with both rows, so every guard after it 4 B
+  later (all still before Look A's header `0x1008cd00`); the seg0 cave 104 B fuller (one more Table 1 row, Table 2
+  row and folder item), so the IR-name title code and the DSP meter sit 0x68 later with their hooks pointing there
+  (744 B left); the guard tests' larger case counts; the tag. KernelCheck, simulators, `l6ia_verify` ALL OK
+  (twice), `stage_sidechain.py --check` PASS with both models.
+- **Against SCL1:** Entries 0, 4, 5 differ; **Entry 2 (DSP code) identical**, everything else identical.
+  - Entry 4: the new model; in the stock part only the Dynamics Stereo group's model list (count 228 → 229, list
+    moved), as the mono model did for its group in SCL1.
+  - Entry 5: Blob 0 with both composites (one header-table move; the mono composite's block 7 words later, same
+    members, buffers and init lists), blob 868.
+- **model_blob:** no stock-rule breaks; 864 of 864 blobs round-trip.
+- **Tests:** floor-sidechain 258 passed, 26 skipped. New: the stereo layout; the stock stereo composite as the spec
+  says; the stage with the flag (composite buffers: InputTap → [2], filters [2] → [2], cores [1, 2] / [3, 4],
+  member 8 copies [2] → [4], ListenWrite reads [2]; each knob writes both cores, Level both Levels, meter reads the
+  left core; mono model, blob and composite unchanged; the guards' table in Entry 0); every Key Listen guard test
+  with the flag; Listen table +9 cases with rows 382 / 383 (exclusive across both, ZERO on both).
+
+## What changed (vs. SCL1)
+
+One feature: **Hard Gate Key Stereo** in Dynamics → Sidechain/Key, after Hard Gate Key.
+
+| | Hard Gate Key Stereo |
+|---|---|
+| Based on | stock Hard Gate Stereo (L + R detector, two gate cores) |
+| Knobs | Open, Close, Hold Time, Decay, Level, Key, Low Cut, High Cut, Key Listen (as the mono model) |
+| Key | one source for both channels; Self = the stock L + R |
+| Preset id / cost | 383 / 308 (stock Hard Gate Stereo 218) |
+| Short name | "Hard Gate Key St" (16-byte field) |
+
+No DSP code, no system-graph change; Hard Gate Key and everything else as in SCL1.
+
+## Risk
+
+**Medium.** Data only, but a new 14-member graph: a mistake would most likely show when the block is added (no
+sound, noise, or a DSP crash), not at boot; presets without it load as on SCL1. Also moved: the DSP meter's and the
+IR-name title's code in the cave (built and checked at their new addresses).
+
+**Recovery:** SCL1 (or HPD1). Hold footswitches 6 + 12 at power-on (update mode), then Line 6 Updater in Offline Mode.
+
+## Unit checks
+
+Stereo source into the gate (e.g. USB playback or a stereo block before it), guitar in **Guitar In**, headphones on.
+
+1. Boots; boot screen and Global Settings show `HGS1`. DSP meter (Home view) and SCL1's features as before.
+2. Dynamics → Sidechain/Key lists **Hard Gate Key**, then **Hard Gate Key Stereo**; the block shows as stereo.
+3. Hard Gate Key Stereo, Key = Self: gates like the stock Hard Gate Stereo with the same settings (both channels
+   together). Its knobs: Open, Close, Hold Time, Decay, Level, Key, Low Cut, High Cut, Key Listen.
+4. Key = Guitar, then Digital L, on path 1 (DSP A) and on path 2 (DSP B): both channels open and close together
+   on the key.
+5. Low Cut up / High Cut down: the gate reacts less to lows / highs of the key; the audio itself unchanged.
+6. Key Listen On on the stereo block: the key in the headphones (and on the Key Listen Output destination).
+   Then Key Listen On on a mono Hard Gate Key: the stereo block's turns Off (and the other way round). Clear Listen
+   turns it Off. Save and reload: Off. A snapshot or controller can't turn it On.
+7. DSP meter: the stereo block costs more than a stock Hard Gate Stereo.
+8. An SCL1 preset with Hard Gate Key loads unchanged; a preset with the stereo block keeps Key and the cuts after
+   save, reload and a power-cycle.
+9. Set **Headphones Monitor back to 1..3** and **Key Listen Output back to Phones**.
+
+| Result | Means | Next |
+|---|---|---|
+| All pass | Hard Gate Key Stereo works | next item on the owner's list |
+| No boot | not expected (data only); the moved cave code | SCL1; report |
+| Model missing or in the wrong place | Entry 0 rows / folder | report |
+| Silence or a crash when the block is added | the stereo composite | SCL1; bisect: stereo with Key only (no filters, no Listen) |
+| One channel gated, the other not | the key doesn't reach member 8's copy | report |
+| Key = Self differs from stock | InputTap writes the sum's buffer | report |
+| Listen not exclusive across the two models | the guards' table | report |
+
+Before installing other firmware: Headphones Monitor back to 1..3, Key Listen Output back to Phones.
