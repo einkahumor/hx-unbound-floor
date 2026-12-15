@@ -100,7 +100,8 @@ def main():
         assert st == s + 1 and log["handle"] == 0 and log["msg"] == []
         ok += 1
     # ---- the period, Listen On in block 12 (and 25 after it): one message, the scan stops at 12, counter 0
-    blocks = {0: mi(HG, 9), 3: mi(HG + 1, 9), 8: mi(HG, 9, typ=7), 12: mi(HG, 12), 25: mi(HG, 9)}
+    OTHER = next(p for p in range(HG + 1, 0x10000) if p not in [r[1] for r in lt.MODELS])   # a model not in the table
+    blocks = {0: mi(HG, 9), 3: mi(OTHER, 9), 8: mi(HG, 9, typ=7), 12: mi(HG, 12), 25: mi(HG, 9)}
     blocks.update({n: mi(HG, 9) for n in PATH_ENDS})
     live = {(0, 8): off, (3, 8): on_i, (8, 8): on_i, (12, 8): on_f, (25, 8): on_i}
     live.update({(n, 8): on_i for n in PATH_ENDS})
@@ -133,6 +134,12 @@ def main():
     log, st = run(PERIOD - 1, models=many, blocks={1: mi(300, 13), 2: mi(7, 4)},
                   live={(1, 12): off, (2, 3): on_f})
     assert log["get"] == [(1, 12), (2, 3)] and len(log["msg"]) == 1
+    ok += 1
+    # ---- the Sidechain/Key rows of a NAM_KEY_STEREO build: Listen On in the stereo model warns too
+    sc2 = [("HD2_GateHardGateKeyMono", 382, 8), ("HD2_GateHardGateKeyStereo", 383, 8)]
+    log, st = run(PERIOD - 1, models=sc2, blocks={1: mi(384, 9), 2: mi(382, 9), 5: mi(383, 9)},
+                  live={(1, 8): on_i, (2, 8): off, (5, 8): on_i})
+    assert log["get"] == [(2, 8), (5, 8)] and log["msg"] == [(b"Key Listen On", 1000)], log
     ok += 1
     assert (lw.LIT, lw.TICK, lw.MSG_CNT, lw.PERIOD) == (LIT, TICK, MSG_CNT, PERIOD)
     ok += 1

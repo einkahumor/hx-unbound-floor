@@ -550,3 +550,10 @@ def test_stereo_composite_and_blob(built_st):
     rd = [x.value(x.pm[nd[0] + 1]) for nd in gl.map_tables(x.pm)[0] if nd[3] == sc.READ_OP]
     assert rd == [[10]]
     assert x.pm[23] == len(x.sub) == 8
+
+
+@pytest.mark.parametrize("script", __import__("key_listen_arm").TESTS + __import__("key_listen_arm").TESTS_OUT)
+def test_guards_with_stereo(stock, script):
+    """Every Key Listen guard test as a NAM_KEY_STEREO build runs them (the table holds 382 and 383)."""
+    pytest.importorskip("capstone")
+    run(FLOOR / script, env=ST_ENV)
