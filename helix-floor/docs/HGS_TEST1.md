@@ -1,6 +1,6 @@
 # HGS1: Hard Gate Key Stereo (`NAM_KEY_STEREO=1`)
 
-Status: **built 2026-12-15, not flashed** (owner: nothing is flashed until SCL1 has been tested on the unit). Tag:
+Status: **built 2026-12-15, not flashed** (SCL1 passed on the unit 2026-12-15; flashing waits for the owner's word). Tag:
 `HGS1` (code HGS = Hard Gate Key Stereo; plan [HGK_STEREO_PLAN.md](HGK_STEREO_PLAN.md), approved 2026-12-15:
 "Approved, one build, names and 383 and HGS OK").
 
@@ -21,7 +21,7 @@ python helix-floor/floor/build_floor2.py <stock .hxf> -o ~/Code/floor-builds/Hel
 | Build | File | MD5 | Log |
 |---|---|---|---|
 | **Test** | `Helix_Floor_HGS_HGS1.hxf` | `34a2beca46bf88893136c3ca7daa2fed` | `build_hgs1.log` |
-| **Recovery** | SCL1 `Helix_Floor_SCL_SCL1.hxf` (flashed 2026-12-15; HPD1 if SCL1 fails) | `5919e327439ac92fd28e32e1736d57a9` | `build_scl1.log` |
+| **Recovery** | SCL1 `Helix_Floor_SCL_SCL1.hxf` (passed 2026-12-15) | `5919e327439ac92fd28e32e1736d57a9` | `build_scl1.log` |
 
 The first build attempt stopped in `build_floor2` at `test_assign_guard.py`: three guard tests (hook S, Clear
 Listen, the warning) used preset id 383 as "a model not in the table", which it now is. Fixed in 2962e07 (they take
@@ -67,7 +67,7 @@ No DSP code, no system-graph change; Hard Gate Key and everything else as in SCL
 sound, noise, or a DSP crash), not at boot; presets without it load as on SCL1. Also moved: the DSP meter's and the
 IR-name title's code in the cave (built and checked at their new addresses).
 
-**Recovery:** SCL1 (or HPD1). Hold footswitches 6 + 12 at power-on (update mode), then Line 6 Updater in Offline Mode.
+**Recovery:** SCL1 (passed 2026-12-15; or HPD1). Hold footswitches 6 + 12 at power-on (update mode), then Line 6 Updater in Offline Mode.
 
 ## Unit checks
 
