@@ -16198,6 +16198,21 @@
    "read_at": "helix-floor/floor/phones_menu_arm.py:18",
    "offline_evidence": "tests/test_floor_phones_digital.py; floor/test_phones_menu.py",
    "floor_evidence": ""
+  },
+  {
+   "name": "NAM_KEY_STEREO",
+   "default": "off",
+   "what": "Hard Gate Key Stereo (HGK_STEREO_PLAN.md): a second Sidechain/Key model, Hard Gate Stereo's composite (0x600035) with InputTap after its L + R sum (key buffer 2, so both cores hear the key) and the build's key filters / Key Listen; preset id 383, cost 308, Table 2 row copied from Hard Gate Stereo's (stereo bit), item 'Hard Gate Key Stereo' after the mono one; one more Listen-table row (383, 8). No DSP code",
+   "needs": [
+    "NAM_SIDECHAIN"
+   ],
+   "excludes": [
+    "NAM_555"
+   ],
+   "group": "experimental",
+   "read_at": "helix-floor/floor/stage_sidechain.py:62",
+   "offline_evidence": "tests/test_floor_sidechain.py",
+   "floor_evidence": ""
   }
  ],
  "stages": [
@@ -16268,7 +16283,7 @@
     4,
     5
    ],
-   "what": "InputTap (input_tap.py) in unused primitives 0x100/0x209's code (ISA 0x8d0a5.., 0x8d3c1..), registry row 0x2000d8; composite = Hard Gate Mono + InputTap; its model blob (Key slot 6 -> InputTap pid 1); model HD2_GateHardGateKeyMono. Entry 0 rows and the Dynamics folder come from stage_main (e0_rows): preset id 382, cost 140; NAM_KEY_FILTERS=1: two biquads (0x102, the EQ Low and High Cut's member) as members 3, 4 on the key buffer, knobs KeyLowCut / KeyHighCut on slots 7, 8 -> their pid 2, cost 195; NAM_KEY_LISTEN=1 (key_listen.py): ListenWrite 0x20f as member 7 (bus 11), ListenRead 0x105 in 0x8ea06..0x8ea4e (0x104's code stays stock), knob KeyListen on slot 9, cost 205; --graphs (last, after Headphones Monitor): DSP0 member 85 reads bus 11, DSP1's headphone read -> ListenRead; the ARM guards are stage_main's (key_listen_arm.py, after segment 1); NAM_KEY_LISTEN_OUT=1 (key_listen_out.py): ListenOut + its control in place of ListenRead (same row and region), --graphs also turns DSP1's 1/4\", XLR, Digital L / R reads into ListenOut, adds HD2_AppDSP1 slot 55 keyListenOutput (blob and Entry 4) and writes hook W's string index (Entry 0); hooks L / F / W / B for setting 120 are stage_main's (listen_out_arm.py, listen_store_arm.py, via key_listen_arm.py)",
+   "what": "InputTap (input_tap.py) in unused primitives 0x100/0x209's code (ISA 0x8d0a5.., 0x8d3c1..), registry row 0x2000d8; composite = Hard Gate Mono + InputTap; its model blob (Key slot 6 -> InputTap pid 1); model HD2_GateHardGateKeyMono (NAM_KEY_STEREO=1: also HD2_GateHardGateKeyStereo, Hard Gate Stereo's composite with InputTap after its L + R sum, preset id 383, cost 308; one per-model Layout each, both composites in one Blob 0 relocation). Entry 0 rows and the Dynamics folder come from stage_main (e0_rows): preset id 382, cost 140; NAM_KEY_FILTERS=1: two biquads (0x102, the EQ Low and High Cut's member) as members 3, 4 on the key buffer, knobs KeyLowCut / KeyHighCut on slots 7, 8 -> their pid 2, cost 195; NAM_KEY_LISTEN=1 (key_listen.py): ListenWrite 0x20f as member 7 (bus 11), ListenRead 0x105 in 0x8ea06..0x8ea4e (0x104's code stays stock), knob KeyListen on slot 9, cost 205; --graphs (last, after Headphones Monitor): DSP0 member 85 reads bus 11, DSP1's headphone read -> ListenRead; the ARM guards are stage_main's (key_listen_arm.py, after segment 1); NAM_KEY_LISTEN_OUT=1 (key_listen_out.py): ListenOut + its control in place of ListenRead (same row and region), --graphs also turns DSP1's 1/4\", XLR, Digital L / R reads into ListenOut, adds HD2_AppDSP1 slot 55 keyListenOutput (blob and Entry 4) and writes hook W's string index (Entry 0); hooks L / F / W / B for setting 120 are stage_main's (listen_out_arm.py, listen_store_arm.py, via key_listen_arm.py)",
    "self_checks": "stock code CRCs and registry rows; ids unused in Blob 0 and Entries 6/7; ssim against the stock readers / link receive; Blob 0 SHARC check; model blob stock rules; model DB read-back; --check on the finished image; Listen: stock 0x104 CRC, ssim of ListenWrite / ListenRead against the stock link receive, bus 11 users, the 10 guard tests (capstone); Listen Output: ssim of ListenOut / its control (each output, every value, the phones' hand-over), the output reads and mono bus 11 users, blob 2 evaluated, Entry 4 read back, hooks W / B / L / F read back, l6ia_verify after --graphs, the 2 hook tests (capstone)",
    "in_builder": false
   },

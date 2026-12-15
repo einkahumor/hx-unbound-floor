@@ -98,6 +98,23 @@ block family on one new DSP primitive, **InputTap**. Plan: nam-lite `helix-floor
   - the label "Key Listen\nOutput" (long label only) and the Ins/Outs page 3 slot.
 - `--graphs` does the DSP1 reads, HD2_AppDSP1's blob and Entry 4, and writes hook W's string index into Entry 0.
 
+### Hard Gate Key Stereo (`NAM_KEY_STEREO=1`, needs `NAM_SIDECHAIN=1`; plan [HGK_STEREO_PLAN.md](HGK_STEREO_PLAN.md))
+
+- A second item in Sidechain/Key, after the mono one: **Hard Gate Key Stereo** (short name "Hard Gate Key St").
+  It is the stock Hard Gate Stereo with whatever the build gives the mono model: Key, the two key filters, Key
+  Listen. One key drives both channels; Key = Self is the stock behaviour (the gate hears L + R).
+- **Preset id 383**, DSP cost **308** with filters and Listen (Hard Gate Stereo 218 + InputTap 25 + filters 55 +
+  Listen 10). Parameters as on mono (same names, slots 6..9), so Listen is value 8 there too.
+- How: Hard Gate Stereo's composite (`0x600035`: member 1 sums L + R into buffer 2, cores 2 and 6 take their key
+  from buffer 2 and from member 5's copy of it) with InputTap inserted after the sum, writing buffer 2; the filters
+  on buffer 2; ListenWrite reading buffer 2 before the output. The model blob is Hard Gate Stereo's with its paths
+  renumbered (each knob still writes both cores, Level both Levels; the meter reads the left core). The Table 2 row
+  is Hard Gate Stereo's (word 20 bit 16, the stereo flag), the browser item Dynamics → Stereo's.
+- The stage is per model since this step (`Model`, `Layout(..., model=)`): both composites go into Blob 0 with one
+  move of the composite header table, so with the flag the mono composite sits 7 words later (same content); with
+  the flag off the output is byte-identical to SCL1. The Listen guards' table (`listen_table_arm.MODELS`) gets the
+  row (383, 8): every guard covers both models, and Listen On on one turns the other's Off.
+
 ## How it works
 
 **InputTap** is a new SHARC primitive (`floor/input_tap.py`).
@@ -177,10 +194,11 @@ four kinds of broken InputTap code, five of broken Key Listen code and seven of 
 ## Limits and next steps
 
 - **Preset ids:** ids must be ≤ 832, and only 10 are free in stock. NAM takes 380, 516, 572 and 768, and Hard Gate
-  Key takes 382. That leaves 381, 383, 517, 518 and 605 for further Sidechain models.
+  Key takes 382, Hard Gate Key Stereo 383. That leaves 381, 517, 518 and 605 for further Sidechain models.
 - **Planned steps** (each its own flag and build):
   - `NAM_KEY_FILTERS`: Key Low/High Cut (built: KF1);
   - `NAM_KEY_LISTEN`: Key Listen with all its guards, headphones only (built: KL1);
   - `NAM_KEY_LISTEN_OUT`: Listen output routing (built: KLO1);
-  - then more keyed blocks and a stereo Hard Gate Key.
+  - `NAM_KEY_STEREO`: Hard Gate Key Stereo (HGS1);
+  - then more keyed blocks (owner's ranking 2026-12-15: last of seven items).
 - **HX Edit:** HX Unbound's editor doesn't list Hard Gate Key yet.

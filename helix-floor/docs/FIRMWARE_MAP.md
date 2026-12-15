@@ -2150,6 +2150,7 @@ Memory section's table of measured sizes. Groups:
 | `NAM_KEY_LISTEN` | experimental | off | Key Listen on Hard Gate Key: hear the key (after Key Low / High Cut) on the headphones; ListenWrite / ListenRead (bus 11, DSP0 -> link 2 / 3 -> DSP1's headphone read) … | NAM_KEY_FILTERS | helix-floor/floor/key_listen.py:39 | tests/test_floor_sidechain.py |  |
 | `NAM_KEY_LISTEN_OUT` | experimental | off | Key Listen Output (nam-lite GK33): Global Settings > Ins/Outs 'Key Listen Output' (setting ID 120: Phones / Phones + 1/4" / Phones + XLR / Phones + Digital) also sends … | NAM_KEY_LISTEN | helix-floor/floor/key_listen_out.py:45 | tests/test_floor_sidechain.py |  |
 | `NAM_PHONES_DIGITAL` | experimental | off | Headphones Monitor values 8..11: Digital In (S/PDIF in, link 34 / 35) in the headphones instead of Return 3/4 (DSP1 members 199 / 200 rebound to root port 49, map +24 … | NAM_PHONES_MENU | helix-floor/floor/phones_menu_arm.py:18 | tests/test_floor_phones_digital.py; floor/test_phones_menu.py |  |
+| `NAM_KEY_STEREO` | experimental | off | Hard Gate Key Stereo (HGK_STEREO_PLAN.md): a second Sidechain/Key model, Hard Gate Stereo's composite (0x600035) with InputTap after its L + R sum (key buffer 2, so both … | NAM_SIDECHAIN | helix-floor/floor/stage_sidechain.py:62 | tests/test_floor_sidechain.py |  |
 <!-- END TABLE -->
 
 Everyday flags. "Default" is the stage's own default; the builder's value follows in brackets.
