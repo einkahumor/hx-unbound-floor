@@ -12,7 +12,8 @@ the Guitar reader's state.
   index 1..19: DSP1 -> the stock link receive of that input's channel; DSP0 -> the stock reader of that input
   anything else: 16 zeros
 Key list (owner, 2026-12-14; stored in presets, so new sources are only ever appended): Self, Guitar, Aux, Mic,
-Return 1..4, S/PDIF L, S/PDIF R, USB 1..8, Variax, Variax Mags. DSP0 identity: DM(0xc7360) (0 on DSP0, 1 on DSP1,
+Return 1..4, Digital L, Digital R (the S/PDIF / AES input; "S/PDIF L/R" until HPD1, renamed by the owner 2026-12-15,
+SCL1), USB 1..8, Variax, Variax Mags. DSP0 identity: DM(0xc7360) (0 on DSP0, 1 on DSP1,
 set at boot by 0x609daf from pin register 0x1c31 bit 13; the stock port setup branches on it).
 
 simulate(pm, dm) runs InputTap against the stock code (readers and link receive) of the same image in ssim:
@@ -42,7 +43,7 @@ STOCK_RECS = {TAP_REC: [0x100, 0x60d0cf, 0x0, 0x0, 0x60cf7d, A_LO, 0x7, 0x4],
               0x200348: [0x232b, 0x611262, 0x0, 0x0, 0x611246, RECV, 0x1, 0x0]}
 NEW_REC = [TAP_ID, 0x60fd4d, 0, 0, 0x611246, A_LO, 4, 0]
 DM_WORDS = 4
-KEYS = (["Self", "Guitar", "Aux", "Mic"] + [f"Return {k}" for k in range(1, 5)] + ["S/PDIF L", "S/PDIF R"]
+KEYS = (["Self", "Guitar", "Aux", "Mic"] + [f"Return {k}" for k in range(1, 5)] + ["Digital L", "Digital R"]
         + [f"USB {k}" for k in range(1, 9)] + ["Variax", "Variax Mags"])
 N_IDX = len(KEYS)
 # (index range start, its first link channel, the DSP0 reader); the reader's channel = index - start

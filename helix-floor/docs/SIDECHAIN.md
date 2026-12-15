@@ -21,15 +21,17 @@ block family on one new DSP primitive, **InputTap**. Plan: nam-lite `helix-floor
   | 2 | Aux | 19 | Variax Mags |
   | 3 | Mic | | |
   | 4..7 | Return 1..4 | | |
-  | 8, 9 | S/PDIF L, R | | |
+  | 8, 9 | Digital L, R (the S/PDIF / AES input) | | |
 
   Presets store the index, so this order is final: new sources are only ever added at the end.
 - **Preset id 382**, DSP cost **140** (Hard Gate: 115).
 
-### Key Low Cut / Key High Cut (`NAM_KEY_FILTERS=1`, step 2, needs `NAM_SIDECHAIN=1`)
+### Key filters: Low Cut / High Cut (`NAM_KEY_FILTERS=1`, step 2, needs `NAM_SIDECHAIN=1`)
 
-- Two more knobs on Hard Gate Key: **Key Low Cut** (19.9 Hz = Off .. 1 kHz) and **Key High Cut** (1 kHz .. 20.1 kHz =
-  Off), the EQ "Low and High Cut" block's ranges. They filter only the key, whichever source it comes from
+- Two more knobs on Hard Gate Key: **Low Cut** (19.9 Hz = Off .. 1 kHz) and **High Cut** (1 kHz .. 20.1 kHz =
+  Off), the EQ "Low and High Cut" block's ranges and labels (short "Hi Cut"). KF1..HPD1 showed them as "Key Low
+  Cut" / "Key High Cut", and the Key list showed "S/PDIF L/R"; the owner renamed both on 2026-12-15 (SCL1, labels
+  only: presets store the parameter names `KeyLowCut` / `KeyHighCut` and the Key index, which stay). They filter only the key, whichever source it comes from
   (Self too), never the audio. Both at Off: the gate behaves as without them.
 - DSP cost **195** (nam-lite GK11: + 55 for the two biquads). Parameters are now 8 (slots 7 and 8).
 - These are nam-lite GK11's filters (passed on the unit 2026-11-24): two stock biquads (primitive `0x102`, copies of
