@@ -2144,6 +2144,7 @@ Memory section's table of measured sizes. Groups:
 | `NAM_KEY_FILTERS` | experimental | off | Key filters Low Cut / High Cut on Hard Gate Key: two stock biquads filter the key after InputTap (nam-lite GK11's filters) | NAM_SIDECHAIN | helix-floor/floor/stage_sidechain.py:57 | tests/test_floor_sidechain.py |  |
 | `NAM_KEY_LISTEN` | experimental | off | Key Listen on Hard Gate Key: hear the key (after Key Low / High Cut) on the headphones; ListenWrite / ListenRead (bus 11, DSP0 -> link 2 / 3 -> DSP1's headphone read) … | NAM_KEY_FILTERS | helix-floor/floor/key_listen.py:39 | tests/test_floor_sidechain.py |  |
 | `NAM_KEY_LISTEN_OUT` | experimental | off | Key Listen Output (nam-lite GK33): Global Settings > Ins/Outs 'Key Listen Output' (setting ID 120: Phones / Phones + 1/4" / Phones + XLR / Phones + Digital) also sends … | NAM_KEY_LISTEN | helix-floor/floor/key_listen_out.py:45 | tests/test_floor_sidechain.py |  |
+| `NAM_KEY_STEREO` | experimental | off | Hard Gate Key Stereo (HGK_STEREO_PLAN.md): a second Sidechain/Key model, Hard Gate Stereo's composite (0x600035) with InputTap after its L + R sum (key buffer 2, so both … | NAM_SIDECHAIN | helix-floor/floor/stage_sidechain.py:62 | tests/test_floor_sidechain.py |  |
 <!-- END TABLE -->
 
 Everyday flags. "Default" is the stage's own default; the builder's value follows in brackets.

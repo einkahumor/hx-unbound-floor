@@ -154,19 +154,66 @@ def notify_models():
     return ok
 
 
+def sidechain_models():
+    """Hook H with the Sidechain/Key rows as NAM_KEY_STEREO builds them: Hard Gate Key (382) and Hard Gate Key Stereo
+    (383), both Listen = value 8. Listen On on either turns every other block of either model Off; Listen on a
+    block of neither (the stock Hard Gate, 122; Hard Gate Stereo, 127) or an old body (8 values) is left alone."""
+    import notify_guard_arm as ng
+    import test_notify_guard as tn
+    models = [("HD2_GateHardGateKeyMono", 382, 8), ("HD2_GateHardGateKeyStereo", 383, 8)]
+    code, of, oz, _ = lt.build(models)
+    saved = ng.build
+    t.Cpu.preload = [(LT_VA, code)]
+    ng.build = functools.partial(saved, find=LT_VA + of, maxidx=8)
+    tn.TABLE = True
+    ok = 0
+    try:
+        def item(pid, n=9):
+            return tn.item(6, t.body(pid, [1] * n, [2] * n))
+        blocks = {0: item(382), 3: item(383), 7: item(382), 12: item(383), 20: item(122), 21: item(127), 22: item(383, 8)}
+        idx_of = {n: 8 for n in blocks}
+        on_i = b"\x02\x01\x00\x00\x00"
+        listen = {n: on_i for n in blocks}
+        keyed = (0, 3, 7, 12)
+        for blk in keyed:
+            extra, sets, state = tn.run(blk, tn.param(b=8), on_i, blocks, listen, idx_of=idx_of)
+            want = [n for n in keyed if n != blk]
+            assert [s[0] for s in sets] == want and [e[0] for e in extra] == want, (blk, sets, extra)
+            assert all(v == on_i[:1] + bytes(4) for _, v in sets)
+            assert state[20] == state[21] == state[22] == on_i                # the stock gates, the old body
+            ok += 1
+        for blk in (20, 21, 22):                                              # not a Listen: nothing
+            extra, sets, _ = tn.run(blk, tn.param(b=8), on_i, blocks, listen, idx_of=idx_of)
+            assert extra == [] and sets == [], blk
+            ok += 1
+        for pid in (382, 383):                                                # ZERO: both models' bodies saved Off
+            c, find, zero = table_cpu(models)
+            b = body(pid, 9)
+            c.load(BODY, b)
+            call(c, zero, BODY)
+            t.expect_zeroed(b, t.snapshot(c, BODY, len(b)), lt.body_off(8))
+            ok += 1
+    finally:
+        ng.build = saved
+        t.Cpu.preload = []
+        tn.TABLE = False
+    return ok
+
+
 def consistent():
     import save_guard_arm as sg
     assert GK30_MODELS == [("HD2_GateHardGateMono", sg.PID, sg.IDX)] and sg.NMIN == sg.IDX + 1
     assert lt.body_off(sg.IDX) == sg.VAL
     import key_listen as kl                                                    # Listen = slot 9 = value index 8
     import stage_sidechain as sc
-    assert lt.MODELS == [(sc.NAME, sc.MODEL_PID, kl.SLOT - 1)] and kl.NAME == "KeyListen"
+    assert lt.MODELS == [(x.model.name, x.model.pid, kl.SLOT - 1) for x in sc.LAYS] and kl.NAME == "KeyListen"
 
 
 def main():
     ok = unit()
     guards_in_table_mode()
     ok += notify_models()
+    ok += sidechain_models()
     consistent()
     print(f"listen table: {ok} table / multi-model cases PASS; guard tests A..F, H PASS in table mode "
           f"(models: {', '.join(f'{n} {p}/{i}' for n, p, i in lt.MODELS)})")

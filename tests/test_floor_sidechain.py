@@ -70,7 +70,7 @@ def test_key_listen_layout():
 def test_key_listen_model_table():
     import key_listen as kl
     import listen_table_arm as lt
-    assert lt.MODELS == [(sc.NAME, sc.MODEL_PID, kl.SLOT - 1)]
+    assert lt.MODELS == [(sc.NAME, sc.MODEL_PID, kl.SLOT - 1)] == [(sc.MONO.name, 382, 8)]   # (no NAM_KEY_STEREO here)
 
 
 # ---- with the stock Floor file ----
@@ -413,3 +413,140 @@ def test_key_listen_out_arm(stock, script):
     """nam-lite GK33's hooks L / F (limits, value names) and W / B (store write, boot), on the stock ARM code."""
     pytest.importorskip("capstone")
     run(FLOOR / script)
+
+
+# ---- NAM_KEY_STEREO=1: Hard Gate Key Stereo (docs/HGK_STEREO_PLAN.md, HGS1) ----
+
+def test_stereo_layout():
+    """Hard Gate Stereo's 10 members with InputTap after the L + R sum (member 1 -> buffer 2), the two filters, and
+    ListenWrite before the output; the mono layout as before the per-model refactor."""
+    import key_listen as kl
+    m = sc.STEREO
+    a = sc.Layout(True, True, model=m)
+    assert a.types == [0, sc.SUM, it.TAP_ID, sc.BIQUAD, sc.BIQUAD, sc.CORE, sc.LEVEL, 0, 0, sc.CORE, sc.LEVEL, 0,
+                       kl.LW_ID, 0]
+    assert a.slot_move == {3: 6, 4: 7, 5: 8, 6: 9, 7: 10, 8: 11, 9: 12, 10: 14}
+    assert a.member_move == [0, 1, 5, 6, 7, 8, 9, 10, 11, 13] and a.lw_member == 12
+    assert (a.core_paths, a.level_paths) == ([6, 10], [7, 11]) and a.cost == 308 and a.n_par == 9
+    assert m.key == [2] and m.pid == 383 and m.folder == 1 and m.tree == [2, 3, 4, 7, 8] and m.meter == 7
+    assert (m.display, m.short) == ("Hard Gate Key Stereo", "Hard Gate Key St") and len(m.short) == 16
+    b = sc.Layout(True, True)
+    assert b.model is sc.MONO and b.member_move == [0, 1, 5, 6, 8] and b.lw_member == 7 and b.cost == 205
+    assert sc.MONO.key == [1] and sc.MONO.pid == 382 and sc.LAYS == [sc.LAY]          # (no NAM_KEY_STEREO here)
+
+
+def test_stereo_stock_model(stock):
+    import patch_amp as pa
+    import graph_lib as gl
+    data, _ = pa.load_l6ia_from_any(stock)
+    b0 = gl.blob(gl.e2_words(pa.get_entry_swapped(data, 5)), 0)
+    for m in (sc.MONO, sc.STEREO):
+        sc.check_stock_gate(b0, m)                     # header, types, kinds, every member's buffers
+
+
+ST_ENV = {**KLO_ENV, "NAM_KEY_STEREO": "1"}
+
+
+@pytest.fixture(scope="module")
+def built_st(built_klo):
+    d = built_klo[0]
+    log_sc = run(FLOOR / "stage_sidechain.py", d / "s2.l6ia", d / "st3.l6ia", env=ST_ENV)
+    log_main = run(FLOOR / "stage_main.py", d / "st3.l6ia", d / "st4.l6ia", env=ST_ENV)
+    log_g = run(FLOOR / "stage_sidechain.py", "--graphs", d / "st4.l6ia", d / "st5.l6ia", env=ST_ENV)
+    return d, log_sc, log_main, log_g
+
+
+def test_stereo_stage_and_check(built_st):
+    d, log_sc, log_main, log_g = built_st
+    assert "'Hard Gate Key Stereo' (HD2_GateHardGateKeyStereo)" in log_sc and "DSP cost 308" in log_sc
+    assert "HD2_GateHardGateStereo (0x600035) with InputTap as member 2 (key buffer 2; 14 members" in log_sc
+    assert "preset id 383, DSP cost 308" in log_main and \
+        "Table 2 row (9 parameters) 'Hard Gate Key St', word 20 0x10500" in log_main
+    assert "Table 2 row (9 parameters) 'Hard Gate Key', word 20 0x500" in log_main and "2 items" in log_main
+    import patch_amp as pa
+    import listen_table_arm as lt
+    two = lt.build([(sc.MONO.name, 382, 8), (sc.STEREO.name, 383, 8)])[0]
+    one = lt.build([(sc.MONO.name, 382, 8)])[0]
+    e0 = {f: pa.get_entry_swapped(pa.load_l6ia_from_any(str(d / f))[0], 0) for f in ("st5.l6ia", "klo5.l6ia")}
+    assert e0["st5.l6ia"].count(two) == 1 and two[-8:] == bytes.fromhex("7e0108367f010836")   # the guards' table
+    assert e0["klo5.l6ia"].count(one) == 1 and two not in e0["klo5.l6ia"]
+    out = run(FLOOR / "stage_sidechain.py", "--check", d / "st5.l6ia", env=ST_ENV)
+    import re
+    c = [int(x, 16) for x in re.findall(r"'Hard Gate Key(?: Stereo)?' on composite (0x[0-9a-f]+)", out)]
+    assert len(c) == 2 and c[1] == c[0] + 1 and "preset id 382; 'Hard Gate Key Stereo'" in out and "preset id 383" in out
+
+
+def test_stereo_refuses(built_st):
+    """--check knows which models to expect; the flag needs NAM_SIDECHAIN."""
+    d = built_st[0]
+    clean = {k: v for k, v in os.environ.items() if not k.startswith("NAM_")}
+    for args, flags in ((("--check", d / "st5.l6ia"), KLO_ENV), (("--check", d / "klo5.l6ia"), ST_ENV),
+                        ((d / "s2.l6ia", d / "x.l6ia"), {"NAM_KEY_STEREO": "1"})):
+        r = subprocess.run([sys.executable, str(FLOOR / "stage_sidechain.py"), *map(str, args)], cwd=ROOT,
+                           capture_output=True, text=True, env={**clean, **flags})
+        assert r.returncode != 0, args
+
+
+def test_stereo_only_adds(built_st):
+    """Against the mono-only build: no DSP code (Entry 2 the same); the mono model, its composite and blob as they
+    were; the stereo model after it."""
+    import patch_amp as pa
+    import graph_lib as gl
+    d = built_st[0]
+    a, _ = pa.load_l6ia_from_any(str(d / "klo5.l6ia"))
+    b, _ = pa.load_l6ia_from_any(str(d / "st5.l6ia"))
+    diff = [k for k in range(16) if pa.get_entry_swapped(a, k) != pa.get_entry_swapped(b, k)]
+    assert diff == [0, 4, 5]
+    wa, wb = gl.e2_words(pa.get_entry_swapped(a, 5)), gl.e2_words(pa.get_entry_swapped(b, 5))
+    da, db_ = pa.parse_entry3_full(pa.get_entry_swapped(a, 4)), pa.parse_entry3_full(pa.get_entry_swapped(b, 4))
+    ka, kb = pa.find_model(da, sc.NAME), pa.find_model(db_, sc.NAME)
+    assert ka['blob_index'] == kb['blob_index'] and gl.blob(wa, ka['blob_index']) == gl.blob(wb, kb['blob_index'])
+    blob = gl.blob(wa, ka['blob_index'])
+    comp = blob[blob[2] + 1]
+    ba, bb = gl.blob(wa, 0), gl.blob(wb, 0)                # (the mono block sits 7 words later: one more header
+    same = lambda b, r: ([r[c] for c in range(20) if c not in (2, 8, 10, 12)],   # slot before it; lists the same)
+                         gl.io(b, r, 7), gl.io(b, r, 9), gl.init_list(b, r))
+    assert [same(ba, r) for r in gl.table(ba, comp)] == [same(bb, r) for r in gl.table(bb, comp)]
+    assert gl.header(ba, comp)[1][:3] == gl.header(bb, comp)[1][:3]
+    noff = lambda ps: [{x: q[x] for x in q if x != 'off'} for q in ps]
+    assert repr(noff(ka['params'])) == repr(noff(kb['params']))
+    ks = pa.find_model(db_, sc.STEREO.name)
+    assert ks['blob_index'] == kb['blob_index'] + 1
+    assert [p['name'] for p in ks['params']] == [p['name'] for p in kb['params']]   # presets: the same names
+
+
+def test_stereo_composite_and_blob(built_st):
+    """The key reaches both cores: InputTap writes buffer 2 (after the sum), the filters run on it, member 8 copies
+    it to buffer 4 for the left core, ListenWrite reads it. Every knob still writes both cores, Level both Levels;
+    Key, the cuts and Listen as on mono; the meter reads the left core."""
+    import patch_amp as pa
+    import graph_lib as gl
+    import model_blob as mb
+    import key_listen as kl
+    d = built_st[0]
+    data, _ = pa.load_l6ia_from_any(str(d / "st5.l6ia"))
+    w = gl.e2_words(pa.get_entry_swapped(data, 5))
+    b0 = gl.blob(w, 0)
+    k = pa.find_model(pa.parse_entry3_full(pa.get_entry_swapped(data, 4)), sc.STEREO.name)
+    blob = gl.blob(w, k['blob_index'])
+    comp = blob[blob[2] + 1]
+    t = gl.table(b0, comp)
+    io = [(r[6], gl.io(b0, r, 7), gl.io(b0, r, 9)) for r in t]
+    assert io == [(0, [], [0, 1]), (sc.SUM, [0, 1], [2]), (it.TAP_ID, [], [2]), (sc.BIQUAD, [2], [2]),
+                  (sc.BIQUAD, [2], [2]), (sc.CORE, [1, 2], [1]), (sc.LEVEL, [1], [1]), (0, [0], [3]), (0, [2], [4]),
+                  (sc.CORE, [3, 4], [3]), (sc.LEVEL, [3], [3]), (0, [3], [0]), (kl.LW_ID, [2], []), (0, [0, 1], [])]
+    assert gl.header(b0, comp)[1][:3] == [1, 5, 14]                 # (word 0: + ListenWrite's enable)
+    assert gl.init_list(b0, t[1]) == gl.init_list(b0, gl.table(b0, sc.STEREO.comp)[1])   # the sum's -6 dB gains
+    assert gl.init_list(b0, t[3]) == gl.init_list(b0, t[4]) == []
+    x = mb.Blob.load(blob)
+    assert not mb.stock_rules(x)
+    wr = sc.writers_of(x)
+    by_slot = {}
+    for path, pid, kind, ops, slots in wr:
+        for s in slots:
+            by_slot.setdefault(s, []).append((path[0], pid))
+    assert by_slot == {1: [(6, 1), (10, 1)], 2: [(6, 2), (10, 2)], 3: [(6, 3), (10, 3)], 4: [(6, 4), (10, 4)],
+                       5: [(11, 1), (7, 1)], 6: [(3, 1)], 7: [(4, 2)], 8: [(5, 2)], 9: [(0, kl.PORT)]}, by_slot
+    rd = [x.value(x.pm[nd[0] + 1]) for nd in gl.map_tables(x.pm)[0] if nd[3] == sc.READ_OP]
+    assert rd == [[10]]
+    assert x.pm[23] == len(x.sub) == 8

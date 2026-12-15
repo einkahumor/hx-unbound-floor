@@ -74,8 +74,11 @@ def main():
     assert not listen or os.environ.get("NAM_KEY_FILTERS") == "1", "NAM_KEY_LISTEN=1 needs NAM_KEY_FILTERS=1"
     lout = os.environ.get("NAM_KEY_LISTEN_OUT") == "1"   # + Key Listen Output (key_listen_out.py, listen_out_arm.py,
     assert not lout or listen, "NAM_KEY_LISTEN_OUT=1 needs NAM_KEY_LISTEN=1"   # listen_store_arm.py)
+    assert os.environ.get("NAM_KEY_STEREO") != "1" or os.environ.get("NAM_SIDECHAIN") == "1", \
+        "NAM_KEY_STEREO=1 needs NAM_SIDECHAIN=1"     # + Hard Gate Key Stereo (docs/HGK_STEREO_PLAN.md, HGS_TEST1.md)
     if os.environ.get("NAM_SIDECHAIN") == "1":       # Dynamics -> Sidechain/Key: Hard Gate Key on InputTap (stage_sidechain.py;
-        #                                             NAM_KEY_FILTERS=1: + Key Low / High Cut; NAM_KEY_LISTEN=1: + Key Listen)
+        #                                             NAM_KEY_FILTERS=1: + Key Low / High Cut; NAM_KEY_LISTEN=1: + Key Listen;
+        #                                             NAM_KEY_STEREO=1: + Hard Gate Key Stereo)
         bf.run(os.path.join(HERE, "stage_sidechain.py"), s3, s3 + ".sc")
         os.replace(s3 + ".sc", s3)
     bf.run(os.path.join(HERE, "stage_main.py"), s3, s4)

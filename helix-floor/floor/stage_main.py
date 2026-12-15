@@ -232,12 +232,14 @@ def tables(im, src_ni, new_ni, n_params, xeno_ni=None, extras=(), sc_db=None):
     lists.append((4 * cat + nsub, len(folder_item) // 48, folder_item))
     log.append(f"new folder '{fname}' = subcategory {nsub} of category {cat}, {len(folder_item) // 48} item(s)")
     sc_folder = None
-    if sc_db is not None:                     # NAM_SIDECHAIN=1: Hard Gate Key's rows after the NAM ones, its own folder
+    if sc_db is not None:                     # NAM_SIDECHAIN=1: the Sidechain/Key rows after the NAM ones, their folder
         r1, r2, slist, sc_folder, slog = sidechain.e0_rows(im, sys.modules[__name__], sc_db, free, pids)
+        nsc = len(sidechain.LAYS)
+        assert len(r1) == 12 * nsc and len(r2) == 44 * nsc
         t1 += r1
-        n1 += 1
+        n1 += nsc
         t2 += r2
-        n2x += 1
+        n2x += nsc
         lists.append(slist)
         log += slog
     return pids, (rd_cnt, n1 + 1, bytes(t1)), (rd2, n2 + n2x, bytes(t2)), lists, (cat, nsub, fb), log, sc_folder
@@ -543,7 +545,7 @@ def verify(e0, src_ni, new_ni, addrs, xeno_ni=None, extras=(), sc_ni=None):
     """Read the result back: segments chain, pointers and counts, the new rows, and the guard
     code in the cave run through the guard tests' interpreter."""
     nx = len(extras)
-    nsc = 0 if sc_ni is None else 1                     # NAM_SIDECHAIN: Hard Gate Key's rows after the NAM ones
+    nsc = 0 if sc_ni is None else len(sc_ni)            # NAM_SIDECHAIN: the Sidechain/Key rows after the NAM ones
     n_t1 = (823 if E555 else 824 + nx) + nsc
     ours = [new_ni] + [x[0] for x in extras]            # NAM A2 Lite's and the extra models' name indexes, in order
     im = Image(e0)
@@ -657,9 +659,12 @@ def main():
     sc_db, sc_ni = None, None
     if sidechain.ENABLED:                           # NAM_SIDECHAIN=1: stage_sidechain added the model
         assert not E555, "NAM_SIDECHAIN is not for the 555 experiment"
-        sc = pa.find_model(db, sidechain.NAME)
-        assert sc['name'] == sidechain.NAME, "NAM_SIDECHAIN=1: run stage_sidechain first"
-        sc_db, sc_ni = db, sc['words'][2]
+        sc_ni = []
+        for lay in sidechain.LAYS:                  # (Hard Gate Key, then NAM_KEY_STEREO's Hard Gate Key Stereo)
+            sc = pa.find_model(db, lay.model.name)
+            assert sc['name'] == lay.model.name, "NAM_SIDECHAIN=1: run stage_sidechain first"
+            sc_ni.append(sc['words'][2])
+        sc_db = db
     new0, pid, log, addrs = build_e0(e0, src_ni, new_ni, n_params, xeno_ni, names, extras, sc_db)
     msg = verify(new0, src_ni, new_ni, addrs, xeno_ni, extras, sc_ni)
     # Entry 1 stays stock: on the Floor the app itself runs update mode ("Entered Update Mode!"),
