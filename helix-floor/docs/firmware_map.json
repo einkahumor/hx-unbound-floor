@@ -511,9 +511,9 @@
    "id": "tables-sdram-zone",
    "space": "arm",
    "start": "0x28001000",
-   "end": "0x2807bd20",
+   "end": "0x2807bcd0",
    "owner": "nam-core",
-   "what": "Where NAM_TABLES_SDRAM=1 puts the NAM model tables: inside the unused DSP-program copy, clear of its first 4 KB. The tables take about 56 KB from 0x28001000; the remaining ~446 KB of the copy are unclaimed. Ends where phones-names starts (NAM_PHONES_MENU excludes this flag).",
+   "what": "Where NAM_TABLES_SDRAM=1 puts the NAM model tables: inside the unused DSP-program copy, clear of its first 4 KB. The tables take about 56 KB from 0x28001000; the remaining ~446 KB of the copy are unclaimed. Ends where phones-names-digital starts (NAM_PHONES_MENU excludes this flag).",
    "kind": "zone",
    "within": "e2-copy",
    "persist": "image",
@@ -542,12 +542,33 @@
    "code_check": [
     {
      "file": "helix-floor/floor/phones_menu_arm.py",
-     "regex": "^HOME = (0x[0-9A-Fa-f]+)",
+     "regex": "^HOME_RET = (0x[0-9A-Fa-f]+)",
      "field": "start"
     }
    ],
    "evidence": "STOCK",
    "evidence_note": "inside e2-copy, which no code reads; data only, read by stock case 158 through the literal. Not yet on a unit at this address"
+  },
+  {
+   "id": "phones-names-digital",
+   "space": "arm",
+   "start": "0x2807bcd0",
+   "end": "0x2807bd20",
+   "owner": "phones-menu",
+   "what": "With NAM_PHONES_DIGITAL the name list has 12 names (values 8..11 Digital In) and still ends at the Entry 2 copy's end, so it starts here, 80 B before phones-names; the literal points here instead.",
+   "kind": "fixed",
+   "within": "e2-copy",
+   "persist": "image",
+   "when": "NAM_PHONES_DIGITAL=1",
+   "code_check": [
+    {
+     "file": "helix-floor/floor/phones_menu_arm.py",
+     "regex": "^HOME_DIG = (0x[0-9A-Fa-f]+)",
+     "field": "start"
+    }
+   ],
+   "evidence": "STOCK",
+   "evidence_note": "inside e2-copy, which no code reads; data only, read by stock case 158 through the literal. Not yet on a unit (HPD1)"
   },
   {
    "id": "sdram-bss",
@@ -6337,7 +6358,7 @@
    "addr": "0x28095260",
    "len": 4,
    "stock": ".word 0x280999f4 (Global Settings value formatter, case 158 Headphones Monitor: its name list; loaded only by 0x28094ff6)",
-   "becomes": ".word 0x2807bd20 (phones-names)",
+   "becomes": ".word 0x2807bd20 (phones-names); 0x2807bcd0 with NAM_PHONES_DIGITAL (phones-names-digital)",
    "owner": "phones-menu",
    "when": "NAM_PHONES_MENU=1",
    "installed": "build",
@@ -12699,7 +12720,7 @@
     "name": "Headphones Monitor (phonesSelect)",
     "owner": "stock",
     "status": "stock",
-    "values": "1..3 Multi / 1/4\" / XLR (stock); 1..7 with NAM_PHONES_MENU (4..7 add FX Return 3/4). Limits not from 0x2814ea2c (-3 for this ID): from Entry 4's HD2_AppDSP1 phonesSelect record (int max); names from the list at the literal 0x28095260",
+    "values": "1..3 Multi / 1/4\" / XLR (stock); 1..7 with NAM_PHONES_MENU (4..7 add FX Return 3/4); 1..11 with NAM_PHONES_DIGITAL (8..11 Digital In instead of Return 3/4). Limits not from 0x2814ea2c (-3 for this ID): from Entry 4's HD2_AppDSP1 phonesSelect record (int max); names from the list at the literal 0x28095260",
     "stored": "Floor store A, value at 0x284e6864 (0x284e66fc + 0x2c*(id-150) + 0x8)",
     "source": "project notes (disasm 0x28150854 / 0x28150876 / 0x2815089e; limits.py); helix-floor/floor/stage_phones_menu.py apply_e4; phones_menu_arm.py",
     "evidence": "FLOOR",
@@ -16090,6 +16111,19 @@
    "read_at": "helix-floor/floor/phones_menu_arm.py:14",
    "offline_evidence": "tests/test_floor_phones_menu.py; floor/test_phones_menu.py, floor/test_phones_ret34b.py",
    "floor_evidence": "owner's Floor 2026-11-16, helix-floor-nam-lite build (names in its seg0 cave); from this repo 2026-12-11, test 1 c6105927 (names in the Entry 2 copy), all unit checks passed"
+  },
+  {
+   "name": "NAM_PHONES_DIGITAL",
+   "default": "off",
+   "what": "Headphones Monitor values 8..11: Digital In (S/PDIF in, link 34 / 35) in the headphones instead of Return 3/4 (DSP1 members 199 / 200 rebound to root port 49, map +24 nodes, 12 names)",
+   "needs": [
+    "NAM_PHONES_MENU"
+   ],
+   "excludes": [],
+   "group": "experimental",
+   "read_at": "helix-floor/floor/phones_menu_arm.py:18",
+   "offline_evidence": "tests/test_floor_phones_digital.py; floor/test_phones_menu.py",
+   "floor_evidence": ""
   }
  ],
  "stages": [
@@ -16105,7 +16139,7 @@
    "order": 1,
    "script": "build_floor2.py flag gates",
    "entry_changed": [],
-   "what": "NAM_PEDAL needs PAIR+NOSENT; NAM_LAYERS needs PEDAL (build_floor2.py:30-34); NAM_PHONES_MENU excludes NAM_TABLES_SDRAM (build_floor.py / build_staged.py refuse NAM_PHONES_MENU)",
+   "what": "NAM_PEDAL needs PAIR+NOSENT; NAM_LAYERS needs PEDAL (build_floor2.py:30-34); NAM_PHONES_MENU excludes NAM_TABLES_SDRAM (build_floor.py / build_staged.py refuse NAM_PHONES_MENU and NAM_PHONES_DIGITAL); NAM_PHONES_DIGITAL needs NAM_PHONES_MENU",
    "self_checks": "sys.exit",
    "in_builder": false
   },
@@ -16168,8 +16202,8 @@
     4,
     5
    ],
-   "what": "Headphones Monitor 4..7: 0x600001 gets 243 members (Return 3/4 receives + a bus-10 write, table appended to Blob 0), root port 48; HD2_AppDSP1's map +12 nodes; phonesSelect max 3 -> 7. test_phones_menu.py on the stock file first",
-   "self_checks": "stock asserts (records by SHA-256), sharc_blob0_check, truth table 1..7 (1..3 = stock), heaps, relocations",
+   "what": "Headphones Monitor 4..7: 0x600001 gets 243 members (Return 3/4 receives + a bus-10 write, table appended to Blob 0), root port 48; HD2_AppDSP1's map +12 nodes; phonesSelect max 3 -> 7. With NAM_PHONES_DIGITAL: 199 / 200 receive link 34 / 35 bound to root port 49 (50 ports), map +24 nodes, max 3 -> 11. test_phones_menu.py on the stock file first",
+   "self_checks": "stock asserts (records by SHA-256), sharc_blob0_check, truth table 1..7 (1..11 with NAM_PHONES_DIGITAL; 1..3 = stock), heaps, relocations",
    "in_builder": true
   },
   {

@@ -312,10 +312,11 @@ Indentation (·) shows a region that lies inside the one above it. "When" says w
 | `sdram` | `0x28000000..0x2a000000` | 32,768 KB | hardware |  | The SDRAM (32 MB as our tools use it). | Floor |
 | · `seg2-stock` | `0x28000000..0x28156d20` | 1,371 KB | stock |  | Segment 2 as Line 6 ships it (1.34 MB): most of the main program's code and data, loaded into SDRAM. | stock |
 | · · `e2-copy` | `0x28000000..0x2807bdc0` | 495 KB | stock |  | The first 507,328 bytes of segment 2: a byte-for-byte copy of the DSP program (Entry 2) that no code reads. It is data, not ARM code. | stock |
-| · · · `tables-sdram-zone` | `0x28001000..0x2807bd20` | 491 KB | nam-core | NAM_TABLES_SDRAM=1 | Where NAM_TABLES_SDRAM=1 puts the NAM model tables: inside the unused DSP-program copy, clear of its first 4 KB. | Floor |
+| · · · `tables-sdram-zone` | `0x28001000..0x2807bcd0` | 491 KB | nam-core | NAM_TABLES_SDRAM=1 | Where NAM_TABLES_SDRAM=1 puts the NAM model tables: inside the unused DSP-program copy, clear of its first 4 KB. | Floor |
 | · · · · `arm-sdram-tables` | `0x28001000..0x28010a68` | 62 KB | nam-core | NAM_TABLES_SDRAM=1 | Table 1, Table 2 and relocated browser lists (55,912 B with NAM Pedal and Lite models; 55,312 B without) placed in the unused Entry 2 copy instead of the seg0 cave. | Floor |
 | · · · · · `nam-tables-sdram-home-4models` | `0x28001000..0x2800ea68` | 54 KB | nam-core | NAM_TABLES_SDRAM=1 NAM_PEDAL=1 NAM_LAYERS=1 | NAM_TABLES_SDRAM=1 with NAM_PEDAL=1 NAM_LAYERS=1 (4 models): Table 1 0x28001000, Table 2 0x280036c4, lists 0x2800c4e8 / 0x2800d748 / folder 0x2800e9a8 (192 B); cave hole … | code |
 | · · · · · · `nam-tables-sdram-home-plain` | `0x28001000..0x2800e810` | 54 KB | nam-core | NAM_TABLES_SDRAM=1 | NAM_TABLES_SDRAM=1, one-model (plain) mix: Table 1 0x28001000, Table 2 0x280036a0, lists 0x2800c440 / 0x2800d610 / folder 0x2800e7e0, copied from the cave (whose 55,312 … | code |
+| · · · `phones-names-digital` | `0x2807bcd0..0x2807bd20` | 80 B | phones-menu | NAM_PHONES_DIGITAL=1 | With NAM_PHONES_DIGITAL the name list has 12 names (values 8..11 Digital In) and still ends at the Entry 2 copy's end, so it starts here, 80 B before phones-names; the … | stock |
 | · · · `phones-names` | `0x2807bd20..0x2807bdc0` | 160 B | phones-menu | NAM_PHONES_MENU=1 | Headphones Monitor's 8 value names (8 x 20 B, slot 0 unused as stock): the last 160 B of the unused Entry 2 copy. The same place in every mix, so no module moves. | stock |
 | · · `stock-sdram-code` | `0x2807bdc0..0x28156d20` | 875 KB | stock |  | Main M4 code, rodata and veneers (rest of seg2). | stock |
 | · · · `stock-settings-long-labels` | `0x28097c58..0x28098acb` | 3,699 B | stock |  | Long setting labels, 27 bytes x IDs 0..0x88 (end computed) | code |
@@ -552,7 +553,7 @@ the check lists that clash so it is visible until the PR is reconciled (see Glob
 | `0x2809372c` | 4 | dsp-meter | literal 0x280d6be9 = home view paint pointer, loaded by ldr r0 at 0x28093590 and passed to the view registrar at 0x28093592 | (meter base + dm_paint) \| 1 | build | Floor | hash |
 | `0x280941c0` | 8 | dsp-meter | value-text function (id, value*, out, size) -> 0: push.w {r4-r9,lr}; vpush {d8} | ldr.w pc,[pc,#-0]; .word dm_text\|1 (dm_text replays the 8 B and continues at 0x280941c8) | build | Floor | hash |
 | `0x280941c4` | 4 | look-a | literal of the value-text trampoline at 0x280941C0, the DSP meter's dm_text (stock prologue 2de9f0432ded028b, not a trampoline); check 13 requires a trampoline to local … | lp_text (VA+108); old target at VA+112 | runtime | stock | hash |
-| `0x28095260` | 4 | phones-menu | .word 0x280999f4 (Global Settings value formatter, case 158 Headphones Monitor: its name list; loaded only by 0x28094ff6) | .word 0x2807bd20 (phones-names) | build | Floor | hash |
+| `0x28095260` | 4 | phones-menu | .word 0x280999f4 (Global Settings value formatter, case 158 Headphones Monitor: its name list; loaded only by 0x28094ff6) | .word 0x2807bd20 (phones-names); 0x2807bcd0 with NAM_PHONES_DIGITAL (phones-names-digital) | build | Floor | hash |
 | `0x28098426` | 27 | dsp-meter | long label of setting ID 74 (table 0x28097c58, 27 B per ID, IDs 0..0x88): empty | "DSP Meter\nBlocks" NUL-padded to 27 B | build | stock | hash |
 | `0x280988ca` | 27 | look-a | empty (all-zero) long label of setting id 118 | "Model List\nView" padded with zeros | runtime | stock | hash |
 | `0x280988e5` | 27 | look-a | empty (all-zero) long label of setting id 119 | "Name Entry\nKeyboard" padded with zeros | runtime | stock | hash |
@@ -2026,7 +2027,7 @@ KernelCheck takes about 4-5 minutes, the browser's first load about a minute.
 | 4 | helix-floor/floor/stage_model.py | 2, 4, 5 | Add NAM model(s) to model DB and graph library; grow Blob 0, move Heap 6 | Blob 0 relocation check, models parse back, no stock model changed (stage_model.py:280-290) | yes |
 | 5 | helix-floor/floor/stage_kernel.py | 2, 5 | Assemble the NAM kernel into the SHARC boot stream and its tables; repoint primitive 0x128 | KernelCheck simulator (skipped with NAM_DIAG, so never in the builder); section placement; Entry 2 <= 0x400 sectors (stage_kernel.py:110-160) | yes |
 | 6 | helix-floor/floor/stage_main.py | 0 | Seg0 cave: guards, Tables 1/2, browser lists, optional modules (mirror, meter, clk stop, info, IR filter, Focus View, names, TABLES_SDRAM); writes live.json | verify() read-back (stage_main.py:495-555); stock bytes at hooked sites; Entry 1 stock (:602) | yes |
-| 7 | helix-floor/floor/stage_phones_menu.py (NAM_PHONES_MENU=1; builder H) | 4, 5 | Headphones Monitor 4..7: 0x600001 gets 243 members (Return 3/4 receives + a bus-10 write, table appended to Blob 0), root port 48; HD2_AppDSP1's map +12 nodes; … | stock asserts (records by SHA-256), sharc_blob0_check, truth table 1..7 (1..3 = stock), heaps, relocations | yes |
+| 7 | helix-floor/floor/stage_phones_menu.py (NAM_PHONES_MENU=1; builder H) | 4, 5 | Headphones Monitor 4..7: 0x600001 gets 243 members (Return 3/4 receives + a bus-10 write, table appended to Blob 0), root port 48; HD2_AppDSP1's map +12 nodes; … | stock asserts (records by SHA-256), sharc_blob0_check, truth table 1..7 (1..11 with NAM_PHONES_DIGITAL; 1..3 = stock), heaps, relocations | yes |
 | 8 | tools/l6ia_verify.py |  | All checksums | must print ALL OK | yes |
 | 9 | build_floor.py slots() |  | Entries 0-5 against PART_SECTORS | assert (build_floor.py:39-50) | no |
 | 10 | test_arm_guards.py, test_ir_title.py |  | Guard rule and IR-title tests | exit code | no |
@@ -2142,6 +2143,7 @@ Memory section's table of measured sizes. Groups:
 | `HX_NO_NOTIFY` | tool | off | hx_ctl: do not open the notify channel |  | helix-floor/floor/auto/hx/hx_ctl.py:594 |  |  |
 | `HX_SHOW_NOTIFY` | tool | off | hx_ctl: print the notify messages at close |  | helix-floor/floor/auto/hx/hx_ctl.py:606 |  |  |
 | `NAM_PHONES_MENU` | experimental | off (builder H) | Headphones Monitor values 4..7: FX Return 3/4 in the headphones (DSP1 graph, HD2_AppDSP1 map, 8 value names) |  | helix-floor/floor/phones_menu_arm.py:14 | tests/test_floor_phones_menu.py; floor/test_phones_menu.py, floor/test_phones_ret34b.py | owner's Floor 2026-11-16, helix-floor-nam-lite build (names in its seg0 cave); from this repo 2026-12-11, test 1 c6105927 (names in the Entry 2 copy), all unit checks … |
+| `NAM_PHONES_DIGITAL` | experimental | off | Headphones Monitor values 8..11: Digital In (S/PDIF in, link 34 / 35) in the headphones instead of Return 3/4 (DSP1 members 199 / 200 rebound to root port 49, map +24 … | NAM_PHONES_MENU | helix-floor/floor/phones_menu_arm.py:18 | tests/test_floor_phones_digital.py; floor/test_phones_menu.py |  |
 <!-- END TABLE -->
 
 Everyday flags. "Default" is the stage's own default; the builder's value follows in brackets.

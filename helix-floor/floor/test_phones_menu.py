@@ -33,7 +33,7 @@ def main():
     new5, N = s.apply_e5(pa.get_entry_swapped(data, s.E_GL))
     new4, off = s.apply_e4(pa.get_entry_swapped(data, s.E_DB))
     assert refused(s.apply_e5, new5) and refused(s.apply_e4, new4), "a second application was not refused"
-    assert len(phones_menu_arm.list_bytes()) == 20 * 8 and phones_menu_arm.list_bytes()[:80] == phones_menu_arm.STOCK_BYTES
+    assert len(phones_menu_arm.list_bytes()) == 20 * len(phones_menu_arm.NAMES) and phones_menu_arm.list_bytes()[:80] == phones_menu_arm.STOCK_BYTES
     print(f"phones-menu: PASS ({len(N)} map nodes; truth table 1..{phones_menu_arm.MAX_VALUE}; "
           f"Entry 4 record {off:#x}; re-apply refused)")
 
