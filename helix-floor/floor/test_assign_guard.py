@@ -97,11 +97,12 @@ def main():
     ok = 0
     on_i, on_f, on_hi, off = (b"\x02\x01\x00\x00\x00", b"\x03\x00\x00\x80\x3f", b"\x02\x00\x00\x00\x01",
                               b"\x02\x00\x00\x00\x00")
-    # 1. MODELS as built (Hard Gate Mono, Listen = 8)
+    # 1. MODELS as built (Hard Gate Key, Listen = 8; NAM_KEY_STEREO also Hard Gate Key Stereo, 383 / 8)
     hg = lt.MODELS
     HG = hg[0][1]                                      # Hard Gate Key's preset id (382)
-    assert [(p, i) for _, p, i in hg] == [(HG, 8)]
-    blocks = {0: model_item(HG, 9, 8, 0), 3: model_item(HG, 9, 8, 1), 4: model_item(HG + 1, 9),
+    assert hg[0][1:] == (HG, 8) and all(i == 8 for _, _, i in hg)
+    OTHER = next(p for p in range(HG + 1, 0x10000) if p not in [r[1] for r in hg])   # a model not in the table
+    blocks = {0: model_item(HG, 9, 8, 0), 3: model_item(HG, 9, 8, 1), 4: model_item(OTHER, 9),
               6: model_item(HG, 5), 8: model_item(HG, 9, 8, 1, typ=7), 12: model_item(HG, 12, 8, 1),
               13: model_item(HG, 8)}
     for blk in (0, 3, 12):
@@ -121,6 +122,14 @@ def main():
         got, _ = run(hg, blk, prm, val, blocks, result=0xFFFFFFFE)
         assert got == val, (blk, prm, got)
         ok += 1
+    # 1b. the Sidechain/Key rows of a NAM_KEY_STEREO build: either model's Listen can't be set On; a third can
+    sc2 = [("HD2_GateHardGateKeyMono", 382, 8), ("HD2_GateHardGateKeyStereo", 383, 8)]
+    sb = {0: model_item(382, 9, 8, 1), 1: model_item(383, 9, 8, 1), 2: model_item(384, 9, 8, 1)}
+    for blk, hit in ((0, True), (1, True), (2, False)):
+        for val in (on_i, on_f):
+            got, copies = run(sc2, blk, param(), val, sb, result=blk)
+            assert got == (val[:1] + bytes(4) if hit else val), (blk, val, got)
+            ok += 1
     # 2. several models: each block's own Listen index only
     many = [("a", 122, 8), ("b", 300, 12), ("c", 7, 3), ("d", 127, 8)]
     mb = {1: model_item(300, 13, 12, 1), 2: model_item(7, 4, 3, 1), 5: model_item(127, 9, 8, 1),

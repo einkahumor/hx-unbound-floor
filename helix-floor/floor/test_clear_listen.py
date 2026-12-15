@@ -170,8 +170,9 @@ def main():
         ok += 1
     # ---- J: Clear Listen, the as-built table (Hard Gate Key, preset id 382)
     HG = lt.MODELS[0][1]
+    OTHER = next(p for p in range(HG + 1, 0x10000) if p not in [r[1] for r in lt.MODELS])   # a model not in the table
     on_i, on_f, off = b"\x02\x01\x00\x00\x00", b"\x03\x00\x00\x80\x3f", b"\x02\x00\x00\x00\x00"
-    blocks = {0: model_item(HG, 9), 3: model_item(HG, 9), 4: model_item(HG + 1, 9), 6: model_item(HG, 5),
+    blocks = {0: model_item(HG, 9), 3: model_item(HG, 9), 4: model_item(OTHER, 9), 6: model_item(HG, 5),
               8: model_item(HG, 9, typ=7), 12: model_item(HG, 12), 38: model_item(HG, 9)}
     blocks.update({n: model_item(HG, 9) for n in PATH_ENDS})   # never read, even if they looked like gates
     live = {(0, 8): off, (3, 8): on_i, (12, 8): on_f, (38, 8): on_i, (4, 8): on_i, (6, 8): on_i, (8, 8): on_i}
@@ -198,6 +199,13 @@ def main():
     hit, log, _ = run_press(8, models=many, blocks=mb, live=ml)
     assert hit == DONE and log["get"] == [(1, 12), (2, 3), (5, 8), (11, 8)], log["get"]
     assert [(n, b) for n, b, _ in log["set"]] == [(1, 12), (2, 3), (11, 8)], log["set"]
+    ok += 1
+    # ---- J: the Sidechain/Key rows of a NAM_KEY_STEREO build: both models cleared, a third left alone
+    sc2 = [("HD2_GateHardGateKeyMono", 382, 8), ("HD2_GateHardGateKeyStereo", 383, 8)]
+    hit, log, _ = run_press(8, models=sc2, blocks={0: model_item(382, 9), 1: model_item(383, 9), 2: model_item(384, 9)},
+                            live={(0, 8): on_i, (1, 8): on_f, (2, 8): on_i})
+    assert hit == DONE and log["get"] == [(0, 8), (1, 8)], log["get"]
+    assert log["set"] == [(0, 8, off), (1, 8, b"\x03" + bytes(4))], log["set"]
     ok += 1
     # ---- build 29: every panel 2 pages (pinned here; apply_all_panels checks the stock bytes in the image)
     assert (cl.ONE_PAGE, cl.ONE_PAGE_STOCK, cl.ONE_PAGE_NEW) == (0x280ACBDC, bytes.fromhex("012000210246"),
