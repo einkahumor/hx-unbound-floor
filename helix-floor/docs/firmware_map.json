@@ -16144,7 +16144,7 @@
   {
    "name": "NAM_KEY_FILTERS",
    "default": "off",
-   "what": "Key Low Cut / Key High Cut on Hard Gate Key: two stock biquads filter the key after InputTap (nam-lite GK11's filters)",
+   "what": "Key filters Low Cut / High Cut on Hard Gate Key: two stock biquads filter the key after InputTap (nam-lite GK11's filters)",
    "needs": [
     "NAM_SIDECHAIN"
    ],

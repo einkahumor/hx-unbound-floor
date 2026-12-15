@@ -18,12 +18,13 @@ Entry 4   The model HD2_GateHardGateKeyMono, "Hard Gate Key": Hard Gate Mono's r
 Entry 0   (e0_rows, called by stage_main) Table 1 row (preset id 382, DSP cost 140), Table 2 row (6 parameters),
           folder 3 of category 3 "Sidechain/Key" with the one item.
 
-NAM_KEY_FILTERS=1 (needs NAM_SIDECHAIN=1; step 2, docs/SIDECHAIN.md): Key Low Cut / Key High Cut, nam-lite GK11's
+NAM_KEY_FILTERS=1 (needs NAM_SIDECHAIN=1; step 2, docs/SIDECHAIN.md): key Low Cut / High Cut, nam-lite GK11's
 filters (passed on the unit 2026-11-24) on Hard Gate Key. Two stock biquads (primitive 0x102, copies of the EQ
 "Low and High Cut" block's member 2) filter the key buffer 1 -> 1 after InputTap: members 3 high-pass, 4 low-pass;
 core, Level and output become members 5, 6, 7. The model blob sets their pids (type 4 / 3, 19.9 / 20100 Hz, gain 0,
 Q 0.707) and two float inputs on slots 7, 8 write their pid 2; map word 23 = 5. Entry 4 gets KeyLowCut /
-KeyHighCut with the EQ block's ranges ("Key Low Cut" / "Key High Cut"); DSP cost 140 -> 195 (GK11: + 55).
+KeyHighCut with the EQ block's ranges and labels ("Low Cut" / "High Cut", short "Hi Cut"; owner 2026-12-15, SCL1;
+KF1..HPD1 showed "Key Low Cut" / "Key High Cut"); DSP cost 140 -> 195 (GK11: + 55).
 
 NAM_KEY_LISTEN=1 (needs NAM_KEY_FILTERS=1; step 3, key_listen.py): Key Listen. ListenWrite / ListenRead code and rows
 (Entry 2); ListenWrite as member 7 of Hard Gate Key (output -> 8), enabled by root port 0; an int input on slot 9
@@ -78,9 +79,10 @@ EQ_DONOR, EQ = "HD2_EQLowCutHighCutMono", 0x6000d2
 BIQUAD = 0x102
 Q = 0.707
 F = lambda x: struct.unpack('<I', struct.pack('<f', x))[0]
-# (member path, biquad type, frequency = Off, knob slot, Entry 4 name, the donor's parameter, display, short)
-FILTERS = ((4, 4, 19.9, 7, "KeyLowCut", "LowCut", "Key Low Cut", "Key LoCut"),
-           (5, 3, 20100.0, 8, "KeyHighCut", "HighCut", "Key High Cut", "Key HiCut"))
+# (member path, biquad type, frequency = Off, knob slot, Entry 4 name, the donor's parameter). The labels are the
+# donor's, unchanged: "Low Cut" / "High Cut" (short "Hi Cut"). The Entry 4 names stay, so presets keep their values.
+FILTERS = ((4, 4, 19.9, 7, "KeyLowCut", "LowCut"),
+           (5, 3, 20100.0, 8, "KeyHighCut", "HighCut"))
 
 
 class Layout:
@@ -549,13 +551,11 @@ def apply_e4(e4, blob_index, lay=LAY):
                    'meta': key_meta, 'state': 'KeyState'})
     if lay.filters:
         dn = {p['name']: p for p in pa.find_model(db, EQ_DONOR)['params']}
-    for path, typ, hz, knob, name, src, disp, short in lay.filters:
+    for path, typ, hz, knob, name, src in lay.filters:
         d = dn[src]
         raw = list(struct.unpack_from('<5I3I', e4, d['off']))
         meta = [(S[a], t, S[v] if t == 7 else v) for a, t, v in
                 (struct.unpack_from('<3I', e4, raw[1] + 12 * k) for k in range(raw[0]))]
-        meta = [(a, t, disp if a == 'displayName' else v) for a, t, v in meta if a != 'displayNameShort']
-        meta.append(('displayNameShort', 7, short))
         raw[4] = knob
         params.append({'name': name, 'type': d['type'], 'raw': raw, 'meta': meta, 'state': name + 'State'})
     if lay.listen:
@@ -599,12 +599,11 @@ def verify_e4(old, new, blob_index, lay=LAY):
     for p, q in zip(g['params'], k['params']):
         assert {x: p[x] for x in p if x != 'off'} == {x: q[x] for x in q if x != 'off'}, p['name']
     dn = {p['name']: p for p in pa.find_model(b, EQ_DONOR)['params']}
-    for q, (path, typ, hz, knob, name, src, disp, short) in zip(k['params'][N_SRC_PAR + 1:], lay.filters):
+    for q, (path, typ, hz, knob, name, src) in zip(k['params'][N_SRC_PAR + 1:], lay.filters):
         d = dn[src]
         assert q['slot'] == knob and (q['type'], q['min'], q['max'], q['default']) == \
             (d['type'], d['min'], d['max'], d['default']), name
-        assert q['meta'] == {**{a: (disp if a == 'displayName' else v) for a, v in d['meta'].items()},
-                             'displayNameShort': short}, q['meta']
+        assert q['meta'] == d['meta'], q['meta']
         assert struct.unpack('<f', struct.pack('<f', hz))[0] == d['default']
     kp = k['params'][N_SRC_PAR]
     assert kp['slot'] == KEY_SLOT and kp['type'] == 2 and kp['meta'] == \
@@ -699,7 +698,7 @@ def apply(data, lay=LAY):
            f"sidechain: model DB '{DISPLAY}' ({NAME}) = model {model_id} on blob {k}, name index {ni}, groups {groups}"]
     if lay.filters:
         log.append(f"sidechain: key filters (NAM_KEY_FILTERS): members 3 high-pass, 4 low-pass ({BIQUAD:#x}, buffer 1 -> 1), "
-                   f"core / Level / output -> 5 / 6 / {lay.slot_move[5]}; knobs {', '.join(fl[6] for fl in lay.filters)} on slots "
+                   f"core / Level / output -> 5 / 6 / {lay.slot_move[5]}; knobs {', '.join(fl[4] for fl in lay.filters)} (the EQ's labels) on slots "
                    f"{', '.join(str(fl[3]) for fl in lay.filters)} -> pid 2; DSP cost {lay.cost}")
     if lay.out:
         log.append(f"sidechain: key listen output (NAM_KEY_LISTEN_OUT): ListenWrite {kl.LW_ID:#x} / ListenOut "

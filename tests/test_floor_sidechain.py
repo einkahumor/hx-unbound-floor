@@ -4,7 +4,7 @@ Sidechain/Key with Hard Gate Key, whose key comes from any input through InputTa
 The first tests need no firmware. The rest run the stages on the stock Floor 3.80.0 file (not in the repo: point
 HX_FLOOR_HXF at Helix_Floor_v3.80.0_0x7d01f5efb.hxf): stage_slots2, stage_model, stage_sidechain, then stage_main with
 the flag on, and the --check on the result; and the simulator must catch broken InputTap code. NAM_KEY_FILTERS=1
-(step 2): the same with Key Low Cut / Key High Cut. NAM_KEY_LISTEN=1 (step 3, key_listen.py, key_listen_arm.py):
+(step 2): the same with the key Low Cut / High Cut. NAM_KEY_LISTEN=1 (step 3, key_listen.py, key_listen_arm.py):
 Key Listen, its system graphs (--graphs) and nam-lite GK30's ARM guards (their capstone tests). NAM_KEY_LISTEN_OUT=1
 (step 4, key_listen_out.py, listen_out_arm.py, listen_store_arm.py): Key Listen Output, nam-lite GK33's routing.
 """
@@ -27,7 +27,7 @@ import stage_sidechain as sc  # noqa: E402
 def test_key_list_is_fixed():
     """Presets store the Key's index: the list only ever grows at its end (owner, 2026-12-14)."""
     assert it.KEYS[:20] == ["Self", "Guitar", "Aux", "Mic", "Return 1", "Return 2", "Return 3", "Return 4",
-                            "S/PDIF L", "S/PDIF R", "USB 1", "USB 2", "USB 3", "USB 4", "USB 5", "USB 6", "USB 7",
+                            "Digital L", "Digital R", "USB 1", "USB 2", "USB 3", "USB 4", "USB 5", "USB 6", "USB 7",
                             "USB 8", "Variax", "Variax Mags"]
     assert it.MAP[1] == (29, it.GTR, 2) and it.MAP[3] == (28, it.MIC, 0) and it.MAP[19] == (31, it.VDI, 1)
 
@@ -52,7 +52,7 @@ def test_key_filter_layout():
     assert b.types == [0, 0, it.TAP_ID, sc.BIQUAD, sc.BIQUAD, sc.CORE, sc.LEVEL, 0] and b.n_par == 8 and b.cost == 195
     assert b.slot_move == {3: 6, 4: 7, 5: 8} and (b.core_path, b.level_path) == (6, 7)
     assert [(f[0], f[1], f[3]) for f in sc.FILTERS] == [(4, 4, 7), (5, 3, 8)]     # high-pass type 4, low-pass 3
-    assert all(len(f[6]) <= 16 and len(f[7]) <= 10 for f in sc.FILTERS)
+    assert [f[5] for f in sc.FILTERS] == ["LowCut", "HighCut"]                    # the EQ donor's parameters and labels
 
 
 def test_key_listen_layout():
@@ -195,7 +195,8 @@ def test_key_filters_only_its_entries_change(built_kf):
     db = pa.parse_entry3_full(pa.get_entry_swapped(b, 4))
     k = pa.find_model(db, sc.NAME)
     assert [p['name'] for p in k['params']][5:] == ["Key", "KeyLowCut", "KeyHighCut"]
-    assert [p['displayName'] for p in k['params']][6:] == ["Key Low Cut", "Key High Cut"]
+    assert [p['displayName'] for p in k['params']][6:] == ["Low Cut", "High Cut"]      # the EQ's labels (SCL1)
+    assert [p['displayNameShort'] for p in k['params']][6:] == ["", "Hi Cut"]
 
 
 def test_key_filters_need_sidechain(built):
