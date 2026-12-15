@@ -139,8 +139,11 @@ def test_verify_catches_mistakes(stock, monkeypatch):
 
         def init(x, y):
             y[y[10] + 4 * (y[11] - 1) + 1] = 47
+
+        def shared(x, y):                            # the two new defaults share one value array (stock never does)
+            y[y[10] + 4 * (y[11] - 1) + 2] = y[y[10] + 4 * (y[11] - 2) + 2]
         cases = [(chan, 199, 26), (chan, 200, 34), (chan, 197, 34), (bind, 199, 48), (unbind, 200), (ports,),
-                 (buf, 199), (edge,), (init,)]
+                 (buf, 199), (edge,), (init,), (shared,)]
         for fn, *args in cases:
             x, y = list(nb0), list(nb2)
             fn(x, y, *args)

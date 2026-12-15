@@ -257,8 +257,8 @@ def rebuild_blob2(b):
     vals = new_pin + 4 * (npin + nnew) + 2 * (nini + 2 * nnew) + 2 * nsub
     for r in pins:
         out += r
-    for port in NEW_PORTS:
-        out += [13, port, vals, 2]                   # root port 48 (49): {1, 0} = off until the map sets it
+    for k, port in enumerate(NEW_PORTS):             # each its own value array, as in stock
+        out += [13, port, vals + 2 * k, 2]           # root port 48 (49): {1, 0} = off until the map sets it
     new_ini = len(out)
     for k in range(nini):
         t, off = b[ini + 2 * k: ini + 2 * k + 2]
@@ -276,7 +276,7 @@ def rebuild_blob2(b):
     assert all(w < po for w in b[sub: sub + 2 * nsub]), "a relocation-list entry points past the node tree"
     out += b[sub: sub + 2 * nsub]
     assert len(out) == vals
-    out += [1, 0]
+    out += [1, 0] * nnew
     out[4], out[5], out[6], out[7] = new_ini, nini + 2 * nnew, new_po, len(pm)
     out[8], out[10], out[11] = new_sub, new_pin, npin + nnew
     return out, N
@@ -430,6 +430,8 @@ def verify(b0, b2, nb0, nb2, old_types, heap, N):
         assert nb2[path_word: path_word + 3] == [13, port, 0]
         assert at in rel and path_word in rel, "relocation entries missing"
     assert len(rel) == len(set(rel)) == b2[5] + 2 * nnew
+    va = [nb2[pin + 4 * k + 2] for k in range(npin)]
+    assert len(va) == len(set(va)), "an init record value array is used by more than one record (stock never shares)"
 
 
 # ---------------------------------------------------------------- Entry 4
