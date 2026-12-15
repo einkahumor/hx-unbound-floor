@@ -1,6 +1,6 @@
 # HPD1: Headphones Monitor + Digital In (`NAM_PHONES_DIGITAL=1`)
 
-Status: **built 2026-12-15, not flashed.** Tag: `HPD1` (code HPD = Headphones Monitor Digital In;
+Status: **built 2026-12-15; flashed 2026-12-15 02:36–02:54 from the Pi (Claude, owner asked: "if there aren't any issues, go ahead and build it ... flash it"): all 5742 steps answered, 17.7 min, unit back as P21; log `captures/flasher-20261215-023608-flash.log` on the Pi. Unit checks pending.** Tag: `HPD1` (code HPD = Headphones Monitor Digital In;
 [PHONES_DIGITAL_PLAN.md](PHONES_DIGITAL_PLAN.md)).
 
 ## Build
