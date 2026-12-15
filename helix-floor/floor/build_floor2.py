@@ -9,6 +9,7 @@ Stages (as build_floor.py, with):
   4. stage_main    NAM_MAX_BLOCKS=16: no block cap (all 16 slots stay), max 2 big-slot blocks per DSP
   (NAM_PHONES_MENU=1: stage_phones_menu right after stage_main; Headphones Monitor values 4..7, docs/PHONES_MONITOR.md)
   (--tag TAG: stage_build_tag, the tag on the boot screen and in Global Settings; docs/BUILD_TAG.md)
+  (NAM_PHONES_DIGITAL=1 with it: values 8..11, Digital In, docs/PHONES_DIGITAL_PLAN.md; HPD1 = docs/HPD_TEST1.md)
 
 usage: build_floor2.py <stock Helix_Floor_v3.80.0_0x7d01f5efb.hxf> [-o out.hxf] [--tag TAG]
 """
@@ -43,6 +44,8 @@ def main():
     if tag is not None:
         import stage_build_tag
         stage_build_tag.check_tag(tag)       # before the long stages
+    if os.environ.get("NAM_PHONES_DIGITAL") == "1" and not phones:   # values 8..11, Digital In (docs/PHONES_DIGITAL_PLAN.md)
+        sys.exit("NAM_PHONES_DIGITAL=1 needs NAM_PHONES_MENU=1 (it extends Headphones Monitor 4..7)")
     assert hashlib.md5(open(stock, "rb").read()).hexdigest() == bf.STOCK_MD5, "not the stock Floor 3.80.0 file"
     out = os.path.abspath(argv[argv.index("-o") + 1]) if "-o" in argv else \
         os.path.join(ROOT, "build", "Helix_Floor_v3.80.0_NAM2_PERSONAL.hxf")
@@ -75,7 +78,7 @@ def main():
          else "exp_ch1_nomask" if ch1 else "nam_floor5"), "16"
     os.environ["NAM_MAX_STEADY"] = "60000"           # (bit-exact still checked; speed judged on the unit)
     if phones and "-o" not in argv:
-        out = out[:-len(".hxf")] + "_PHONES.hxf"
+        out = out[:-len(".hxf")] + ("_PHONESDIG.hxf" if os.environ.get("NAM_PHONES_DIGITAL") == "1" else "_PHONES.hxf")
     bf.run(os.path.join(HERE, "stage_slots2.py"), s0, s1)
     bf.run(os.path.join(HERE, "stage_model.py"), s1, s2)
     bf.run(os.path.join(HERE, "stage_kernel.py"), s2, s3)

@@ -7,19 +7,40 @@ of Entry 2 (the same place every build, so no other module moves), and repoints 
 changes. The DSP and model-database part is stage_phones_menu.py, run after stage_main.
 
 NAM_TABLES_SDRAM=1 hashes the whole Entry 2 copy as it builds it, so the two exclude each other for now.
+
+NAM_PHONES_DIGITAL=1 (needs NAM_PHONES_MENU=1; docs/PHONES_DIGITAL_PLAN.md) appends values 8..11 (Digital In):
+a 12-entry list, still ending where the Entry 2 copy ends, so it starts 80 B earlier.
 """
 import hashlib
 import os
 
 ENABLED = os.environ.get("NAM_PHONES_MENU") == "1"
+DIGITAL = os.environ.get("NAM_PHONES_DIGITAL") == "1"
 
 LIT = 0x28095260                  # literal loaded only by 0x28094ff6 (formatter case 158)
 STOCK_LIST = 0x280999f4
 SLOT = 20
 STOCK_NAMES = ("Multi", "Multi", '1/4"', "XLR")
-NAMES = ("Multi", "Multi", '1/4"', "XLR", "Multi+Ret 3/4", '1/4"+Ret 3/4', "XLR+Ret 3/4", "Return 3/4")
-MAX_VALUE = len(NAMES) - 1        # 7
-HOME = 0x2807BD20                 # the Entry 2 copy's last SLOT * len(NAMES) bytes (it ends at 0x2807bdc0)
+NAMES_RET = ("Multi", "Multi", '1/4"', "XLR", "Multi+Ret 3/4", '1/4"+Ret 3/4', "XLR+Ret 3/4", "Return 3/4")
+NAMES_DIG = ("Multi+Digital In", '1/4"+Digital In', "XLR+Digital In", "Digital In")   # values 8..11 (owner 2026-12-15)
+E2_END = 0x2807BDC0               # the end of the Entry 2 copy
+HOME_RET = 0x2807BD20             # the list's start: 8 names
+HOME_DIG = 0x2807BCD0             # 12 names (NAM_PHONES_DIGITAL)
+
+
+def names(digital=DIGITAL):
+    return NAMES_RET + NAMES_DIG if digital else NAMES_RET
+
+
+def home(digital=DIGITAL):
+    """The list is the Entry 2 copy's last SLOT * len(names) bytes."""
+    return E2_END - SLOT * len(names(digital))
+
+
+NAMES = names()
+MAX_VALUE = len(NAMES) - 1        # 7; 11 with NAM_PHONES_DIGITAL
+HOME = home()                     # 0x2807bd20; 0x2807bcd0 with NAM_PHONES_DIGITAL
+assert home(False) == HOME_RET and home(True) == HOME_DIG
 
 
 def slots(names):
@@ -41,6 +62,7 @@ def list_bytes():
 def apply(im, e2_copy, e2_copy_md5):
     """stage_main's hook, after every other module is placed: `im` is its Image, `e2_copy` the (start, end) of the
     unused Entry 2 copy and `e2_copy_md5` its stock MD5. Returns the log line."""
+    assert ENABLED or not DIGITAL, "NAM_PHONES_DIGITAL=1 needs NAM_PHONES_MENU=1"
     assert os.environ.get("NAM_TABLES_SDRAM") != "1", "NAM_PHONES_MENU excludes NAM_TABLES_SDRAM (both use the Entry 2 copy)"
     assert HOME + len(list_bytes()) == e2_copy[1], "the name list is not the Entry 2 copy's last bytes"
     assert hashlib.md5(im.rd(e2_copy[0], e2_copy[1] - e2_copy[0])).hexdigest() == e2_copy_md5, \

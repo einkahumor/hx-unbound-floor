@@ -86,7 +86,8 @@ def main():
     argv = sys.argv[1:]
     if not argv:
         sys.exit(__doc__)
-    if os.environ.get("NAM_PHONES_MENU") == "1":      # the DSP / model-database half runs only in build_floor2.py
+    if os.environ.get("NAM_PHONES_MENU") == "1" or os.environ.get("NAM_PHONES_DIGITAL") == "1":  # only build_floor2.py
+                                                       # runs the DSP / model-database half
         sys.exit("NAM_PHONES_MENU=1 is supported only by build_floor2.py (this build would add the names without the DSP part)")
     stock = os.path.abspath(argv[0])
     assert hashlib.md5(open(stock, "rb").read()).hexdigest() == STOCK_MD5, "not the stock Floor 3.80.0 file"

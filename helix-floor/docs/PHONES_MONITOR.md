@@ -28,6 +28,9 @@ Values 1..3 give exactly the stock port writes (checked in every build). Return 
 Multi is quieter than the others in stock too (port 45, the headphone gains, is on only for Multi); Multi+Ret 3/4
 keeps that.
 
+Values 8..11 (Digital In instead of Return 3/4) come with `NAM_PHONES_DIGITAL=1` on top:
+[PHONES_DIGITAL_PLAN.md](PHONES_DIGITAL_PLAN.md).
+
 ## Build
 
 ```bash
