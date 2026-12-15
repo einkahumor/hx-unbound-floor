@@ -1,6 +1,6 @@
 # HGS1: Hard Gate Key Stereo (`NAM_KEY_STEREO=1`)
 
-Status: **built 2026-12-15, not flashed** (SCL1 passed on the unit 2026-12-15; flashing waits for the owner's word). Tag:
+Status: **built 2026-12-15; flashed 2026-12-15 22:36–22:54 from the Pi (Claude, owner asked: "Yes, flash HGS1"): all 5743 steps answered, 17.7 min, unit back as P21; log `captures/flasher-20261215-223616-flash.log` on the Pi. Unit checks pending.** Tag:
 `HGS1` (code HGS = Hard Gate Key Stereo; plan [HGK_STEREO_PLAN.md](HGK_STEREO_PLAN.md), approved 2026-12-15:
 "Approved, one build, names and 383 and HGS OK").
 
