@@ -83,4 +83,4 @@ features before that. Start a new code when the work moves to a new feature, and
 | SC1 | DM1 + Dynamics → Sidechain/Key → Hard Gate Key, `90e58f27` | flashed 2026-12-14, PASSED 2026-12-14 |
 | KF1 | SC1 + Key Low Cut / Key High Cut on Hard Gate Key, `74980515` | flashed 2026-12-14, PASSED 2026-12-14 |
 | KL1 | KF1 + Key Listen (all guards, headphones) on Hard Gate Key, `26d36afc` | flashed 2026-12-14, PASSED 2026-12-14 |
-| KLO1 | KL1 + Key Listen Output (Phones / + 1/4" / + XLR / + Digital), `06a8e37f` | built 2026-12-14, not flashed |
+| KLO1 | KL1 + Key Listen Output (Phones / + 1/4" / + XLR / + Digital), `06a8e37f` | flashed 2026-12-14, PASSED 2026-12-15 |
