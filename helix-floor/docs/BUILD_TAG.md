@@ -69,6 +69,7 @@ features before that. Start a new code when the work moves to a new feature, and
 | `KL` | Sidechain Key Listen: hear the key on the headphones, with all guards (`NAM_KEY_LISTEN`, SIDECHAIN.md, KL_TEST1.md, branch `floor-sidechain`) |
 | `KLO` | Sidechain Key Listen Output: Key Listen also on 1/4", XLR or Digital (Global Setting ID 120) (`NAM_KEY_LISTEN_OUT`, SIDECHAIN.md, KLO_TEST1.md, branch `floor-sidechain`) |
 | `HPD` | Headphones Monitor + Digital In: values 8..11 (`NAM_PHONES_DIGITAL`, PHONES_DIGITAL_PLAN.md, HPD_TEST1.md, branch `floor-phones-monitor`) |
+| `SCL` | Sidechain labels: Hard Gate Key's Low Cut / High Cut and Key Digital L / R (SIDECHAIN.md, SCL_TEST1.md, branch `floor-sidechain`) |
 
 | Tag | Build | Status |
 |---|---|---|
@@ -86,3 +87,4 @@ features before that. Start a new code when the work moves to a new feature, and
 | KL1 | KF1 + Key Listen (all guards, headphones) on Hard Gate Key, `26d36afc` | flashed 2026-12-14, PASSED 2026-12-14 |
 | KLO1 | KL1 + Key Listen Output (Phones / + 1/4" / + XLR / + Digital), `06a8e37f` | flashed 2026-12-14, PASSED 2026-12-15 |
 | HPD1 | KLO1 + Headphones Monitor 8..11 (Digital In), `8cebfc5e` | flashed 2026-12-15, PASSED 2026-12-15 |
+| SCL1 | HPD1 + Hard Gate Key labels (Low Cut / High Cut, Key Digital L / R), `5919e327` | built 2026-12-15 |
