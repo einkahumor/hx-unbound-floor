@@ -46,6 +46,9 @@ def main():
         stage_build_tag.check_tag(tag)       # before the long stages
     if os.environ.get("NAM_PHONES_DIGITAL") == "1" and not phones:   # values 8..11, Digital In (docs/PHONES_DIGITAL_PLAN.md)
         sys.exit("NAM_PHONES_DIGITAL=1 needs NAM_PHONES_MENU=1 (it extends Headphones Monitor 4..7)")
+    # TEST CE1: the mirror's 0x51 takes class 6, an expression pedal (screen_mirror.PEDAL, docs/CE_TEST1.md)
+    if os.environ.get("NAM_INPUT_EXT") == "1" and os.environ.get("NAM_SCREEN_MIRROR") != "1":
+        sys.exit("NAM_INPUT_EXT=1 extends the screen mirror's input command: set NAM_SCREEN_MIRROR=1 too")
     assert hashlib.md5(open(stock, "rb").read()).hexdigest() == bf.STOCK_MD5, "not the stock Floor 3.80.0 file"
     out = os.path.abspath(argv[argv.index("-o") + 1]) if "-o" in argv else \
         os.path.join(ROOT, "build", "Helix_Floor_v3.80.0_NAM2_PERSONAL.hxf")

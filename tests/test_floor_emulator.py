@@ -28,6 +28,19 @@ def test_emulator_script(name):
     assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
 
 
+@pytest.mark.parametrize("variant", [["--pedal"], ["--spy", "--pedal"]])
+def test_screen_mirror_pedal_variant(variant):
+    """CE1 (NAM_INPUT_EXT=1): 0x51 class 6 -> the stock pedal post; the committed variant binaries match the source."""
+    pytest.importorskip("unicorn")
+    r = run("test_screen_mirror.py", *variant)
+    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
+    if variant == ["--pedal"]:
+        assert "pedal class 6" in r.stdout
+    pytest.importorskip("ziglang")
+    r = run("screen_mirror.py", "--check", *variant)
+    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
+
+
 @pytest.mark.parametrize("script", ["test_bg_store.py", "test_picture_store_doc.py", "test_store_input.py"])
 def test_background_store(script):
     pytest.importorskip("PIL")

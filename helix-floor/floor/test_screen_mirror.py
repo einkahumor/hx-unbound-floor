@@ -21,7 +21,9 @@ LCD = 0x40008000
 STUB = dict(REGISTER=0x280ee19c, NO_PARAMS=0x280f77fc, WRITER=0x280ed570, PREFIX_LEN=0x280ed594, PREFIX=0x280ed5b8,
             PREFIX_RESET=0x280ed5dc, REPLY_HEAD=0x280ed620, LOCK=0x10089148, UNLOCK=0x10089168, CLOCK=0x10009bcc,
             SLEEP=0x1008971c, REGALL_A=0x280f0528, REGALL_B=0x280f01a4, REGALL_REST=0x280ee59e,
-            S_WRITE=0x20001000, S_DONE=0x20001010, W_WRITE=0x20001020, CALLER=0x20001030, POST=0x2808b668)
+            S_WRITE=0x20001000, S_DONE=0x20001010, W_WRITE=0x20001020, CALLER=0x20001030, POST=0x2808b668,
+            PEDAL_POST=0x2808c140)
+PEDAL = "_pedal" in screen_mirror._SFX       # python test_screen_mirror.py --pedal: the CE1 variant (NAM_INPUT_EXT=1)
 ADDR = {v: k for k, v in STUB.items()}
 
 
@@ -104,6 +106,9 @@ def hook(uc, addr, size, _):
         uc.reg_write(UC_ARM_REG_PC, pc)
     elif name == "POST":
         log.append(("post", bytes(uc.mem_read(a0, 8))))
+        ret(0)
+    elif name == "PEDAL_POST":
+        log.append(("pedal", a0, r(UC_ARM_REG_R1)))
         ret(0)
     elif name == "CALLER":
         uc.emu_stop()
@@ -244,6 +249,10 @@ def press(seq):
     posts = [x[1] for x in log if isinstance(x, tuple) and x[0] == "post"]
     if posts:
         assert log.index(("post", posts[0])) < log.index("LOCK"), "posted under the stream lock"
+    pedals = [x[1:] for x in log if isinstance(x, tuple) and x[0] == "pedal"]
+    if pedals:
+        assert not posts and len(pedals) == 1 and log.index(("pedal",) + pedals[0]) < log.index("LOCK")
+        return [("pedal",) + pedals[0]]
     assert [x for x in log if isinstance(x, tuple) and x[0] == "head"] == [("head", WRITER_OBJ, seq, 0)]
     assert [x[1] for x in log if isinstance(x, tuple) and x[0] == "wwrite"] == [b"\x00"]
     m = bytes(out)
@@ -264,7 +273,24 @@ assert press(ev(2, 0, 31)) == [struct.pack("<BBxxi", 2, 0, 31)]
 assert press(ev(0, 1, 1)) == [struct.pack("<BBxxi", 1, 65, 1)]                # class 0: key 64 + code
 assert press(ev(3, 5, 2)) == [struct.pack("<BBxxi", 1, 133, 2)]                # class 3: key 128 + code
 assert press(ev(4, 63, 1)) == [struct.pack("<BBxxi", 1, 255, 1)]               # class 4: key 192 + code
-assert press(ev(5, 1, 1)) == [] and press(ev(6, 1, -1)) == [] and press(ev(7, 0, 1)) == []   # 5..7 refused
+assert press(ev(5, 1, 1)) == [] and press(ev(7, 0, 1)) == []                 # 5 and 7 refused
+
+
+def pedal(p, n):
+    return 0x8000 | 6 << 12 | p << 10 | n
+
+
+if PEDAL:                                    # class 6: bits 11..10 the pedal, 9..7 zero, 6..0 the position
+    assert press(pedal(0, 0)) == [("pedal", 0, 0)]
+    assert press(pedal(0, 127)) == [("pedal", 0, 127)]
+    assert press(pedal(1, 64)) == [("pedal", 1, 64)]
+    assert press(pedal(2, 1)) == [("pedal", 2, 1)]
+    assert press(pedal(3, 5)) == []                                          # no pedal 3 (EXP 4)
+    for bit in (0x80, 0x100, 0x200):                                         # 9..7 must be zero
+        assert press(pedal(0, 5) | bit) == []
+    print("remote input: pedal class 6 -> 0x2808c140(pedal, position), bad pedal / reserved bits refused: OK")
+else:
+    assert press(ev(6, 1, -1)) == [] and press(pedal(0, 64)) == []          # 6 refused without NAM_INPUT_EXT
 assert press(0x1234) == []                                                   # no bit 15: a reply only
 # the mirror's own seq is untouched: the next frame request (seq 2 after request(1)) still gets only changed rows
 assert request(2)[2] == []

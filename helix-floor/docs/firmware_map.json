@@ -15705,6 +15705,19 @@
    "floor_evidence": "key codes found with the spy (FINDINGS.md:908); whether as installed image unknown"
   },
   {
+   "name": "NAM_INPUT_EXT",
+   "default": "off",
+   "what": "Test build CE1 (CE_TEST1.md): the mirror's input command 0x51 also takes class 6, an expression pedal (bits 11..10 pedal 0..2 = EXP 1..3, bits 9..7 zero, bits 6..0 position 0..127); fm_input's fi_pedal calls the stock MIDI pedal post 0x2808c140(pedal, n), which posts {6, pedal, n / 127.0}. Own module variant m4/floor_mirror_pedal.bin (+32 B, 1604 B); without the flag the mirror is byte for byte as before",
+   "needs": [
+    "NAM_SCREEN_MIRROR"
+   ],
+   "excludes": [],
+   "group": "experimental",
+   "read_at": "helix-floor/floor/screen_mirror.py:29",
+   "offline_evidence": "helix-floor/floor/test_screen_mirror.py --pedal",
+   "floor_evidence": ""
+  },
+  {
    "name": "NAM_DSP_OPT_ONLY",
    "default": "unset",
    "what": "--only group list for stage_dsp_opt",
