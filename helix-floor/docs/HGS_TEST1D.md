@@ -110,6 +110,10 @@ in HGS_TEST1.md step 6, and note whether "Key Listen Off" shows for a second. If
 without the diagnostic, with Clear Listen in its checks. If it fails again, (a): plan a padding-only build (HGS1 with
 256 zero bytes after J, no diagnostic) to confirm that position alone decides it; then the fix is where the guards live.
 
+**Control:** owner 2026-12-16: "flash HGS1". HGS1 (`34a2beca`, unchanged) flashed again 2026-12-16 17:26–17:45 from
+the Pi (probe P21 OK first; 5743 steps, 17.7 min, unit back as P21; `captures/flasher-20261216-172631-flash.log`).
+Unit on HGS1; Clear Listen check pending.
+
 **Risk: low.** HGS1 plus a message: the same blocks set Off the same way; one more read per block. The text is built in a
 48-byte buffer inside Clear Listen's own code (local SRAM, written at run time, as hook K's counter is).
 

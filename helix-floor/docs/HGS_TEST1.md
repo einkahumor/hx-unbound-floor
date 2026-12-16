@@ -135,7 +135,8 @@ HGS1 that call doesn't take: it refuses when HelixCore's state isn't 2 (-44 / -3
 fails. Exclusive Listen calls that setter directly and works. Snapshots, controllers, HX Edit and pedal edit use the same
 public call. Diagnostic build HGS1D ([HGS_TEST1D.md](HGS_TEST1D.md)): **Clear Listen works there** (`CL f1 s0 g0 v0`
 in every case, 2026-12-16): HGS1D is HGS1 with only Clear Listen's code changed and the hooks after it 256 B later.
-Next (plan): flash HGS1 again, unchanged, as a control (HGS_TEST1D.md "Result on the unit").
+HGS1 flashed again, unchanged, 2026-12-16 17:26–17:45 from the Pi as a control (owner: "flash HGS1"; 5743 steps,
+unit back as P21, `captures/flasher-20261216-172631-flash.log`); Clear Listen check pending (HGS_TEST1D.md).
 
 **Labels (owner's request).** Picker ("block menu") as stock: **Hard Gate** and **Hard Gate Stereo** (the Sidechain/Key
 folder says Key); the block title in the parameter section as now (Hard Gate Key / Hard Gate Key Stereo); and the stock
