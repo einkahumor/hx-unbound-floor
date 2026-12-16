@@ -61,7 +61,8 @@ KEY_LISTEN = kl.ENABLED
 KEY_LISTEN_OUT = klo.ENABLED                   # step 4: Listen Output routing (key_listen_out.py)
 KEY_STEREO = os.environ.get("NAM_KEY_STEREO") == "1"   # Hard Gate Key Stereo (docs/HGK_STEREO_PLAN.md, HGS1)
 KEY_TITLE = os.environ.get("NAM_KEY_TITLE") == "1"     # picker names Model.picker; title / icon: key_title_arm.py (HGT1)
-FOLDER = (3, "Sidechain/Key")                  # category 3 = Dynamics (Mono, Stereo, Legacy): its 4th folder
+FOLDER = (3, "Sidechain" if KEY_TITLE else "Sidechain/Key")   # category 3 = Dynamics (Mono, Stereo, Legacy): its 4th
+#                                              folder (NAM_KEY_TITLE, HGT1: "Sidechain", owner 2026-12-16)
 # Preset id: fixed (saved presets name it). Ids must be <= 832 (a reverse map of 833 entries, FINDINGS.md); stock
 # leaves 380..383, 516..518, 572, 605, 768 free; NAM takes 380 (A2 Lite), 516, 572 (Lite 16 / 14), 768 (Pedal).
 COST_TAP, COST_FILT = 25, 55                  # InputTap at most 315 instructions a call (~0.2% of a DSP, ~19 units
