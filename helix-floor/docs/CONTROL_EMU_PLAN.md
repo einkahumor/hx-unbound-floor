@@ -1,6 +1,6 @@
 # Physical-control emulation: plan (roadmap #2)
 
-Status: **plan approved for steps 0 and 1 (2026-12-16). Step 0 DONE (offline, below). Step 1 (live, no build) next.** Nothing built, nothing flashed.
+Status: **steps 0 and 1 DONE (2026-12-16/17). Next: step 3 (CE1, pedal) and step 4 (host tool), on the owner's word.** Nothing built, nothing flashed, nothing saved.
 
 Goal: drive every physical control of the Floor from a computer (the Mac or the Pi), the same way the hardware drives
 it, so the later scripted unit checks (roadmap #3) can run without hands on the unit. The controls: footswitch press
@@ -83,8 +83,28 @@ mirror frame takes ~1.6 s over the Pi. Scratch preset: 01A "New Preset" (empty),
 | 0x20 (footswitch k 0) | 1, 2, 3 | nothing on the screen (01A stays) |
 | 0x21 (footswitch k 1) | 1, 2, 3 | **preset 01A -> 04A** (footswitches in a preset/bank mode); 01A loaded back with hx_ctl select 0 (0x14, no flash write) |
 
-Paused here: the footswitches switch presets in this mode, and the scribble strips / LEDs aren't on the mirror, so
-the rest of the map needs the owner at the unit.
+Then (owner at the unit, **Stomp mode**; 3 blocks added to 01A's edit buffer with `fretwire add-block 1 388`, `2 101`,
+`3 154` (slot 0 was refused, -303); the owner assigned them by hand to FS1, FS2, FS7; nothing saved):
+
+| Sent | Seen | Result |
+|---|---|---|
+| touch 20..30, 1,2,3 each | 20 selects FS1's block, 21 FS2's, 26 FS7's; 22..25, 27..30 nothing (unassigned) | **touch code = 19 + FS number** (31 = FS12 TAP) |
+| long touch 21 (1, 5 after 1.2 s, 2), block selected | "Bypass Assign: Assign footswitch to bypass selected block?" | **long touch works** |
+| then knob 6 press (17) | dialog closed, no assignment seen (owner: no strip) | 17 did not confirm OK: open |
+| long touch 20 (earlier, before the owner's own selection) | nothing | not repeated; open |
+| press 0x20 / 0x21 / 0x26, 1,2,3 | Xotic / Scream 808 / 70s Chorus bypassed; again: on | **press code = 0x1F + FS number** |
+| press 0x2c x4, 3 s apart | owner: EXP 1 / EXP 2 LEDs swapped back and forth | **0x2c = toe switch** |
+| turn 0 +4 / -4 | Cho Rate 5.7 -> 6.1 -> 5.7 | knob 1 |
+| turn 5 +4 / -4 | Level +1.0 -> +3.4 -> +0.7 dB | knob 6 (steps not symmetric) |
+| turn 6 +4 / -4 | 01A -> 01B (browse) -> 01A loaded again (**unsaved edits dropped**) | **6 = preset knob** |
+| turn 7 +4 / -4 | empty slot -> Cab Cartog Guv Blend -> empty | **7 = joystick turn** (from the panel MCU, class 2 code 7) |
+| keys 3, 4, 6 then Home | nothing on the home view | open (page left / bypass / ...?) |
+| keys 8, 9, 10, 11 | 8 path 1 -> 2, 9 path 2 -> 1, 10 left, 11 right | joystick: 10 left, 11 right, 8/9 down/up (2 paths: not told apart) |
+
+Notes: a session must not sit idle ~5 s before its first request (one 0x51 request then timed out; the unit was fine,
+next session normal). hx_ctl's `current()` returns other keys than 0x6b..0x75 here (step1 prints None): fix in step 4.
+Danger list for scripts: turn 6 (preset knob) drops the edit buffer; press 0x25 (FS6 MODE in Stomp mode, not sent)
+switches the footswitch mode; key 0 (Save) opens Save; Action-menu page 2 knob presses (user default).
 
 ## Steps (one feature per build, every build tagged)
 
