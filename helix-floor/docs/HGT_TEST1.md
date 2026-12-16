@@ -1,6 +1,8 @@
 # HGT1: Hard Gate Key names, title and stereo icon (`NAM_KEY_TITLE=1`)
 
-Status: **built 2026-12-16 (rebuilt the same day with the folder named Sidechain), not flashed.** Tag `HGT1` (code HGT = Hard Gate Key Title). Owner's request with HGS1's
+Status: **built 2026-12-16 (rebuilt the same day with the folder named Sidechain); flashed 2026-12-16 22:21–22:39
+from the Pi** (owner: "Connected to the Pi, HX Edit closed, flash HGT1"; probe P21 OK first): all 5743 steps answered,
+17.7 min, unit back as P21; log `captures/flasher-20261216-222055-flash.log` on the Pi. **Unit checks pending.** Tag `HGT1` (code HGT = Hard Gate Key Title). Owner's request with HGS1's
 result ([HGS_TEST1.md](HGS_TEST1.md), 2026-12-16): picker names as stock, "Hard Gate" and "Hard Gate Stereo"; the
 parameter-section title "Hard Gate Key" for both models; the stock stereo icon on the stereo one. Approved as one
 build 2026-12-16 ("When Clear Listen is sorted, build HGT1 as one build yes"); Clear Listen sorted the same day
