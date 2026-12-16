@@ -69,6 +69,23 @@ step 1. Class 4 (pedal task, float) not looked into (proposed out of scope).
 
 Consequence for step 3 (CE1): only the **pedal (class 6)** needs firmware; step 2 (SPY1) is not needed.
 
+## Step 1 results so far (live, HGT1 ecabe763, from the Pi, 2026-12-16)
+
+Set-up: tools copied to the Pi (~/floor-ce: floor_input.py, floor_mirror.py, usb_backend.py, hx/hx_ctl.py,
+hx/hx_dfu_reboot.py, step1.py; venv with pyusb 1.3.1, numpy 2.4.6, msgpack). Each session stops fretwire-serve
+(it holds interface 0), runs, starts it again. The USB link only claims/releases interface 0 (no reset). A full
+mirror frame takes ~1.6 s over the Pi. Scratch preset: 01A "New Preset" (empty), nothing saved.
+
+| Sent (0x51, class 1) | Sequence | Seen |
+|---|---|---|
+| 31 (touch, footswitch 12 = TAP) | 1, 2, 3 | Tempo panel opened: **touch emulation works** |
+| 2 (Home) | 1, 2, 3 | panel closed |
+| 0x20 (footswitch k 0) | 1, 2, 3 | nothing on the screen (01A stays) |
+| 0x21 (footswitch k 1) | 1, 2, 3 | **preset 01A -> 04A** (footswitches in a preset/bank mode); 01A loaded back with hx_ctl select 0 (0x14, no flash write) |
+
+Paused here: the footswitches switch presets in this mode, and the scribble strips / LEDs aren't on the mirror, so
+the rest of the map needs the owner at the unit.
+
 ## Steps (one feature per build, every build tagged)
 
 **Step 0: offline, no unit.** Read the queue path behind 0x2808b788 and Entry 3 for the touch message (class, code,
