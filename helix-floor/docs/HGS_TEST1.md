@@ -1,6 +1,9 @@
 # HGS1: Hard Gate Key Stereo (`NAM_KEY_STEREO=1`)
 
-Status: **built 2026-12-15; flashed 2026-12-15 22:36–22:54 from the Pi (Claude, owner asked: "Yes, flash HGS1"): all 5743 steps answered, 17.7 min, unit back as P21; log `captures/flasher-20261215-223616-flash.log` on the Pi. Unit checks pending.** Tag:
+Status: **PARTLY PASSED on the unit 2026-12-16.** Built 2026-12-15; flashed 2026-12-15 22:36–22:54 from the Pi
+(Claude, owner asked: "Yes, flash HGS1"): all 5743 steps answered, 17.7 min, unit back as P21; log
+`captures/flasher-20261215-223616-flash.log` on the Pi. Owner: everything passes except **Clear Listen** (step 6);
+the picker label is too long (step 2, follow-up below). See "Result on the unit". Tag:
 `HGS1` (code HGS = Hard Gate Key Stereo; plan [HGK_STEREO_PLAN.md](HGK_STEREO_PLAN.md), approved 2026-12-15:
 "Approved, one build, names and 383 and HGS OK").
 
@@ -97,5 +100,36 @@ Stereo source into the gate (e.g. USB playback or a stereo block before it), gui
 | One channel gated, the other not | the key doesn't reach member 8's copy | report |
 | Key = Self differs from stock | InputTap writes the sum's buffer | report |
 | Listen not exclusive across the two models | the guards' table | report |
+
+## Result on the unit (2026-12-16)
+
+Owner: "All pass except" the two points below. Hard Gate Key Stereo itself works: picker, Key = Self, Key sources on
+both paths, the cuts, Listen (exclusive with the mono model, saved Off, snapshots / controllers can't turn it On), the
+DSP meter, presets.
+
+| Step | Result |
+|---|---|
+| 1 Boot, tag, SCL1's features | pass |
+| 2 Picker | pass; **follow-up**: "Hard Gate Key Stereo" is too long in the picker (block menu) |
+| 3 Key = Self | pass |
+| 4 Key = Guitar / Digital L, both paths | pass |
+| 5 Low Cut / High Cut | pass |
+| 6 Key Listen | pass, **except Action → Clear Listen: doesn't work** |
+| 7 DSP meter | pass |
+| 8 Presets | pass |
+| 9 Headphones Monitor / Key Listen Output reset | done |
+
+**Clear Listen.** It passed on the unit in KL1 (step 9) and KLO1 (step 11) and was not checked in HPD1 or SCL1. Its code
+in HGS1 is byte for byte the code in KLO1 and SCL1 (492 B; the Listen table before it grew 4 B, so it sits 4 B later;
+its two site patches differ only in that address; FIND unchanged at `0x1008c298`). The owner asked to backtrack and check
+that it worked before. Next: the questions and steps in the reply of 2026-12-16 (mono vs. stereo block, message or not,
+then SCL1 on the owner's word); nothing built.
+
+**Labels (owner's request).** Picker ("block menu") as stock: **Hard Gate** and **Hard Gate Stereo** (the Sidechain/Key
+folder says Key); the block title in the parameter section as now (Hard Gate Key / Hard Gate Key Stereo); and the stock
+stereo icon right of the title on the stereo model. Found offline: the title's name and the picker's are one field (the
+folder item's name, item + 14, read by `0x28126cac` for the title); the title draws the stereo icon (picture 0x200 /
+0x201) only when the block's folder is named "Stereo" (`0x280ac1f0`), and Hard Gate Key Stereo is in Sidechain/Key.
+Plan pending; nothing built.
 
 Before installing other firmware: Headphones Monitor back to 1..3, Key Listen Output back to Phones.
