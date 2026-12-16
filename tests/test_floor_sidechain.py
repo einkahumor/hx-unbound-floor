@@ -42,7 +42,7 @@ def test_ids_and_names():
     assert sc.MODEL_PID == 382 and sc.MODEL_PID <= 832          # fixed: saved presets name it
     assert sc.MODEL_PID not in (380, 516, 572, 768)            # NAM A2 Lite (first free), Lite 16 / 14, Pedal
     assert len(sc.SHORT) <= 16 and len(sc.DISPLAY) <= 25 and len(sc.FOLDER[1]) <= 25
-    assert sc.FOLDER == (3, "Sidechain/Key") and sc.COST > sc.SRC_COST
+    assert sc.FOLDER == (3, "Sidechain" if sc.KEY_TITLE else "Sidechain/Key") and sc.COST > sc.SRC_COST
 
 
 def test_key_filter_layout():
