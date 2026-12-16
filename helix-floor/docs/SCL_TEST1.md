@@ -1,6 +1,6 @@
 # SCL1: Hard Gate Key labels (Low Cut / High Cut, Digital L / R)
 
-Status: **built 2026-12-15; flashed 2026-12-15 08:29–08:47 from the Pi (Claude, owner asked: "Approved, build SCL1 and flash it"): all 5742 steps answered, 17.7 min, unit back as P21; log `captures/flasher-20261215-082906-flash.log` on the Pi. Unit checks pending.** Tag: `SCL1` (code SCL = Sidechain labels; [SIDECHAIN.md](SIDECHAIN.md)).
+Status: **built 2026-12-15; flashed 2026-12-15 08:29–08:47 from the Pi (Claude, owner asked: "Approved, build SCL1 and flash it"): all 5742 steps answered, 17.7 min, unit back as P21; log `captures/flasher-20261215-082906-flash.log` on the Pi. **PASSED on the unit 2026-12-15** (owner: "All pass", all 7 steps). SCL1 is the new known-good build.** Tag: `SCL1` (code SCL = Sidechain labels; [SIDECHAIN.md](SIDECHAIN.md)).
 Asked for by the owner on 2026-12-15 after HPD1 passed: "Filters should be Low Cut and High Cut, S/pdif should be
 Digital". Approved the same day ("Approved, build SCL1 and flash it").
 
@@ -67,7 +67,7 @@ no graph change.
 
 | Result | Means | Next |
 |---|---|---|
-| All pass | the labels are in | next step on the owner's word |
+| **All pass (2026-12-15, owner)** | the labels are in | next step on the owner's word (HGS1 built) |
 | Old labels | wrong file installed (check the tag) | report |
 | Key Listen Output shows a number or a wrong name | hook W's string index | HPD1; report |
 | Preset loses its cuts or source | the stored names (not expected: unchanged) | HPD1; report |

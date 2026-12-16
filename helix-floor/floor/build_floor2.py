@@ -90,6 +90,8 @@ def main():
     assert not lout or listen, "NAM_KEY_LISTEN_OUT=1 needs NAM_KEY_LISTEN=1"   # listen_store_arm.py)
     assert os.environ.get("NAM_KEY_STEREO") != "1" or os.environ.get("NAM_SIDECHAIN") == "1", \
         "NAM_KEY_STEREO=1 needs NAM_SIDECHAIN=1"     # + Hard Gate Key Stereo (docs/HGK_STEREO_PLAN.md, HGS_TEST1.md)
+    # TEST HGS1D: Clear Listen shows the public set's result and a read-back (clear_listen_arm.DIAG, docs/HGS_TEST1D.md)
+    assert os.environ.get("NAM_CL_DIAG") != "1" or listen, "NAM_CL_DIAG=1 needs NAM_KEY_LISTEN=1"
     if os.environ.get("NAM_SIDECHAIN") == "1":       # Dynamics -> Sidechain/Key: Hard Gate Key on InputTap (stage_sidechain.py;
         #                                             NAM_KEY_FILTERS=1: + Key Low / High Cut; NAM_KEY_LISTEN=1: + Key Listen;
         #                                             NAM_KEY_STEREO=1: + Hard Gate Key Stereo)

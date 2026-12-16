@@ -124,11 +124,20 @@ class Cpu:
                 self.r[r(ops[0].reg)] = res
                 self.n, self.z, self.c = bool(res >> 31), res == 0, a >= b
                 self.v = bool(((a ^ b) & (a ^ res)) >> 31)
+            elif m in ("rsbs", "negs") and (len(ops) == 2 or ops[2].imm == 0):   # negs rd, rm (HGS1D's hex)
+                res = (-self.r[r(ops[1].reg)]) & 0xFFFFFFFF
+                self.r[r(ops[0].reg)] = res; self.n, self.z = bool(res >> 31), res == 0
+            elif m == "lsrs" and ops[-1].type == arm.ARM_OP_REG:   # lsrs rdn, rm (HGS1D's hex)
+                res = self.r[r(ops[0].reg)] >> (self.r[r(ops[-1].reg)] & 0xFF) if (self.r[r(ops[-1].reg)] & 0xFF) < 32 else 0
+                self.r[r(ops[0].reg)] = res; self.n, self.z = bool(res >> 31), res == 0
+            elif m == "ands" and ops[-1].type == arm.ARM_OP_REG:   # ands rdn, rm (HGS1D's hex)
+                res = self.r[r(ops[0].reg)] & self.r[r(ops[-1].reg)]
+                self.r[r(ops[0].reg)] = res; self.n, self.z = bool(res >> 31), res == 0
             elif m == "adr":                          # adr rd, #imm (build 25: the model table)
                 self.r[r(ops[0].reg)] = ((pc + 4) & ~3) + ops[1].imm
             elif m == "movs":
                 self.r[r(ops[0].reg)] = ops[1].imm; self.n, self.z = False, ops[1].imm == 0
-            elif m in ("blo", "bne", "beq", "b", "blt", "bge", "bls", "bhi"):
+            elif m in ("blo", "bne", "beq", "b", "blt", "bge", "bls", "bhi", "bhs"):
                 if self.cond(ins.cc):
                     self.r[15] = ops[0].imm; continue
             elif m in ("push", "push.w"):

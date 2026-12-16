@@ -16213,6 +16213,19 @@
    "read_at": "helix-floor/floor/stage_sidechain.py:62",
    "offline_evidence": "tests/test_floor_sidechain.py",
    "floor_evidence": ""
+  },
+  {
+   "name": "NAM_CL_DIAG",
+   "default": "off",
+   "what": "Test build HGS1D (HGS_TEST1D.md), a diagnostic: Clear Listen (hook J) also keeps the public set's result for each block it sets Off and reads Listen back; its message becomes 'CL f<blocks set> s<set result> g<read-back result> v<read-back value>' (hex) for 4 s instead of 'Key Listen Off'. Clear Listen +256 B (the guards after it move). Not for release",
+   "needs": [
+    "NAM_KEY_LISTEN"
+   ],
+   "excludes": [],
+   "group": "experimental",
+   "read_at": "helix-floor/floor/clear_listen_arm.py:78",
+   "offline_evidence": "helix-floor/floor/test_clear_listen.py",
+   "floor_evidence": ""
   }
  ],
  "stages": [
