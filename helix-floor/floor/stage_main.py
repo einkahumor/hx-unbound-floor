@@ -412,6 +412,12 @@ def build_e0(e0, src_ni, new_ni, n_params, xeno_ni=None, names=None, extras=(), 
             fbase = tail_end + (((len(ui[1]) + 3) & ~3) if ui else 0)
             assert fbase + len(fcode) <= focus_emmc.END, "the IR filter does not fit after segment 1"
             filt = (fbase, fcode, fsyms)
+    ktitle = None
+    if sidechain.KEY_TITLE:                            # NAM_KEY_TITLE=1 (HGT1): Sidechain/Key's title and stereo icon
+        import key_title_arm                           # (key_title_arm.py; the picker names: stage_sidechain.item_name)
+        assert sc_folder, "NAM_KEY_TITLE=1 needs NAM_SIDECHAIN=1"
+        ktitle = key_title_arm.apply(im, put, log, [x.model.pid for x in sidechain.LAYS],
+                                     [x.model.pid for x in sidechain.LAYS if x.model is sidechain.STEREO])
     assert CAVE + len(cave) <= CAVE_END, f"cave {len(cave)} bytes, room {CAVE_END - CAVE}"
     kla = None
     if os.environ.get("NAM_KEY_LISTEN") == "1":        # Key Listen's guards (key_listen_arm.py): after segment 1, last
@@ -538,7 +544,7 @@ def build_e0(e0, src_ni, new_ni, n_params, xeno_ni=None, names=None, extras=(), 
     log.append(f"tables at Table 1 {a1:#x}, Table 2 {a2:#x}, lists " + ", ".join(f"({i // 4},{i % 4}) {v:#x}" for i, _, v in la)
                + (f" (SDRAM, the Entry 2 copy); cave hole {hole[0]:#x}..{hole[1]:#x} ({hole[1] - hole[0]} B) free"
                   if hole else ""))
-    return out, pid, log, (a1, a2, la, ca, cb, tcode, mirror, meter, fe, ck, ui, filt, hole, kla)
+    return out, pid, log, (a1, a2, la, ca, cb, tcode, mirror, meter, fe, ck, ui, filt, hole, kla, ktitle)
 
 
 def verify(e0, src_ni, new_ni, addrs, xeno_ni=None, extras=(), sc_ni=None):
@@ -549,7 +555,10 @@ def verify(e0, src_ni, new_ni, addrs, xeno_ni=None, extras=(), sc_ni=None):
     n_t1 = (823 if E555 else 824 + nx) + nsc
     ours = [new_ni] + [x[0] for x in extras]            # NAM A2 Lite's and the extra models' name indexes, in order
     im = Image(e0)
-    a1, a2, la, ca, cb, tcode, mirror, meter, fe, ck, ui, filt, hole, kla = addrs
+    a1, a2, la, ca, cb, tcode, mirror, meter, fe, ck, ui, filt, hole, kla, ktitle = addrs
+    if ktitle:                                         # NAM_KEY_TITLE: the title / icon caves and their sites
+        import key_title_arm
+        key_title_arm.verify(im, *ktitle)
     if kla:                                            # NAM_KEY_LISTEN: the guards after segment 1 and their sites
         import key_listen_arm
         assert im.rd(kla[0], len(kla[1])) == kla[1], "Key Listen's guard code"
