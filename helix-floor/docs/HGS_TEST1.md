@@ -127,7 +127,13 @@ both paths; the Action panel closes; Listen stays On (the "Key Listen On" remind
 always on page 2, slot 3. The reminder and exclusive Listen work for both models on both paths. Every Key Listen hook
 and site is byte for byte the same from KL1 (where step 9 passed) to SCL1; HGS1 has them 4 B later. Owner: flash SCL1
 to check it there (backtrack: SCL1, then KLO1, then KL1). Nothing built. SCL1 flashed again 2026-12-16 06:46–07:04 from
-the Pi (5742 steps, unit back as P21, `captures/flasher-20261216-064612-flash.log`); its Clear Listen check pending.
+the Pi (5742 steps, unit back as P21, `captures/flasher-20261216-064612-flash.log`). **SCL1: Clear Listen works, both
+paths** (owner, 2026-12-16), so HGS1 broke it. Between SCL1 and HGS1 every Key Listen hook is the same code, 4 B later;
+the one other word that differs is hook W's `keyListenOutput` string index (0x10b2 -> 0x10b4, the stereo model's strings).
+Clear Listen reaches the public set call (`0x2813abdc` -> `0x28137944`) with the same arguments in both builds, so in
+HGS1 that call doesn't take: it refuses when HelixCore's state isn't 2 (-44 / -307), or its setter `0x2813f3f4`
+fails. Exclusive Listen calls that setter directly and works. Snapshots, controllers, HX Edit and pedal edit use the same
+public call. Plan pending (diagnostic build); nothing built.
 
 **Labels (owner's request).** Picker ("block menu") as stock: **Hard Gate** and **Hard Gate Stereo** (the Sidechain/Key
 folder says Key); the block title in the parameter section as now (Hard Gate Key / Hard Gate Key Stereo); and the stock
