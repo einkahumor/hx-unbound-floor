@@ -1,0 +1,131 @@
+"""HGT1 (NAM_KEY_TITLE=1, docs/HGT_TEST1.md): the Sidechain/Key models' names as the owner asked on 2026-12-16
+(HGS_TEST1.md): the picker (block menu) reads "Hard Gate" / "Hard Gate Stereo", as the stock picker plus Stereo;
+the block title in the parameter section reads "Hard Gate Key" for both; the stereo model gets the stock stereo
+icon right of the title. Entry 4's names, Table 2's short names and the preset ids stay as they are.
+
+Picker: stage_sidechain.e0_rows writes Model.picker into the folder items (item + 14) instead of Model.display.
+The title code (0x280abe2c; r6 = the block's descriptor for the whole function, set once at its start: +1 preset
+id (word), +12 category, +13 subcategory) reads that same field for its name (0x28148dd0 -> 0x28126cac), so:
+
+T. TITLE_SITE 0x280ac1b2: `mov r0, sb; bl 0x280cd30c; bl 0x280cd34c` (10 bytes, 2 mod 4; 0x280ac676 / 67c / 6b0 /
+   7a2 branch to its first byte, nothing into the rest) -> `nop; ldr.w pc, [pc]; .word CAVE_T`. CAVE_T: r0 = sb
+   (the name the title code read) or, for a Sidechain/Key preset id, TEXT "Hard Gate Key" (64 bytes, NUL padded:
+   0x280cd30c copies up to 0x40); then 0x280cd30c(r0), 0x280cd34c() and on at 0x280ac1bc.
+C. ICON_SITE 0x280ac1f0: `ldr r2, [pc, #0x160] ('Ster'); ldr r3, [sp, #0x64]; cmp r3, r2; beq.w 0x280ac52e`
+   (10 bytes, word aligned; nothing branches into them) -> `ldr.w pc, [pc]; .word CAVE_C; nop`. Stock picks the
+   stereo icon by the block's folder name ([sp+0x64]: "Stereo", then 0x280ac52e checks "eo" and category != 15);
+   Hard Gate Key Stereo's folder is Sidechain/Key. CAVE_C: the stereo preset id -> 0x280ac54e (the stock stereo
+   icon: picture 0x200 / 0x201, then the function's end); any other block -> the stock 4 instructions: r2 = 'Ster',
+   r3 = [sp+0x64], then 0x280ac52e if equal, else 0x280ac1fa (which compares r3 with the next name).
+
+Registers: T changes r0..r3 and ip, as the stock calls there do. C changes r1..r3 and the flags; on the stock paths
+it leaves r2 and r3 as stock does (r1 was lost to the call before the site; r0, that call's result, is kept). No
+stack. Both caves are position independent (seg0 cave).
+"""
+import struct
+
+import excl_guard_arm as eg
+import listen_table_arm as lt
+import save_guard_arm as sg
+
+TITLE_SITE, TITLE_RESUME, SET_TEXT, AFTER_TEXT = 0x280AC1B2, 0x280AC1BC, 0x280CD30C, 0x280CD34C
+ICON_SITE, ICON_LIT, STER_PATH, NOT_STER, STEREO_ICON = 0x280AC1F0, 0x280AC354, 0x280AC52E, 0x280AC1FA, 0x280AC54E
+STOCK = {TITLE_SITE: bytes.fromhex("4846" "21f0aaf8" "21f0c8f8"),       # mov r0, sb; bl 0x280cd30c; bl 0x280cd34c
+         ICON_SITE: bytes.fromhex("584a" "199b" "9342" "00f09a81"),     # ldr r2, [pc, #0x160]; ldr r3, [sp, #0x64]; cmp r3, r2; beq.w 0x280ac52e
+         ICON_LIT: b"Ster"}
+STER = struct.unpack("<I", b"Ster")[0]
+TEXT, TEXT_LEN = b"Hard Gate Key", 64
+SB, IP, PC = 9, 12, 15
+NAME_SP = 0x64                                                        # the folder name's first word
+EQ = 0x0
+
+
+def ldrw_pid(rt):
+    """ldr.w rt, [r6, #1]: the block's preset id (as ir_title)."""
+    return struct.pack("<HH", 0xF8D6, rt << 12 | 1)
+
+
+def _program(title_pids, icon_pids):
+    a = lt.Asm()
+    a.label("T")
+    a.raw(ldrw_pid(3))
+    a.adr(0, "text")
+    for p in title_pids:
+        a.raw(sg.movw(2, p)); a.raw(eg.cmp_reg(3, 2)); a.bcc(EQ, "t_call")
+    a.raw(sg.mov(0, SB))                                                 # the stock name
+    a.label("t_call")
+    a.ldr_lit(IP, "set_text"); a.raw(sg.blx(IP))
+    a.ldr_lit(IP, "after_text"); a.raw(sg.blx(IP))
+    a.ldr_lit(PC, "title_resume")
+    if icon_pids:
+        a.label("C")
+        a.raw(ldrw_pid(2))
+        for p in icon_pids:
+            a.raw(sg.movw(1, p)); a.raw(eg.cmp_reg(2, 1)); a.bcc(EQ, "c_icon")
+        a.ldr_lit(2, "ster"); a.raw(eg.ldr_sp(3, NAME_SP)); a.raw(eg.cmp_reg(3, 2)); a.bcc(EQ, "c_ster")
+        a.ldr_lit(PC, "not_ster")
+        a.label("c_ster")
+        a.ldr_lit(PC, "ster_path")
+        a.label("c_icon")
+        a.ldr_lit(PC, "stereo_icon")
+    for name, va in (("set_text", SET_TEXT), ("after_text", AFTER_TEXT), ("title_resume", TITLE_RESUME)):
+        a.word(name, va | 1)
+    if icon_pids:
+        for name, va in (("not_ster", NOT_STER), ("ster_path", STER_PATH), ("stereo_icon", STEREO_ICON)):
+            a.word(name, va | 1)
+        a.word("ster", STER)
+    text = TEXT.ljust(TEXT_LEN, b"\0")
+    for k in range(0, TEXT_LEN, 4):
+        a.word("text" if k == 0 else f"text_{k}", struct.unpack("<I", text[k:k + 4])[0])
+    return a
+
+
+def _labels(a, base=0):
+    labels, pc = {}, base
+    for it in a.items:
+        if it[0] == "label": labels[it[1]] = pc
+        if it[0] == "word": labels[it[1]] = pc + (-pc) % 4
+        pc += a._size(it, pc)
+    return labels
+
+
+def build(title_pids, icon_pids=()):
+    """-> (code, offset of CAVE_T, offset of CAVE_C or None) for a word-aligned base (position independent)."""
+    assert title_pids and set(icon_pids) <= set(title_pids)
+    a = _program(title_pids, icon_pids)
+    lab = _labels(a)
+    return a.assemble(0), lab["T"], lab.get("C")
+
+
+def site_patches(cave_t, cave_c=None):
+    # ldr.w pc, [pc, #0] reads Align(its address + 4, 4): at TITLE_SITE (2 mod 4) after a nop, at ICON_SITE (0 mod 4)
+    # right away; both 10 bytes, as the stock instructions they replace
+    assert TITLE_SITE % 4 == 2 and ICON_SITE % 4 == 0
+    p = {TITLE_SITE: b"\x00\xbf" + struct.pack("<HHI", 0xF8DF, 0xF000, cave_t | 1)}
+    if cave_c is not None:
+        p[ICON_SITE] = struct.pack("<HHI", 0xF8DF, 0xF000, cave_c | 1) + b"\x00\xbf"
+    return p
+
+
+def apply(im, put, log, title_pids, icon_pids=()):
+    for va, want in STOCK.items():
+        assert im.rd(va, len(want)) == want, f"title site {va:#x} is not stock: {im.rd(va, len(want)).hex()}"
+    code, ot, oc = build(title_pids, icon_pids)
+    va = put(code)
+    assert va % 4 == 0 and _program(title_pids, icon_pids).assemble(va) == code          # position independent
+    patches = site_patches(va + ot, None if oc is None else va + oc)
+    for site, b in patches.items():
+        assert len(b) == len(STOCK[site])
+        im.wr(site, b)
+    log.append(f"Key title (hooks T + C): {len(code)} B at {va:#x}; title {TITLE_SITE:#x} -> {va + ot:#x} "
+               f"('{TEXT.decode()}' for preset ids {list(title_pids)})" +
+               (f", stereo icon {ICON_SITE:#x} -> {va + oc:#x} (preset ids {list(icon_pids)} -> {STEREO_ICON:#x})"
+                if oc is not None else ""))
+    return va, ot, oc, tuple(title_pids), tuple(icon_pids)
+
+
+def verify(im, va, ot, oc, title_pids, icon_pids):
+    code = build(title_pids, icon_pids)[0]
+    assert im.rd(va, len(code)) == code, "key title code"
+    for site, b in site_patches(va + ot, None if oc is None else va + oc).items():
+        assert im.rd(site, len(b)) == b, f"key title site {site:#x}"

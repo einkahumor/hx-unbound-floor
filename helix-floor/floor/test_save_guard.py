@@ -133,6 +133,8 @@ class Cpu:
             elif m == "ands" and ops[-1].type == arm.ARM_OP_REG:   # ands rdn, rm (HGS1D's hex)
                 res = self.r[r(ops[0].reg)] & self.r[r(ops[-1].reg)]
                 self.r[r(ops[0].reg)] = res; self.n, self.z = bool(res >> 31), res == 0
+            elif m == "nop":                          # (HGT1: the title site's nop before its ldr.w pc)
+                pass
             elif m == "adr":                          # adr rd, #imm (build 25: the model table)
                 self.r[r(ops[0].reg)] = ((pc + 4) & ~3) + ops[1].imm
             elif m == "movs":

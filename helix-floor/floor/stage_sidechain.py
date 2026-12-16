@@ -60,6 +60,7 @@ KEY_FILTERS = os.environ.get("NAM_KEY_FILTERS") == "1"
 KEY_LISTEN = kl.ENABLED
 KEY_LISTEN_OUT = klo.ENABLED                   # step 4: Listen Output routing (key_listen_out.py)
 KEY_STEREO = os.environ.get("NAM_KEY_STEREO") == "1"   # Hard Gate Key Stereo (docs/HGK_STEREO_PLAN.md, HGS1)
+KEY_TITLE = os.environ.get("NAM_KEY_TITLE") == "1"     # picker names Model.picker; title / icon: key_title_arm.py (HGT1)
 FOLDER = (3, "Sidechain/Key")                  # category 3 = Dynamics (Mono, Stereo, Legacy): its 4th folder
 # Preset id: fixed (saved presets name it). Ids must be <= 832 (a reverse map of 833 entries, FINDINGS.md); stock
 # leaves 380..383, 516..518, 572, 605, 768 free; NAM takes 380 (A2 Lite), 516, 572 (Lite 16 / 14), 768 (Pedal).
@@ -77,25 +78,28 @@ class Model:
     its member 1, whose output list is the key buffer (Hard Gate Mono: the self copy -> [1]; Hard Gate Stereo: the
     L + R sum -> [2]). io = the stock composite's members (type, kind, in buffers, out buffers), checked first;
     tree = the stock model blob's tree / sub-list paths; meter = the path its op 2 node (gain reduction) reads;
-    folder = the stock model's Dynamics folder (0 Mono, 1 Stereo), whose browser item is copied."""
-    def __init__(self, src, name, display, short, pid, src_cost, comp, n_buf, io, tree, meter, folder):
+    folder = the stock model's Dynamics folder (0 Mono, 1 Stereo), whose browser item is copied.
+    picker = the folder item's name with NAM_KEY_TITLE=1 (HGT1; the title then shows TITLE, key_title_arm.py)."""
+    def __init__(self, src, name, display, short, pid, src_cost, comp, n_buf, io, tree, meter, folder, picker=None):
         self.src, self.name, self.display, self.short = src, name, display, short
+        self.picker = picker or display
         self.pid, self.src_cost, self.comp, self.n_buf = pid, src_cost, comp, n_buf
         self.io, self.tree, self.meter, self.folder = io, tree, meter, folder
         self.types = [t for t, _, _, _ in io]
         self.kinds = [k for _, k, _, _ in io]
         self.key = io[1][3]                    # the key buffer
-        assert len(short) <= 16 and len(display) <= 25 and io[0][1] == 4 and io[-1][1] == 8
+        assert len(short) <= 16 and len(display) <= 25 and len(self.picker) <= 25 and io[0][1] == 4 and io[-1][1] == 8
 
 
 # Preset ids: fixed (saved presets name them). Hard Gate Key Stereo: 383 (owner 2026-12-15).
 MONO = Model("HD2_GateHardGateMono", "HD2_GateHardGateKeyMono", "Hard Gate Key", "Hard Gate Key", 382, 115,
              0x6000e0, 2, [(0, 4, [], [0]), (0, 1, [0], [1]), (CORE, 0, [0, 1], [0]), (LEVEL, 0, [0], [0]),
-                           (0, 8, [0], [])], [3, 4], 3, 0)
+                           (0, 8, [0], [])], [3, 4], 3, 0, "Hard Gate")
 STEREO = Model("HD2_GateHardGateStereo", "HD2_GateHardGateKeyStereo", "Hard Gate Key Stereo", "Hard Gate Key St", 383,
                218, 0x600035, 5, [(0, 4, [], [0, 1]), (SUM, 0, [0, 1], [2]), (CORE, 0, [1, 2], [1]),
                                   (LEVEL, 0, [1], [1]), (0, 1, [0], [3]), (0, 1, [2], [4]), (CORE, 0, [3, 4], [3]),
-                                  (LEVEL, 0, [3], [3]), (0, 1, [3], [0]), (0, 8, [0, 1], [])], [2, 3, 4, 7, 8], 7, 1)
+                                  (LEVEL, 0, [3], [3]), (0, 1, [3], [0]), (0, 8, [0, 1], [])], [2, 3, 4, 7, 8], 7, 1,
+               "Hard Gate Stereo")
 # the mono model's names, as before the per-model refactor (tests, stage_main)
 SRC_MODEL, NAME, DISPLAY, SHORT, MODEL_PID = MONO.src, MONO.name, MONO.display, MONO.short, MONO.pid
 SRC_COST, GATE, GATE_TYPES, GATE_KINDS = MONO.src_cost, MONO.comp, MONO.types, MONO.kinds
@@ -704,6 +708,11 @@ def verify_e4(old, new, blob_index, lay=LAY):
 
 
 # ---------------------------------------------------------------- Entry 0 (from stage_main.tables)
+def item_name(mod):
+    """The folder item's (picker's) name: Model.picker with NAM_KEY_TITLE=1 (HGT1), else its display name."""
+    return mod.picker if KEY_TITLE else mod.display
+
+
 def e0_rows(im, smain, db, free, taken, lays=LAYS):
     """The Sidechain/Key models' Table 1 and Table 2 rows (in layout order) and the new folder holding their items:
     (t1 rows, t2 rows, (list index, count, items), (category, folder index, name bytes), log). Each row and item
@@ -740,7 +749,7 @@ def e0_rows(im, smain, db, free, taken, lays=LAYS):
         bt, _, ci, u12 = struct.unpack_from('<IIiH', item, 0)
         assert ci == -1 and u12 == g1[1] and struct.unpack_from('<2I', item, 40) == (1, 0)
         struct.pack_into('<IIiH', item, 0, bt, ni, ci, pid)
-        item[14:40] = mod.display.encode('latin1')[:25].ljust(26, b'\0')
+        item[14:40] = item_name(mod).encode('latin1')[:25].ljust(26, b'\0')
         items += bytes(item)
         log.append(f"sidechain: Table 1 row: {mod.display} preset id {pid}, DSP cost {lay.cost} ({mod.src} "
                    f"{mod.src_cost}); Table 2 row ({n_par} parameters) '{mod.short}', word 20 {struct.unpack_from('<I', row, 20)[0]:#x}")
@@ -777,6 +786,8 @@ def check_e0(im, smain, nis, lays=LAYS):
     assert lc == len(lays)
     assert [struct.unpack_from('<IIiH', im.rd(lp + 48 * j, 48), 0)[1:] for j in range(lc)] == \
         [(ni, -1, lay.model.pid) for ni, lay in zip(nis, lays)]
+    assert all(im.rd(lp + 48 * j + 14, 26).startswith(item_name(lay.model).encode())     # (NAM_COST_LABELS adds a cost)
+               for j, lay in enumerate(lays))
 
 
 # ---------------------------------------------------------------- the stage

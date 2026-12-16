@@ -92,6 +92,9 @@ def main():
         "NAM_KEY_STEREO=1 needs NAM_SIDECHAIN=1"     # + Hard Gate Key Stereo (docs/HGK_STEREO_PLAN.md, HGS_TEST1.md)
     # TEST HGS1D: Clear Listen shows the public set's result and a read-back (clear_listen_arm.DIAG, docs/HGS_TEST1D.md)
     assert os.environ.get("NAM_CL_DIAG") != "1" or listen, "NAM_CL_DIAG=1 needs NAM_KEY_LISTEN=1"
+    # TEST HGT1: picker Hard Gate / Hard Gate Stereo, title Hard Gate Key, the stereo icon (key_title_arm.py, docs/HGT_TEST1.md)
+    ktitle = os.environ.get("NAM_KEY_TITLE") == "1"
+    assert not ktitle or os.environ.get("NAM_SIDECHAIN") == "1", "NAM_KEY_TITLE=1 needs NAM_SIDECHAIN=1"
     if os.environ.get("NAM_SIDECHAIN") == "1":       # Dynamics -> Sidechain/Key: Hard Gate Key on InputTap (stage_sidechain.py;
         #                                             NAM_KEY_FILTERS=1: + Key Low / High Cut; NAM_KEY_LISTEN=1: + Key Listen;
         #                                             NAM_KEY_STEREO=1: + Hard Gate Key Stereo)
@@ -114,6 +117,8 @@ def main():
     bf.slots(s4)
     bf.run(os.path.join(HERE, "test_arm_guards.py"))          # (the 13-cap rule set; 16 differs by the constant)
     bf.run(os.path.join(HERE, "test_ir_title.py"))
+    if ktitle:                               # the title / icon hooks in the Thumb interpreter
+        bf.run(os.path.join(HERE, "test_key_title.py"))
     if listen:                               # Key Listen's guards in capstone's Thumb interpreter (key_listen_arm.TESTS)
         import key_listen_arm
         for t in key_listen_arm.TESTS + (key_listen_arm.TESTS_OUT if lout else ()):

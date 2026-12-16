@@ -1,0 +1,117 @@
+"""HGT1 (NAM_KEY_TITLE=1, key_title_arm.py, docs/HGT_TEST1.md): the title and stereo-icon hooks in test_save_guard's
+Thumb interpreter, from the patched stock sites through the caves, with stubs of the two stock title calls.
+
+T (from 0x280ac1b2): Hard Gate Key (382) and Hard Gate Key Stereo (383) set the title "Hard Gate Key" (64 bytes
+readable, NUL padded); any other block sets the name the stock code read (sb); both calls in order, then on at
+0x280ac1bc with r4..r11 and sp as they came.
+C (from 0x280ac1f0): 383 -> the stock stereo icon 0x280ac54e; 382 and every other block take the stock 4
+instructions: folder "Ster..." -> 0x280ac52e, else 0x280ac1fa, with r2 = 'Ster', r3 = the folder's first word and r0
+as they came."""
+import os
+import struct
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import key_title_arm as kt  # noqa: E402
+import test_save_guard as t  # noqa: E402
+
+# pinned here, not taken from the module
+TITLE, RESUME, SET_TEXT, AFTER = 0x280AC1B2, 0x280AC1BC, 0x280CD30C, 0x280CD34C
+ICON, STER_PATH, NOT_STER, STEREO_ICON = 0x280AC1F0, 0x280AC52E, 0x280AC1FA, 0x280AC54E
+HGK, HGKS = 382, 383
+DESC, NAMEBUF = 0x20300000, 0x20020000
+
+
+def setup(pid, title_pids=(HGK, HGKS), icon_pids=(HGKS,)):
+    code, ot, oc = kt.build(list(title_pids), list(icon_pids))
+    c = t.Cpu()
+    c.load(t.CAVE, code)
+    for s, b in kt.site_patches(t.CAVE + ot, None if oc is None else t.CAVE + oc).items():
+        c.load(s, b)
+    regs = {k: 0x4000 + 0x19 * k for k in range(4, 12)}
+    regs[6], regs[9] = DESC, NAMEBUF
+    for k, v in regs.items():
+        c.r[k] = v
+    c.r[13], c.r[14] = t.SP0, 0xDEAD
+    for k, b in enumerate(struct.pack("<I", pid)):
+        c.w8(DESC + 1 + k, b)
+    c.w8(DESC + 12, 3); c.w8(DESC + 13, 3)
+    c.load(NAMEBUF, b"Hard Gate\0")
+    return c, regs, oc
+
+
+def run_title(pid, **kw):
+    c, regs, _ = setup(pid, **kw)
+    calls = []
+
+    def stub(name):
+        def f(cpu):
+            assert cpu.r[13] == t.SP0
+            if name == "set":
+                calls.append(("set", bytes(cpu.r8(cpu.r[0] + k) for k in range(0x40))))
+            else:
+                calls.append(("after",))
+            for k in (0, 1, 2, 3, 12):
+                cpu.r[k] = 0x6E6E0000 + k
+            cpu.go(cpu.r[14])
+        return f
+    c.stubs[SET_TEXT] = stub("set")
+    c.stubs[AFTER] = stub("after")
+    c.run(TITLE, RESUME, limit=200)
+    assert c.r[13] == t.SP0 and [c.r[k] for k in range(4, 12)] == [regs[k] for k in range(4, 12)]
+    assert [x[0] for x in calls] == ["set", "after"], calls
+    return calls[0][1].split(b"\0")[0], calls[0][1]
+
+
+def run_icon(pid, folder, **kw):
+    c, regs, oc = setup(pid, **kw)
+    c.load(t.SP0 + 0x64, folder.ljust(17, b"\0")[:17])
+    c.r[0], c.r[1] = 0x0A0A0A0A, 0x0B0B0B0B
+    ends = {STER_PATH, NOT_STER, STEREO_ICON}
+    for e in ends:
+        c.stubs[e] = (lambda e: lambda cpu: (_ for _ in ()).throw(t.Stop(e)))(e)
+    try:
+        c.run(ICON, None, limit=200)
+    except t.Stop as s:
+        where = s.args[0]
+    assert c.r[13] == t.SP0 and [c.r[k] for k in range(4, 12)] == [regs[k] for k in range(4, 12)] and c.r[0] == 0x0A0A0A0A
+    if where != STEREO_ICON:                       # the stock paths: r2 = 'Ster', r3 = the folder's first word
+        assert c.r[2] == struct.unpack("<I", b"Ster")[0] and c.r[3] == struct.unpack("<I", folder.ljust(4, b"\0")[:4])[0]
+    return where
+
+
+def main():
+    k = b"Hard Gate Key"
+    cases = [
+        ("T: Hard Gate Key -> 'Hard Gate Key'", run_title(HGK)[0], k),
+        ("T: Hard Gate Key Stereo -> 'Hard Gate Key'", run_title(HGKS)[0], k),
+        ("T: the text is 64 bytes, NUL padded", run_title(HGKS)[1], k.ljust(64, b"\0")),
+        ("T: stock Hard Gate (122) -> the stock name", run_title(122)[0], b"Hard Gate"),
+        ("T: NAM A2 Lite (380) -> the stock name", run_title(380)[0], b"Hard Gate"),
+        ("T: 381 -> the stock name", run_title(381)[0], b"Hard Gate"),
+        ("T: 384 -> the stock name", run_title(384)[0], b"Hard Gate"),
+        ("T: 382 + 0x10000 -> the stock name", run_title(HGK + 0x10000)[0], b"Hard Gate"),
+        ("T: mono only (no stereo model): 382 -> 'Hard Gate Key'", run_title(HGK, title_pids=(HGK,), icon_pids=())[0], k),
+        ("C: Hard Gate Key Stereo (folder Sidechain/Key) -> stereo icon", run_icon(HGKS, b"Sidechain/Key"), STEREO_ICON),
+        ("C: Hard Gate Key (folder Sidechain/Key) -> stock, not Ster", run_icon(HGK, b"Sidechain/Key"), NOT_STER),
+        ("C: stock Hard Gate Stereo (folder Stereo) -> stock Ster path", run_icon(127, b"Stereo"), STER_PATH),
+        ("C: stock Hard Gate (folder Mono) -> stock, not Ster", run_icon(122, b"Mono"), NOT_STER),
+        ("C: a Legacy block -> stock, not Ster", run_icon(55, b"Legacy"), NOT_STER),
+        ("C: 383 + 0x10000 (folder Stereo) -> stock Ster path", run_icon(HGKS + 0x10000, b"Stereo"), STER_PATH),
+    ]
+    code, ot, oc = kt.build([HGK], [])
+    cases.append(("no stereo model: no icon hook", (oc, sorted(kt.site_patches(t.CAVE + ot, oc))), (None, [TITLE])))
+    stock = {TITLE: "4846" "21f0aaf8" "21f0c8f8", ICON: "584a" "199b" "9342" "00f09a81"}
+    cases.append(("sites: stock bytes pinned, 10 bytes each", {va: b.hex() for va, b in kt.STOCK.items() if va != kt.ICON_LIT},
+                  stock))
+    cases.append(("sites: patches the stock length", {va: len(b) for va, b in kt.site_patches(0x10012000, 0x10012040).items()},
+                  {TITLE: 10, ICON: 10}))
+    bad = [cc for cc in cases if cc[1] != cc[2]]
+    for name, got, want in cases:
+        print(f"{'ok ' if got == want else 'BAD'} {name}" + ("" if got == want else f": {got!r} != {want!r}"))
+    print(f"Key title: {len(cases)} cases PASS" if not bad else f"FAIL {[b[0] for b in bad]}")
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == "__main__":
+    main()
