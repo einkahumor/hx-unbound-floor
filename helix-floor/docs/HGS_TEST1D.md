@@ -2,7 +2,8 @@
 
 Status: **built 2026-12-16; flashed 2026-12-16 07:42–08:00 from the Pi** (owner: "Flash HGS1D when it's built"; probe
 P21 OK first): all 5743 steps answered, 17.7 min, unit back as P21; log `captures/flasher-20261216-074201-flash.log` on
-the Pi. **Unit checks pending.** Tag `HGS1D` (D = diagnostic; owner approved 2026-12-16: "Approved, build HGS1D"). Not for release.
+the Pi. **PASSED on the unit 2026-12-16: Clear Listen works in HGS1D** (`CL f1 s0 g0 v0` in every case; see "Result on
+the unit"). Tag `HGS1D` (D = diagnostic; owner approved 2026-12-16: "Approved, build HGS1D"). Not for release.
 
 ## Why
 
@@ -76,6 +77,38 @@ nothing found `f0`, three blocks `f3`, 36 blocks `f24`); with the flag off the c
 | `CL f1 s0 g0 v0`, reminder goes on | set Off, then turned On again | what runs after it |
 | `CL f1 s0 g0 v0`, Listen Off | works in HGS1D | compare HGS1D with HGS1 (code moved 256 B) |
 | `CL f0 ...` | the scan found nothing On | compare with the reminder's scan |
+
+## Result on the unit (2026-12-16)
+
+Owner: "CL f1 s0g0v0 in all cases. Clear Listen worked in all cases. Snapshots did not load Key Listen on."
+
+| Step | Result |
+|---|---|
+| 1 Boot, tag | not reported; the `CL ...` message shows HGS1D's code is running |
+| 2 Hard Gate Key, path 1 | `CL f1 s0 g0 v0`; Clear Listen works |
+| 3 Hard Gate Key Stereo | `CL f1 s0 g0 v0`; Clear Listen works |
+| 4 Path 2 | `CL f1 s0 g0 v0`; Clear Listen works |
+| 5 Public set | a snapshot doesn't turn Key Listen On: as designed (the assignments guard, hook S, added after GK25: snapshots and controllers can't turn Listen On). Knob-in-a-snapshot and HX Edit not reported; not needed, `s0` shows the public set takes |
+| 6 Headphones Monitor / Key Listen Output reset | not reported |
+
+The table's row: **`CL f1 s0 g0 v0`, Listen Off: works in HGS1D**. One block set Off, the set accepted, the read-back
+reads Off.
+
+**HGS1D vs. HGS1, offline (2026-12-16).** Entries 1–15 are identical; in Entry 0 only J's code, the 256 B move of hooks
+K, L, F, W, B (and their five site pointers) and the tags differ. Every pointer from stock code into the guards (4
+literals, 12 `movw` / `movt` pairs) matches its log line in SCL1, HGS1 and HGS1D: no stale address anywhere. HGS1's J is
+SCL1's J byte for byte (4 B later), and HGS1D's J calls the same set with the same arguments (its value: the type byte
+from the read, 4 zero bytes; nothing from stale stack). So HGS1's failure is one of:
+- **(a) where the code sits.** The guards are in local SRAM after segment 1 (`0x1008ba38`..`0x10092000`). That stock
+  code leaves that range alone at run time is unproven (FIRMWARE_MAP_UNKNOWNS.md question 3; FINDINGS.md "Correction").
+  A stock write landing in HGS1's J (or what J calls) would break it there and miss it in SCL1 (4 B earlier) and HGS1D
+  (256 B of different code).
+- **(b) the unit's state** during the HGS1 session, not HGS1's code.
+
+**Next (plan, not started):** flash **HGS1 again, unchanged** (`34a2beca`, nothing built), as a control: Clear Listen as
+in HGS_TEST1.md step 6, and note whether "Key Listen Off" shows for a second. If it works, (b): build HGT1 (approved)
+without the diagnostic, with Clear Listen in its checks. If it fails again, (a): plan a padding-only build (HGS1 with
+256 zero bytes after J, no diagnostic) to confirm that position alone decides it; then the fix is where the guards live.
 
 **Risk: low.** HGS1 plus a message: the same blocks set Off the same way; one more read per block. The text is built in a
 48-byte buffer inside Clear Listen's own code (local SRAM, written at run time, as hook K's counter is).
