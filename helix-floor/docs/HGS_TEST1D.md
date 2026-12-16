@@ -1,7 +1,7 @@
 # HGS1D: Clear Listen diagnostic on HGS1 (`NAM_CL_DIAG=1`)
 
-Status: **coded 2026-12-16, not built.** Tag `HGS1D` (D = diagnostic; owner approved 2026-12-16: "Approved, build
-HGS1D"). Not for release.
+Status: **built 2026-12-16; flash started 2026-12-16 07:42 from the Pi** (owner: "Flash HGS1D when it's built"; probe
+P21 OK first). Tag `HGS1D` (D = diagnostic; owner approved 2026-12-16: "Approved, build HGS1D"). Not for release.
 
 ## Why
 
@@ -26,6 +26,19 @@ NAM_SPLASH=$PWD/helix-floor/floor/splash/unbound_boot.png NAM_SIDECHAIN=1 NAM_KE
 NAM_KEY_LISTEN_OUT=1 NAM_PHONES_DIGITAL=1 NAM_KEY_STEREO=1 NAM_CL_DIAG=1 \
 python helix-floor/floor/build_floor2.py <stock .hxf> -o ~/Code/floor-builds/Helix_Floor_HGS_HGS1D.hxf --tag HGS1D
 ```
+
+| Build | File | MD5 | Log |
+|---|---|---|---|
+| **Test** | `Helix_Floor_HGS_HGS1D.hxf` | `77445b4bb6f28d26e04257076c4a3b51` | `build_hgs1d.log` |
+| **Recovery** | SCL1 `Helix_Floor_SCL_SCL1.hxf` (Clear Listen works there) | `5919e327439ac92fd28e32e1736d57a9` | `build_scl1.log` |
+
+Built in `hx-unbound-floor-sc1` (merge b5283ec of floor-sidechain 51667c5). Checks that passed:
+- **Log vs. HGS1:** only Clear Listen (748 B, the diagnostic noted), hook K and the Listen Output hooks 256 B later
+  (guards end 0x1008cc98, before Look A's header 0x1008cd00), hook W's string index written at its new place, the tag,
+  sizes, the Clear Listen test's 33 cases. Every guard test, both `l6ia_verify` ALL OK, `--check` PASS.
+- **Against HGS1:** only Entry 0 differs (Entries 1–15 identical). In it: the guards up to J identical; hooks K, L, F,
+  W, B byte for byte HGS1's, 256 B later, and their five sites (0x280ce554, 0x2814ea2c, 0x280941c8, 0x2814f448,
+  0x28151320) pointing there; J's code; the two tag strings. Nothing else.
 
 ## What changed (vs. HGS1)
 
