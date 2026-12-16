@@ -112,7 +112,11 @@ without the diagnostic, with Clear Listen in its checks. If it fails again, (a):
 
 **Control:** owner 2026-12-16: "flash HGS1". HGS1 (`34a2beca`, unchanged) flashed again 2026-12-16 17:26–17:45 from
 the Pi (probe P21 OK first; 5743 steps, 17.7 min, unit back as P21; `captures/flasher-20261216-172631-flash.log`).
-Unit on HGS1; Clear Listen check pending.
+Unit on HGS1. **Control result (owner, 2026-12-16): "Key Listen works flawlessly now"**: Clear Listen works on the
+same HGS1 file that failed on 2026-12-16 morning. So (b): the failure came with the unit's state in that session, not
+with HGS1's code or where it sits; what that state was is not known. Clear Listen stays in every later build's checks;
+FIRMWARE_MAP_UNKNOWNS.md question 3 stays open (this result doesn't point at it). Next: HGT1 (approved 2026-12-16:
+"When Clear Listen is sorted, build HGT1 as one build yes").
 
 **Risk: low.** HGS1 plus a message: the same blocks set Off the same way; one more read per block. The text is built in a
 48-byte buffer inside Clear Listen's own code (local SRAM, written at run time, as hook K's counter is).

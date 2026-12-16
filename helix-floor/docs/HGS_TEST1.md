@@ -136,7 +136,10 @@ fails. Exclusive Listen calls that setter directly and works. Snapshots, control
 public call. Diagnostic build HGS1D ([HGS_TEST1D.md](HGS_TEST1D.md)): **Clear Listen works there** (`CL f1 s0 g0 v0`
 in every case, 2026-12-16): HGS1D is HGS1 with only Clear Listen's code changed and the hooks after it 256 B later.
 HGS1 flashed again, unchanged, 2026-12-16 17:26–17:45 from the Pi as a control (owner: "flash HGS1"; 5743 steps,
-unit back as P21, `captures/flasher-20261216-172631-flash.log`); Clear Listen check pending (HGS_TEST1D.md).
+unit back as P21, `captures/flasher-20261216-172631-flash.log`). **HGS1 again: "Key Listen works flawlessly now"**
+(owner, 2026-12-16): Clear Listen works, so the morning's failure came with the unit's state in that session, not
+with HGS1 (HGS_TEST1D.md). HGS1's result stands as partly passed for the picker label; Clear Listen: passed on the
+second install.
 
 **Labels (owner's request).** Picker ("block menu") as stock: **Hard Gate** and **Hard Gate Stereo** (the Sidechain/Key
 folder says Key); the block title in the parameter section as now (Hard Gate Key / Hard Gate Key Stereo); and the stock
