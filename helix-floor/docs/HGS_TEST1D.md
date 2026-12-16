@@ -1,7 +1,8 @@
 # HGS1D: Clear Listen diagnostic on HGS1 (`NAM_CL_DIAG=1`)
 
-Status: **built 2026-12-16; flash started 2026-12-16 07:42 from the Pi** (owner: "Flash HGS1D when it's built"; probe
-P21 OK first). Tag `HGS1D` (D = diagnostic; owner approved 2026-12-16: "Approved, build HGS1D"). Not for release.
+Status: **built 2026-12-16; flashed 2026-12-16 07:42–08:00 from the Pi** (owner: "Flash HGS1D when it's built"; probe
+P21 OK first): all 5743 steps answered, 17.7 min, unit back as P21; log `captures/flasher-20261216-074201-flash.log` on
+the Pi. **Unit checks pending.** Tag `HGS1D` (D = diagnostic; owner approved 2026-12-16: "Approved, build HGS1D"). Not for release.
 
 ## Why
 
@@ -39,6 +40,7 @@ Built in `hx-unbound-floor-sc1` (merge b5283ec of floor-sidechain 51667c5). Chec
 - **Against HGS1:** only Entry 0 differs (Entries 1–15 identical). In it: the guards up to J identical; hooks K, L, F,
   W, B byte for byte HGS1's, 256 B later, and their five sites (0x280ce554, 0x2814ea2c, 0x280941c8, 0x2814f448,
   0x28151320) pointing there; J's code; the two tag strings. Nothing else.
+- **Tests:** floor-sidechain with the stock image (`HX_FLOOR_HXF`): 324 passed, 4 skipped (HX Stomp files, ARM gcc).
 
 ## What changed (vs. HGS1)
 
