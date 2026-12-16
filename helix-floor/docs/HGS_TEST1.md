@@ -122,14 +122,18 @@ DSP meter, presets.
 **Clear Listen.** It passed on the unit in KL1 (step 9) and KLO1 (step 11) and was not checked in HPD1 or SCL1. Its code
 in HGS1 is byte for byte the code in KLO1 and SCL1 (492 B; the Listen table before it grew 4 B, so it sits 4 B later;
 its two site patches differ only in that address; FIND unchanged at `0x1008c298`). The owner asked to backtrack and check
-that it worked before. Next: the questions and steps in the reply of 2026-12-16 (mono vs. stereo block, message or not,
-then SCL1 on the owner's word); nothing built.
+that it worked before. Owner's details (2026-12-16): fails with only Hard Gate Key and with only Hard Gate Key Stereo, on
+both paths; the Action panel closes; Listen stays On (the "Key Listen On" reminder keeps showing); Clear Listen is
+always on page 2, slot 3. The reminder and exclusive Listen work for both models on both paths. Every Key Listen hook
+and site is byte for byte the same from KL1 (where step 9 passed) to SCL1; HGS1 has them 4 B later. Owner: flash SCL1
+to check it there (backtrack: SCL1, then KLO1, then KL1). Nothing built.
 
 **Labels (owner's request).** Picker ("block menu") as stock: **Hard Gate** and **Hard Gate Stereo** (the Sidechain/Key
 folder says Key); the block title in the parameter section as now (Hard Gate Key / Hard Gate Key Stereo); and the stock
 stereo icon right of the title on the stereo model. Found offline: the title's name and the picker's are one field (the
 folder item's name, item + 14, read by `0x28126cac` for the title); the title draws the stereo icon (picture 0x200 /
 0x201) only when the block's folder is named "Stereo" (`0x280ac1f0`), and Hard Gate Key Stereo is in Sidechain/Key.
-Plan pending; nothing built.
+Owner approved HGT1 as one build, to start once Clear Listen is sorted: picker **Hard Gate** / **Hard Gate Stereo**; the panel
+title **Hard Gate Key** for both models (the stereo icon marks the stereo one); the stock stereo icon on the stereo model.
 
 Before installing other firmware: Headphones Monitor back to 1..3, Key Listen Output back to Phones.
