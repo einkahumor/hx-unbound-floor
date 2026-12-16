@@ -1,6 +1,6 @@
 # Physical-control emulation: plan (roadmap #2)
 
-Status: **plan, 2026-12-16. Nothing built, nothing flashed.** Awaiting the owner's approval and answers (end of page).
+Status: **plan approved for steps 0 and 1 (2026-12-16). Step 0 DONE (offline, below). Step 1 (live, no build) next.** Nothing built, nothing flashed.
 
 Goal: drive every physical control of the Floor from a computer (the Mac or the Pi), the same way the hardware drives
 it, so the later scripted unit checks (roadmap #3) can run without hands on the unit. The controls: footswitch press
@@ -39,6 +39,35 @@ their presses, the joystick and its press.
 6. HGT1's event post 0x2808b668 is stock (no Focus View / eMMC art), so the mirror's **event spy**
    (NAM_MIRROR_SPY=1, `auto/floor_spy.py`) fits the HGT1 mix: it logs every posted event (class, code, low value byte)
    except the class 3 tick. Spy and Focus View can't be in one build (same site; FIRMWARE_MAP alt_group).
+
+## Step 0 results (offline, stock 3.80.0, 2026-12-16)
+
+**Touch = class 1 key codes 20..31, from the panel MCU.** The task 0x2808b788 reads uiComm channel 0 (seg0 0x10002754,
+opened by 0x10003d28(7, 15, 1)): an 8-byte header {u32 length, u32 type}, then the payload; type 1 payloads are whole
+8-byte UI events, posted unchanged through 0x2808b668. Entry 3 (29.7 KB, LPC-style vector table, code base = file
+offset 0x10, source paths mcu/shared/src/driver/uiComm.c, uart.c, mcu/ui/src/app/app.c, PODPlay spi.c) is that MCU's
+program. Its 10 ms loop (Entry 3 0x1830):
+- 0x171c: **class 2, codes 0..7** (8 encoders; delta from 0xedc(k); code 7 skipped while a flag & 0xf00 is set);
+- 0x1758: **class 1, codes 0..31**: 0..19 from 20 GPIO pins (0xf08, table of port/pin pairs, active low) = the panel
+  buttons, knob presses and joystick; **20..31 from a 12-bit word kept by a separate 10 ms SPI task** (0x287c reads
+  it, 0x283c fills it) = **the 12 footswitch touch sensors**. Values as the footswitch scan: 1 press, 5 hold (after
+  the hold time), 2 release, then 3 when it was not held;
+- class 3 code 0 value 0 (the ~70-100/s tick) also comes from here.
+Events are queued (100 max, 0x197e; repeated class 2 code 7 turns are summed) and sent as type 1 messages
+(0x19c8 -> uiComm send 0x11d8).
+This fits the 2026-11-13 scan: 31 opened the tempo panel = touch on footswitch 12 (TAP); 20..30 "nothing seen" from
+the home view with the mirror's 1, 2 taps. **So touch needs no firmware change: 0x51 class 1 already sends 20..31.**
+Which code is which footswitch: step 1.
+
+**Pedal**: the pedal state array 0x28175a14 (20 B per pedal; +8 last value, +0x11, +0x12 "present") is read only in
+the input module (0x2808bdb0 get +0x12, 0x2808c284 set +0x11, the task, init). Pages get the pedal from **class 6
+events** only, so an emulated class 6 event is what they see; the pedal task posts only on a change, so the emulated
+position holds until the real pedal moves.
+
+**Footswitches / toe**: unchanged from above (13 switches, 0x20..0x2c, 1,2,3 / 1,5,2); k 12 = toe switch to check in
+step 1. Class 4 (pedal task, float) not looked into (proposed out of scope).
+
+Consequence for step 3 (CE1): only the **pedal (class 6)** needs firmware; step 2 (SPY1) is not needed.
 
 ## Steps (one feature per build, every build tagged)
 
