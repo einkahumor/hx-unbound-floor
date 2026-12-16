@@ -90,4 +90,4 @@ features before that. Start a new code when the work moves to a new feature, and
 | HPD1 | KLO1 + Headphones Monitor 8..11 (Digital In), `8cebfc5e` | flashed 2026-12-15, PASSED 2026-12-15 |
 | SCL1 | HPD1 + Hard Gate Key labels (Low Cut / High Cut, Key Digital L / R), `5919e327` | flashed 2026-12-15, PASSED 2026-12-15; flashed again 2026-12-16 (Clear Listen backtrack): Clear Listen works, both paths |
 | HGS1 | SCL1 + Hard Gate Key Stereo (preset id 383), `34a2beca` | flashed 2026-12-15, partly passed 2026-12-16 (Clear Listen doesn't work, works on SCL1; picker label too long) |
-| HGS1D | HGS1 + Clear Listen diagnostic (`NAM_CL_DIAG`, message shows the set result), `77445b4b`; not for release | flashed 2026-12-16, unit checks pending |
+| HGS1D | HGS1 + Clear Listen diagnostic (`NAM_CL_DIAG`, message shows the set result), `77445b4b`; not for release | flashed 2026-12-16, PASSED 2026-12-16 (Clear Listen works: `CL f1 s0 g0 v0` in every case) |
