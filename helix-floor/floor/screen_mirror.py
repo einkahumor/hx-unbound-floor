@@ -25,7 +25,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "m4", "floor_mirror.s")
 ENABLED = os.environ.get("NAM_SCREEN_MIRROR") == "1"
 SPY = ENABLED and os.environ.get("NAM_MIRROR_SPY") == "1"   # EXPERIMENT: log the UI events (floor/auto/floor_spy.py)
-_SFX = "_spy" if (SPY or "--spy" in sys.argv) else ""
+# TEST CE1: 0x51 also takes class 6, an expression pedal (fm_input fi_pedal -> stock 0x2808c140), docs/CE_TEST1.md
+PEDAL = ENABLED and os.environ.get("NAM_INPUT_EXT") == "1"
+_SPY_V = SPY or "--spy" in sys.argv
+_PEDAL_V = PEDAL or "--pedal" in sys.argv
+_SFX = ("_spy" if _SPY_V else "") + ("_pedal" if _PEDAL_V else "")
 BIN = os.path.join(HERE, "m4", f"floor_mirror{_SFX}.bin")
 SYMS = os.path.join(HERE, "m4", f"floor_mirror{_SFX}.json")
 POST = 0x2808b668                   # the UI's event post, which the spy hooks
@@ -50,7 +54,8 @@ STOCK = (
     (0x280f01a4, "10b584b0", "the registrations' second call"),
     (0x280ee59e, "01f013fe", "where the registrations go on after the trampoline (bl 0x280f01c8)"),
     (0x2808b668, "f8b505461148124e", "the UI's event post (push {r3-r7, lr}; mov r5, r0; ldr r0, =mutex; ldr r6, =lists)"),
-)
+) + (((0x2808c140, "7f2928bf7f21", "the MIDI pedal post (cmp r1, #0x7f; it hs; movhs r1, #0x7f): fi_pedal (CE1)"),)
+     if PEDAL else ())
 
 
 def assemble(*, check=False, update_symbols=False):
@@ -62,7 +67,8 @@ def assemble(*, check=False, update_symbols=False):
         with open(SRC, "rb") as f:
             source_bytes = f.read()
         with open(source, "wb") as f:
-            f.write((b".set SPY, 1" + bytes([10]) if _SFX else b"") + source_bytes)
+            f.write((b".set SPY, 1" + bytes([10]) if _SPY_V else b"") + (b".set PEDAL, 1" + bytes([10]) if _PEDAL_V else b"")
+                    + source_bytes)
         zig = [sys.executable, "-m", "ziglang"]
         env = dict(os.environ, ZIG_LOCAL_CACHE_DIR=os.path.join(d, "local-cache"),
                    ZIG_GLOBAL_CACHE_DIR=os.path.join(d, "global-cache"))

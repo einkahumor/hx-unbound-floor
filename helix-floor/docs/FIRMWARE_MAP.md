@@ -2103,6 +2103,7 @@ Memory section's table of measured sizes. Groups:
 | `NAM_555` | experimental | off (--e555) | Preset id 555 experiment in build/EXPERIMENT-555 |  | helix-floor/floor/stage_main.py:80 |  | hybrid failed 2026-11-07 (stage_main.py:83); amp/fx no record |
 | `NAM_555_VARIANT` | experimental | hybrid (--variant=) | hybrid / amp / fx | NAM_555 | helix-floor/floor/stage_main.py:86 |  | hybrid failed (stage_main.py:83) |
 | `NAM_MIRROR_SPY` | experimental | off | Log UI events through the mirror | NAM_SCREEN_MIRROR | helix-floor/floor/screen_mirror.py:27 |  | key codes found with the spy (FINDINGS.md:908); whether as installed image unknown |
+| `NAM_INPUT_EXT` | experimental | off | Test build CE1 (CE_TEST1.md): the mirror's input command 0x51 also takes class 6, an expression pedal (bits 11..10 pedal 0..2 = EXP 1..3, bits 9..7 zero, bits 6..0 … | NAM_SCREEN_MIRROR | helix-floor/floor/screen_mirror.py:29 | helix-floor/floor/test_screen_mirror.py --pedal |  |
 | `NAM_DSP_OPT_ONLY` | experimental | unset | --only group list for stage_dsp_opt | NAM_DSP_OPT | helix-floor/floor/build_floor2.py:84 |  |  |
 | `NAM_DSP_OPT_WITHOUT` | experimental | unset | --without group list for stage_dsp_opt | NAM_DSP_OPT | helix-floor/floor/build_floor2.py:84 |  |  |
 | `NAM_MAX_STEADY` | diagnostic | unset (build_floor2 sets 60000) | KernelCheck steady-state limit (simulator) |  | helix-floor/floor/stage_kernel.py:108 | simulator |  |
