@@ -1,7 +1,10 @@
 # CE1: expression pedal through the mirror's input command (`NAM_INPUT_EXT=1`)
 
-Status: **built 2026-12-17; flash from the Pi started 2026-12-17 ~00:07** (owner, 2026-12-16: "Go ahead and flash ce1
-when done building unless there are any roadblocks"). Unit checks pending. Tag `CE1` (code CE = Control Emulation).
+Status: **built 2026-12-17; flashed 2026-12-17 00:07–00:32 from the Pi** (owner, 2026-12-16: "Go ahead and flash ce1
+when done building unless there are any roadblocks"; probe P21 OK first): all 5743 steps answered, 17.7 min, unit back
+as P21; settings after: 158 = 1, 120 = 1 (stock, nothing to write, so the live write is still unproven); log
+`captures/flasher-20261217-000655-flash.log` on the Pi. A read-only mirror screenshot after boot works (01A home view):
+the changed mirror module answers. **Unit checks pending** (owner asleep; nothing pressed). Tag `CE1` (code CE = Control Emulation).
 Plan: [CONTROL_EMU_PLAN.md](CONTROL_EMU_PLAN.md) (step 3). Recovery: HGT1 (`ecabe763`).
 
 ## Build
