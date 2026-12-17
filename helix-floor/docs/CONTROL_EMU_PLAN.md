@@ -98,7 +98,7 @@ Then (owner at the unit, **Stomp mode**; 3 blocks added to 01A's edit buffer wit
 | turn 5 +4 / -4 | Level +1.0 -> +3.4 -> +0.7 dB | knob 6 (steps not symmetric) |
 | turn 6 +4 / -4 | 01A -> 01B (browse) -> 01A loaded again (**unsaved edits dropped**) | **6 = preset knob** |
 | turn 7 +4 / -4 | empty slot -> Cab Cartog Guv Blend -> empty | **7 = joystick turn** (from the panel MCU, class 2 code 7) |
-| keys 3, 4, 6 then Home | nothing on the home view | open (page left / bypass / ...?) |
+| keys 3, 4, 6 then Home | nothing on the home view | 2026-12-17 (CE1, block selected on 01C): **4 = Bypass** (block greys, again turns it on), **6 = Page left** (knob page 2 -> 1); 3: nothing on the home view, with a block selected or on page 2 (still unknown, needs --force) |
 | keys 8, 9, 10, 11 | 8 path 1 -> 2, 9 path 2 -> 1, 10 left, 11 right | joystick: 10 left, 11 right, 8/9 down/up (2 paths: not told apart) |
 
 Notes: a session must not sit idle ~5 s before its first request (one 0x51 request then timed out; the unit was fine,
