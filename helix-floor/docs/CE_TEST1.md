@@ -1,6 +1,6 @@
 # CE1: expression pedal through the mirror's input command (`NAM_INPUT_EXT=1`)
 
-Status: **built 2026-12-17; flashed 2026-12-17 00:07–00:32 from the Pi** (owner, 2026-12-16: "Go ahead and flash ce1
+Status: **PASSED on the unit 2026-12-17** (owner: "All pass": steps 1–7, incl. Clear Listen). Built 2026-12-17; **flashed 2026-12-17 00:07–00:32 from the Pi** (owner, 2026-12-16: "Go ahead and flash ce1
 when done building unless there are any roadblocks"; probe P21 OK first): all 5743 steps answered, 17.7 min, unit back
 as P21; settings after: 158 = 1, 120 = 1 (stock, nothing to write, so the live write is still unproven); log
 `captures/flasher-20261217-000655-flash.log` on the Pi. A read-only mirror screenshot after boot works (01A home view):
@@ -65,7 +65,7 @@ s16..s31 per task when the task used the FPU (EXC_RETURN bit 4), so the editor t
 
 | Result | Means | Next |
 |---|---|---|
-| 1–7 pass | pedal emulation works; every physical control can be driven from a computer | roadmap #3 scripted checks on the owner's word |
+| 1–7 pass **(2026-12-17, this result)** | pedal emulation works; every physical control can be driven from a computer | roadmap #3 scripted checks on the owner's word |
 | 3/4: nothing moves, no crash | 0x2808c140's event doesn't reach blocks as the pedal task's does | compare with a MIDI CC to the pedal; check the class 6 listeners |
 | boot fails / hang | (not expected: only the mirror module + addresses changed) | recovery HGT1 (FS 6 + 12 at power-on) |
 
