@@ -122,7 +122,7 @@ def test_sweep_ends_on_target(inp):
 
 @pytest.mark.parametrize("call", [lambda i: i.turn_name("preset", 1), lambda i: i.press_name("mode"),
                                   lambda i: i.press_name("fs6"), lambda i: i.press_name("save"),
-                                  lambda i: i.tap(3), lambda i: fi.run_steps(i, [("raw", ["1", "3", "1"])]),
+                                  lambda i: i.tap(0), lambda i: fi.run_steps(i, [("raw", ["1", "0", "1"])]),
                                   lambda i: fi.run_steps(i, [("raw", ["2", "6", "1"])])])
 def test_dangerous_controls_need_force(inp, call):
     with pytest.raises(fi.Refused):
@@ -159,7 +159,9 @@ def test_names_lists_everything():
     assert "fs12" in text and "exp1" in text and "joy" in text and "unsaved edits" in text
 
 
-def test_bypass_and_page_left_are_plain_keys(inp):
+def test_bypass_page_left_amp_are_plain_keys(inp):
     inp.press_name("bypass")
     inp.press_name("page_left")
-    assert events(inp.ctl.ed.sent) == [(1, 4, 1), (1, 4, 2), (1, 4, 3), (1, 6, 1), (1, 6, 2), (1, 6, 3)]
+    inp.press_name("amp")
+    assert events(inp.ctl.ed.sent) == [(1, 4, 1), (1, 4, 2), (1, 4, 3), (1, 6, 1), (1, 6, 2), (1, 6, 3),
+                                       (1, 3, 1), (1, 3, 2), (1, 3, 3)]

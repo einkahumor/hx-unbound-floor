@@ -14,7 +14,7 @@ Named controls (v2):
   do STEP ...                the same steps on the command line, words joined by ':' (press:fs1 turn:knob2:+4)
   names                      list the names
 Controls that can lose or change something are refused without --force: preset (turning it drops unsaved edits),
-mode (FS6, the footswitch mode in Stomp mode), save, and key 3 (unknown: no effect on the home view, with a block selected or on knob page 2). A blind scan once saved a model's user
+mode (FS6, the footswitch mode in Stomp mode), and save. A blind scan once saved a model's user
 default from the Action menu: `scan` needs --force too.
 
 Older forms (kept): tap CODE ..., raw CLASS CODE VALUE, scan FIRST LAST DIR, turn KNOB COUNTS, hold CODE,
@@ -42,8 +42,9 @@ NOT_HELD = RELEASE_HELD
 PING = 0x0001                                       # no bit 15: fm_input replies and posts nothing
 KEEPALIVE = 2.0
 
-# Key codes (class 1), on the unit 2026-11-13 and 2026-12-16/17 (Stomp mode); bypass 4 and page_left 6 on 2026-12-17. Footswitch n: press 0x1f + n, touch 19 + n.
-KEYS = {"save": 0, "menu": 1, "home": 2, "bypass": 4, "action": 5, "page_left": 6, "page_right": 7, "joy_down": 8, "joy_up": 9, "joy_left": 10,
+# Key codes (class 1), on the unit 2026-11-13 and 2026-12-16/17 (Stomp mode); bypass 4 and page_left 6 on 2026-12-17;
+# amp 3 from the owner 2026-12-17 (selects the next amp block in the preset, cycling; nothing without an amp). Footswitch n: press 0x1f + n, touch 19 + n.
+KEYS = {"save": 0, "menu": 1, "home": 2, "amp": 3, "bypass": 4, "action": 5, "page_left": 6, "page_right": 7, "joy_down": 8, "joy_up": 9, "joy_left": 10,
         "joy_right": 11, "preset_press": 18, "joy_press": 19, "toe": 0x2c}
 KEYS.update({f"knob{n}": 11 + n for n in range(1, 7)})          # knob presses 12..17 (press knob3 = knob 3's press)
 KEYS.update({f"fs{n}": 0x1f + n for n in range(1, 13)})
@@ -54,8 +55,7 @@ ENCODERS = {f"knob{n}": n - 1 for n in range(1, 7)}
 ENCODERS.update({"preset": 6, "joy": 7})
 PEDALS = {"exp1": 0, "exp2": 1, "exp3": 2}
 DANGER = {("key", 0): "save opens Save Preset", ("key", KEYS["fs6"]): "FS6 is MODE in Stomp mode (changes the mode)",
-          ("turn", 6): "the preset knob loads another preset: unsaved edits are lost",
-          ("key", 3): "key 3 is unknown"}
+          ("turn", 6): "the preset knob loads another preset: unsaved edits are lost"}
 
 
 class Refused(Exception):
