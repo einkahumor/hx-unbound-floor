@@ -58,7 +58,7 @@ screen** (screen mirror) with the value **read back over USB** (op 24) beside ev
 | 20 | = Up/Down Switches | Footswitches, knob 5 | 0 Banks, 1 Presets, 2 Snapshots (=) | 0 (Banks) |
 | 117 | = Swap Up/Down | Footswitches, knob 6 | 0 Off, 1 On (=) | 0 |
 | 11 | = MIDI Over USB | MIDI/Tempo 2/2, knob 1 | false = Off, true = On (=) | true (On) |
-| 128 | = Preset Spillover | Preferences 1/2, knob 6 | 0 Off, 1 On (=); On is the top (a further turn changes nothing). **Each change asks to confirm** (see 2.) | not established (see 2.) |
+| 128 | = Preset Spillover | Preferences 1/2, knob 6 | 0 Off, 1 On (=); On is the top (a further turn changes nothing). **Each change asks to confirm** (see 2.) | 0 (Off), after the confirm (see 2.) |
 
 Findings for the table:
 
@@ -68,9 +68,10 @@ Findings for the table:
 2. **Preset Spillover (128) asks before it changes.** Turning its knob brings up "The preset must be reloaded. All
    unsaved changes will be lost!" with Cancel (left) and OK on knob 6's place; only OK changes id 128 (0 -> 1 seen,
    `128_up1_okbox.png`, `128_1_up1.png`, full dialog in `128_1_up2.png`). Because OK sits where knob 6's press is,
-   pressing the knob answers the dialog instead of resetting to a default, so the run didn't establish a knob-press
-   default (it saw 1 stay 1 after a press, then 0 after a turn down and a press). Op 25 writes 128 without any dialog
-   (put back that way). Stepped 2026-12-18 20:51 with the owner's word; the unit was on a preset with no unsaved edits.
+   pressing the knob answers an open dialog. **Default:** from On (set by op 25, which changes 128 without any
+   dialog), one knob-6 press opens the same dialog (`128_1_dt_press.png`, value still 1); OK then gives 0 / Off
+   (`128_0_dt_ok_1s.png`, same at 3 s and 6 s). So the knob-press default is Off, applied only after the confirm.
+   Stepped 2026-12-18 20:51 and 20:55 with the owner's word; the unit was on a preset with no unsaved edits.
 3. Knob-press defaults that differ from this unit's values: Auto Impedance 1 (First Enabled; the unit had 0), Stomp
    Mode Switches false (8 Switches; the unit had 10).
 4. Footswitches stepped 2026-12-18 20:02 with the owner's word; nothing pressed on the footswitches meanwhile.
@@ -91,4 +92,4 @@ Read off `labels/`; ids by Fretwire's names, **not yet confirmed by a knob step*
 Every one of the 54 stock labels matches Fretwire's name exactly (`=`). Fretwire's 54 menu settings plus the build's
 three make the 57 on screen.
 
-Still to do (owner's word per setting): Ins/Outs; Preset Spillover's knob-press default (one clean press from On, then OK).
+Still to do (owner's word per setting): Ins/Outs.
