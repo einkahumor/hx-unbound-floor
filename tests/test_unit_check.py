@@ -209,6 +209,9 @@ class SimE(FakeUnit):
     def get_blob(self):
         return self.blob
 
+    def settle(self, seconds):
+        pass
+
     def set_blob(self, blob):
         self.blob, self.listen, self.sel, self.page = blob, {}, 0, 1      # the path selection stays (CE1, re5)
         if getattr(self, "force_dsp", None) is not None:
@@ -324,6 +327,9 @@ class SimE(FakeUnit):
     def frame(self):
         a = np.zeros((480, 800, 3), np.uint8)
         a[::7, ::5] = 200                                           # not blank
+        y0, y1 = uc.METER_Y
+        for x0, x1 in uc.METER_X.values():
+            a[y0:y1, x0:x1] = 0                                     # the meters' insides: dark unless lit
         if self.view in ("picker", "assign", "action"):
             a[0:350, :, 1] = {"picker": 90, "assign": 140, "action": 30}[self.view]
         x0, y0, x1, y1 = uc.KNOB3
@@ -331,7 +337,18 @@ class SimE(FakeUnit):
         if self.page == 1 and b and b[24][25] == uc.HGK:
             x0, y0, x1, y1 = uc.KNOB6
             a[y0:y1, x0:x1, 1] = 10 * b[11][4][5] + (80 if self.broken == "label" and b[11][4][5] == 8 else 0)
+        for dsp, (x0, x1) in uc.METER_X.items():                  # the DSP meter: 16 px an amp, 1 px a gate
+            cost = 0
+            for sl in range(8):
+                blk = self._block(sl, dsp - 1)[1]
+                if blk:
+                    cost += 16 if blk[24][25] in uc.AMPS else 1
+            if self.broken == "meter" and dsp == 2:
+                cost = 0
+            y0, y1 = uc.METER_Y
+            a[y0:y1, x0:x0 + min(cost, x1 - x0), 1] = 200
         if self.page == 2 and self.listen.get((self.dsp, self.sel)):
+            x0, y0, x1, y1 = uc.KNOB3
             a[y0:y1, x0:x1, 0] = 255
         if self.msg:
             x0, y0, x1, y1 = uc.MSG
@@ -341,7 +358,7 @@ class SimE(FakeUnit):
 
 
 E_NAMES = ["scratch", "picker", "load", "bypass", "knob", "listen_clear", "exclusive", "path2", "amp", "key_labels",
-           "pedal", "touch_assign", "restore"]
+           "dsp_meter", "pedal", "touch_assign", "restore"]
 
 
 def run_e(tmp_path, unit, *args):
@@ -364,7 +381,8 @@ def test_suite_e_passes_and_restores(tmp_path):
 @pytest.mark.parametrize("broken,check", [("picker", "picker"), ("bypass", "bypass"), ("clear", "listen_clear"),
                                           ("knob", "knob"), ("exclusive", "exclusive"), ("pedal", "pedal"),
                                           ("add", "load"), ("path2", "path2"), ("excl_dsp", "path2"),
-                                          ("amp", "amp"), ("key", "key_labels")])
+                                          ("amp", "amp"), ("key", "key_labels"),
+                                          ("meter", "dsp_meter")])
 def test_suite_e_catches(tmp_path, broken, check):
     u = SimE(broken=broken)
     rc, r = run_e(tmp_path, u)

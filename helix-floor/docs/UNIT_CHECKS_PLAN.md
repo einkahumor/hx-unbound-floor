@@ -1,6 +1,6 @@
 # Scripted unit checks (roadmap #3)
 
-Status 2026-12-18: **steps 0–3 done**: suites R + E **19 / 19 PASS** on CE1 from the Pi (runs `checks/re9`, then E alone `checks/re10` 13 / 13). Branch `floor-unit-checks` (from `floor-control-emu`, local only,
+Status 2026-12-18: **steps 0–3 done**: suites R + E **20 / 20 PASS** on CE1 from the Pi (run `checks/re12`). Branch `floor-unit-checks` (from `floor-control-emu`, local only,
 worktree `~/Code/hx-unbound-floor-uc`). The unit is on CE1 (a53d3756).
 
 Goal: after each flash, one command on the Pi runs the checks the owner has been doing by hand (boot tag, controls,
@@ -192,7 +192,22 @@ Ways that stay **M**: the boot screen picture, anything that needs a real foot (
    - Runs `checks/re9` (R + E) **19 / 19 PASS** and `checks/re10` (E) **13 / 13 PASS**. Tests: 41 in
      test_unit_check.py (60 with test_floor_input.py).
 
-   Still to add to suite E: DSP meter.
+   - Owner 2026-12-18: CE1 has **Real Gear Names** (most amps / effects renamed; inputs / outputs unchanged), names
+     from helixhelp.com/models; the list is `helix-floor/names/real_names.csv` (internal, Floor name, real name; 534
+     rows). Doesn't matter to the checks: they go by model number and picker position; the reference screens hold
+     only unrenamed names (Dynamics / Sidechain / Hard Gate, the Key list = inputs). Stock / real names noted at the
+     constants: 44 WhoWatt 100 / Hiwatt DR103, 35 Soup Pro / Supro S6616, 272 UK Wah 846 / Vox V846. If a stock-names
+     build ever orders the picker differently, the read-back's model number fails the check (never a false PASS).
+   - **E/dsp_meter** (owner: "go ahead with the dsp meter checks"): the P1 / P2 bars (insides x 601..648 and
+     687..734, y 25..32; lit columns counted, any colour). On a preset emptied on both paths: 0 / 0; an amp (44) on
+     path 1A: P1 only; the same amp on path 2A: P2 about as much (within 2 px), P1 unchanged; a second amp (35) on
+     path 1: more of P1, P2 unchanged. CE1: Hard Gate Key 1 px, both gates 3 px, one amp 16 px, two amps 26 px.
+   - Run `checks/re11`: dsp_meter FAILED with P2 1 px on the empty preset: my P2 range held the box's left border
+     (box x 686..735, not 685..734). Fixed; run `checks/re12`: **20 / 20 PASS** (dsp_meter: 0/0, 16/0, 16/16, 26/16).
+     Tests: 42 in test_unit_check.py (61 with test_floor_input.py).
+
+   Suite E covers the inventory's rows 5–15 and 22 now (row 7, the toe switch, and row 15's save / reload stay by
+   hand: the runner never saves).
 
    Original plan: scratch preset (last of the last setlist) loaded, its edit buffer replaced by a test preset built with
    `hx_ctl.set_model` (Hard Gate Key 382 / Hard Gate Key Stereo 383, Key and cuts set, a Wah for the pedal); checks 5–15;

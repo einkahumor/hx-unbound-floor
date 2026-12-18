@@ -99,6 +99,10 @@ class Unit:
         time.sleep(0.5)
         return r
 
+    def settle(self, seconds):
+        """Let the screen catch up (the DSP meter after an add)."""
+        time.sleep(seconds)
+
     def touch_held(self, fs, seconds=1.2):
         """A long footswitch touch with the screen taken while still touched (owner 2026-12-18: Bypass Assign's window
         is very short) and again just after the release: (held frame, after frame)."""
@@ -643,7 +647,8 @@ def e_path2(ctx):
     return PASS, "path 2A block selected by joystick down; Listen On there, path 1 On turned it Off (" + detail + ")"
 
 
-AMPS = (44, 35)                     # Hiwatt DR103, Supro S6616 (CE1 picker: Amp -> Guitar, first two; type 17)
+AMPS = (44, 35)                     # stock WhoWatt 100 / Soup Pro = real names Hiwatt DR103 / Supro S6616
+#                                     (names/real_names.csv); CE1 picker: Amp -> Guitar, first two; type 17
 KNOB6 = (675, 394, 800, 424)        # knob 6's value (Hard Gate Key: Key)
 LABELS = (0, 428, 400, 478)         # knob names 1..3 (page 2: Low Cut, High Cut, Key Listen)
 KEY_COUNTS = 4                      # knob counts per Key list entry (CE1 2026-12-18: 2 for the first, then 4)
@@ -736,7 +741,54 @@ def e_key_labels(ctx):
     return PASS, f"{detail}; every entry and the page 2 names as the reference"
 
 
-WAH, WAH_PATH = 272, (12, 10)       # Vox V846 (CE1, real names): Wah -> Mono, first; picker gives it EXP 1 -> Position
+METER_Y, METER_X = (25, 33), {1: (601, 649), 2: (687, 735)}   # inside the P1 / P2 boxes (CE1, NAM_DSP_METER;
+#                                                             borders at x 600 / 649 and 686 / 735)
+
+
+def meter_px(a, dsp_n):
+    """How many columns of the P1 / P2 meter bar are lit (any colour: the bar may change colour under load)."""
+    (y0, y1), (x0, x1) = METER_Y, METER_X[dsp_n]
+    lit = a[y0:y1, x0:x1].max(axis=2) > 80
+    return int(lit.any(axis=0).sum())
+
+
+@check("E", "dsp_meter", "the DSP meter (P1 / P2 bars): empty 0 / 0; an amp on path 1 lights P1 only; the same amp on "
+                         "path 2 lights P2 about as much; a second amp on path 1 lights more of P1 (screen)")
+def e_dsp_meter(ctx):
+    need(ctx, "scratch_ok", "the scratch preset")
+    ctx.unit.set_blob(test_blob(ctx.unit.get_blob()))
+    ctx.unit.events(["press:home"])
+    ctx.unit.settle(1.0)
+
+    def meters(name):
+        a = shot(ctx, name)
+        return meter_px(a, 1), meter_px(a, 2)
+
+    steps = [("empty", meters("e_meter_0_empty"))]
+    ctx.unit.add_block(wire_slot(0, 0), AMPS[0])
+    ctx.unit.settle(1.0)
+    steps.append(("amp on path 1", meters("e_meter_1_p1")))
+    ctx.unit.add_block(wire_slot(1, 0), AMPS[0])
+    ctx.unit.settle(1.0)
+    steps.append(("same amp on path 2", meters("e_meter_2_p2")))
+    ctx.unit.add_block(wire_slot(0, 1), AMPS[1])
+    ctx.unit.settle(1.0)
+    steps.append(("second amp on path 1", meters("e_meter_3_p1b")))
+    detail = "; ".join(f"{n}: P1 {p1} px, P2 {p2} px" for n, (p1, p2) in steps)
+    (e1, e2), (a1, a2), (b1, b2), (c1, c2) = (m for _, m in steps)
+    if (e1, e2) != (0, 0):
+        raise Fail("the meters aren't empty on an empty preset: " + detail)
+    if not a1 > 0 or a2 != 0:
+        raise Fail("an amp on path 1 should light P1 only: " + detail)
+    if abs(b2 - a1) > 2 or b1 != a1:
+        raise Fail("the same amp on path 2 should light P2 as much as P1 (P1 unchanged): " + detail)
+    if not c1 > b1 or c2 != b2:
+        raise Fail("a second amp on path 1 should light more of P1 (P2 unchanged): " + detail)
+    return PASS, detail
+
+
+WAH, WAH_PATH = 272, (12, 10)       # stock UK Wah 846 = real name Vox V846 (HD2_WahUKWah846Mono): Wah -> Mono, first;
+#                                     the picker gives it EXP 1 -> Position. Checks go by model number, never by name
 
 
 @check("E", "pedal", "a Wah from the picker (EXP 1 on Position): EXP 1 at 127 / 64 / 0 moves Position (read back)")
