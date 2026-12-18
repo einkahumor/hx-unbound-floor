@@ -9,7 +9,11 @@ the Floor on USB; needs a build with NAM_SCREEN_MIRROR=1 (every HX Unbound build
 Suites:
   R  read-only: changes nothing on the unit (no presses, no preset or setting writes). Reads the build tag from SDRAM
      (mirror peek), takes screenshots, reads the current preset, the setlists and settings 158 / 120.
-  E, A, P (planned, see the plan): interactive (edit buffer only), audio (Behringer Wing), power-cycle (Shelly 1).
+  E  interactive, edit buffer only (never a save): loads the scratch preset (the last of the last setlist), builds a
+     test preset there (Hard Gate Key + Hard Gate Key Stereo), drives the controls (floor_input), reads back and
+     compares screenshots; at the end loads the preset that was on before (its unsaved edits are lost: the scratch
+     select already dropped them).
+  A, P (planned, see the plan): audio (Behringer Wing), power-cycle (Shelly 1).
 
 The Floor's USB link takes one program at a time: on the Pi the runner stops the services that hold it (UNIT_CHECK_SERVICES,
 default "hxbridge-usb fretwire-serve"; "" stops nothing) and starts again the ones it stopped. Settings go through
@@ -69,11 +73,31 @@ class Unit:
         return self.ctl
 
     def close(self):
+        self._input = None
         if self.ctl is not None:
             try:
                 self.ctl.close()
             finally:
                 self.ctl = None
+
+    # -- suite E: these change the unit's state (preset selection, the edit buffer, UI events); never a save
+    def select(self, setlist, preset):
+        """Load preset (0..127 within the setlist): unsaved edits of the current preset are dropped."""
+        return self.open().select(preset, setlist=setlist, settle=1.0)
+
+    def get_blob(self):
+        return self.open().get_preset_blob()
+
+    def set_blob(self, blob):
+        self.open().set_preset_blob(blob, settle=1.0)
+
+    def events(self, steps):
+        """floor_input steps in its `do` form (press:home turn:joy:1 ...); refused controls stay refused."""
+        import floor_input
+        if getattr(self, "_input", None) is None:
+            self._input = floor_input.Input(ctl=self.open())
+        floor_input.run_steps(self._input, floor_input.colon_steps(steps))
+        time.sleep(0.6)                                 # the screen catches up
 
     def frame(self):
         import floor_mirror
@@ -222,8 +246,8 @@ def check(suite, name, doc):
 
 
 class Ctx:
-    def __init__(self, unit, out, expect_tag=None, ref=None, say=print):
-        self.unit, self.out, self.expect_tag, self.ref, self.say = unit, out, expect_tag, ref, say
+    def __init__(self, unit, out, expect_tag=None, ref=None, say=print, force=False):
+        self.unit, self.out, self.expect_tag, self.ref, self.say, self.force = unit, out, expect_tag, ref, say, force
         self.facts = {}
 
     def path(self, name):
@@ -312,6 +336,225 @@ MANUAL_R = [
 ]
 
 
+# --------------------------------------------------------------------------- suite E (edit buffer, UI events)
+# Learned on CE1 2026-12-18 (UNIT_CHECKS_PLAN.md, step 3): select() takes the preset within its setlist; the edit
+# buffer's block list is the Stomp layout (20 entries: path A slots 1..8, path B 11..18); a joystick turn moves one
+# row whatever its count; a footswitch isn't assigned to a block added from the picker; the edit buffer always reads
+# Key Listen as Off (the save guard): Listen is checked on screen only.
+
+HGK, HGKS = 382, 383                                  # Hard Gate Key, Hard Gate Key Stereo (preset ids)
+HGK_KIND = 1
+HGK_PARAMS = [-50.0, -60.0, 0.01, 0.01, 0.0, 0, 19.9, 20100.0, 0]   # the picker's defaults on CE1: Open .. Level,
+#                                                    Key (int, Self), Low Cut, High Cut (Off), Key Listen (int, Off)
+MSG = (0, 352, 400, 394)                              # the line under the paths: block title or a message
+KNOB3 = (270, 394, 400, 424)                          # knob 3's value
+UPPER = (0, 0, 800, 350)                              # the paths / the picker's columns
+PATH_A = list(range(1, 9))
+
+
+def crop(a, box):
+    x0, y0, x1, y1 = box
+    return a[y0:y1, x0:x1]
+
+
+def region_diff(a, b, box):
+    return diff_ratio(crop(a, box), crop(b, box))
+
+
+def decode(blob):
+    import hx_ctl
+    return hx_ctl.decode_preset(blob)
+
+
+def path_a(blob):
+    """{slot 0..7: (model id, enabled, params)} of path A's blocks."""
+    _, sec = decode(blob)
+    bl, out = sec[0][22], {}
+    for slot, i in enumerate(PATH_A):
+        body = bl[i].get(20)
+        if bl[i].get(19) != 8 and isinstance(body, dict):
+            out[slot] = (body.get(24, {}).get(25), body.get(10), list(body.get(11, {}).get(4) or []))
+    return out
+
+
+def test_blob(blob, models):
+    """The scratch preset's blob with paths A and B emptied, then `models` (preset ids) on path A from slot 0, each
+    with Hard Gate Key's parameters."""
+    import hx_ctl
+    magic, sec = decode(blob)
+    bl = sec[0][22]
+    for i in list(range(1, 9)) + list(range(11, 19)):
+        bl[i] = {19: hx_ctl.EMPTY_TYPE, 20: None}
+    for slot, mid in enumerate(models):
+        hx_ctl.set_model(sec, 0, slot, mid, params=list(HGK_PARAMS), kind=HGK_KIND)
+    return hx_ctl.encode_preset(magic, sec, like=blob)
+
+
+def shot(ctx, name):
+    a = ctx.unit.frame()
+    save_png(a, ctx.path(name + ".png"))
+    return a
+
+
+def need(ctx, key, why):
+    if key not in ctx.facts:
+        raise Skip(f"needs {why} (an earlier check didn't pass)")
+    return ctx.facts[key]
+
+
+@check("E", "scratch", "the scratch preset (last of the last setlist) loads; the preset that was on is noted to go back")
+def e_scratch(ctx):
+    if "scratch" not in ctx.facts:
+        c_scratch(ctx)
+    s = ctx.facts["scratch"]
+    c = ctx.unit.current()
+    if (c.get("raw") or {}).get("117") and not ctx.force:     # 0x75: the current preset has unsaved edits
+        raise Fail(f"setlist {c.get('setlist')} {preset_label(c.get('preset') or 0)} \"{c.get('name')}\" has unsaved "
+                   "edits: loading the scratch preset would drop them (save or discard them, or --force)")
+    ctx.facts["origin"] = {"setlist": c.get("setlist"), "preset": c.get("preset"), "name": c.get("name")}
+    ctx.unit.select(s["setlist"], s["index"] % 128)
+    c = ctx.unit.current()
+    if (c.get("setlist"), c.get("preset")) != (s["setlist"], s["index"] % 128):
+        raise Fail(f"after select: setlist {c.get('setlist')} preset {c.get('preset')}")
+    ctx.facts["scratch_ok"] = True
+    shot(ctx, "e_scratch")
+    return PASS, f"on setlist {s['setlist']} {s['label']}; back to setlist {ctx.facts['origin']['setlist']} " \
+                 f"{preset_label(ctx.facts['origin']['preset'] or 0)} at the end"
+
+
+@check("E", "picker", "model list: Dynamics -> Sidechain -> Hard Gate puts Hard Gate Key (382) in the empty slot")
+def e_picker(ctx):
+    need(ctx, "scratch_ok", "the scratch preset")
+    ctx.unit.set_blob(test_blob(ctx.unit.get_blob(), []))       # paths empty: slot 1 selected, as on a new preset
+    steps = ["press:home", "press:joy_press"] + ["turn:joy:-1"] * 12 + ["turn:joy:1"] * 3 + ["press:joy_right"] \
+        + ["turn:joy:-1"] * 6 + ["turn:joy:1"] * 3 + ["press:joy_right"] + ["turn:joy:-1"] * 4
+    ctx.unit.events(steps)
+    shot(ctx, "e_picker")
+    ctx.unit.events(["press:joy_press", "press:home"])
+    got = path_a(ctx.unit.get_blob())
+    models = {s: m[0] for s, m in got.items()}
+    if HGK not in models.values():
+        raise Fail(f"path A after the picker: {models or 'empty'} (see e_picker.png)")
+    params = next(p for m, _, p in got.values() if m == HGK)
+    if len(params) != 9:
+        raise Fail(f"Hard Gate Key with {len(params)} parameters, expected 9: {params}")
+    note = ""
+    if ctx.ref and os.path.exists(os.path.join(ctx.ref, "e_picker.png")):
+        r = region_diff(load_png(ctx.path("e_picker.png")), load_png(os.path.join(ctx.ref, "e_picker.png")), UPPER)
+        if r > 0.02:
+            raise Fail(f"picker screen differs from the reference ({100 * r:.1f} %)")
+        note = f"; screen {100 * r:.2f} % from the reference"
+    return PASS, f"Hard Gate Key in slot {[s for s, m in models.items() if m == HGK][0] + 1}, defaults {params}{note}"
+
+
+@check("E", "load", "a test preset with Hard Gate Key + Hard Gate Key Stereo (edit buffer only) reads back as sent")
+def e_load(ctx):
+    need(ctx, "scratch_ok", "the scratch preset")
+    ctx.unit.set_blob(test_blob(ctx.unit.get_blob(), [HGK, HGKS]))
+    ctx.unit.events(["press:home"])
+    got = path_a(ctx.unit.get_blob())
+    shot(ctx, "e_load")
+    want = {0: HGK, 1: HGKS}
+    if {s: m[0] for s, m in got.items()} != want:
+        raise Fail(f"path A reads {({s: m[0] for s, m in got.items()})}, sent {want}")
+    for s, (mid, on, params) in got.items():
+        if len(params) != 9 or not on or any(abs(a - b) > 1e-3 * max(1, abs(b)) for a, b in zip(params, HGK_PARAMS)):
+            raise Fail(f"slot {s + 1} ({mid}): on={on} params {params}, sent {HGK_PARAMS}")
+    ctx.facts["test_preset"] = True
+    return PASS, "slot 1 Hard Gate Key, slot 2 Hard Gate Key Stereo, both on, parameters as sent"
+
+
+@check("E", "bypass", "the Bypass key turns the selected block off and on again (read back)")
+def e_bypass(ctx):
+    need(ctx, "test_preset", "the test preset")
+    before = path_a(ctx.unit.get_blob())
+    ctx.unit.events(["press:bypass"])
+    mid = path_a(ctx.unit.get_blob())
+    shot(ctx, "e_bypass_off")
+    ctx.unit.events(["press:bypass"])
+    after = path_a(ctx.unit.get_blob())
+    flipped = [s for s in before if before[s][1] != mid[s][1]]
+    if len(flipped) != 1:
+        raise Fail(f"{len(flipped)} blocks changed on the first press (expected 1)")
+    s = flipped[0]
+    if after[s][1] != before[s][1]:
+        raise Fail(f"slot {s + 1} didn't come back on the second press")
+    ctx.facts["selected"] = s
+    return PASS, f"slot {s + 1}: {'on' if before[s][1] else 'off'} -> {'on' if mid[s][1] else 'off'} -> back"
+
+
+@check("E", "knob", "knob 1 turns the selected block's first parameter (Open) and back (read back)")
+def e_knob(ctx):
+    s = need(ctx, "selected", "the selected block (E/bypass)")
+    before = path_a(ctx.unit.get_blob())[s][2][0]
+    ctx.unit.events(["turn:knob1:4"])
+    mid = path_a(ctx.unit.get_blob())[s][2][0]
+    ctx.unit.events(["turn:knob1:-4"])
+    after = path_a(ctx.unit.get_blob())[s][2][0]
+    if not mid > before:
+        raise Fail(f"Open {before} -> {mid} after knob 1 +4 (expected up)")
+    if not after < mid:                                  # the steps aren't symmetric (CE1: -50 -> -46.08 -> -49.92)
+        raise Fail(f"Open {before} -> {mid} -> {after}: didn't come down after -4")
+    return PASS, f"Open {before} -> {mid} -> {after}"
+
+
+@check("E", "listen_clear", "Key Listen On (knob page 2, knob 3), then ACTION page 2 Clear Listen: Off again (screen)")
+def e_listen_clear(ctx):
+    need(ctx, "selected", "the selected block (E/bypass)")
+    ctx.unit.events(["press:page_right"])
+    off = shot(ctx, "e_listen_0_off")
+    ctx.unit.events(["turn:knob3:4"])
+    on = shot(ctx, "e_listen_1_on")
+    ctx.unit.events(["press:action", "press:page_right"])
+    shot(ctx, "e_listen_2_action")
+    ctx.unit.events(["press:knob3"])
+    cleared = shot(ctx, "e_listen_3_cleared")
+    d_on, d_back, d_msg = region_diff(off, on, KNOB3), region_diff(off, cleared, KNOB3), region_diff(off, cleared, MSG)
+    detail = f"knob 3 changed {100 * d_on:.0f} % on, {100 * d_back:.1f} % from Off after Clear; message line {100 * d_msg:.0f} %"
+    if d_on < 0.01:
+        raise Fail("Key Listen didn't change on screen: " + detail)
+    if d_back > 0.02:
+        raise Fail("not Off after Clear Listen: " + detail)
+    if d_msg < 0.01:
+        raise Fail("no 'Key Listen Off' message: " + detail)
+    ctx.unit.events(["press:home"])
+    return PASS, detail
+
+
+@check("E", "touch_assign", "a long touch on FS2 opens Bypass Assign; HOME closes it (screen; Stomp mode only)")
+def e_touch_assign(ctx):
+    need(ctx, "test_preset", "the test preset")
+    ctx.unit.events(["press:home"])
+    home = shot(ctx, "e_touch_0_home")
+    ctx.unit.events(["touch:fs2:long"])                  # FS2: Bypass Assign seen there on HGT1 (FS1 showed nothing)
+    assign = shot(ctx, "e_touch_1_assign")
+    ctx.unit.events(["press:home"])
+    back = shot(ctx, "e_touch_2_back")
+    d_open, d_back = diff_ratio(home, assign), diff_ratio(home, back)
+    if d_open < 0.01:                                    # CE1 2026-12-18: touches did nothing outside Stomp mode
+        raise Skip("nothing on screen after the long touch: needs the footswitches in Stomp mode (FS6 MODE is "
+                   "the owner's setting; the runner never presses it)")
+    if d_back > 0.02:
+        raise Fail(f"not back home after HOME ({100 * d_back:.1f} % differ)")
+    return PASS, f"screen changed {100 * d_open:.0f} %, back within {100 * d_back:.2f} %"
+
+
+def e_restore(ctx):
+    """After suite E, always: the preset that was on before (its unsaved edits were already dropped by the select)."""
+    o = ctx.facts.get("origin")
+    if not o or o.get("preset") is None:
+        return None
+    ctx.unit.select(o["setlist"], o["preset"])
+    c = ctx.unit.current()
+    return (c.get("setlist"), c.get("preset")) == (o["setlist"], o["preset"])
+
+
+MANUAL_E = [
+    "Pedal sweep on a Wah / Volume block (planned in suite E: needs a Wah's model id and parameters).",
+    "Exclusive Listen across two blocks, and both paths (path 2 / DSP1 is not in the 20-entry block list).",
+]
+
+
 # --------------------------------------------------------------------------- services, runner, report
 
 class Services:
@@ -369,6 +612,19 @@ def run_checks(ctx, checks):
     return results
 
 
+def restore_result(ctx):
+    """Suite E's last row: back to the preset that was on (always tried, whatever failed before)."""
+    try:
+        ok = e_restore(ctx)
+        status, detail = (SKIP, "nothing to restore") if ok is None else \
+            ((PASS, "back on setlist {setlist} {label}".format(label=preset_label(ctx.facts["origin"]["preset"]),
+                                                              **ctx.facts["origin"])) if ok else (FAIL, "not back"))
+    except Exception as e:  # noqa: BLE001
+        status, detail = ERROR, f"{type(e).__name__}: {e} (load the preset by hand)"
+    ctx.say(f"{status:6} E/restore: {detail}")
+    return {"suite": "E", "name": "restore", "status": status, "detail": detail, "seconds": 0}
+
+
 def report(ctx, results, manual, suites):
     when = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
     counts = {s: sum(r["status"] == s for r in results) for s in (PASS, FAIL, ERROR, SKIP)}
@@ -393,11 +649,12 @@ def main(argv=None, unit=None, services_run=subprocess.run):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("run")
-    p.add_argument("--suite", default="R", help="suite letters, e.g. R (only R exists so far)")
+    p.add_argument("--suite", default="R", help="suite letters: R (read-only), E (edit buffer + UI events), e.g. RE")
     p.add_argument("--expect-tag")
     p.add_argument("--ref", help="folder with reference screenshots (unit_check.py ref)")
     p.add_argument("--out", help="report folder (default captures/checks-<date>-<time>)")
     p.add_argument("--only", nargs="+")
+    p.add_argument("--force", action="store_true", help="suite E even when the current preset has unsaved edits")
     sub.add_parser("list")
     p = sub.add_parser("ref")
     p.add_argument("dir")
@@ -420,9 +677,11 @@ def main(argv=None, unit=None, services_run=subprocess.run):
             checks = select(suites, a.only)
             out = a.out or os.path.join("captures", "checks-" + datetime.datetime.now().strftime("%Y%m%d-%H%M%S"))
             os.makedirs(out, exist_ok=True)
-            ctx = Ctx(unit, out, a.expect_tag, a.ref)
+            ctx = Ctx(unit, out, a.expect_tag, a.ref, force=a.force)
             results = run_checks(ctx, checks)
-            manual = MANUAL_R if "R" in suites else []
+            if "E" in suites:
+                results.append(restore_result(ctx))
+            manual = (MANUAL_R if "R" in suites else []) + (MANUAL_E if "E" in suites else [])
             counts = report(ctx, results, manual, suites)
         finally:
             unit.close()

@@ -1,6 +1,6 @@
 # Scripted unit checks (roadmap #3)
 
-Status 2026-12-18: **steps 0, 1 and 2 done** (suite R PASSED on CE1 from the Pi). Branch `floor-unit-checks` (from `floor-control-emu`, local only,
+Status 2026-12-18: **steps 0–3 done**: suite R 6/6 PASS, suite E 6 PASS + 1 SKIP (touch: needs Stomp mode) on CE1 from the Pi. Branch `floor-unit-checks` (from `floor-control-emu`, local only,
 worktree `~/Code/hx-unbound-floor-uc`). The unit is on CE1 (a53d3756).
 
 Goal: after each flash, one command on the Pi runs the checks the owner has been doing by hand (boot tag, controls,
@@ -90,7 +90,36 @@ Ways that stay **M**: the boot screen picture, anything that needs a real foot (
      started again; hxbridge-usb was already inactive). About 20 s a run.
    - Open for suite E: whether `hx_ctl.select` takes the index within the setlist or across setlists (`current`
      answered preset 0 on setlist 0, which doesn't tell).
-3. **Suite E**: scratch preset (last of the last setlist) loaded, its edit buffer replaced by a test preset built with
+3. **Suite E**. DONE 2026-12-18 (owner: "Yes, go ahead with suite E"). Learned on CE1 first (exploration, loads
+   only; scripts in the session's scratchpad, screenshots in the Pi's `~/floor-ce/checks/e0..e2`):
+   - `hx_ctl.select(preset, setlist)` takes the preset **within** the setlist (select(127, 7) = 32D).
+   - The Floor's edit buffer has the Stomp's 20-entry block list (path A slots = entries 1..8). Path 2 (DSP1) is not
+     in it: where it lives is open.
+   - Hard Gate Key from the picker: model **382, kind 1, 9 values** `[-50.0, -60.0, 0.01, 0.01, 0.0, 0 (Key: int),
+     19.9, 20100.0, 0 (Listen: int)]`. 383 with the same values loads as well (E/load).
+   - **The edit buffer always reads Key Listen as 0** (the save guard works on HX Edit's read too): Listen is checked
+     on screen only. Low Cut etc. read back live.
+   - A joystick turn moves **one row** whatever its count. Knob steps aren't symmetric (Open +4 / -4: -50 -> -46.08
+     -> -49.92). HOME doesn't leave knob page 2.
+   - A block added from the picker has **no footswitch**: FS presses don't toggle it; the Bypass key does.
+   - **Touch did nothing** (FS1, FS2; short and long) on 2026-12-18, where on 2026-12-17 (Stomp mode) it worked:
+     most likely the footswitch mode differs. E/touch_assign SKIPs with that note until the owner decides.
+   - Screen thresholds from real shots: knob 3 Off -> On differs 4.7 % of its box, equal shots 0.0 %: "changed" is
+     > 1 %, "same" is < 2 %.
+
+   Checks: E/scratch (refuses when the current preset has unsaved edits, unless `--force`), E/picker (UI path + read
+   back 382; screen vs `ref/e_picker.png`), E/load (382 + 383 read back as sent), E/bypass, E/knob, E/listen_clear
+   (screen: On, then ACTION page 2 Clear Listen: Off + "Key Listen Off"), E/touch_assign (FS2 long; SKIP outside
+   Stomp mode), E/restore (always: the preset that was on). Tests: 24 (a simulated unit; fixture
+   `tests/data/floor_ce1_empty_editbuf.bin` = CE1's edit buffer of an empty preset).
+   - run `checks/re1`: 13 PASS, 2 FAIL (knob: the check expected symmetric steps; touch: see above), fixed.
+   - run `checks/re2` (`--suite RE`): **12 PASS, 1 SKIP (touch)**, exit 0, about 1 min; unit back on 01A.
+     `e_picker.png` copied to `checks/ref-ce1/`.
+
+   Still to add to suite E: pedal sweep (a Wah's id and values: add one from the picker, as here), exclusive Listen
+   over two blocks, path 2, amp key, Key list / labels (screen), DSP meter.
+
+   Original plan: scratch preset (last of the last setlist) loaded, its edit buffer replaced by a test preset built with
    `hx_ctl.set_model` (Hard Gate Key 382 / Hard Gate Key Stereo 383, Key and cuts set, a Wah for the pedal); checks 5–15;
    the original preset reloaded at the end. Nothing saved unless a check needs it (then only the scratch slot).
 4. **Suite A**: when the Wing is wired. A channel map file (`wing_map.json`: which Wing input hears which Floor

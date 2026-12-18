@@ -182,3 +182,142 @@ def test_list_names_floor_and_stomp_forms():
     assert uc.list_names([{897: b"New Preset\0"}, {896: b"A\0junk"}]) == [(896, "A"), (897, "New Preset")]
     assert uc.list_names([{3: {0x6d: b"Clean\0"}}]) == [(3, "Clean")]
     assert [uc.preset_label(i) for i in (0, 3, 4, 127, 1023)] == ["01A", "01D", "02A", "32D", "32D"]
+
+
+# --------------------------------------------------------------------------- suite E against a simulated unit
+
+EMPTY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "floor_ce1_empty_editbuf.bin")
+
+
+class SimE(FakeUnit):
+    """Edit buffer + the few UI behaviours suite E relies on (as seen on CE1 2026-12-18). `broken` turns one off."""
+
+    def __init__(self, broken=None, modified=False):
+        super().__init__()
+        self.blob, self.broken, self.modified = open(EMPTY, "rb").read(), broken, modified
+        self.sel, self.cur = (0, 0), (0, 0)
+        self.view, self.page, self.listen, self.msg = "home", 1, False, False
+        self.picker_rows = []
+
+    def current(self):
+        return {"setlist": self.cur[0], "preset": self.cur[1], "name": "New Preset", "raw": {"117": self.modified}}
+
+    def select(self, setlist, preset):
+        self.cur, self.blob = (setlist, preset), open(EMPTY, "rb").read()
+        self.modified = False
+
+    def get_blob(self):
+        return self.blob
+
+    def set_blob(self, blob):
+        self.blob = blob
+
+    def _block(self, slot):
+        import hx_ctl
+        _, sec = hx_ctl.decode_preset(self.blob)
+        return sec, sec[0][22][uc.PATH_A[slot]].get(20)
+
+    def _put(self, sec):
+        import hx_ctl
+        magic, _ = hx_ctl.decode_preset(self.blob)
+        self.blob = hx_ctl.encode_preset(magic, sec)
+
+    def events(self, steps):
+        for st in steps:
+            w = st.split(":")
+            if w[0] == "press" and w[1] == "home":
+                self.view, self.page = "home", 1
+            elif w[0] == "press" and w[1] == "joy_press" and self.view == "home":
+                self.view = "picker"
+            elif w[0] == "press" and w[1] == "joy_press" and self.view == "picker" and self.broken != "picker":
+                self.blob = uc.test_blob(self.blob, [uc.HGK])
+            elif w[0] == "press" and w[1] == "bypass" and self.broken != "bypass":
+                sec, b = self._block(0)
+                if b:
+                    b[10] = not b[10]
+                    self._put(sec)
+            elif w[0] == "turn" and w[1] == "knob1" and self.broken != "knob":
+                sec, b = self._block(0)
+                b[11][4][0] += float(w[2])
+                self._put(sec)
+            elif w[0] == "press" and w[1] == "page_right":
+                self.page = 2
+            elif w[0] == "turn" and w[1] == "knob3" and self.page == 2 and self.view == "home":
+                self.listen = True
+            elif w[0] == "press" and w[1] == "action":
+                self.view = "action"
+            elif w[0] == "press" and w[1] == "knob3" and self.view == "action" and self.broken != "clear":
+                self.listen, self.msg, self.view = False, True, "home"
+            elif w[0] == "touch" and w[1] == "fs2" and self.broken != "touch":
+                self.view = "assign"
+
+    def frame(self):
+        a = np.zeros((480, 800, 3), np.uint8)
+        a[::7, ::5] = 200                                           # not blank
+        if self.view in ("picker", "assign", "action"):
+            a[0:350, :, 1] = {"picker": 90, "assign": 140, "action": 30}[self.view]
+        x0, y0, x1, y1 = uc.KNOB3
+        if self.listen:
+            a[y0:y1, x0:x1, 0] = 255
+        if self.msg:
+            x0, y0, x1, y1 = uc.MSG
+            a[y0:y1, x0:x1, 2] = 255
+            self.msg = False                                        # the message shows for a moment
+        return a
+
+
+E_NAMES = ["scratch", "picker", "load", "bypass", "knob", "listen_clear", "touch_assign", "restore"]
+
+
+def run_e(tmp_path, unit, *args):
+    out = tmp_path / "out"
+    rc = uc.main(["run", "--suite", "E", "--out", str(out), *args], unit=unit,
+                 services_run=lambda *a, **k: subprocess.CompletedProcess(a, 3))
+    data = json.loads((out / "results.json").read_text())
+    return rc, {r["name"]: r for r in data["results"]}
+
+
+def test_suite_e_passes_and_restores(tmp_path):
+    u = SimE()
+    u.cur = (0, 2)
+    rc, r = run_e(tmp_path, u)
+    assert [k for k in r] == E_NAMES
+    assert {k: v["status"] for k, v in r.items()} == {k: "PASS" for k in E_NAMES}, r
+    assert u.cur == (0, 2) and "01C" in r["restore"]["detail"]
+
+
+@pytest.mark.parametrize("broken,check", [("picker", "picker"), ("bypass", "bypass"), ("clear", "listen_clear"),
+                                          ("knob", "knob")])
+def test_suite_e_catches(tmp_path, broken, check):
+    u = SimE(broken=broken)
+    rc, r = run_e(tmp_path, u)
+    assert rc == 1 and r[check]["status"] == "FAIL", r[check]
+    assert r["restore"]["status"] == "PASS"
+
+
+def test_suite_e_knob_needs_bypass(tmp_path):
+    rc, r = run_e(tmp_path, SimE(broken="bypass"))
+    assert r["knob"]["status"] == "SKIP" and r["listen_clear"]["status"] == "SKIP"
+
+
+def test_suite_e_refuses_unsaved_edits(tmp_path):
+    u = SimE(modified=True)
+    rc, r = run_e(tmp_path, u)
+    assert r["scratch"]["status"] == "FAIL" and "unsaved" in r["scratch"]["detail"]
+    assert u.cur == (0, 0) and r["load"]["status"] == "SKIP" and r["restore"]["status"] == "SKIP"
+    rc, r = run_e(tmp_path, SimE(modified=True), "--force")
+    assert r["scratch"]["status"] == "PASS"
+
+
+def test_test_blob_round_trip():
+    import hx_ctl
+    blob = uc.test_blob(open(EMPTY, "rb").read(), [uc.HGK, uc.HGKS])
+    got = uc.path_a(blob)
+    assert {s: m[0] for s, m in got.items()} == {0: 382, 1: 383}
+    assert got[0][2][5] == 0 and isinstance(got[0][2][5], int) and isinstance(got[0][2][0], float)
+    assert hx_ctl.decode_preset(blob)[0].startswith("l6-helix")
+
+
+def test_touch_without_stomp_mode_skips(tmp_path):
+    rc, r = run_e(tmp_path, SimE(broken="touch"))
+    assert r["touch_assign"]["status"] == "SKIP" and "Stomp mode" in r["touch_assign"]["detail"] and rc == 0
