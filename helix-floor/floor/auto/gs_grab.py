@@ -11,7 +11,8 @@ with NAM_SCREEN_MIRROR=1 (every HX Unbound build); the menus and limits are stoc
                                            checked, on the screen too
   gs_grab.py restore BACKUP.json           write back every id that differs from the backup (op 25), then check
 
-Categories: ins (Ins/Outs), prefs (Preferences), midi (MIDI/Tempo), fs (Footswitches), exp (EXP Pedals), disp (Displays).
+Categories: ins (Ins/Outs), prefs (Preferences), midi (MIDI/Tempo), fs (Footswitches), exp (EXP Pedals), disp (Displays);
+also geq, the Global EQ page (Menu, knob 5), for step only.
 `step` refuses Ins/Outs and Footswitches, and the ids in RISKY, without --risky (owner's word per setting: they change
 what the outputs, footswitches or USB do while the run goes on).
 
@@ -33,6 +34,7 @@ sys.path.insert(0, os.path.join(HERE, "hx"))
 CATS = {"ins": ("Ins/Outs", 0, 0), "prefs": ("Preferences", 0, 1), "midi": ("MIDI/Tempo", 0, 2),
         "fs": ("Footswitches", 1, 0), "exp": ("EXP Pedals", 1, 1), "disp": ("Displays", 1, 2)}
 RISKY_CATS = {"ins", "fs"}
+PAGES = dict(CATS, geq=("Global EQ (menu, knob 5)", None, None))   # geq: not in Global Settings
 # Outputs / levels / digital / sample rate / phantom power, MIDI over USB, footswitch modes, and our build's own settings
 RISKY = {0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 17, 18, 19, 20, 117, 120, 156, 158}
 COLS = [(0, 134), (134, 268), (268, 402), (402, 536), (536, 670), (670, 800)]
@@ -423,13 +425,16 @@ def main(argv=None):
             f.keys("home")
             return 1 if changed else 0
         cat, _, page = a.page.partition(":")
-        if cat not in CATS:
-            p.error(f"--page: category one of {', '.join(CATS)}")
+        if cat not in PAGES:
+            p.error(f"--page: category one of {', '.join(PAGES)}")
         if cat in RISKY_CATS and not a.risky:
             p.error(f"{CATS[cat][0]}: refused without --risky (owner's word first)")
         page = int(page or 1)
-        f.open_global()
-        f.go(cat)
+        if cat == "geq":
+            f.keys("home", "menu", "knob5", *["page_left"] * 3)    # it reopens on the last page shown
+        else:
+            f.open_global()
+            f.go(cat)
         f.keys(*["page_right"] * (page - 1))
         results = []
         for col in (int(c) for c in a.cols.split(",")):
