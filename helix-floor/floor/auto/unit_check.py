@@ -92,8 +92,7 @@ class Unit:
         return self.open().current()
 
     def preset_names(self, setlist):
-        import hx_ctl
-        return hx_ctl.preset_names(self.open().preset_list(setlist))
+        return list_names(self.open().preset_list(setlist))
 
     def settings(self, ids):
         """{id: int | text | None} through Fretwire's tool; our own session is closed meanwhile (one USB owner)."""
@@ -105,6 +104,27 @@ class Unit:
             p = self._run([self.fretwire, "setting-get", str(sid)], capture_output=True, text=True, timeout=30)
             out[sid] = parse_setting(sid, p.stdout + p.stderr)
         return out
+
+
+def list_names(lst):
+    """Librarian 0x01's answer -> [(index, name)], sorted. The Floor answers {index: b'name\\0'} (hx_ctl.preset_names
+    expects the Stomp's {index: {0x6d: name, ...}}); the index runs across setlists: setlist n holds 128 n .. 128 n + 127."""
+    out = []
+    for e in lst or []:
+        if isinstance(e, dict):
+            for idx, info in e.items():
+                if isinstance(info, dict):
+                    info = info.get(0x6d)
+                if isinstance(info, (bytes, bytearray)):
+                    info = info.split(b"\0", 1)[0].decode("utf-8", "replace")
+                out.append((idx, info))
+    return sorted(out)
+
+
+def preset_label(idx):
+    """A preset index within its setlist (0..127) -> the Floor's bank label: 0 -> 01A, 127 -> 32D."""
+    n = idx % 128
+    return f"{n // 4 + 1:02d}{'ABCD'[n % 4]}"
 
 
 def parse_setting(sid, text):
@@ -270,8 +290,9 @@ def c_scratch(ctx):
         names = ctx.unit.preset_names(setlist)
         if names:
             idx, name = names[-1]
-            ctx.facts["scratch"] = {"setlist": setlist, "preset": idx, "name": name}
-            return PASS, f"scratch = setlist {setlist} preset {idx} \"{name}\" ({len(names)} presets in it)"
+            ctx.facts["scratch"] = {"setlist": setlist, "index": idx, "label": preset_label(idx), "name": name}
+            return PASS, (f"scratch = setlist {setlist} {preset_label(idx)} (index {idx}) \"{name}\""
+                          f" ({len(names)} presets in it)")
     raise Fail("no setlist answered with presets")
 
 

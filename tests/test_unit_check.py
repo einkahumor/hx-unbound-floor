@@ -28,7 +28,7 @@ class FakeUnit:
     def __init__(self, tag=b"CE1", frame=None, settings=None, setlists=None):
         self.tag, self._frame = tag, frame if frame is not None else screen()
         self._settings = settings if settings is not None else {158: 1, 120: 1}
-        self.setlists = setlists if setlists is not None else {7: [(0, "A"), (127, "New Preset")]}
+        self.setlists = setlists if setlists is not None else {7: [(896, "A"), (1023, "New Preset")]}
         self.closed, self.peeked, self.writes = 0, [], []
 
     def peek(self, base):
@@ -79,7 +79,7 @@ def test_suite_r_passes(tmp_path):
     assert rc == 0
     assert {k: v["status"] for k, v in r.items()} == {"tag": "PASS", "mirror": "PASS", "screen_ref": "SKIP",
                                                      "current": "PASS", "scratch": "PASS", "settings": "PASS"}
-    assert "setlist 7 preset 127" in r["scratch"]["detail"]
+    assert "setlist 7 32D (index 1023) \"New Preset\"" in r["scratch"]["detail"]
     assert (out / "home.png").exists() and "**PASS**" in (out / "report.md").read_text()
 
 
@@ -105,8 +105,8 @@ def test_settings_out_of_range(tmp_path):
 
 
 def test_last_setlist_with_presets(tmp_path):
-    rc, r, _ = run(tmp_path, FakeUnit(setlists={3: [(0, "x"), (5, "y")]}), "--only", "scratch")
-    assert "setlist 3 preset 5" in r["scratch"]["detail"]
+    rc, r, _ = run(tmp_path, FakeUnit(setlists={3: [(384, "x"), (389, "y")]}), "--only", "scratch")
+    assert "setlist 3 02B (index 389)" in r["scratch"]["detail"]
 
 
 def test_crash_is_error_and_rest_runs(tmp_path):
@@ -176,3 +176,9 @@ def test_list_names_every_check(capsys):
     out = capsys.readouterr().out
     for n in ("tag", "mirror", "screen_ref", "current", "scratch", "settings"):
         assert f"R/{n}:" in out
+
+
+def test_list_names_floor_and_stomp_forms():
+    assert uc.list_names([{897: b"New Preset\0"}, {896: b"A\0junk"}]) == [(896, "A"), (897, "New Preset")]
+    assert uc.list_names([{3: {0x6d: b"Clean\0"}}]) == [(3, "Clean")]
+    assert [uc.preset_label(i) for i in (0, 3, 4, 127, 1023)] == ["01A", "01D", "02A", "32D", "32D"]

@@ -1,7 +1,7 @@
 # Scripted unit checks (roadmap #3)
 
-Status 2026-12-18: **steps 0 and 1 done (offline)**. Branch `floor-unit-checks` (from `floor-control-emu`, local only,
-worktree `~/Code/hx-unbound-floor-uc`). Nothing has run on the unit yet; the unit is on CE1 (a53d3756).
+Status 2026-12-18: **steps 0, 1 and 2 done** (suite R PASSED on CE1 from the Pi). Branch `floor-unit-checks` (from `floor-control-emu`, local only,
+worktree `~/Code/hx-unbound-floor-uc`). The unit is on CE1 (a53d3756).
 
 Goal: after each flash, one command on the Pi runs the checks the owner has been doing by hand (boot tag, controls,
 Hard Gate Key, Key Listen + Clear Listen, Headphones Monitor, power-cycle) and writes a report: PASS / FAIL / SKIP /
@@ -78,8 +78,18 @@ Ways that stay **M**: the boot screen picture, anything that needs a real foot (
    `captures/checks-<date>-<time>/`; `errors.txt` for a crashed check (the rest still run). Stops / restarts the Pi
    services holding the USB (`UNIT_CHECK_SERVICES`, default `hxbridge-usb fretwire-serve`). Exit 0 / 1 / 2.
    Tests `tests/test_unit_check.py` (14, fake unit, never USB).
-2. **Suite R live on CE1 from the Pi** (read-only: one peek window, screenshots, reads). Then `unit_check.py ref`
-   from CE1 for the reference screenshot. Needs the owner's word.
+2. **Suite R live on CE1 from the Pi**. DONE 2026-12-18 (owner: "Yes go ahead"), from `~/floor-ce` (its `.venv`;
+   `unit_check.py` and `floor_peek.py` copied there, the other tools were already identical):
+   - run 1 (`checks/r1`): all PASS, but showed two of the runner's own bugs: the Floor's preset list answers
+     `{index: b'name\0'}` (not the Stomp's map, so every name read None) and its index runs across setlists
+     (setlist 7 = 896..1023). Fixed: `list_names`, `preset_label` (1023 -> 32D); test added (15 tests).
+   - `unit_check.py ref checks/ref-ce1`: the CE1 reference, home view of 01A "New Preset" (an empty preset).
+   - run 2 (`checks/r2`, `--expect-tag CE1 --ref checks/ref-ce1`): **6 / 6 PASS**: tag CE1; mirror 800 x 480;
+     0.00 % differ from the reference; current setlist 0 01A "New Preset"; scratch = setlist 7 32D (index 1023),
+     every preset in setlist 7 is "New Preset" (empty); 158 = 1, 120 = 1. Only fretwire-serve was running (stopped,
+     started again; hxbridge-usb was already inactive). About 20 s a run.
+   - Open for suite E: whether `hx_ctl.select` takes the index within the setlist or across setlists (`current`
+     answered preset 0 on setlist 0, which doesn't tell).
 3. **Suite E**: scratch preset (last of the last setlist) loaded, its edit buffer replaced by a test preset built with
    `hx_ctl.set_model` (Hard Gate Key 382 / Hard Gate Key Stereo 383, Key and cuts set, a Wah for the pedal); checks 5–15;
    the original preset reloaded at the end. Nothing saved unless a check needs it (then only the scratch slot).
