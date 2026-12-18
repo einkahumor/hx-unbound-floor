@@ -1,0 +1,97 @@
+# Scripted unit checks (roadmap #3)
+
+Status 2026-12-18: **steps 0 and 1 done (offline)**. Branch `floor-unit-checks` (from `floor-control-emu`, local only,
+worktree `~/Code/hx-unbound-floor-uc`). Nothing has run on the unit yet; the unit is on CE1 (a53d3756).
+
+Goal: after each flash, one command on the Pi runs the checks the owner has been doing by hand (boot tag, controls,
+Hard Gate Key, Key Listen + Clear Listen, Headphones Monitor, power-cycle) and writes a report: PASS / FAIL / SKIP /
+MANUAL / ERROR per check, screenshots beside it. What only ears or eyes can judge stays a short list at the end.
+
+## Owner's answers (2026-12-18)
+
+1. Start steps 0–1; check the Pi's audio.
+2. Power: a **Shelly 1** will switch the Floor's power (not here yet). `plug.py` (Kasa) is not used.
+3. Audio: every Floor input and output gets its own I/O channel on a **Behringer Wing**, class-compliant USB audio,
+   connected **directly to the Pi**.
+4. Scratch presets: the **last preset of the last setlist**, then the one before it, and so on; overwriting them is OK.
+5. Branch `floor-unit-checks` off `floor-control-emu`, local only.
+
+## Pi audio (checked 2026-12-18, read-only)
+
+- The Pi sees the Floor as ALSA card 2 `HELIX` ("LINE 6 HELIX ... high speed"): **8 in / 8 out, 48 kHz, S32_LE (24 bit)**.
+- The card is **held by PiPedal** (`pipedald`, process `ppdl_main`: pcmC2D0p / pcmC2D0c open). Suite A must stop
+  `pipedald` for its run and start it again (pi_run.sh already stops it for flashes), or PiPedal must be moved to
+  another card. The Wing will be its own card: the runner picks cards **by name**, never by number.
+- PipeWire runs too (user session); it doesn't hold the Floor's card.
+
+## Building blocks (all exist)
+
+| Need | Tool | Note |
+|---|---|---|
+| Act | `floor_input.py` v2 | every key, footswitch press / hold / touch, knobs, joystick, pedal (CE1) |
+| Look | `floor_mirror.py` | full frame on a fresh `Mirror` |
+| Build tag | `floor_peek.py` (0x50) | `0x4f` (floor_info) has no tag: read "<TAG> Firmware 3.80.0" from SDRAM (CE1: 0x280c422c) |
+| Preset state | `hx_ctl` | current, preset list, edit buffer get / set (`summarize`: model id, on/off, knob values); never saves |
+| Settings | Fretwire `setting-get` / `setting-set` | needs the USB link: the runner closes its own session first |
+| Audio | ALSA (Floor's USB 1..8; Wing channels) | to write (Python `sounddevice` or `alsaaudio`, chosen in step 4) |
+| Power | Shelly 1 | HTTP relay on/off; to write when it arrives (step 5) |
+
+## Step 0: inventory of the standing checks
+
+From CE_TEST1, HGT_TEST1, HGS_TEST1, SCL_TEST1, KLO_TEST1, KL_TEST1, KF_TEST1, SC_TEST1 and the phones tests.
+Ways: **S** state read back (preset / setting), **V** screen (screenshot compare or a reference region),
+**A** audio through the Wing, **P** power-cycle, **M** by hand.
+
+| # | Check | Way | Suite |
+|---|---|---|---|
+| 1 | Boot tag (Global Settings / boot screen) | S (SDRAM string), M (boot screen) | R |
+| 2 | Screen mirror answers, not blank; home view as the reference | V | R |
+| 3 | Current preset, setlists readable; scratch preset found | S | R |
+| 4 | Settings 158 / 120 readable and in range | S | R |
+| 5 | Footswitch press toggles a block (Stomp mode) | S (enabled flag in the edit buffer) | E |
+| 6 | Footswitch long touch opens Bypass Assign | V | E |
+| 7 | Toe switch swaps EXP 1 / EXP 2 | V (LEDs on screen? else M) | E |
+| 8 | Pedal sweep moves a Wah / Volume position | V, A | E |
+| 9 | Amp key cycles the amp blocks | V (selected block title) | E |
+| 10 | Picker: Dynamics → Sidechain lists Hard Gate, Hard Gate Stereo, not cut off | V (joystick / menu path) | E |
+| 11 | Hard Gate Key titles (mono: no icon; stereo: stereo icon) | V | E |
+| 12 | Hard Gate Key knobs: Key list, Low Cut / High Cut labels (Digital L / R) | V, S (knob values) | E |
+| 13 | Key Listen On → Off by **Clear Listen** (ACTION, page 2, slot 3), both models, both paths | S (Listen knob), V ("Key Listen Off") | E |
+| 14 | Exclusive Listen: second block On turns the first Off | S | E |
+| 15 | A preset loads with Listen Off; Key and cuts kept | S (scratch preset saved by hand once, or by a save step later) | E |
+| 16 | Gate keyed by Self / Guitar / Aux / Mic / Return n / USB n / Digital L/R opens and closes on that input | A | A |
+| 17 | Low / High Cut change the gate's response, never the audio | A | A |
+| 18 | Key Listen on Phones, + 1/4", + XLR, + Digital (Key Listen Output 1..4) | A | A |
+| 19 | Headphones Monitor 1..11 (Multi / 1/4" / XLR, + Return 3/4, + Digital In) | A | A |
+| 20 | Pass-through: each output carries the preset's sound | A | A |
+| 21 | Power-cycle: boots, tag, settings kept (e.g. 120 = Phones + XLR survives) | P + R | P |
+| 22 | DSP meter shows; a block's cost | V (M for the number) | E |
+| 23 | Settings back to stock before a flash (158 → 1..3, 120 → Phones) | S | (pi_run.sh flash does it) |
+
+Ways that stay **M**: the boot screen picture, anything that needs a real foot (worn FS2), tone judgment.
+
+## Steps
+
+0. **Inventory** (above). DONE 2026-12-18.
+1. **Runner + suite R** (offline). DONE 2026-12-18: `auto/unit_check.py` (`run`, `list`, `ref`), checks R/tag,
+   R/mirror, R/screen_ref, R/current, R/scratch, R/settings; report `report.md` + `results.json` + `home.png` in
+   `captures/checks-<date>-<time>/`; `errors.txt` for a crashed check (the rest still run). Stops / restarts the Pi
+   services holding the USB (`UNIT_CHECK_SERVICES`, default `hxbridge-usb fretwire-serve`). Exit 0 / 1 / 2.
+   Tests `tests/test_unit_check.py` (14, fake unit, never USB).
+2. **Suite R live on CE1 from the Pi** (read-only: one peek window, screenshots, reads). Then `unit_check.py ref`
+   from CE1 for the reference screenshot. Needs the owner's word.
+3. **Suite E**: scratch preset (last of the last setlist) loaded, its edit buffer replaced by a test preset built with
+   `hx_ctl.set_model` (Hard Gate Key 382 / Hard Gate Key Stereo 383, Key and cuts set, a Wah for the pedal); checks 5–15;
+   the original preset reloaded at the end. Nothing saved unless a check needs it (then only the scratch slot).
+4. **Suite A**: when the Wing is wired. A channel map file (`wing_map.json`: which Wing input hears which Floor
+   output, which Wing output feeds which Floor input), tones and level measures; stops `pipedald` for the run.
+   Checks 16–20.
+5. **Suite P**: when the Shelly 1 is here. Relay off / on, wait for the unit on USB, suite R again; check 21.
+6. **Optional**: `pi_run.sh flash` runs suite R by itself after the unit is back (owner decides).
+
+## Safety rules (all suites)
+
+- Suite R writes nothing. Suite E writes only the edit buffer (and, if ever, only the scratch preset slots).
+- Every suite records the current preset and settings first and puts them back at the end.
+- `floor_input`'s guards stay on: save, mode (FS6) and the preset knob are refused.
+- Never runs during a flash (the flasher's lock); never touches setting writes except the ones a check names.

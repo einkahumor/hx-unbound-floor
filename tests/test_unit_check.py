@@ -1,0 +1,178 @@
+"""unit_check.py (scripted unit checks, UNIT_CHECKS_PLAN.md): suite R against a fake unit, the tag finder, settings
+parsing, the reference compare, the report and the Pi service handling. Offline: never USB."""
+import json
+import os
+import subprocess
+import sys
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "helix-floor", "floor", "auto"))
+import unit_check as uc  # noqa: E402
+
+
+def screen(seed=1):
+    rng = np.random.default_rng(seed)
+    return rng.integers(0, 255, (480, 800, 3), dtype=np.uint8)
+
+
+def window(tag=b"CE1"):
+    d = bytearray(768000)
+    s = tag + b" Firmware 3.80.0-abc"
+    d[0x422c:0x422c + len(s)] = s
+    return bytes(d)
+
+
+class FakeUnit:
+    def __init__(self, tag=b"CE1", frame=None, settings=None, setlists=None):
+        self.tag, self._frame = tag, frame if frame is not None else screen()
+        self._settings = settings if settings is not None else {158: 1, 120: 1}
+        self.setlists = setlists if setlists is not None else {7: [(0, "A"), (127, "New Preset")]}
+        self.closed, self.peeked, self.writes = 0, [], []
+
+    def peek(self, base):
+        self.peeked.append(base)
+        return window(self.tag) if base == 0x280c0000 and self.tag is not None else bytes(768000)
+
+    def frame(self):
+        return self._frame
+
+    def current(self):
+        return {"setlist": 0, "preset": 2, "name": "01C"}
+
+    def preset_names(self, setlist):
+        return self.setlists.get(setlist, [])
+
+    def settings(self, ids):
+        return {i: self._settings.get(i) for i in ids}
+
+    def close(self):
+        self.closed += 1
+
+
+def run(tmp_path, unit, *args):
+    out = tmp_path / "out"
+    rc = uc.main(["run", "--out", str(out), *args], unit=unit, services_run=lambda *a, **k: subprocess.CompletedProcess(a, 3))
+    data = json.loads((out / "results.json").read_text())
+    return rc, {r["name"]: r for r in data["results"]}, out
+
+
+def test_find_tag():
+    assert uc.find_tag(window(b"CE1")) == "CE1"
+    assert uc.find_tag(window(b"HGT1")) == "HGT1"
+    d = bytearray(1000); d[100:100 + 20] = b"\0Firmware 3.80.0-x\0\0"
+    assert uc.find_tag(bytes(d)) == ""
+    assert uc.find_tag(bytes(1000)) is None
+
+
+def test_parse_setting():
+    assert uc.parse_setting(158, "158 = 4 [int]\n") == 4
+    assert uc.parse_setting(120, "120 = true [bool]\n") == "true [bool]"
+    assert uc.parse_setting(120, "120: no value\n") is None
+    with pytest.raises(uc.Fail):
+        uc.parse_setting(158, "error: no device\n")
+
+
+def test_suite_r_passes(tmp_path):
+    rc, r, out = run(tmp_path, FakeUnit(), "--expect-tag", "CE1")
+    assert rc == 0
+    assert {k: v["status"] for k, v in r.items()} == {"tag": "PASS", "mirror": "PASS", "screen_ref": "SKIP",
+                                                     "current": "PASS", "scratch": "PASS", "settings": "PASS"}
+    assert "setlist 7 preset 127" in r["scratch"]["detail"]
+    assert (out / "home.png").exists() and "**PASS**" in (out / "report.md").read_text()
+
+
+def test_wrong_tag_fails(tmp_path):
+    rc, r, _ = run(tmp_path, FakeUnit(tag=b"HGT1"), "--expect-tag", "CE1")
+    assert rc == 1 and r["tag"]["status"] == "FAIL" and "HGT1" in r["tag"]["detail"]
+
+
+def test_no_tag_string(tmp_path):
+    u = FakeUnit(tag=None)
+    rc, r, _ = run(tmp_path, u, "--only", "tag")
+    assert rc == 1 and r["tag"]["status"] == "FAIL" and u.peeked == list(uc.TAG_WINDOWS)
+
+
+def test_blank_screen_fails(tmp_path):
+    rc, r, _ = run(tmp_path, FakeUnit(frame=np.zeros((480, 800, 3), np.uint8)), "--only", "mirror")
+    assert r["mirror"]["status"] == "FAIL" and "blank" in r["mirror"]["detail"]
+
+
+def test_settings_out_of_range(tmp_path):
+    rc, r, _ = run(tmp_path, FakeUnit(settings={158: 12, 120: 1}), "--only", "settings")
+    assert r["settings"]["status"] == "FAIL" and "158 = 12" in r["settings"]["detail"]
+
+
+def test_last_setlist_with_presets(tmp_path):
+    rc, r, _ = run(tmp_path, FakeUnit(setlists={3: [(0, "x"), (5, "y")]}), "--only", "scratch")
+    assert "setlist 3 preset 5" in r["scratch"]["detail"]
+
+
+def test_crash_is_error_and_rest_runs(tmp_path):
+    u = FakeUnit()
+    u.current = lambda: 1 / 0
+    rc, r, out = run(tmp_path, u, "--only", "current", "scratch")
+    assert rc == 1 and r["current"]["status"] == "ERROR" and r["scratch"]["status"] == "PASS"
+    assert "ZeroDivisionError" in (out / "errors.txt").read_text()
+
+
+def test_all_errors_exit_2(tmp_path):
+    u = FakeUnit()
+    u.current = lambda: (_ for _ in ()).throw(OSError("no device"))
+    rc, r, _ = run(tmp_path, u, "--only", "current")
+    assert rc == 2
+
+
+def test_reference_compare(tmp_path):
+    ref = tmp_path / "ref"
+    ref.mkdir()
+    a = screen(1)
+    uc.save_png(a, str(ref / "home.png"))
+    assert (uc.load_png(str(ref / "home.png")) == a).all()
+    rc, r, _ = run(tmp_path, FakeUnit(frame=a), "--ref", str(ref), "--only", "mirror", "screen_ref")
+    assert r["screen_ref"]["status"] == "PASS"
+    rc, r, _ = run(tmp_path, FakeUnit(frame=screen(2)), "--ref", str(ref), "--only", "mirror", "screen_ref")
+    assert r["screen_ref"]["status"] == "FAIL"
+
+
+def test_services_stop_and_start_only_active():
+    calls = []
+
+    def fake(cmd, **k):
+        calls.append(cmd)
+        active = cmd[:2] == ["systemctl", "is-active"] and cmd[-1] == "fretwire-serve"
+        return subprocess.CompletedProcess(cmd, 0 if active or cmd[0] == "sudo" else 3)
+    uc.time.sleep, keep = (lambda s: None), uc.time.sleep
+    try:
+        with uc.Services(["hxbridge-usb", "fretwire-serve"], run=fake, say=lambda s: None):
+            pass
+    finally:
+        uc.time.sleep = keep
+    assert ["sudo", "-n", "systemctl", "stop", "fretwire-serve"] in calls
+    assert calls[-1] == ["sudo", "-n", "systemctl", "start", "fretwire-serve"]
+
+
+def test_unit_settings_closes_session_and_skips_without_tool(tmp_path):
+    u = uc.Unit(ctl_factory=lambda: None, fretwire=str(tmp_path / "nope"))
+    with pytest.raises(uc.Skip):
+        u.settings((158,))
+    tool = tmp_path / "fretwire"
+    tool.write_text("")
+
+    class Ctl:
+        closed = False
+
+        def close(self):
+            Ctl.closed = True
+    u = uc.Unit(ctl_factory=Ctl, fretwire=str(tool),
+                run=lambda cmd, **k: subprocess.CompletedProcess(cmd, 0, f"{cmd[2]} = 2 [int]\n", ""))
+    u.open()
+    assert u.settings((158, 120)) == {158: 2, 120: 2} and Ctl.closed and u.ctl is None
+
+
+def test_list_names_every_check(capsys):
+    assert uc.main(["list"]) == 0
+    out = capsys.readouterr().out
+    for n in ("tag", "mirror", "screen_ref", "current", "scratch", "settings"):
+        assert f"R/{n}:" in out
