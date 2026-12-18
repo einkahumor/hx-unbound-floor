@@ -195,22 +195,22 @@ class SimE(FakeUnit):
     def __init__(self, broken=None, modified=False):
         super().__init__()
         self.blob, self.broken, self.modified = open(EMPTY, "rb").read(), broken, modified
-        self.sel, self.cur = (0, 0), (0, 0)
-        self.view, self.page, self.listen, self.msg = "home", 1, False, False
-        self.picker_rows, self.stomp, self.fs6 = [], False, 0
+        self.cur = (0, 0)
+        self.view, self.page, self.sel, self.listen, self.msg = "home", 1, 0, {}, False
+        self.row, self.col, self.stomp, self.fs6 = 0, 1, False, 0
 
     def current(self):
         return {"setlist": self.cur[0], "preset": self.cur[1], "name": "New Preset", "raw": {"117": self.modified}}
 
     def select(self, setlist, preset):
         self.cur, self.blob = (setlist, preset), open(EMPTY, "rb").read()
-        self.modified = False
+        self.modified, self.listen, self.sel = False, {}, 0
 
     def get_blob(self):
         return self.blob
 
     def set_blob(self, blob):
-        self.blob = blob
+        self.blob, self.listen, self.sel, self.page = blob, {}, 0, 1
 
     def _block(self, slot):
         import hx_ctl
@@ -222,33 +222,64 @@ class SimE(FakeUnit):
         magic, _ = hx_ctl.decode_preset(self.blob)
         self.blob = hx_ctl.encode_preset(magic, sec)
 
+    def touch_held(self, fs, seconds=1.2):
+        self.events([f"touch:{fs}:long"])
+        held = self.frame()
+        if self.broken == "touch_short":                 # the dialog is gone by the release
+            self.view = "home"
+        return held, self.frame()
+
     def events(self, steps, force=False):
         for st in steps:
             w = st.split(":")
-            if w[0] == "press" and w[1] == "home":
-                self.view, self.page = "home", 1
-            elif w[0] == "press" and w[1] == "joy_press" and self.view == "home":
-                self.view = "picker"
-            elif w[0] == "press" and w[1] == "joy_press" and self.view == "picker" and self.broken != "picker":
-                self.blob = uc.test_blob(self.blob, [uc.HGK])
-            elif w[0] == "press" and w[1] == "bypass" and self.broken != "bypass":
-                sec, b = self._block(0)
+            k = w[1] if len(w) > 1 else None
+            if w[0] == "press" and k == "home":
+                self.view = "home"
+            elif w[0] == "press" and k == "joy_press" and self.view == "home":
+                self.view, self.row, self.col = "picker", 0, 1
+            elif w[0] == "turn" and k == "joy" and self.view == "picker":
+                self.row = max(0, self.row + int(w[2])) if self.col == 1 else self.row
+            elif w[0] == "press" and k == "joy_right" and self.view == "picker":
+                self.col += 1
+            elif w[0] == "press" and k == "joy_press" and self.view == "picker":
+                model = {3: uc.HGK, 10: uc.WAH}.get(self.row)
+                if model and self.broken != "picker":
+                    self.blob = uc.test_blob(self.blob, [model])
+                    if model == uc.WAH:
+                        sec, b = self._block(0)
+                        b[11] = {2: 3, 3: 3, 4: [0.0, 1.0, 4.0]}
+                        self._put(sec)
+                self.view = "home"
+            elif w[0] == "press" and k in ("joy_right", "joy_left") and self.view == "home":
+                self.sel = max(0, self.sel + (1 if k == "joy_right" else -1))
+                self.page = 1
+            elif w[0] == "press" and k == "bypass" and self.broken != "bypass":
+                sec, b = self._block(self.sel)
                 if b:
                     b[10] = not b[10]
                     self._put(sec)
-            elif w[0] == "turn" and w[1] == "knob1" and self.broken != "knob":
-                sec, b = self._block(0)
+            elif w[0] == "turn" and k == "knob1" and self.broken != "knob":
+                sec, b = self._block(self.sel)
                 b[11][4][0] += float(w[2])
                 self._put(sec)
-            elif w[0] == "press" and w[1] == "page_right":
+            elif w[0] == "press" and k == "page_right" and self.view == "home":
                 self.page = 2
-            elif w[0] == "turn" and w[1] == "knob3" and self.page == 2 and self.view == "home":
-                self.listen = True
-            elif w[0] == "press" and w[1] == "action":
+            elif w[0] == "press" and k == "page_right" and self.view == "action":
+                pass
+            elif w[0] == "turn" and k == "knob3" and self.page == 2 and self.view == "home":
+                if self.broken != "exclusive":
+                    self.listen = {}
+                self.listen[self.sel] = True
+            elif w[0] == "press" and k == "action":
                 self.view = "action"
-            elif w[0] == "press" and w[1] == "knob3" and self.view == "action" and self.broken != "clear":
-                self.listen, self.msg, self.view = False, True, "home"
-            elif w[0] == "press" and w[1] == "fs6":
+            elif w[0] == "press" and k == "knob3" and self.view == "action" and self.broken != "clear":
+                self.listen, self.msg, self.view = {}, True, "home"
+            elif w[0] == "exp" and self.broken != "pedal":
+                sec, b = self._block(0)
+                if b and b[24][25] == uc.WAH:
+                    b[11][4][0] = int(w[2]) / 127
+                    self._put(sec)
+            elif w[0] == "press" and k == "fs6":
                 assert force, "FS6 without force"
                 self.fs6 += 1
                 if self.broken != "fs6":
@@ -257,7 +288,7 @@ class SimE(FakeUnit):
                     self.stomp = True
                 if self.broken == "crash_after_fs6" and self.fs6 == 1:
                     raise RuntimeError("usb gone")
-            elif w[0] == "touch" and w[1] == "fs2" and self.broken != "touch" and self.stomp:
+            elif w[0] == "touch" and k == "fs2" and self.broken != "touch" and self.stomp:
                 self.view = "assign"
 
     def frame(self):
@@ -266,7 +297,7 @@ class SimE(FakeUnit):
         if self.view in ("picker", "assign", "action"):
             a[0:350, :, 1] = {"picker": 90, "assign": 140, "action": 30}[self.view]
         x0, y0, x1, y1 = uc.KNOB3
-        if self.listen:
+        if self.page == 2 and self.listen.get(self.sel):
             a[y0:y1, x0:x1, 0] = 255
         if self.msg:
             x0, y0, x1, y1 = uc.MSG
@@ -275,7 +306,7 @@ class SimE(FakeUnit):
         return a
 
 
-E_NAMES = ["scratch", "picker", "load", "bypass", "knob", "listen_clear", "touch_assign", "restore"]
+E_NAMES = ["scratch", "picker", "load", "bypass", "knob", "listen_clear", "exclusive", "pedal", "touch_assign", "restore"]
 
 
 def run_e(tmp_path, unit, *args):
@@ -296,7 +327,7 @@ def test_suite_e_passes_and_restores(tmp_path):
 
 
 @pytest.mark.parametrize("broken,check", [("picker", "picker"), ("bypass", "bypass"), ("clear", "listen_clear"),
-                                          ("knob", "knob")])
+                                          ("knob", "knob"), ("exclusive", "exclusive"), ("pedal", "pedal")])
 def test_suite_e_catches(tmp_path, broken, check):
     u = SimE(broken=broken)
     rc, r = run_e(tmp_path, u)
@@ -366,3 +397,8 @@ def test_restore_leaves_mode_when_fs6_never_arrived(tmp_path):
     u.events = lost
     rc, r = run_e(tmp_path, u)
     assert r["restore"]["status"] == "PASS" and u.stomp is False and u.fs6 == -1
+
+
+def test_touch_caught_while_held(tmp_path):
+    rc, r = run_e(tmp_path, SimE(broken="touch_short"))
+    assert r["touch_assign"]["status"] == "PASS", r["touch_assign"]

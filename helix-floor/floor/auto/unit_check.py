@@ -91,6 +91,24 @@ class Unit:
     def set_blob(self, blob):
         self.open().set_preset_blob(blob, settle=1.0)
 
+    def touch_held(self, fs, seconds=1.2):
+        """A long footswitch touch with the screen taken while still touched (owner 2026-12-18: Bypass Assign's window
+        is very short) and again just after the release: (held frame, after frame)."""
+        import floor_input
+        if getattr(self, "_input", None) is None:
+            self._input = floor_input.Input(ctl=self.open())
+        inp, code = self._input, floor_input.TOUCH[fs]
+        inp.event(floor_input.KEY, code, floor_input.PRESS)
+        inp.wait(seconds)
+        inp.event(floor_input.KEY, code, floor_input.HOLD)
+        time.sleep(0.15)
+        try:
+            held = self.frame()
+        finally:
+            inp.event(floor_input.KEY, code, floor_input.RELEASE)
+        time.sleep(0.2)
+        return held, self.frame()
+
     def events(self, steps, force=False):
         """floor_input steps in its `do` form (press:home turn:joy:1 ...); refused controls (save, FS6 mode, the
         preset knob) stay refused unless force (only E/touch_assign forces, for FS6)."""
@@ -526,6 +544,60 @@ def e_listen_clear(ctx):
     return PASS, detail
 
 
+@check("E", "exclusive", "Key Listen On on slot 1, then on slot 2 (the Stereo model): slot 1 reads Off again (screen)")
+def e_exclusive(ctx):
+    """CE1 2026-12-18 (checks/e4): selecting a block shows knob page 1; Key Listen is knob 3 of page 2."""
+    if need(ctx, "selected", "the selected block (E/bypass)") != 0:
+        raise Skip(f"the selected block is slot {ctx.facts['selected'] + 1}, the check starts from slot 1")
+    ctx.unit.events(["press:home", "press:joy_right", "press:joy_left", "press:page_right"])   # slot 1, page 2
+    s1_off = shot(ctx, "e_excl_0_s1_off")
+    ctx.unit.events(["turn:knob3:4"])
+    s1_on = shot(ctx, "e_excl_1_s1_on")
+    ctx.unit.events(["press:joy_right", "press:page_right"])
+    s2_off = shot(ctx, "e_excl_2_s2_off")
+    ctx.unit.events(["turn:knob3:4"])
+    s2_on = shot(ctx, "e_excl_3_s2_on")
+    ctx.unit.events(["press:joy_left", "press:page_right"])
+    s1_after = shot(ctx, "e_excl_4_s1_after")
+    d = {"s1 on": region_diff(s1_off, s1_on, KNOB3), "s2 off": region_diff(s1_off, s2_off, KNOB3),
+         "s2 on": region_diff(s1_on, s2_on, KNOB3), "s1 after": region_diff(s1_off, s1_after, KNOB3)}
+    ctx.unit.events(["press:action", "press:page_right", "press:knob3", "press:home"])   # Clear Listen: all Off
+    detail = ", ".join(f"{k} {100 * v:.1f} %" for k, v in d.items())
+    if d["s1 on"] < 0.01:
+        raise Fail("slot 1's Key Listen didn't turn On: " + detail)
+    if d["s2 off"] > 0.02 or d["s2 on"] > 0.02:
+        raise Fail("slot 2 didn't read Off, then On (e_excl_2/3): " + detail)
+    if d["s1 after"] > 0.02:
+        raise Fail("slot 1 still On after slot 2 turned On (not exclusive): " + detail)
+    return PASS, "slot 2 On turned slot 1 Off (knob 3 vs slot 1's Off: " + detail + ")"
+
+
+WAH, WAH_PATH = 272, (12, 10)       # Vox V846 (CE1, real names): Wah -> Mono, first; picker gives it EXP 1 -> Position
+
+
+@check("E", "pedal", "a Wah from the picker (EXP 1 on Position): EXP 1 at 127 / 64 / 0 moves Position (read back)")
+def e_pedal(ctx):
+    need(ctx, "scratch_ok", "the scratch preset")
+    ctx.unit.set_blob(test_blob(ctx.unit.get_blob(), []))
+    up, down = WAH_PATH
+    ctx.unit.events(["press:home", "press:joy_press"] + ["turn:joy:-1"] * up + ["turn:joy:1"] * down
+                    + ["press:joy_right", "press:joy_right"])
+    shot(ctx, "e_pedal_picker")
+    ctx.unit.events(["press:joy_press", "press:home"])
+    got = path_a(ctx.unit.get_blob())
+    if 0 not in got or got[0][0] != WAH:
+        raise Fail(f"slot 1 after the picker: {got.get(0, (None,))[0]}, expected the Wah {WAH} (e_pedal_picker.png)")
+    pos = {}
+    for v in (127, 64, 0):
+        ctx.unit.events([f"exp:exp1:{v}"])
+        pos[v] = path_a(ctx.unit.get_blob())[0][2][0]
+        shot(ctx, f"e_pedal_{v}")
+    detail = ", ".join(f"EXP 1 {v} -> {p:.3f}" for v, p in pos.items())
+    if abs(pos[127] - 1.0) > 0.01 or abs(pos[0]) > 0.01 or abs(pos[64] - 64 / 127) > 0.02:
+        raise Fail("Position doesn't follow the pedal: " + detail)
+    return PASS, detail
+
+
 @check("E", "touch_assign", "a long touch on FS2 opens Bypass Assign, HOME closes it; FS6 switches to Stomp mode for it "
                             "and back (screen)")
 def e_touch_assign(ctx):
@@ -537,16 +609,19 @@ def e_touch_assign(ctx):
     def try_touch(tag):
         ctx.unit.events(["press:home"])
         home = shot(ctx, f"e_touch_{tag}_home")
-        ctx.unit.events(["touch:fs2:long"])
-        got = shot(ctx, f"e_touch_{tag}_assign")
-        opened = diff_ratio(home, got) > 0.01
+        held, after = ctx.unit.touch_held("fs2")         # screen taken while touched: the window is short
+        save_png(held, ctx.path(f"e_touch_{tag}_held.png"))
+        save_png(after, ctx.path(f"e_touch_{tag}_after.png"))
+        d = max(diff_ratio(home, held), diff_ratio(home, after))
+        opened = d > 0.01
         if opened:
-            ctx.unit.events(["press:home"])                  # closes Bypass Assign (Cancel), nothing assigned
+            if diff_ratio(home, after) > 0.01:
+                ctx.unit.events(["press:home"])              # closes Bypass Assign (Cancel), nothing assigned
             back = shot(ctx, f"e_touch_{tag}_back")
             if diff_ratio(home, back) > 0.02:
                 raise Fail(f"Bypass Assign didn't close on HOME ({100 * diff_ratio(home, back):.1f} % differ; "
                            f"e_touch_{tag}_back.png)")
-        return opened, diff_ratio(home, got)
+        return opened, d
 
     opened, d = try_touch("0")
     if opened:
@@ -571,8 +646,8 @@ def e_restore(ctx):
     if ctx.facts.get("mode_switched"):                   # E/touch_assign broke between its two FS6 presses
         ctx.unit.events(["press:home"])
         home = ctx.unit.frame()
-        ctx.unit.events(["touch:fs2:long"])
-        if diff_ratio(home, ctx.unit.frame()) > 0.01:     # Bypass Assign opened: Stomp mode, put it back
+        held, after = ctx.unit.touch_held("fs2")
+        if max(diff_ratio(home, held), diff_ratio(home, after)) > 0.01:   # Bypass Assign: Stomp mode, put it back
             ctx.unit.events(["press:home", "press:fs6"], force=True)
             ctx.say("       E/restore: Stomp mode found after a broken E/touch_assign: FS6 pressed to put it back")
         ctx.facts["mode_switched"] = False
@@ -585,8 +660,8 @@ def e_restore(ctx):
 
 
 MANUAL_E = [
-    "Pedal sweep on a Wah / Volume block (planned in suite E: needs a Wah's model id and parameters).",
-    "Exclusive Listen across two blocks, and both paths (path 2 / DSP1 is not in the 20-entry block list).",
+    "The real expression pedal takes over after E/pedal (move it once).",
+    "Key Listen on path 2 (DSP1): not in suite E yet (path 2 is not in the 20-entry block list).",
 ]
 
 

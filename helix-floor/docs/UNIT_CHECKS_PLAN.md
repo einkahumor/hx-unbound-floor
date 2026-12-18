@@ -1,6 +1,6 @@
 # Scripted unit checks (roadmap #3)
 
-Status 2026-12-18: **steps 0–3 done**: suites R + E **14 / 14 PASS** on CE1 from the Pi (run `checks/re3`). Branch `floor-unit-checks` (from `floor-control-emu`, local only,
+Status 2026-12-18: **steps 0–3 done**: suites R + E **16 / 16 PASS** on CE1 from the Pi (run `checks/re4`). Branch `floor-unit-checks` (from `floor-control-emu`, local only,
 worktree `~/Code/hx-unbound-floor-uc`). The unit is on CE1 (a53d3756).
 
 Goal: after each flash, one command on the Pi runs the checks the owner has been doing by hand (boot tag, controls,
@@ -136,8 +136,23 @@ Ways that stay **M**: the boot screen picture, anything that needs a real foot (
    - run `checks/re3` (`--suite RE`): **14 / 14 PASS**, exit 0; picker 0.00 % from the reference; unit back on 01A,
      Preset mode. Tests: 30 in test_unit_check.py (49 with test_floor_input.py).
 
-   Still to add to suite E: pedal sweep (a Wah's id and values: add one from the picker, as here), exclusive Listen
-   over two blocks, path 2, amp key, Key list / labels (screen), DSP meter.
+   - Owner 2026-12-18: "Go ahead with the pedal sweep and exclusive Listen checks. The long-touch bypass assign time
+     window is very short." Explored (`checks/w`, `checks/e4`):
+     - **Wah** from the picker: category 10 from None (Wah) -> Mono -> first = **Vox V846, model 272, kind 1, values
+       [Position, Mix, Level] = [0.0, 1.0, 4.0]**, off (toe), Position shown "[0%]": the picker assigns EXP 1 to it.
+       EXP 1 127 -> Position 1.0 (screen "[100%]"), 64 -> 0.504, 0 -> 0.0: **the pedal reads back** in the edit buffer.
+     - **Exclusive Listen**: slot 1 On, slot 2 (Stereo) On ("Key Listen On" reminder), back on slot 1: Off. Selecting a
+       block shows knob page 1. The Stereo model's title has the stereo icon.
+   - New: **E/exclusive** (screen: knob 3 of slot 1 Off -> On, slot 2 Off -> On, slot 1 Off again; Clear Listen
+     after), **E/pedal** (Wah from the picker, EXP 1 127 / 64 / 0 read back), **E/touch_assign** takes the screen
+     **while the switch is still touched** and once after the release (`Unit.touch_held`), so a short Bypass Assign
+     window is not missed (also in E/restore's probe).
+   - run `checks/re4` (`--suite RE`): **16 / 16 PASS**, exit 0. Tests: 33 in test_unit_check.py (52 with
+     test_floor_input.py). Fretwire's service was found stopped before the run (left stopped by the Wah exploration):
+     started again.
+
+   Still to add to suite E: path 2 (where it sits in the edit buffer: open), amp key, Key list / labels (screen), DSP
+   meter.
 
    Original plan: scratch preset (last of the last setlist) loaded, its edit buffer replaced by a test preset built with
    `hx_ctl.set_model` (Hard Gate Key 382 / Hard Gate Key Stereo 383, Key and cuts set, a Wah for the pedal); checks 5–15;
