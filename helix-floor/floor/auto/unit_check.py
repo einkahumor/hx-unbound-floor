@@ -436,6 +436,21 @@ def shot(ctx, name):
     return a
 
 
+def listen_on(ctx, name, tries=8):
+    """Key Listen On on the selected block (knob page 2 showing): knob 3 in steps of 2 counts until its value changes on
+    screen (CE1 2026-12-18, checks/e8: a fixed +4 was once lost: the encoder keeps part-steps between turns, the Key
+    knob's first step took 2 counts, later ones 4). Counts past On do nothing on the two-value list. -> the frame."""
+    before = ctx.unit.frame()
+    a = before
+    for _ in range(tries):
+        ctx.unit.events(["turn:knob3:2"])
+        a = ctx.unit.frame()
+        if region_diff(before, a, KNOB3) > 0.01:
+            break
+    save_png(a, ctx.path(name + ".png"))
+    return a
+
+
 def need(ctx, key, why):
     if key not in ctx.facts:
         raise Skip(f"needs {why} (an earlier check didn't pass)")
@@ -546,8 +561,7 @@ def e_listen_clear(ctx):
     need(ctx, "selected", "the selected block (E/bypass)")
     ctx.unit.events(["press:page_right"])
     off = shot(ctx, "e_listen_0_off")
-    ctx.unit.events(["turn:knob3:4"])
-    on = shot(ctx, "e_listen_1_on")
+    on = listen_on(ctx, "e_listen_1_on")
     ctx.unit.events(["press:action", "press:page_right"])
     shot(ctx, "e_listen_2_action")
     ctx.unit.events(["press:knob3"])
@@ -571,12 +585,10 @@ def e_exclusive(ctx):
         raise Skip(f"the selected block is slot {ctx.facts['selected'] + 1}, the check starts from slot 1")
     ctx.unit.events(["press:home", "press:joy_right", "press:joy_left", "press:page_right"])   # slot 1, page 2
     s1_off = shot(ctx, "e_excl_0_s1_off")
-    ctx.unit.events(["turn:knob3:4"])
-    s1_on = shot(ctx, "e_excl_1_s1_on")
+    s1_on = listen_on(ctx, "e_excl_1_s1_on")
     ctx.unit.events(["press:joy_right", "press:page_right"])
     s2_off = shot(ctx, "e_excl_2_s2_off")
-    ctx.unit.events(["turn:knob3:4"])
-    s2_on = shot(ctx, "e_excl_3_s2_on")
+    s2_on = listen_on(ctx, "e_excl_3_s2_on")
     ctx.unit.events(["press:joy_left", "press:page_right"])
     s1_after = shot(ctx, "e_excl_4_s1_after")
     d = {"s1 on": region_diff(s1_off, s1_on, KNOB3), "s2 off": region_diff(s1_off, s2_off, KNOB3),
@@ -612,11 +624,9 @@ def e_path2(ctx):
         raise Fail("joystick down didn't select path 2A's block (the Bypass key didn't toggle it; e_path2_0_selected.png)")
     ctx.unit.events(["press:page_right"])
     p2_off = shot(ctx, "e_path2_1_off")
-    ctx.unit.events(["turn:knob3:4"])
-    p2_on = shot(ctx, "e_path2_2_on")
+    p2_on = listen_on(ctx, "e_path2_2_on")
     ctx.unit.events(["press:joy_up", "press:page_right"])               # path 1 slot 1
-    ctx.unit.events(["turn:knob3:4"])
-    p1_on = shot(ctx, "e_path2_3_p1_on")
+    p1_on = listen_on(ctx, "e_path2_3_p1_on")
     ctx.unit.events(["press:joy_down", "press:page_right"])             # path 2: must read Off now
     p2_after = shot(ctx, "e_path2_4_after")
     ctx.unit.events(["press:action", "press:page_right", "press:knob3", "press:home", "press:joy_up"])   # Clear
@@ -631,6 +641,99 @@ def e_path2(ctx):
     if d["p2 after"] > 0.02:
         raise Fail("path 2 still On after path 1 turned On (not exclusive across the DSPs): " + detail)
     return PASS, "path 2A block selected by joystick down; Listen On there, path 1 On turned it Off (" + detail + ")"
+
+
+AMPS = (44, 35)                     # Hiwatt DR103, Supro S6616 (CE1 picker: Amp -> Guitar, first two; type 17)
+KNOB6 = (675, 394, 800, 424)        # knob 6's value (Hard Gate Key: Key)
+LABELS = (0, 428, 400, 478)         # knob names 1..3 (page 2: Low Cut, High Cut, Key Listen)
+KEY_COUNTS = 4                      # knob counts per Key list entry (CE1 2026-12-18: 2 for the first, then 4)
+KEY_ENTRIES = 20                    # Self, Guitar, Aux, Mic, Return 1..4, Digital L/R, ... Variax, Variax Mags
+#                                     (docs/SIDECHAIN.md; a build that adds sources needs a new reference strip)
+
+
+def selected_slot(ctx, dsp=0):
+    """Which path-A slot the Bypass key toggles (the selected block): press it, read back, press again."""
+    before = path_a(ctx.unit.get_blob(), dsp)
+    ctx.unit.events(["press:bypass"])
+    after = path_a(ctx.unit.get_blob(), dsp)
+    flipped = [s for s in before if s in after and before[s][1] != after[s][1]]
+    if flipped:
+        ctx.unit.events(["press:bypass"])
+    return flipped[0] if len(flipped) == 1 else None
+
+
+@check("E", "amp", "two amps added (command 39): the Amp key selects one, then the other, then the first again (read "
+                   "back by the Bypass key)")
+def e_amp(ctx):
+    need(ctx, "test_preset", "the test preset")
+    for slot, mid in zip((2, 3), AMPS):
+        ctx.unit.add_block(wire_slot(0, slot), mid)
+    got = {s: m[0] for s, m in path_a(ctx.unit.get_blob()).items()}
+    if (got.get(2), got.get(3)) != AMPS:
+        raise Fail(f"path 1A after adding the amps: {got}")
+    ctx.unit.events(["press:home"])
+    seen = []
+    for i in range(3):
+        ctx.unit.events(["press:amp"])
+        seen.append(selected_slot(ctx))
+        shot(ctx, f"e_amp_{i}")
+    ctx.facts["amps"] = True
+    names = [None if s is None else s + 1 for s in seen]
+    if any(s not in (2, 3) for s in seen) or seen[0] == seen[1] or seen[2] != seen[0]:
+        raise Fail(f"selected after each Amp press: slots {names} (amps in slots 3, 4)")
+    return PASS, f"Amp key selected slots {names[0]} -> {names[1]} -> {names[2]}"
+
+
+@check("E", "key_labels", "Hard Gate Key's Key list, entry by entry (read back + a strip of knob 6's value), and page "
+                          "2's knob names, against the reference strip")
+def e_key_labels(ctx):
+    need(ctx, "test_preset", "the test preset")
+    for _ in range(8):                                  # select slot 1 (Hard Gate Key): left until the Bypass key
+        s = selected_slot(ctx)                          # toggles it
+        if s == 0:
+            break
+        ctx.unit.events(["press:joy_left"])
+    else:
+        raise Fail("couldn't select slot 1 (Hard Gate Key) with joystick left")
+    ctx.unit.events(["press:home", "press:joy_right", "press:joy_left"])   # knob page 1
+    first = path_a(ctx.unit.get_blob())[0][2][5]
+    if first != 0:
+        raise Fail(f"Key is {first}, expected Self (0) on a new block")
+    strips, values = [crop(shot(ctx, "e_key_00"), KNOB6)], [0]
+    for i in range(1, 40):
+        ctx.unit.events([f"turn:knob6:{KEY_COUNTS}"])
+        v = path_a(ctx.unit.get_blob())[0][2][5]
+        if v == values[-1]:
+            break                                       # the list's end
+        values.append(v)
+        strips.append(crop(ctx.unit.frame(), KNOB6))
+    ctx.unit.events(["turn:knob6:-200", "press:page_right"])
+    page2 = crop(shot(ctx, "e_key_page2"), LABELS)
+    ctx.unit.events(["press:home"])
+    import numpy as np
+    w = max(page2.shape[1], strips[0].shape[1])
+    pad = lambda a: np.pad(a, ((0, 0), (0, w - a.shape[1]), (0, 0)))   # noqa: E731
+    strip = np.vstack([pad(a) for a in strips] + [pad(page2)])
+    save_png(strip, ctx.path("e_key_labels.png"))
+    if values != list(range(len(values))):
+        raise Fail(f"Key read back {values}: not one entry per step")
+    if len(values) != KEY_ENTRIES:
+        raise Fail(f"{len(values)} Key entries (0..{values[-1]}), expected {KEY_ENTRIES} (e_key_labels.png)")
+    detail = f"{len(values)} Key entries (0..{values[-1]}), e_key_labels.png"
+    ref = os.path.join(ctx.ref or "", "e_key_labels.png")
+    if not ctx.ref or not os.path.exists(ref):
+        return PASS, detail + "; no reference yet: check the strip by eye, then copy it into the reference folder"
+    r = load_png(ref)
+    if r.shape != strip.shape:
+        raise Fail(f"{detail}; the reference has {r.shape[0]} rows, this strip {strip.shape[0]} (a different list?)")
+    h = strips[0].shape[0]                              # entry by entry: one wrong label is ~1/20 of the whole strip
+    parts = [(f"entry {i}", i * h, (i + 1) * h) for i in range(len(strips))] + [("page 2 names", len(strips) * h,
+                                                                                  strip.shape[0])]
+    bad = [(n, diff_ratio(strip[a:b], r[a:b])) for n, a, b in parts]
+    bad = [(n, d) for n, d in bad if d > 0.02]
+    if bad:
+        raise Fail(f"{detail}; differs from the reference: " + ", ".join(f"{n} {100 * d:.0f} %" for n, d in bad))
+    return PASS, f"{detail}; every entry and the page 2 names as the reference"
 
 
 WAH, WAH_PATH = 272, (12, 10)       # Vox V846 (CE1, real names): Wah -> Mono, first; picker gives it EXP 1 -> Position

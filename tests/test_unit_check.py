@@ -197,7 +197,7 @@ class SimE(FakeUnit):
         self.blob, self.broken, self.modified = open(EMPTY, "rb").read(), broken, modified
         self.cur = (0, 0)
         self.view, self.page, self.sel, self.dsp, self.listen, self.msg = "home", 1, 0, 0, {}, False
-        self.row, self.col, self.stomp, self.fs6 = 0, 1, False, 0
+        self.row, self.col, self.stomp, self.fs6, self.key_counts = 0, 1, False, 0, 0
 
     def current(self):
         return {"setlist": self.cur[0], "preset": self.cur[1], "name": "New Preset", "raw": {"117": self.modified}}
@@ -211,6 +211,8 @@ class SimE(FakeUnit):
 
     def set_blob(self, blob):
         self.blob, self.listen, self.sel, self.page = blob, {}, 0, 1      # the path selection stays (CE1, re5)
+        if getattr(self, "force_dsp", None) is not None:
+            self.dsp = self.force_dsp
 
     def _block(self, slot, dsp=0):
         import hx_ctl
@@ -271,6 +273,17 @@ class SimE(FakeUnit):
                 if b:
                     b[10] = not b[10]
                     self._put(sec)
+            elif w[0] == "press" and k == "amp" and self.view == "home":
+                amps = [sl for sl in range(8) if (self._block(sl)[1] or {}).get(24, {}).get(25) in uc.AMPS]
+                if amps and self.broken != "amp":
+                    self.sel = amps[(amps.index(self.sel) + 1) % len(amps)] if self.sel in amps else amps[0]
+                    self.dsp = 0
+            elif w[0] == "turn" and k == "knob6" and self.page == 1:
+                sec, b = self._block(self.sel, self.dsp)
+                if b and b[24][25] == uc.HGK:
+                    self.key_counts = max(0, min(19 * 4, b[11][4][5] * 4 + int(w[2])))
+                    b[11][4][5] = self.key_counts // 4 if self.broken != "key" else 0
+                    self._put(sec)
             elif w[0] == "turn" and k == "knob1" and self.broken != "knob":
                 sec, b = self._block(self.sel)
                 b[11][4][0] += float(w[2])
@@ -279,6 +292,9 @@ class SimE(FakeUnit):
                 self.page = 2
             elif w[0] == "press" and k == "page_right" and self.view == "action":
                 pass
+            elif w[0] == "turn" and k == "knob3" and self.page == 2 and self.view == "home" and \
+                    self.broken == "lose_turn" and not getattr(self, "lost", False):
+                self.lost = True                              # the encoder's part-step: this turn does nothing
             elif w[0] == "turn" and k == "knob3" and self.page == 2 and self.view == "home":
                 if self.broken != "exclusive" and not (self.broken == "excl_dsp" and self.dsp == 0):
                     self.listen = {}
@@ -311,6 +327,10 @@ class SimE(FakeUnit):
         if self.view in ("picker", "assign", "action"):
             a[0:350, :, 1] = {"picker": 90, "assign": 140, "action": 30}[self.view]
         x0, y0, x1, y1 = uc.KNOB3
+        _, b = self._block(self.sel, self.dsp)
+        if self.page == 1 and b and b[24][25] == uc.HGK:
+            x0, y0, x1, y1 = uc.KNOB6
+            a[y0:y1, x0:x1, 1] = 10 * b[11][4][5] + (80 if self.broken == "label" and b[11][4][5] == 8 else 0)
         if self.page == 2 and self.listen.get((self.dsp, self.sel)):
             a[y0:y1, x0:x1, 0] = 255
         if self.msg:
@@ -320,8 +340,8 @@ class SimE(FakeUnit):
         return a
 
 
-E_NAMES = ["scratch", "picker", "load", "bypass", "knob", "listen_clear", "exclusive", "path2", "pedal", "touch_assign",
-           "restore"]
+E_NAMES = ["scratch", "picker", "load", "bypass", "knob", "listen_clear", "exclusive", "path2", "amp", "key_labels",
+           "pedal", "touch_assign", "restore"]
 
 
 def run_e(tmp_path, unit, *args):
@@ -343,7 +363,8 @@ def test_suite_e_passes_and_restores(tmp_path):
 
 @pytest.mark.parametrize("broken,check", [("picker", "picker"), ("bypass", "bypass"), ("clear", "listen_clear"),
                                           ("knob", "knob"), ("exclusive", "exclusive"), ("pedal", "pedal"),
-                                          ("add", "load"), ("path2", "path2"), ("excl_dsp", "path2")])
+                                          ("add", "load"), ("path2", "path2"), ("excl_dsp", "path2"),
+                                          ("amp", "amp"), ("key", "key_labels")])
 def test_suite_e_catches(tmp_path, broken, check):
     u = SimE(broken=broken)
     rc, r = run_e(tmp_path, u)
@@ -421,5 +442,24 @@ def test_touch_caught_while_held(tmp_path):
 
 
 def test_pedal_finds_the_wah_on_path_2(tmp_path):
-    rc, r = run_e(tmp_path, SimE(broken="stuck_p2"))
+    u = SimE(broken="stuck_p2")
+    u.force_dsp = 1                                   # path 2 still selected when the pedal check empties the preset
+    rc, r = run_e(tmp_path, u, "--only", "scratch", "pedal")
     assert r["pedal"]["status"] == "PASS" and "path 2A" in r["pedal"]["detail"]
+
+
+def test_key_labels_reference(tmp_path):
+    rc, r = run_e(tmp_path, SimE())
+    assert r["key_labels"]["status"] == "PASS" and "20 Key entries (0..19)" in r["key_labels"]["detail"]
+    ref = tmp_path / "ref"
+    ref.mkdir()
+    (ref / "e_key_labels.png").write_bytes((tmp_path / "out" / "e_key_labels.png").read_bytes())
+    rc, r = run_e(tmp_path, SimE(), "--ref", str(ref))
+    assert r["key_labels"]["status"] == "PASS" and "as the reference" in r["key_labels"]["detail"]
+    rc, r = run_e(tmp_path, SimE(broken="label"), "--ref", str(ref))
+    assert r["key_labels"]["status"] == "FAIL" and "entry 8" in r["key_labels"]["detail"]
+
+
+def test_listen_turn_retried_when_lost(tmp_path):
+    rc, r = run_e(tmp_path, SimE(broken="lose_turn"))
+    assert r["listen_clear"]["status"] == "PASS" and rc == 0

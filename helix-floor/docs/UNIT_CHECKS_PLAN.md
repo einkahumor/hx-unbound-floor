@@ -1,6 +1,6 @@
 # Scripted unit checks (roadmap #3)
 
-Status 2026-12-18: **steps 0–3 done**: suites R + E **17 / 17 PASS** on CE1 from the Pi (run `checks/re6`). Branch `floor-unit-checks` (from `floor-control-emu`, local only,
+Status 2026-12-18: **steps 0–3 done**: suites R + E **19 / 19 PASS** on CE1 from the Pi (runs `checks/re9`, then E alone `checks/re10` 13 / 13). Branch `floor-unit-checks` (from `floor-control-emu`, local only,
 worktree `~/Code/hx-unbound-floor-uc`). The unit is on CE1 (a53d3756).
 
 Goal: after each flash, one command on the Pi runs the checks the owner has been doing by hand (boot tag, controls,
@@ -172,7 +172,27 @@ Ways that stay **M**: the boot screen picture, anything that needs a real foot (
      didn't bring the selection to path 1: open, harmless for the check). Tests: 37 in test_unit_check.py (56 with
      test_floor_input.py).
 
-   Still to add to suite E: amp key, Key list / labels (screen), DSP meter.
+   - Owner 2026-12-18: "Go ahead with the amp key and Key list label checks." Explored (`checks/a`, `checks/e6`):
+     picker Amp = category 12 (-> Guitar / Bass / NAM); Guitar's first two: **Hiwatt DR103 = 44, Supro S6616 = 35**,
+     type 17. Command 39 with Fretwire's fixed `9: 1` still gives type 17 for amps (the unit sets it). **The Amp key
+     cycles the amp blocks** (slot 1 -> 2 -> 1 -> 2 with two amps). **Key knob: 4 counts per entry** (the first step
+     took 2).
+   - **E/amp**: amps added (command 39) to path 1A slots 3, 4; three Amp presses select 3 -> 4 -> 3 (the selected
+     block found by the Bypass key, `selected_slot`). **E/key_labels**: Hard Gate Key in slot 1 (joystick left until
+     selected), Key stepped +4 counts per entry with each step read back (0..19, **exactly 20 entries** required), a
+     strip of knob 6's value per entry plus page 2's knob names, compared to `ref/e_key_labels.png` **entry by
+     entry** (one wrong label is only ~1.4 % of the whole strip: a whole-strip threshold missed it in a test).
+   - Run `checks/re7`: 19 / 19 PASS, key_labels without a reference; the strip checked by eye against SIDECHAIN.md's
+     table (Self, Guitar, Aux, Mic, Return 1..4, Digital L, Digital R, USB 1..8, Variax, Variax Mags; page 2 Low Cut,
+     High Cut, Key Listen): **identical**, copied to `checks/ref-ce1/`.
+   - Run `checks/e8` (E alone): key_labels PASS against the reference, but **E/listen_clear FAILED**: knob 3 +4 left
+     Key Listen Off (no reminder on the ACTION page). The encoder keeps part-steps between turns (the unit stays on
+     across runs), so a fixed +4 can fall short. Fix: `listen_on` turns knob 3 by 2 counts until the screen changes
+     (max 16 counts); used by listen_clear, exclusive and path2. Test with a lost first turn added.
+   - Runs `checks/re9` (R + E) **19 / 19 PASS** and `checks/re10` (E) **13 / 13 PASS**. Tests: 41 in
+     test_unit_check.py (60 with test_floor_input.py).
+
+   Still to add to suite E: DSP meter.
 
    Original plan: scratch preset (last of the last setlist) loaded, its edit buffer replaced by a test preset built with
    `hx_ctl.set_model` (Hard Gate Key 382 / Hard Gate Key Stereo 383, Key and cuts set, a Wah for the pedal); checks 5–15;
