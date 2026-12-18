@@ -1,6 +1,6 @@
 # Scripted unit checks (roadmap #3)
 
-Status 2026-12-18: **steps 0–3 done**: suites R + E **16 / 16 PASS** on CE1 from the Pi (run `checks/re4`). Branch `floor-unit-checks` (from `floor-control-emu`, local only,
+Status 2026-12-18: **steps 0–3 done**: suites R + E **17 / 17 PASS** on CE1 from the Pi (run `checks/re6`). Branch `floor-unit-checks` (from `floor-control-emu`, local only,
 worktree `~/Code/hx-unbound-floor-uc`). The unit is on CE1 (a53d3756).
 
 Goal: after each flash, one command on the Pi runs the checks the owner has been doing by hand (boot tag, controls,
@@ -151,8 +151,28 @@ Ways that stay **M**: the boot screen picture, anything that needs a real foot (
      test_floor_input.py). Fretwire's service was found stopped before the run (left stopped by the Wah exploration):
      started again.
 
-   Still to add to suite E: path 2 (where it sits in the edit buffer: open), amp key, Key list / labels (screen), DSP
-   meter.
+   - **Path 2** (owner 2026-12-18: "Can we not find out how Fretwire adds blocks to path 2A?"). Fretwire
+     (`~/Code/fretwire`, crates/fretwire-protocol `edit::add_block`, `lib.rs`, docs/helix-floor.md): path 2 is the
+     preset's **key 1 -> 22**, the same 20-entry list as key 0 -> 22; HX Edit's edit commands address a block by one
+     **wire slot = dsp * 20 + index** (path 1A slot 1 = 1, path 2A slot 1 = 21), checked by Fretwire on a Floor
+     capture. **Add block = editor command 39** `{98: slot, 99: {19: 6, 20: {24: {23: false, 25: model, 26: -1},
+     9: 1, 10: true}}}` on the same envelope hx_ctl uses; the unit fills in the model's defaults itself and answers
+     with the new block. Tried on CE1 (`checks/e5`): Hard Gate Key at 21 -> key 1 -> 22 entry 1 = 382 with the
+     picker's defaults; on screen on the second row.
+   - Owner 2026-12-18: the usual routing is **path 1 output -> Path 2A, path 2 input None**; an empty preset has
+     path 2's input None and nothing routed to it, so path 2 gets no audio (suite A must set path 1's output;
+     Fretwire knows that command too: `output_type` 2 = Path 2A).
+   - **E/load now uses command 39** (`Unit.add_block`, `wire_slot`) on a preset emptied on both paths (no more
+     blocks written into the preset blob on the unit). **E/path2**: command 39 at slot 21; HOME, right, left, joystick
+     **down** selects it (the Bypass key toggles key 1 -> 22's block); Key Listen On there; joystick **up**, path 1's
+     On; back down: path 2 reads Off (exclusive across the DSPs); Clear Listen; up again.
+   - Run `checks/re5`: E/pedal FAILED (the Wah went onto path 2A: the selection was still there, the check read
+     path 1 only). Fixed: E/path2 ends on path 1, E/pedal presses up first and finds the Wah on either path. Run
+     `checks/re6`: **17 / 17 PASS**; the Wah still landed on **path 2A** (after the emptying preset write, joystick up
+     didn't bring the selection to path 1: open, harmless for the check). Tests: 37 in test_unit_check.py (56 with
+     test_floor_input.py).
+
+   Still to add to suite E: amp key, Key list / labels (screen), DSP meter.
 
    Original plan: scratch preset (last of the last setlist) loaded, its edit buffer replaced by a test preset built with
    `hx_ctl.set_model` (Hard Gate Key 382 / Hard Gate Key Stereo 383, Key and cuts set, a Wah for the pedal); checks 5–15;

@@ -91,6 +91,14 @@ class Unit:
     def set_blob(self, blob):
         self.open().set_preset_blob(blob, settle=1.0)
 
+    def add_block(self, slot, model):
+        """HX Edit's add-block (editor command 39, as Fretwire's edit::add_block) at wire slot `slot`: the unit fills in
+        the model's defaults itself, as the picker does. Returns the unit's answer (the new block)."""
+        r = self.open().ed.request(39, {98: slot, 99: {19: 6, 20: {24: {23: False, 25: model, 26: -1}, 9: 1, 10: True}}},
+                                   timeout=10)
+        time.sleep(0.5)
+        return r
+
     def touch_held(self, fs, seconds=1.2):
         """A long footswitch touch with the screen taken while still touched (owner 2026-12-18: Bypass Assign's window
         is very short) and again just after the release: (held frame, after frame)."""
@@ -389,10 +397,10 @@ def decode(blob):
     return hx_ctl.decode_preset(blob)
 
 
-def path_a(blob):
-    """{slot 0..7: (model id, enabled, params)} of path A's blocks."""
+def path_a(blob, dsp=0):
+    """{slot 0..7: (model id, enabled, params)} of path dsp+1's A row (dsp 0: key 0 -> 22, dsp 1: key 1 -> 22)."""
     _, sec = decode(blob)
-    bl, out = sec[0][22], {}
+    bl, out = sec[dsp][22], {}
     for slot, i in enumerate(PATH_A):
         body = bl[i].get(20)
         if bl[i].get(19) != 8 and isinstance(body, dict):
@@ -400,14 +408,23 @@ def path_a(blob):
     return out
 
 
-def test_blob(blob, models):
-    """The scratch preset's blob with paths A and B emptied, then `models` (preset ids) on path A from slot 0, each
-    with Hard Gate Key's parameters."""
+def wire_slot(dsp, slot):
+    """HX Edit's slot number for edit commands (Fretwire, docs/helix-floor.md): dsp * 20 + the block list index; path
+    1A slot 1 = 1, path 2A slot 1 = 21."""
+    return dsp * 20 + PATH_A[slot]
+
+
+def test_blob(blob, models=()):
+    """The scratch preset's blob with every block slot of both paths (1A/1B, 2A/2B) emptied, then `models` (preset
+    ids) on path 1A from slot 0 with Hard Gate Key's parameters (only the simulated unit in the tests uses models:
+    on the unit E/load adds blocks with command 39)."""
     import hx_ctl
     magic, sec = decode(blob)
-    bl = sec[0][22]
-    for i in list(range(1, 9)) + list(range(11, 19)):
-        bl[i] = {19: hx_ctl.EMPTY_TYPE, 20: None}
+    for dsp in (0, 1):
+        if isinstance(sec.get(dsp), dict) and isinstance(sec[dsp].get(22), list):
+            bl = sec[dsp][22]
+            for i in list(range(1, 9)) + list(range(11, 19)):
+                bl[i] = {19: hx_ctl.EMPTY_TYPE, 20: None}
     for slot, mid in enumerate(models):
         hx_ctl.set_model(sec, 0, slot, mid, params=list(HGK_PARAMS), kind=HGK_KIND)
     return hx_ctl.encode_preset(magic, sec, like=blob)
@@ -470,21 +487,24 @@ def e_picker(ctx):
     return PASS, f"Hard Gate Key in slot {[s for s, m in models.items() if m == HGK][0] + 1}, defaults {params}{note}"
 
 
-@check("E", "load", "a test preset with Hard Gate Key + Hard Gate Key Stereo (edit buffer only) reads back as sent")
+@check("E", "load", "HX Edit's add-block (command 39) puts Hard Gate Key + Hard Gate Key Stereo on path 1A; they read "
+                    "back with the picker's defaults")
 def e_load(ctx):
     need(ctx, "scratch_ok", "the scratch preset")
-    ctx.unit.set_blob(test_blob(ctx.unit.get_blob(), [HGK, HGKS]))
+    ctx.unit.set_blob(test_blob(ctx.unit.get_blob()))      # both paths empty
+    for slot, mid in ((0, HGK), (1, HGKS)):
+        ctx.unit.add_block(wire_slot(0, slot), mid)
     ctx.unit.events(["press:home"])
     got = path_a(ctx.unit.get_blob())
     shot(ctx, "e_load")
     want = {0: HGK, 1: HGKS}
     if {s: m[0] for s, m in got.items()} != want:
-        raise Fail(f"path A reads {({s: m[0] for s, m in got.items()})}, sent {want}")
+        raise Fail(f"path 1A reads {({s: m[0] for s, m in got.items()})}, added {want}")
     for s, (mid, on, params) in got.items():
         if len(params) != 9 or not on or any(abs(a - b) > 1e-3 * max(1, abs(b)) for a, b in zip(params, HGK_PARAMS)):
-            raise Fail(f"slot {s + 1} ({mid}): on={on} params {params}, sent {HGK_PARAMS}")
+            raise Fail(f"slot {s + 1} ({mid}): on={on} params {params}, the picker's defaults are {HGK_PARAMS}")
     ctx.facts["test_preset"] = True
-    return PASS, "slot 1 Hard Gate Key, slot 2 Hard Gate Key Stereo, both on, parameters as sent"
+    return PASS, "path 1A: slot 1 Hard Gate Key, slot 2 Hard Gate Key Stereo, both on, the picker's defaults"
 
 
 @check("E", "bypass", "the Bypass key turns the selected block off and on again (read back)")
@@ -572,6 +592,47 @@ def e_exclusive(ctx):
     return PASS, "slot 2 On turned slot 1 Off (knob 3 vs slot 1's Off: " + detail + ")"
 
 
+@check("E", "path2", "command 39 puts Hard Gate Key on path 2A (wire slot 21); joystick down selects it (Bypass "
+                     "read back); Key Listen On there turns path 1's Off (screen); Clear Listen")
+def e_path2(ctx):
+    """CE1 2026-12-18 (checks/e5): path 2 is the preset's key 1 -> 22, wire slot = 20 + index (Fretwire)."""
+    if need(ctx, "selected", "the selected block (E/bypass)") != 0:
+        raise Skip(f"the selected block is slot {ctx.facts['selected'] + 1}, the check starts from slot 1")
+    ctx.unit.add_block(wire_slot(1, 0), HGK)
+    got = path_a(ctx.unit.get_blob(), dsp=1)
+    if got.get(0, (None,))[0] != HGK:
+        raise Fail(f"path 2A slot 1 reads {got.get(0, (None,))[0]} after add-block, expected {HGK}")
+    ctx.unit.events(["press:home", "press:joy_right", "press:joy_left", "press:joy_down"])   # path 1 slot 1, then down
+    before = path_a(ctx.unit.get_blob(), dsp=1)[0][1]
+    ctx.unit.events(["press:bypass"])
+    flipped = path_a(ctx.unit.get_blob(), dsp=1)[0][1] != before
+    ctx.unit.events(["press:bypass"])
+    shot(ctx, "e_path2_0_selected")
+    if not flipped:
+        raise Fail("joystick down didn't select path 2A's block (the Bypass key didn't toggle it; e_path2_0_selected.png)")
+    ctx.unit.events(["press:page_right"])
+    p2_off = shot(ctx, "e_path2_1_off")
+    ctx.unit.events(["turn:knob3:4"])
+    p2_on = shot(ctx, "e_path2_2_on")
+    ctx.unit.events(["press:joy_up", "press:page_right"])               # path 1 slot 1
+    ctx.unit.events(["turn:knob3:4"])
+    p1_on = shot(ctx, "e_path2_3_p1_on")
+    ctx.unit.events(["press:joy_down", "press:page_right"])             # path 2: must read Off now
+    p2_after = shot(ctx, "e_path2_4_after")
+    ctx.unit.events(["press:action", "press:page_right", "press:knob3", "press:home", "press:joy_up"])   # Clear
+    #                                                     Listen, then path 1 selected again for the next checks
+    d = {"p2 on": region_diff(p2_off, p2_on, KNOB3), "p1 on": region_diff(p2_on, p1_on, KNOB3),
+         "p2 after": region_diff(p2_off, p2_after, KNOB3)}
+    detail = ", ".join(f"{k} {100 * v:.1f} %" for k, v in d.items())
+    if d["p2 on"] < 0.01:
+        raise Fail("path 2's Key Listen didn't turn On: " + detail)
+    if d["p1 on"] > 0.02:
+        raise Fail("path 1's Key Listen didn't read On: " + detail)
+    if d["p2 after"] > 0.02:
+        raise Fail("path 2 still On after path 1 turned On (not exclusive across the DSPs): " + detail)
+    return PASS, "path 2A block selected by joystick down; Listen On there, path 1 On turned it Off (" + detail + ")"
+
+
 WAH, WAH_PATH = 272, (12, 10)       # Vox V846 (CE1, real names): Wah -> Mono, first; picker gives it EXP 1 -> Position
 
 
@@ -580,19 +641,22 @@ def e_pedal(ctx):
     need(ctx, "scratch_ok", "the scratch preset")
     ctx.unit.set_blob(test_blob(ctx.unit.get_blob(), []))
     up, down = WAH_PATH
-    ctx.unit.events(["press:home", "press:joy_press"] + ["turn:joy:-1"] * up + ["turn:joy:1"] * down
+    ctx.unit.events(["press:home", "press:joy_up", "press:joy_press"] + ["turn:joy:-1"] * up + ["turn:joy:1"] * down
                     + ["press:joy_right", "press:joy_right"])
     shot(ctx, "e_pedal_picker")
     ctx.unit.events(["press:joy_press", "press:home"])
-    got = path_a(ctx.unit.get_blob())
-    if 0 not in got or got[0][0] != WAH:
-        raise Fail(f"slot 1 after the picker: {got.get(0, (None,))[0]}, expected the Wah {WAH} (e_pedal_picker.png)")
+    blob = ctx.unit.get_blob()
+    where = [(dsp, slot) for dsp in (0, 1) for slot, m in path_a(blob, dsp).items() if m[0] == WAH]
+    if len(where) != 1:
+        found = {dsp: {s: m[0] for s, m in path_a(blob, dsp).items()} for dsp in (0, 1)}
+        raise Fail(f"after the picker: {found}, expected one Wah {WAH} (e_pedal_picker.png)")
+    dsp, slot = where[0]
     pos = {}
     for v in (127, 64, 0):
         ctx.unit.events([f"exp:exp1:{v}"])
-        pos[v] = path_a(ctx.unit.get_blob())[0][2][0]
+        pos[v] = path_a(ctx.unit.get_blob(), dsp)[slot][2][0]
         shot(ctx, f"e_pedal_{v}")
-    detail = ", ".join(f"EXP 1 {v} -> {p:.3f}" for v, p in pos.items())
+    detail = f"Wah on path {dsp + 1}A slot {slot + 1}: " + ", ".join(f"EXP 1 {v} -> {p:.3f}" for v, p in pos.items())
     if abs(pos[127] - 1.0) > 0.01 or abs(pos[0]) > 0.01 or abs(pos[64] - 64 / 127) > 0.02:
         raise Fail("Position doesn't follow the pedal: " + detail)
     return PASS, detail
@@ -661,7 +725,8 @@ def e_restore(ctx):
 
 MANUAL_E = [
     "The real expression pedal takes over after E/pedal (move it once).",
-    "Key Listen on path 2 (DSP1): not in suite E yet (path 2 is not in the 20-entry block list).",
+    "Audio on path 2 (suite A): set path 1's output to Path 2A, path 2's input stays None (the owner's usual "
+    "routing; an empty preset has path 2's input None and nothing routed to it).",
 ]
 
 
