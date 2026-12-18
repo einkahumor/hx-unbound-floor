@@ -40,7 +40,7 @@ screen** (screen mirror) with the value **read back over USB** (op 24) beside ev
 | 13 | = Receive MIDI Clock | MIDI/Tempo 1, knob 3 | 0 Off, 1 MIDI, 2 USB, 3 Auto (=) | 3 (Auto) |
 | 76 | = Send MIDI Clock | MIDI/Tempo 1, knob 4 | 0 Off, 1 MIDI, 2 USB, 3 MIDI+USB (=) | 0 |
 | 14 | = Tempo Select | MIDI/Tempo 1, knob 5 | 0 Per Snapshot, 1 Per Preset, 2 Global (=) | 1 (Per Preset) |
-| **16** | = Global BPM | MIDI/Tempo 1, knob 6 | number, shown `120.0` (one decimal, no unit), step 0.1, **min 20.0, max 240.0** | 120.0 |
+| **16** (15 with Tempo Select = Global, see 1.) | = Global BPM | MIDI/Tempo 1, knob 6 | number, shown `120.0` (one decimal, no unit), step 0.1, **min 20.0, max 240.0** | 120.0 |
 | 12 | = MIDI PC Receive | MIDI/Tempo 2/2, knob 2 | 0 Off, 1 MIDI, 2 USB, 3 MIDI+USB (=) | 3 |
 | 77 | = MIDI PC Send | MIDI/Tempo 2, knob 3 | 0 Off, 1 MIDI, 2 USB, 3 MIDI+USB (=) | 3 |
 | 79 | = Duplicate PC Send | MIDI/Tempo 2, knob 4 | false = Off, true = On (=) | false |
@@ -81,8 +81,16 @@ screen** (screen mirror) with the value **read back over USB** (op 24) beside ev
 
 Findings for the table:
 
-1. **Global BPM is id 16 on the Floor, not 15.** Turning its knob changes id 16 (120.0 -> 120.1); id 15 doesn't
-   change (both read 120.0 and both take op 25).
+1. **Global BPM: 15 is the stored global tempo, 16 the tempo in use; the menu field shows whichever Tempo Select
+   picks.** Measured 2026-12-18 (`captures/gsg/tempo15/`), every step put back:
+   - Tempo Select = Per Preset (this unit): tap tempo changes **16** and the preset's tempo in the edit buffer;
+     reloading the preset puts 16 back to the preset's tempo; 15 doesn't move. The menu's `Global BPM` field shows
+     16 (still `120.0` after op 25 wrote 15 = 125) and its knob changes 16. That is what the stepped row above shows.
+   - Tempo Select = Global: tap tempo changes **15**, 16 doesn't move; the same field (label unchanged, `Global BPM`)
+     shows 15 (`125.0`) and its knob changes 15 (125.0 -> 125.1).
+   - op 25 to 15 doesn't touch the preset and survives a preset reload.
+   So Fretwire's `15 = Global BPM` is right; 16 is the Floor's current tempo (as the Stomp's 16). Per Snapshot not
+   tried. The 20.0-240.0 range and 0.1 step above were measured on 16 (Per Preset); 15 was only stepped once.
 2. **Floats must go as float32.** The tool first wrote floats as MessagePack float64, and the Floor refused every
    one (status 255, error -3: ids 15, 16, 150, 153, 164), so those were put back with the knob. The same values as
    float32 (as Fretwire sends them) were accepted for all five, read back unchanged (2026-12-18, after the run). Every
