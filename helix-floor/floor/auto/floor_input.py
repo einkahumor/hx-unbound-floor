@@ -43,8 +43,8 @@ PING = 0x0001                                       # no bit 15: fm_input replie
 KEEPALIVE = 2.0
 
 # Key codes (class 1), on the unit 2026-11-13 and 2026-12-16/17 (Stomp mode); bypass 4 and page_left 6 on 2026-12-17;
-# amp 3 from the owner 2026-12-17 (selects the next amp block in the preset, cycling; nothing without an amp), confirmed on the unit. Footswitch n: press 0x1f + n, touch 19 + n.
-KEYS = {"save": 0, "menu": 1, "home": 2, "amp": 3, "bypass": 4, "action": 5, "page_left": 6, "page_right": 7, "joy_down": 8, "joy_up": 9, "joy_left": 10,
+# joystick up 8 / down 9 (were swapped; owner confirmed 2026-12-18, seen in Global Settings); amp 3 from the owner 2026-12-17 (selects the next amp block in the preset, cycling; nothing without an amp), confirmed on the unit. Footswitch n: press 0x1f + n, touch 19 + n.
+KEYS = {"save": 0, "menu": 1, "home": 2, "amp": 3, "bypass": 4, "action": 5, "page_left": 6, "page_right": 7, "joy_up": 8, "joy_down": 9, "joy_left": 10,
         "joy_right": 11, "preset_press": 18, "joy_press": 19, "toe": 0x2c}
 KEYS.update({f"knob{n}": 11 + n for n in range(1, 7)})          # knob presses 12..17 (press knob3 = knob 3's press)
 KEYS.update({f"fs{n}": 0x1f + n for n in range(1, 13)})

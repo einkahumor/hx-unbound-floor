@@ -1,6 +1,6 @@
 # Scripted unit checks (roadmap #3)
 
-Status 2026-12-18: **steps 0–3 done**: suite R 6/6 PASS, suite E 6 PASS + 1 SKIP (touch: needs Stomp mode) on CE1 from the Pi. Branch `floor-unit-checks` (from `floor-control-emu`, local only,
+Status 2026-12-18: **steps 0–3 done**: suites R + E **14 / 14 PASS** on CE1 from the Pi (run `checks/re3`). Branch `floor-unit-checks` (from `floor-control-emu`, local only,
 worktree `~/Code/hx-unbound-floor-uc`). The unit is on CE1 (a53d3756).
 
 Goal: after each flash, one command on the Pi runs the checks the owner has been doing by hand (boot tag, controls,
@@ -122,8 +122,19 @@ Ways that stay **M**: the boot screen picture, anything that needs a real foot (
      Snapshot Mode Switches Auto Return, Up/Down Switches Banks, Swap Up/Down Off. So the touches failing points to
      the unit being in **Preset mode** (FS1 / FS7 banks there), not Stomp mode. Screens `~/floor-ce/checks/gs`.
    - In Global Settings the joystick turn does nothing, right / left move between icons, and key 9 (floor_input's
-     `joy_up`) moved **down** a row; key 8 (`joy_down`) changed the knob page. The up / down names may be swapped:
-     open.
+     `joy_up`) moved **down** a row; key 8 (`joy_down`) changed the knob page. The names were swapped (owner
+     confirmed 2026-12-18): now `joy_up` = 8, `joy_down` = 9.
+
+   - Owner 2026-12-18: "Switch to Stomp mode for the check and back. Joystick up/down is swapped (confirmed)."
+     Explored (`checks/e3`): **FS6 toggles Preset <-> Stomp mode** (Preset Mode Switches = 8 Presets); 0x17's answer
+     doesn't change with it and nothing on screen names the mode, but in Stomp mode a long FS2 touch opens Bypass
+     Assign ("Assign footswitch to bypass selected block?", Cancel / OK) and HOME closes it, while in Preset mode the
+     touch does nothing. E/touch_assign now: touch first (already Stomp: no FS6); else FS6 (forced, this check only),
+     touch, HOME, FS6 again, and the touch must be inert again (mode back). If the run breaks between the two
+     FS6 presses, E/restore probes with the touch and presses FS6 only when it finds Stomp mode.
+     `floor_input`: `joy_up` = 8, `joy_down` = 9 now.
+   - run `checks/re3` (`--suite RE`): **14 / 14 PASS**, exit 0; picker 0.00 % from the reference; unit back on 01A,
+     Preset mode. Tests: 30 in test_unit_check.py (49 with test_floor_input.py).
 
    Still to add to suite E: pedal sweep (a Wah's id and values: add one from the picker, as here), exclusive Listen
    over two blocks, path 2, amp key, Key list / labels (screen), DSP meter.

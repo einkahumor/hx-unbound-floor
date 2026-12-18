@@ -197,7 +197,7 @@ class SimE(FakeUnit):
         self.blob, self.broken, self.modified = open(EMPTY, "rb").read(), broken, modified
         self.sel, self.cur = (0, 0), (0, 0)
         self.view, self.page, self.listen, self.msg = "home", 1, False, False
-        self.picker_rows = []
+        self.picker_rows, self.stomp, self.fs6 = [], False, 0
 
     def current(self):
         return {"setlist": self.cur[0], "preset": self.cur[1], "name": "New Preset", "raw": {"117": self.modified}}
@@ -222,7 +222,7 @@ class SimE(FakeUnit):
         magic, _ = hx_ctl.decode_preset(self.blob)
         self.blob = hx_ctl.encode_preset(magic, sec)
 
-    def events(self, steps):
+    def events(self, steps, force=False):
         for st in steps:
             w = st.split(":")
             if w[0] == "press" and w[1] == "home":
@@ -248,7 +248,16 @@ class SimE(FakeUnit):
                 self.view = "action"
             elif w[0] == "press" and w[1] == "knob3" and self.view == "action" and self.broken != "clear":
                 self.listen, self.msg, self.view = False, True, "home"
-            elif w[0] == "touch" and w[1] == "fs2" and self.broken != "touch":
+            elif w[0] == "press" and w[1] == "fs6":
+                assert force, "FS6 without force"
+                self.fs6 += 1
+                if self.broken != "fs6":
+                    self.stomp = not self.stomp
+                if self.broken == "fs6_once" and self.fs6 == 2:
+                    self.stomp = True
+                if self.broken == "crash_after_fs6" and self.fs6 == 1:
+                    raise RuntimeError("usb gone")
+            elif w[0] == "touch" and w[1] == "fs2" and self.broken != "touch" and self.stomp:
                 self.view = "assign"
 
     def frame(self):
@@ -318,6 +327,42 @@ def test_test_blob_round_trip():
     assert hx_ctl.decode_preset(blob)[0].startswith("l6-helix")
 
 
-def test_touch_without_stomp_mode_skips(tmp_path):
-    rc, r = run_e(tmp_path, SimE(broken="touch"))
-    assert r["touch_assign"]["status"] == "SKIP" and "Stomp mode" in r["touch_assign"]["detail"] and rc == 0
+def test_touch_switches_mode_and_back(tmp_path):
+    u = SimE()
+    rc, r = run_e(tmp_path, u)
+    assert r["touch_assign"]["status"] == "PASS" and "FS6" in r["touch_assign"]["detail"]
+    assert u.fs6 == 2 and not u.stomp
+
+
+def test_touch_already_stomp_mode_no_fs6(tmp_path):
+    u = SimE()
+    u.stomp = True
+    rc, r = run_e(tmp_path, u)
+    assert r["touch_assign"]["status"] == "PASS" and "already" in r["touch_assign"]["detail"] and u.fs6 == 0
+
+
+@pytest.mark.parametrize("broken,word", [("touch", "either"), ("fs6", "either"), ("fs6_once", "didn't go back")])
+def test_touch_failures(tmp_path, broken, word):
+    rc, r = run_e(tmp_path, SimE(broken=broken))
+    assert r["touch_assign"]["status"] == "FAIL" and word in r["touch_assign"]["detail"]
+
+
+def test_restore_puts_mode_back_after_a_crash(tmp_path):
+    u = SimE(broken="crash_after_fs6")
+    rc, r = run_e(tmp_path, u)
+    assert r["touch_assign"]["status"] == "ERROR" and r["restore"]["status"] == "PASS"
+    assert u.fs6 == 2 and u.stomp is False
+
+
+def test_restore_leaves_mode_when_fs6_never_arrived(tmp_path):
+    u = SimE(broken="crash_after_fs6")
+    real = u.events
+
+    def lost(steps, force=False):                    # the FS6 press is lost before it reaches the unit
+        if steps == ["press:fs6"] and u.fs6 == 0:
+            u.fs6 = -1
+            raise RuntimeError("usb gone")
+        return real(steps, force)
+    u.events = lost
+    rc, r = run_e(tmp_path, u)
+    assert r["restore"]["status"] == "PASS" and u.stomp is False and u.fs6 == -1

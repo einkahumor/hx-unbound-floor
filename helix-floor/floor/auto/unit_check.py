@@ -91,12 +91,17 @@ class Unit:
     def set_blob(self, blob):
         self.open().set_preset_blob(blob, settle=1.0)
 
-    def events(self, steps):
-        """floor_input steps in its `do` form (press:home turn:joy:1 ...); refused controls stay refused."""
+    def events(self, steps, force=False):
+        """floor_input steps in its `do` form (press:home turn:joy:1 ...); refused controls (save, FS6 mode, the
+        preset knob) stay refused unless force (only E/touch_assign forces, for FS6)."""
         import floor_input
         if getattr(self, "_input", None) is None:
             self._input = floor_input.Input(ctl=self.open())
-        floor_input.run_steps(self._input, floor_input.colon_steps(steps))
+        self._input.force = force
+        try:
+            floor_input.run_steps(self._input, floor_input.colon_steps(steps))
+        finally:
+            self._input.force = False
         time.sleep(0.6)                                 # the screen catches up
 
     def frame(self):
@@ -521,26 +526,56 @@ def e_listen_clear(ctx):
     return PASS, detail
 
 
-@check("E", "touch_assign", "a long touch on FS2 opens Bypass Assign; HOME closes it (screen; Stomp mode only)")
+@check("E", "touch_assign", "a long touch on FS2 opens Bypass Assign, HOME closes it; FS6 switches to Stomp mode for it "
+                            "and back (screen)")
 def e_touch_assign(ctx):
+    """Owner 2026-12-18: switch to Stomp mode for the check and back. FS6 (MODE) toggles Preset <-> Stomp (CE1, Preset
+    Mode Switches = 8 Presets); nothing on screen or in 0x17 tells the mode, so the touch itself does: Bypass Assign
+    opens in Stomp mode only."""
     need(ctx, "test_preset", "the test preset")
-    ctx.unit.events(["press:home"])
-    home = shot(ctx, "e_touch_0_home")
-    ctx.unit.events(["touch:fs2:long"])                  # FS2: Bypass Assign seen there on HGT1 (FS1 showed nothing)
-    assign = shot(ctx, "e_touch_1_assign")
-    ctx.unit.events(["press:home"])
-    back = shot(ctx, "e_touch_2_back")
-    d_open, d_back = diff_ratio(home, assign), diff_ratio(home, back)
-    if d_open < 0.01:                                    # CE1 2026-12-18: touches did nothing outside Stomp mode
-        raise Skip("nothing on screen after the long touch: needs the footswitches in Stomp mode (FS6 MODE is "
-                   "the owner's setting; the runner never presses it)")
-    if d_back > 0.02:
-        raise Fail(f"not back home after HOME ({100 * d_back:.1f} % differ)")
-    return PASS, f"screen changed {100 * d_open:.0f} %, back within {100 * d_back:.2f} %"
+
+    def try_touch(tag):
+        ctx.unit.events(["press:home"])
+        home = shot(ctx, f"e_touch_{tag}_home")
+        ctx.unit.events(["touch:fs2:long"])
+        got = shot(ctx, f"e_touch_{tag}_assign")
+        opened = diff_ratio(home, got) > 0.01
+        if opened:
+            ctx.unit.events(["press:home"])                  # closes Bypass Assign (Cancel), nothing assigned
+            back = shot(ctx, f"e_touch_{tag}_back")
+            if diff_ratio(home, back) > 0.02:
+                raise Fail(f"Bypass Assign didn't close on HOME ({100 * diff_ratio(home, back):.1f} % differ; "
+                           f"e_touch_{tag}_back.png)")
+        return opened, diff_ratio(home, got)
+
+    opened, d = try_touch("0")
+    if opened:
+        return PASS, f"already in Stomp mode: Bypass Assign opened ({100 * d:.0f} % of the screen) and closed"
+    ctx.facts["mode_switched"] = True                    # before the press: if it breaks there, E/restore probes
+    ctx.unit.events(["press:fs6"], force=True)
+    opened, d = try_touch("1_stomp")
+    ctx.unit.events(["press:fs6"], force=True)
+    ctx.facts["mode_switched"] = False
+    still, _ = try_touch("2_back")
+    if still:
+        raise Fail("after FS6 again the touch still opens Bypass Assign: the mode didn't go back (check FS6 MODE "
+                   "on the unit)")
+    if not opened:
+        raise Fail("no Bypass Assign after FS6 either (Stomp mode by FS6 not reached?); mode put back")
+    return PASS, f"FS6 -> Stomp mode: Bypass Assign opened ({100 * d:.0f} %) and closed; FS6 -> back (touch inert again)"
 
 
 def e_restore(ctx):
-    """After suite E, always: the preset that was on before (its unsaved edits were already dropped by the select)."""
+    """After suite E, always: the footswitch mode if a check left it switched, then the preset that was on before (its
+    unsaved edits were already dropped by the select)."""
+    if ctx.facts.get("mode_switched"):                   # E/touch_assign broke between its two FS6 presses
+        ctx.unit.events(["press:home"])
+        home = ctx.unit.frame()
+        ctx.unit.events(["touch:fs2:long"])
+        if diff_ratio(home, ctx.unit.frame()) > 0.01:     # Bypass Assign opened: Stomp mode, put it back
+            ctx.unit.events(["press:home", "press:fs6"], force=True)
+            ctx.say("       E/restore: Stomp mode found after a broken E/touch_assign: FS6 pressed to put it back")
+        ctx.facts["mode_switched"] = False
     o = ctx.facts.get("origin")
     if not o or o.get("preset") is None:
         return None
