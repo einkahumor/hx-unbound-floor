@@ -62,7 +62,7 @@ screen** (screen mirror) with the value **read back over USB** (op 24) beside ev
 | 31 | = Guitar In Pad | Ins/Outs 1/4, knob 1 | false = Off, true = On (=) | false |
 | 8 | = Mic In 48V Phantom | Ins/Outs 1, knob 2 | false = Off, true = On (=) (nothing on the mic input) | false |
 | 32 | = Mic In Gain | Ins/Outs 1, knob 3 | 0 = 0 dB, 1 = 9 dB, 2..18 = 12 dB..60 dB in 3 dB steps (=) | 0 (0 dB) |
-| 150 | = Mic In Low Cut | Ins/Outs 1, knob 4 | number, Hz: bottom 19.9 shown **`Off`**, one count up `20 Hz`, top `400 Hz` | 19.9 (Off) |
+| 150 | = Mic In Low Cut | Ins/Outs 1, knob 4 | number, Hz: bottom 19.9 shown **`Off`**, then `20 Hz` .. `400 Hz` in 1 Hz steps (shown `20 Hz`, no decimals) | 19.9 (Off) |
 | 159 | = USB In 1/2 Destination | Ins/Outs 1, knob 5 | 1 Multi, 2 1/4", 3 XLR (=) | 1 (Multi) |
 | 153 | = USB In 1/2 Trim | Ins/Outs 1, knob 6 | number, shown `0.0dB` (sign, one decimal, no space), min `-60.0dB`, max `+18.0dB`, one count `+0.1dB` (wire 0.0967) | 0.0 |
 | 0 | = 1/4" Outputs | Ins/Outs 2/4, knob 1 | false = Instrument, true = Line (=) | true (Line) |
@@ -98,7 +98,9 @@ Findings for the table:
    Mode Switches false (8 Switches; the unit had 10).
 5. Footswitches stepped 2026-12-18 20:02, Ins/Outs 20:56-21:09 (PiPedal stopped meanwhile; phantom power with nothing
    on the mic input), each with the owner's word.
-6. Mic In Low Cut's step above 20 Hz isn't measured (one count from the bottom only).
+6. Mic In Low Cut's step is **1 Hz per knob count**: up from Off `20 Hz, 21 Hz ... 31 Hz` and down near the top
+   `384 Hz ... 379 Hz`, screen and op 24 agreeing at every count (`150_<hz>_up<n>.png`, `150_<hz>_down<n>.png`).
+   A fast 93-count turn landed between steps (op 24 read 384.796); the next single count gave 384 exactly.
 
 ## This build's own settings (not stepped, not part of the stock table)
 
