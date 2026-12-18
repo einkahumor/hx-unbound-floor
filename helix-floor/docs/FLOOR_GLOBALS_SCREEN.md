@@ -20,7 +20,7 @@ screen** (screen mirror) with the value **read back over USB** (op 24) beside ev
 
 `=` means the screen shows exactly what Fretwire's table says (casing and spacing included).
 
-## Stepped on the unit (27 settings)
+## Stepped on the unit (33 settings)
 
 | id | label on screen | page | options (value = screen text) or range | default (knob press) |
 |---|---|---|---|---|
@@ -51,6 +51,12 @@ screen** (screen mirror) with the value **read back over USB** (op 24) beside ev
 | 66 | = EXP 1 Pedal Position | EXP Pedals, knob 4 | 0 Per Snapshot, 1 Per Preset, 2 Global (=) | 1 |
 | 71 | = EXP 2 Pedal Position | EXP Pedals, knob 5 | 0 Per Snapshot, 1 Per Preset, 2 Global (=) | 1 |
 | 72 | = EXP 3 Pedal Position | EXP Pedals, knob 6 | 0 Per Snapshot, 1 Per Preset, 2 Global (=) | 1 |
+| 17 | = Stomp Select | Footswitches 1/1, knob 1 | 0 Off, 1 Touch, 2 Press, 3 Touch+Press (=) | 1 (Touch) |
+| 18 | = Preset Mode Switches | Footswitches, knob 2 | 0 8 Presets, 1 Preset/Stomp, 2 Stomp/Preset, 3 Preset/Snap, 4 Snap/Preset, 5 Snap/Stomp, 6 Stomp/Snap, 7 8 Snapshots (=) | 0 (8 Presets) |
+| 19 | = Stomp Mode Switches | Footswitches, knob 3 | false = 8 Switches, true = 10 Switches (=) | **false** (8 Switches) |
+| 67 | = Snapshot Mode Switches | Footswitches, knob 4 | 0 Auto Return, 1 Manual Return (=) | 0 |
+| 20 | = Up/Down Switches | Footswitches, knob 5 | 0 Banks, 1 Presets, 2 Snapshots (=) | 0 (Banks) |
+| 117 | = Swap Up/Down | Footswitches, knob 6 | 0 Off, 1 On (=) | 0 |
 
 Findings for the table:
 
@@ -60,9 +66,11 @@ Findings for the table:
 2. **Preset Spillover (128, Preferences 1, knob 6) not stepped:** turning its knob puts a green **OK** box over the
    value (a confirmation) and no id changes until it is pressed; turning back removes it. Label `=`, current value
    shows `Off`. Needs the owner's word to press OK (then put back with op 25).
-3. Auto Impedance's knob-press default is 1 (First Enabled), though this unit had 0.
+3. Knob-press defaults that differ from this unit's values: Auto Impedance 1 (First Enabled; the unit had 0), Stomp
+   Mode Switches false (8 Switches; the unit had 10).
+4. Footswitches stepped 2026-12-18 20:02 with the owner's word; nothing pressed on the footswitches meanwhile.
 
-## Labels only (not stepped: Ins/Outs and Footswitches change what the outputs, USB or footswitches do)
+## Labels only (not stepped: Ins/Outs change what the outputs or USB do)
 
 Read off `labels/`; ids by Fretwire's names, **not yet confirmed by a knob step** on this unit.
 
@@ -74,9 +82,8 @@ Read off `labels/`; ids by Fretwire's names, **not yet confirmed by a knob step*
 | Ins/Outs 4/4 | Digital Out Level (164) `0.0dB` | Sample Rate (7) `48 kHz` | | | | |
 | Preferences 2/2 | | | *DSP Meter Blocks (this build)* | *DSP Meter Paths (this build)* | | |
 | MIDI/Tempo 2/2 | MIDI Over USB (11) `On` | | | | | |
-| Footswitches 1/1 | Stomp Select (17) `Touch` | Preset Mode Switches (18) `8 Presets` | Stomp Mode Switches (19) `10 Switches` | Snapshot Mode Switches (67) `Auto Return` | Up/Down Switches (20) `Banks` | Swap Up/Down (117) `Off` |
 
 Every one of the 54 stock labels matches Fretwire's name exactly (`=`). Fretwire's 54 menu settings plus the build's
 three make the 57 on screen.
 
-Still to do (owner's word per setting): Ins/Outs, Footswitches, MIDI Over USB, Preset Spillover's OK.
+Still to do (owner's word per setting): Ins/Outs, MIDI Over USB, Preset Spillover's OK.
