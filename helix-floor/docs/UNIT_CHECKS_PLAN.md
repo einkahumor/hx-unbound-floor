@@ -116,6 +116,15 @@ Ways that stay **M**: the boot screen picture, anything that needs a real foot (
    - run `checks/re2` (`--suite RE`): **12 PASS, 1 SKIP (touch)**, exit 0, about 1 min; unit back on 01A.
      `e_picker.png` copied to `checks/ref-ce1/`.
 
+   - Owner 2026-12-18: FS1 / FS7 are bank up / down; Global Settings -> Footswitches -> Stomp Mode = 10 switches.
+     Looked (Menu, knob 6 press = Global Settings, joystick right / "joy_up" / left to Footswitches; nothing
+     changed): **Stomp Mode Switches already 10 Switches**, Stomp Select Touch, Preset Mode Switches 8 Presets,
+     Snapshot Mode Switches Auto Return, Up/Down Switches Banks, Swap Up/Down Off. So the touches failing points to
+     the unit being in **Preset mode** (FS1 / FS7 banks there), not Stomp mode. Screens `~/floor-ce/checks/gs`.
+   - In Global Settings the joystick turn does nothing, right / left move between icons, and key 9 (floor_input's
+     `joy_up`) moved **down** a row; key 8 (`joy_down`) changed the knob page. The up / down names may be swapped:
+     open.
+
    Still to add to suite E: pedal sweep (a Wah's id and values: add one from the picker, as here), exclusive Listen
    over two blocks, path 2, amp key, Key list / labels (screen), DSP meter.
 
