@@ -1,6 +1,6 @@
 # Scripted unit checks (roadmap #3)
 
-Status 2026-12-18: **steps 0–3 done**: suites R + E **20 / 20 PASS** on CE1 from the Pi (run `checks/re12`). Branch `floor-unit-checks` (from `floor-control-emu`, local only,
+Status 2026-12-18: **steps 0–3 done**: suites R + E **21 / 21 PASS** on CE1 from the Pi (run `checks/re13`). Branch `floor-unit-checks` (from `floor-control-emu`, local only,
 worktree `~/Code/hx-unbound-floor-uc`). The unit is on CE1 (a53d3756).
 
 Goal: after each flash, one command on the Pi runs the checks the owner has been doing by hand (boot tag, controls,
@@ -206,8 +206,16 @@ Ways that stay **M**: the boot screen picture, anything that needs a real foot (
      (box x 686..735, not 685..734). Fixed; run `checks/re12`: **20 / 20 PASS** (dsp_meter: 0/0, 16/0, 16/16, 26/16).
      Tests: 42 in test_unit_check.py (61 with test_floor_input.py).
 
-   Suite E covers the inventory's rows 5–15 and 22 now (row 7, the toe switch, and row 15's save / reload stay by
-   hand: the runner never saves).
+   - Owner 2026-12-18: "Add the toe switch check. There's a scribble strip above the expression pedal that shows
+     exp1/exp2 selection." The mirror holds only the main screen (not the scribble strips), but the picker's Wah
+     follows the toe switch: explored (`checks/e7`): Wah off -> toe -> on -> off -> on; EXP 1 still moves Position,
+     EXP 2 doesn't. (That session pressed the toe 3 times, then loaded 01A: owner asked to look at the strip.)
+   - **E/toe**: E/pedal's Wah (fact `wah`), toe pressed **twice**: on/off must flip, then flip back, so the pedal
+     selection ends as it began. A camera shot of the strip can join it later. Run `checks/re13`: **21 / 21 PASS**
+     (Wah off -> on -> off: EXP 2 -> 1 -> 2). Tests: 44 in test_unit_check.py (63 with test_floor_input.py).
+
+   Suite E covers the inventory's rows 5–15 and 22 now (row 15's save / reload stays by hand: the runner never
+   saves).
 
    Original plan: scratch preset (last of the last setlist) loaded, its edit buffer replaced by a test preset built with
    `hx_ctl.set_model` (Hard Gate Key 382 / Hard Gate Key Stereo 383, Key and cuts set, a Wah for the pedal); checks 5–15;

@@ -806,6 +806,7 @@ def e_pedal(ctx):
         found = {dsp: {s: m[0] for s, m in path_a(blob, dsp).items()} for dsp in (0, 1)}
         raise Fail(f"after the picker: {found}, expected one Wah {WAH} (e_pedal_picker.png)")
     dsp, slot = where[0]
+    ctx.facts["wah"] = (dsp, slot)
     pos = {}
     for v in (127, 64, 0):
         ctx.unit.events([f"exp:exp1:{v}"])
@@ -815,6 +816,27 @@ def e_pedal(ctx):
     if abs(pos[127] - 1.0) > 0.01 or abs(pos[0]) > 0.01 or abs(pos[64] - 64 / 127) > 0.02:
         raise Fail("Position doesn't follow the pedal: " + detail)
     return PASS, detail
+
+
+@check("E", "toe", "the toe switch turns E/pedal's Wah on / off (it follows EXP 1 / EXP 2): two presses flip it and "
+                   "flip it back, so the pedal selection ends as it began (read back)")
+def e_toe(ctx):
+    """Owner 2026-12-18: the scribble strip above the pedal shows EXP 1 / EXP 2, but the mirror has only the main
+    screen; the Wah the picker adds follows the toe switch (CE1, checks/e7: off -> on -> off -> on), which the edit
+    buffer shows. A camera shot of the strip can join this check later."""
+    dsp, slot = need(ctx, "wah", "the Wah (E/pedal)")
+    states = [path_a(ctx.unit.get_blob(), dsp)[slot][1]]
+    for i in (1, 2):
+        ctx.unit.events(["press:toe"])
+        ctx.unit.settle(0.5)
+        states.append(path_a(ctx.unit.get_blob(), dsp)[slot][1])
+        shot(ctx, f"e_toe_{i}")
+    seq = " -> ".join("on" if x else "off" for x in states)
+    if states[1] == states[0]:
+        raise Fail(f"the Wah didn't change on the toe switch: {seq}")
+    if states[2] != states[0]:
+        raise Fail(f"the second press didn't put it back: {seq} (the pedal selection may now differ: check the strip)")
+    return PASS, f"Wah {seq} (EXP {2 if not states[0] else 1} -> {1 if not states[0] else 2} -> back)"
 
 
 @check("E", "touch_assign", "a long touch on FS2 opens Bypass Assign, HOME closes it; FS6 switches to Stomp mode for it "
@@ -879,7 +901,8 @@ def e_restore(ctx):
 
 
 MANUAL_E = [
-    "The real expression pedal takes over after E/pedal (move it once).",
+    "The real expression pedal takes over after E/pedal (move it once); the strip above it shows the same EXP as "
+    "before the run.",
     "Audio on path 2 (suite A): set path 1's output to Path 2A, path 2's input stays None (the owner's usual "
     "routing; an empty preset has path 2's input None and nothing routed to it).",
 ]

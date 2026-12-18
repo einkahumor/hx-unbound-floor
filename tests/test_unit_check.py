@@ -306,6 +306,15 @@ class SimE(FakeUnit):
                 self.view = "action"
             elif w[0] == "press" and k == "knob3" and self.view == "action" and self.broken != "clear":
                 self.listen, self.msg, self.view = {}, True, "home"
+            elif w[0] == "press" and k == "toe":
+                for dsp in (0, 1):
+                    for sl in range(8):
+                        sec, b = self._block(sl, dsp)
+                        if b and b[24][25] == uc.WAH and self.broken != "toe" and \
+                                not (self.broken == "toe_once" and getattr(self, "toes", 0) >= 1):
+                            b[10] = not b[10]
+                            self._put(sec)
+                self.toes = getattr(self, "toes", 0) + 1
             elif w[0] == "exp" and self.broken != "pedal":
                 for dsp in (0, 1):
                     sec, b = self._block(0, dsp)
@@ -358,7 +367,7 @@ class SimE(FakeUnit):
 
 
 E_NAMES = ["scratch", "picker", "load", "bypass", "knob", "listen_clear", "exclusive", "path2", "amp", "key_labels",
-           "dsp_meter", "pedal", "touch_assign", "restore"]
+           "dsp_meter", "pedal", "toe", "touch_assign", "restore"]
 
 
 def run_e(tmp_path, unit, *args):
@@ -382,7 +391,7 @@ def test_suite_e_passes_and_restores(tmp_path):
                                           ("knob", "knob"), ("exclusive", "exclusive"), ("pedal", "pedal"),
                                           ("add", "load"), ("path2", "path2"), ("excl_dsp", "path2"),
                                           ("amp", "amp"), ("key", "key_labels"),
-                                          ("meter", "dsp_meter")])
+                                          ("meter", "dsp_meter"), ("toe", "toe"), ("toe_once", "toe")])
 def test_suite_e_catches(tmp_path, broken, check):
     u = SimE(broken=broken)
     rc, r = run_e(tmp_path, u)
