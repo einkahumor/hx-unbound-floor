@@ -122,13 +122,22 @@ class Floor:
         return r[119]
 
     def write(self, sid, value):
-        r = self.ctl.ed.request(25, {118: sid, 119: value}, timeout=3)
+        """op 25. Floats go as MessagePack float32, as Fretwire sends them: the Floor refuses float64 (status 255,
+        error -3; ids 15, 16, 150, 153, 164 on CE1, 2026-12-18) and takes the same value as float32."""
+        import functools
+        import hx_ctl
+        packb = hx_ctl.msgpack.packb
+        hx_ctl.msgpack.packb = functools.partial(packb, use_single_float=True)
+        try:
+            r = self.ctl.ed.request(25, {118: sid, 119: value}, timeout=3)
+        finally:
+            hx_ctl.msgpack.packb = packb
         self.ops.append({"op": 25, "msg": jsonable({118: sid, 119: value}), "reply": jsonable(r)})
         time.sleep(0.4)
         self.drain()
 
     def try_write(self, sid, value):
-        """op 25; False where the unit refuses it (status 255, error -3: ids 15 and 16 on CE1)."""
+        """op 25; False where the unit refuses it."""
         import hx_ctl
         try:
             self.write(sid, value)
@@ -273,8 +282,8 @@ class Run:
         return diff[0], fr0, None
 
     def put_back(self, sid, orig, col):
-        """op 25; where the unit refuses it (Global BPM, id 16): knob press (the default), then single counts toward
-        the original. -> 'write' | 'knob' | None (not back)"""
+        """op 25; where the unit refuses it: knob press (the default), then single counts toward the original.
+        -> 'write' | 'knob' | None (not back)"""
         f = self.f
         if f.try_write(sid, orig):
             return "write" if f.read(sid) == orig else None

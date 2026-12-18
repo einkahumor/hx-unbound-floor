@@ -4,23 +4,23 @@ Evidence for fretwire PR #41: each setting's label, options or range, and defaul
 screen** (screen mirror) with the value **read back over USB** (op 24) beside every screenshot.
 
 - **Build:** HX Unbound **CE1** (custom build of stock 3.80.0, MD5 a53d3756). Global Settings menus and limits are
-  stock code; the build adds Key Listen Output, DSP Meter Blocks / Paths and Headphones Monitor options 4..7, which
+  stock code; the build adds Key Listen Output, DSP Meter Blocks / Paths and Headphones Monitor options 4..11, which
   are left out below.
 - **Date:** 2026-12-18. **Tool:** `helix-floor/floor/auto/gs_grab.py` from the Pi (screen mirror, button / knob
   emulation, op 24 / 25), no HX Edit.
 - **How:** one knob count, then op 24 of all ids 0..400: the id that changed is the column's id. Default = what the
   screen and op 24 show after **pressing that knob** (the firmware's own reset). Options: from the bottom, one knob
   count at a time to the end (the value stops changing; no setting wrapped). Numbers: 31-count turns to each end, one
-  count from the default for the step. Every value written back (op 25) and checked; all 298 ids matched the backup
-  taken before the run.
-- **Files** (`helix-floor/captures/gsg/`, local): `labels/` the 11 pages; `step4/` 162 screenshots named
+  count from the default for the step. Every value written back (op 25, or the knob, see finding 2) and checked; all
+  298 ids matched the backup taken before the run, after every page.
+- **Files** (`helix-floor/captures/gsg/`, local): `labels/` the 11 pages; `step4/` 356 screenshots named
   `<id>_<value>[_default|_step|_min|_max|_orig].png`, `grabs.jsonl` (one line per screenshot: id, value read
   back, png, page, column, build, time), `results.jsonl` (one line per setting), `ops.jsonl` (every op 24 / 25 for the
   stepped ids, keys as strings as in `captures/floor_globals_*.jsonl`).
 
 `=` means the screen shows exactly what Fretwire's table says (casing and spacing included).
 
-## Stepped on the unit (35 settings)
+## Stepped on the unit: all 54 stock settings
 
 | id | label on screen | page | options (value = screen text) or range | default (knob press) |
 |---|---|---|---|---|
@@ -59,37 +59,53 @@ screen** (screen mirror) with the value **read back over USB** (op 24) beside ev
 | 117 | = Swap Up/Down | Footswitches, knob 6 | 0 Off, 1 On (=) | 0 |
 | 11 | = MIDI Over USB | MIDI/Tempo 2/2, knob 1 | false = Off, true = On (=) | true (On) |
 | 128 | = Preset Spillover | Preferences 1/2, knob 6 | 0 Off, 1 On (=); On is the top (a further turn changes nothing). **Each change asks to confirm** (see 2.) | 0 (Off), after the confirm (see 2.) |
+| 31 | = Guitar In Pad | Ins/Outs 1/4, knob 1 | false = Off, true = On (=) | false |
+| 8 | = Mic In 48V Phantom | Ins/Outs 1, knob 2 | false = Off, true = On (=) (nothing on the mic input) | false |
+| 32 | = Mic In Gain | Ins/Outs 1, knob 3 | 0 = 0 dB, 1 = 9 dB, 2..18 = 12 dB..60 dB in 3 dB steps (=) | 0 (0 dB) |
+| 150 | = Mic In Low Cut | Ins/Outs 1, knob 4 | number, Hz: bottom 19.9 shown **`Off`**, one count up `20 Hz`, top `400 Hz` | 19.9 (Off) |
+| 159 | = USB In 1/2 Destination | Ins/Outs 1, knob 5 | 1 Multi, 2 1/4", 3 XLR (=) | 1 (Multi) |
+| 153 | = USB In 1/2 Trim | Ins/Outs 1, knob 6 | number, shown `0.0dB` (sign, one decimal, no space), min `-60.0dB`, max `+18.0dB`, one count `+0.1dB` (wire 0.0967) | 0.0 |
+| 0 | = 1/4" Outputs | Ins/Outs 2/4, knob 1 | false = Instrument, true = Line (=) | true (Line) |
+| 1 | = XLR Outputs | Ins/Outs 2, knob 2 | false = Mic, true = Line (=) | true (Line) |
+| 2 | = Send/Return 1 | Ins/Outs 2, knob 3 | false = Instrument, true = Line (=) | false |
+| 3 | = Send/Return 2 | Ins/Outs 2, knob 4 | false = Instrument, true = Line (=) | false |
+| 4 | = Send/Return 3 | Ins/Outs 2, knob 5 | false = Instrument, true = Line (=) | false |
+| 5 | = Send/Return 4 | Ins/Outs 2, knob 6 | false = Instrument, true = Line (=) | false |
+| 160 | = Re-amp Src (USB 7) | Ins/Outs 3/4, knob 1 | 1 Guitar, 2 Aux, 3 Variax, 4 Variax Mags, 5 Mic (=) | 1 (Guitar) |
+| 161 | = Re-amp Src (USB 8) | Ins/Outs 3, knob 2 | 1 Guitar, 2 Aux, 3 Variax, 4 Variax Mags, 5 Mic (=) | 5 (Mic) |
+| 156 | = Volume Knob Controls | Ins/Outs 3, knob 3 | 1 Multi, 2 **`1/4" + XLR`** (spaces round the +; Fretwire has `1/4"+XLR`), 3 1/4", 4 XLR, 5 Digital | 1 (Multi) |
+| 158 | = Headphones Monitor | Ins/Outs 3, knob 4 | stock: 1 Multi, 2 1/4", 3 XLR (=). This build also has 4..11 (Multi+Ret 3/4 ... Digital In): not stock, left out | 1 (Multi) |
+| 6 | = Digital Output | Ins/Outs 3, knob 6 | 0 S/PDIF, 1 AES/EBU (=) | 0 |
+| 164 | = Digital Out Level | Ins/Outs 4/4, knob 1 | number, as 153: min `-60.0dB`, max `+18.0dB`, one count `+0.1dB` | 0.0 |
+| 7 | = Sample Rate | Ins/Outs 4, knob 2 | 0 44.1 kHz, 1 48 kHz, 2 88.2 kHz, 3 96 kHz (=) | 1 (48 kHz) |
 
 Findings for the table:
 
 1. **Global BPM is id 16 on the Floor, not 15.** Turning its knob changes id 16 (120.0 -> 120.1); id 15 doesn't
-   change. Both 15 and 16 **refuse op 25** (status 255, error -3), the only refused writes in the run; Global BPM
-   was put back with the knob. Every other id above accepted op 25 and the screen redrew at once.
-2. **Preset Spillover (128) asks before it changes.** Turning its knob brings up "The preset must be reloaded. All
+   change (both read 120.0 and both take op 25).
+2. **Floats must go as float32.** The tool first wrote floats as MessagePack float64, and the Floor refused every
+   one (status 255, error -3: ids 15, 16, 150, 153, 164), so those were put back with the knob. The same values as
+   float32 (as Fretwire sends them) were accepted for all five, read back unchanged (2026-12-18, after the run). Every
+   other op 25 in the run was accepted, and the screen redrew at once.
+3. **Preset Spillover (128) asks before it changes.** Turning its knob brings up "The preset must be reloaded. All
    unsaved changes will be lost!" with Cancel (left) and OK on knob 6's place; only OK changes id 128 (0 -> 1 seen,
    `128_up1_okbox.png`, `128_1_up1.png`, full dialog in `128_1_up2.png`). Because OK sits where knob 6's press is,
    pressing the knob answers an open dialog. **Default:** from On (set by op 25, which changes 128 without any
    dialog), one knob-6 press opens the same dialog (`128_1_dt_press.png`, value still 1); OK then gives 0 / Off
    (`128_0_dt_ok_1s.png`, same at 3 s and 6 s). So the knob-press default is Off, applied only after the confirm.
    Stepped 2026-12-18 20:51 and 20:55 with the owner's word; the unit was on a preset with no unsaved edits.
-3. Knob-press defaults that differ from this unit's values: Auto Impedance 1 (First Enabled; the unit had 0), Stomp
+4. Knob-press defaults that differ from this unit's values: Auto Impedance 1 (First Enabled; the unit had 0), Stomp
    Mode Switches false (8 Switches; the unit had 10).
-4. Footswitches stepped 2026-12-18 20:02 with the owner's word; nothing pressed on the footswitches meanwhile.
+5. Footswitches stepped 2026-12-18 20:02, Ins/Outs 20:56-21:09 (PiPedal stopped meanwhile; phantom power with nothing
+   on the mic input), each with the owner's word.
+6. Mic In Low Cut's step above 20 Hz isn't measured (one count from the bottom only).
 
-## Labels only (not stepped: Ins/Outs change what the outputs or USB do)
+## This build's own settings (not stepped, not part of the stock table)
 
-Read off `labels/`; ids by Fretwire's names, **not yet confirmed by a knob step** on this unit.
-
-| page | knob 1 | knob 2 | knob 3 | knob 4 | knob 5 | knob 6 |
-|---|---|---|---|---|---|---|
-| Ins/Outs 1/4 | Guitar In Pad (31) `Off` | Mic In 48V Phantom (8) `Off` | Mic In Gain (32) `0 dB` | Mic In Low Cut (150) `Off` | USB In 1/2 Destination (159) `Multi` | USB In 1/2 Trim (153) `0.0dB` |
-| Ins/Outs 2/4 | 1/4" Outputs (0) `Line` | XLR Outputs (1) `Line` | Send/Return 1 (2) `Instrument` | Send/Return 2 (3) | Send/Return 3 (4) | Send/Return 4 (5) |
-| Ins/Outs 3/4 | Re-amp Src (USB 7) (160) `Guitar` | Re-amp Src (USB 8) (161) `Mic` | Volume Knob Controls (156) `Multi` | Headphones Monitor (158) `Multi` | *Key Listen Output (this build)* | Digital Output (6) `S/PDIF` |
-| Ins/Outs 4/4 | Digital Out Level (164) `0.0dB` | Sample Rate (7) `48 kHz` | | | | |
-| Preferences 2/2 | | | *DSP Meter Blocks (this build)* | *DSP Meter Paths (this build)* | | |
-| MIDI/Tempo 2/2 | MIDI Over USB (11) `On` | | | | | |
+Ins/Outs 3/4 knob 5 Key Listen Output; Preferences 2/2 knobs 3 and 4 DSP Meter Blocks / DSP Meter Paths; Headphones
+Monitor values 4..11.
 
 Every one of the 54 stock labels matches Fretwire's name exactly (`=`). Fretwire's 54 menu settings plus the build's
 three make the 57 on screen.
 
-Still to do (owner's word per setting): Ins/Outs.
+Every stock setting on the Floor's Global Settings screens is now stepped.
