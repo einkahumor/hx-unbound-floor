@@ -1,8 +1,8 @@
-"""Do the footswitches (touch and press), the toe switch and the expression pedal do what they are assigned to?
+"""Do the footswitches (touch and press), MODE, TAP, the toe switch and the expression pedal do what they are assigned to?
 
   control_check.py emulated        the controls are sent by floor_input.py (command 0x51); EXP needs NAM_INPUT_EXT=1
   control_check.py foot            the same set-up, then you use the real controls; works with any build that has 0x51
-        [--only switches|pedal] [--services "a b"] [--timeout S]
+        [--only switches|fixed|pedal] [--services "a b"] [--timeout S]
 
 Set-up goes over USB (HX Edit's commands), the result comes from the unit's own notifications and a read of the edit
 buffer: no screenshots. On the empty scratch preset (the last of the last setlist): 10 Gain blocks (5 on path 1A, 5 on
@@ -14,7 +14,10 @@ Learned on CE1 2026-12-20 (docs/UNIT_CHECKS_PLAN.md): a touch reports "selected"
 number, state) and the block's bypass (49), a pedal the parameter (30), the mode the setting (22). An unassigned switch
 reports nothing and changes nothing; nor does a touch when its block is already selected. A parameter put on EXP also puts the block's bypass on the toe switch. Emulated
 pedal events name EXP 1 or EXP 2 themselves, so they don't show that the toe switch redirects the real pedal: only `foot`
-does. FS12 (TAP) is not covered.
+does.
+FS6 (MODE) and FS12 (TAP) keep their fixed jobs, so they carry no block ("fixed"): MODE reports setting 21 at each change,
+TAP the tempo (setting 16, float) at each press after the first; their touch reports nothing and is not covered. With Tempo
+Select on Global a tap would change the stored global tempo: TAP is then a SKIP.
 """
 import argparse
 import os
@@ -30,6 +33,8 @@ SWITCHES = [1, 2, 3, 4, 5, 7, 8, 9, 10, 11]          # FS6 is MODE, FS12 is TAP
 SLOTS = {fs: uc.wire_slot(i // 5, i % 5) for i, fs in enumerate(SWITCHES)}      # footswitch -> wire slot
 TOE = 12                                             # the toe switch's 0-based number in a 41
 MODE_ID, STOMP = 21, 0
+TEMPO_SELECT_ID, GLOBAL, TEMPO_ID = 14, 2, 16        # 16: the tempo of the preset or snapshot (edit buffer)
+TAPS, TAP_GAP = 5, 0.35                              # emulated: about 90 BPM with the presses' own time
 LOW, HIGH = -120.0, 12.0                             # Gain's ends: the assignment's travel
 EXP_SLOTS = {1: 1, 2: 2}                             # EXP n -> wire slot (parameter 0)
 
@@ -86,8 +91,11 @@ class Rig:
         finally:
             self._inp.force = False
 
+    def setting(self, i):
+        return self.req(24, {118: i}).get(119)
+
     def mode(self):
-        return self.req(24, {118: MODE_ID}).get(119)
+        return self.setting(MODE_ID)
 
     def blocks(self):
         """{wire slot: (on, parameter 0)} of paths 1A and 2A."""
@@ -226,6 +234,46 @@ def emulated_toe(rig):
     return "two presses reported; they bypass and restore both EXP blocks"
 
 
+def tempos(events):
+    return [e[2] for e in events if e[:2] == ("setting", TEMPO_ID)]
+
+
+def no_global_tap(rig):
+    if rig.setting(TEMPO_SELECT_ID) == GLOBAL:
+        raise uc.Skip("Tempo Select is Global: tapping would change the stored global tempo")
+
+
+def emulated_mode(rig):
+    rig.to_mode(STOMP)
+    seen = []
+    for _ in range(2):
+        before = rig.mode()
+        rig.send("press:home", "press:fs6", force=True)
+        got = rig.until(lambda g: any(e[:2] == ("setting", MODE_ID) for e in g), 2)
+        now = rig.mode()
+        if now == before or ("setting", MODE_ID, now) not in got:
+            raise uc.Fail(f"FS6: mode {before} -> {now}, reported {[e for e in got if e[0] == 'setting'] or 'nothing'}")
+        seen.append(now)
+    if seen[1] != STOMP:
+        raise uc.Fail(f"two FS6 presses gave modes {seen}, expected to end in Stomp ({STOMP})")
+    return "two FS6 presses change the footswitch mode and change it back"
+
+
+def emulated_tap(rig):
+    no_global_tap(rig)
+    rig.send("wait:2.5")                                  # (older taps don't count any more)
+    t = rig.clock.monotonic()
+    rig.send(*["press:fs12", f"wait:{TAP_GAP}"] * TAPS)
+    pace = 60 * TAPS / (rig.clock.monotonic() - t)
+    got = tempos(rig.until(lambda g: len(tempos(g)) >= TAPS - 1, 1.0))
+    now = rig.setting(TEMPO_ID)
+    if len(got) != TAPS - 1:
+        raise uc.Fail(f"{TAPS} TAP presses gave {len(got)} tempo reports, expected {TAPS - 1}")
+    if abs(got[-1] - pace) > 0.1 * pace or abs(now - got[-1]) > 0.1:
+        raise uc.Fail(f"TAP at {pace:.0f} BPM reported {got[-1]:.1f}, the Floor has {now:.1f}")
+    return f"{TAPS} TAP presses at {pace:.0f} BPM set the tempo to {now:.1f}"
+
+
 # ------------------------------------------------------------------------------------------------ by foot
 
 class SwitchLog:
@@ -276,6 +324,36 @@ def foot_switches(rig, timeout):
     return f"{len(SWITCHES)} real switches: touch selects, presses bypass and restore their own block"
 
 
+def foot_mode(rig, timeout):
+    """One press at a time: in Preset mode the other switches load presets."""
+    rig.to_mode(STOMP)
+    rig.events(0.2)
+    for i in range(2):
+        before = rig.mode()
+        rig.say(f">> Press FS6 (MODE) once{' more' if i else ', and no other switch'}.")
+        got = rig.until(lambda g: any(e[:2] == ("setting", MODE_ID) for e in g), timeout)
+        if not any(e[:2] == ("setting", MODE_ID) for e in got):
+            raise uc.Fail(f"no mode change seen in {timeout:.0f} s")
+        if rig.mode() == before:
+            raise uc.Fail(f"the mode is still {before} after the press (pressed twice?)")
+    if rig.mode() != STOMP:
+        raise uc.Fail(f"the second press did not bring Stomp mode back (mode {rig.mode()})")
+    return "the real FS6 changes the footswitch mode and changes it back"
+
+
+def foot_tap(rig, timeout):
+    no_global_tap(rig)
+    rig.events(0.2)
+    rig.say(f">> Tap FS12 (TAP) {TAPS} times, at a steady pace.")
+    got = tempos(rig.until(lambda g: len(tempos(g)) >= TAPS - 1, timeout))
+    if len(got) < TAPS - 1:
+        raise uc.Fail(f"{len(got)} tempo changes seen in {timeout:.0f} s, expected {TAPS - 1}")
+    now = rig.setting(TEMPO_ID)
+    if abs(now - got[-1]) > 0.1:
+        raise uc.Fail(f"TAP reported {got[-1]:.1f} BPM, the Floor has {now:.1f}")
+    return f"the real FS12 set the tempo to {now:.1f} BPM (is that your pace?)"
+
+
 def foot_pedal(rig, timeout):
     """Move, toe, move, toe, move: the toe switch must hand the pedal from one EXP to the other each time."""
     rig.set_up_pedal()
@@ -316,10 +394,12 @@ def foot_pedal(rig, timeout):
 
 def plan(mode, only, timeout):
     if mode == "emulated":
-        steps = [("switches", "switches", emulated_switches), ("pedal", "pedal", emulated_pedal),
+        steps = [("switches", "switches", emulated_switches), ("fixed", "mode", emulated_mode),
+                 ("fixed", "tap", emulated_tap), ("pedal", "pedal", emulated_pedal),
                  ("pedal", "toe", emulated_toe)]
     else:
         steps = [("switches", "switches", lambda r: foot_switches(r, timeout)),
+                 ("fixed", "mode", lambda r: foot_mode(r, timeout)), ("fixed", "tap", lambda r: foot_tap(r, timeout)),
                  ("pedal", "pedal + toe", lambda r: foot_pedal(r, timeout))]
     return [(name, fn) for group, name, fn in steps if only in (None, group)]
 
@@ -350,11 +430,19 @@ def run(rig, steps, say=print):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("mode", choices=("emulated", "foot"))
-    ap.add_argument("--only", choices=("switches", "pedal"))
+    ap.add_argument("--only", choices=("switches", "fixed", "pedal"), help="fixed: MODE and TAP")
     ap.add_argument("--timeout", type=float, default=60.0, help="foot: seconds without anything happening")
     ap.add_argument("--services", default=uc.DEFAULT_SERVICES)
     a = ap.parse_args(argv)
-    say = lambda *x: print(*x, flush=True)               # noqa: E731
+    folder = os.path.join(HERE, "checks")                 # (on the Pi: every run leaves its output there)
+    log = os.path.join(folder, time.strftime(f"control-{a.mode}-%Y%m%d-%H%M%S.txt")) if os.path.isdir(folder) else None
+
+    def say(*x):
+        print(*x, flush=True)
+        if log:
+            with open(log, "a") as f:
+                print(*x, file=f)
+
     with uc.Services(a.services.split(), say=say):
         unit = uc.Unit()
         try:

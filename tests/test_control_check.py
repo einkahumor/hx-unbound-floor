@@ -19,6 +19,7 @@ class Floor:
     def __init__(self, fault=None, edited=False, name="New Preset", pedal_fw=True, feet=()):
         self.fault, self.edited, self.name, self.pedal_fw = fault, edited, name, pedal_fw
         self.at, self.mode, self.toe, self.b, self.sw, self.exp = (0, 2), 1, 1, {}, {}, {}
+        self.select_tempo, self.tempo, self.taps = 1, 120.0, []
         self.q, self.ed, self.nf, self.ctl, self.t = [], self, self, self, 0.0
         self.feet, self.sent, self.asked = list(feet), [], 0           # feet wait for a '>>'
 
@@ -29,7 +30,7 @@ class Floor:
     def select(self, s, p): self.at, self.b, self.sw, self.exp = (s, p), {}, {}, {}
 
     def request(self, op, p, timeout=None):
-        if op == 24: return {118: 21, 119: self.mode}
+        if op == 24: return {118: p[118], 119: {21: self.mode, 14: self.select_tempo, 16: self.tempo}[p[118]]}
         if op == 39:
             self.b[p[98]] = [True, 0.0]
             self.sel = min(self.b)                                 # (block 1 is selected after the adds)
@@ -63,7 +64,15 @@ class Floor:
             if self.fault != "toe keeps pedal": self.toe = 3 - self.toe
             self.q.append({105: 41, 106: {70: 12, 63: self.toe == 1, 66: 0}})
             for s in self.exp.values(): self.flip(s)
+        elif kind == "wait": self.t += float(name)
+        elif name == "fs12" and kind == "press":
+            self.t += 0.3
+            self.taps = [t for t in self.taps if self.t - t < 10] + [self.t]
+            if len(self.taps) > 1 and self.fault != "dead tap":
+                self.tempo = 60 / (self.taps[-1] - self.taps[-2]) * (2 if self.fault == "tap doubled" else 1)
+                self.q.append(note(22, {118: 16, 119: self.tempo}))
         elif name == "fs6" and kind == "press":
+            if self.fault == "dead fs6" and self.mode == 0: return
             self.mode = 1 - self.mode
             self.q.append(note(22, {118: 21, 119: self.mode}))
         elif name.startswith("fs"):
@@ -100,7 +109,7 @@ def go(floor, mode="emulated", only=None):
 
     def say(*x):
         lines.append(" ".join(map(str, x)))
-        floor.asked += (100 if "twice each" in lines[-1] else 1) if ">>" in lines[-1] else 0
+        floor.asked += (100 if "twice each" in lines[-1] else 5 if "Tap FS12" in lines[-1] else 1) if ">>" in lines[-1] else 0
 
     out = cc.run(Rig(floor, say, clock=floor), cc.plan(mode, only, 5), say)
     assert floor.at == (0, 2) and floor.mode == 1                  # always put back
@@ -110,12 +119,13 @@ def go(floor, mode="emulated", only=None):
 def test_emulated_passes():
     f = Floor()
     out, _ = go(f)
-    assert out == {"switches": "PASS", "pedal": "PASS", "toe": "PASS"} and f.toe == 1
+    assert out == dict.fromkeys(("switches", "mode", "tap", "pedal", "toe"), "PASS") and f.toe == 1
 
 
 @pytest.mark.parametrize("fault, name, text", [
     ("dead fs2", "switches", "FS2: touch selected nothing"), ("crossed", "switches", "FS3: touch selected [4]"),
-    ("fs9 also fs10", "switches", "FS9: press changed"), ("exp swapped", "pedal", "EXP 1 at 100")])
+    ("fs9 also fs10", "switches", "FS9: press changed"), ("exp swapped", "pedal", "EXP 1 at 100"),
+    ("dead tap", "tap", "0 tempo reports"), ("tap doubled", "tap", "reported")])
 def test_emulated_finds_faults(fault, name, text):
     out, log = go(Floor(fault))
     assert out[name] == "FAIL" and text in log
@@ -124,7 +134,7 @@ def test_emulated_finds_faults(fault, name, text):
 
 def test_no_pedal_command_is_a_skip():
     out, _ = go(Floor(pedal_fw=False))
-    assert out == {"switches": "PASS", "pedal": "SKIP", "toe": "PASS"}
+    assert out == {"switches": "PASS", "mode": "PASS", "tap": "PASS", "pedal": "SKIP", "toe": "PASS"}
 
 
 @pytest.mark.parametrize("kw, text", [({"edited": True}, "unsaved"), ({"name": "My Song"}, "not empty")])
@@ -152,6 +162,32 @@ def test_foot_finds_faults():
     f = Floor(feet=MOVES[:2])                                      # stops after one toe press: it is put back
     out, log = go(f, "foot", "pedal")
     assert out == {"pedal + toe": "FAIL"} and f.toe == 1 and f.sent.count("press:toe") == 1
+
+
+FIXED = ["press:fs6", "press:fs6"] + ["press:fs12"] * 5
+
+
+def test_foot_mode_and_tap():
+    assert go(Floor(feet=FIXED), "foot", "fixed")[0] == {"mode": "PASS", "tap": "PASS"}
+    out, log = go(Floor(fault="dead tap", feet=FIXED), "foot", "fixed")
+    assert out == {"mode": "PASS", "tap": "FAIL"} and "0 tempo changes" in log
+    out, log = go(Floor(feet=FIXED[:1]), "foot", "fixed")          # stops in Preset mode
+    assert out["mode"] == "FAIL" and "no mode change" in log
+
+
+def test_dead_fs6_is_found():
+    f = Floor("dead fs6")
+    f.mode = 0
+    rig = Rig(f, print, clock=f)
+    with pytest.raises(uc.Fail, match="FS6: mode 0 -> 0, reported nothing"):
+        cc.emulated_mode(rig)
+
+
+def test_global_tempo_is_never_tapped():
+    for mode, feet in (("emulated", ()), ("foot", FIXED[:2])):
+        f = Floor(feet=feet)
+        f.select_tempo = 2
+        assert go(f, mode, "fixed")[0] == {"mode": "PASS", "tap": "SKIP"} and not f.taps
 
 
 def test_parse_ignores_idle_and_unknown():

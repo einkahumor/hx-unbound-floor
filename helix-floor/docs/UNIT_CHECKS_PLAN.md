@@ -246,4 +246,7 @@ screenshots. `foot` is tested offline only so far. What the session showed (all 
 - Setting 21 is the footswitch mode: 0 Stomp, 1 Preset. No need to probe it by touch any more (E/touch_assign does).
 - A parameter put on EXP 1 or 2 (37, source 1 or 2) also puts its block's bypass on the toe switch (switch 12).
 - An emulated pedal event moves the EXP it names whatever the toe switch selected: the swap needs a real foot.
-- Not covered: FS12 (TAP), and FS6 beyond changing the mode.
+- FS6 (MODE) reports setting 21 at each change. FS12 (TAP) reports the tempo in use (16, float) at every press after
+  the first: presses 0.66 s apart gave 91.0 BPM, 0.96 s apart 62.5; the stored global tempo (15) didn't move with
+  Tempo Select = Per Preset. Reloading the preset puts the tempo back. With Tempo Select = Global TAP is a SKIP.
+- Not covered: the touch of FS6 and FS12 (FS12's reports nothing), and their long presses.
