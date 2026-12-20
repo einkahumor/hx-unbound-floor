@@ -237,7 +237,7 @@ Ways that stay **M**: the boot screen picture, anything that needs a real foot (
 
 The set-up and the reading back go over USB; only the controls under test are emulated (`emulated`) or used for real
 (`foot`). On CE1, from the Pi: `emulated` passed in about 40 s (10 switches 24 s, EXP 1 / EXP 2 5 s, toe 1 s), without
-screenshots. `foot` is tested offline only so far. What the session showed (all on CE1):
+screenshots. `foot` passed on CE1 the same day (owner): the 10 switches, pedal + toe swap, MODE, TAP. What the session showed (all on CE1):
 
 - The Floor reports on the notify stream: 39 block selected (touch), 41 switch number (0-based) + state, 49 bypass,
   30 parameter, 22 setting. Adding 10 blocks (39) took 0.7 s, assigning 10 switches (56) 0.1 s.
