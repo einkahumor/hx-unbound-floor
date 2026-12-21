@@ -1,0 +1,82 @@
+"""audio_check.py's signal side, offline: tones in, levels out, judged; the cases are well formed. No sound cards."""
+import os
+import sys
+
+import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "helix-floor", "floor", "auto"))
+import audio_cases  # noqa: E402
+import audio_check as ac  # noqa: E402
+
+
+def outputs(routing, gain_db=-6.0, pink_db=-40.0, seed=0):
+    """A fake Floor: {output: [sources]} -> recorded samples; Aux is pink-ish noise, everything else a faint hiss."""
+    rnd = np.random.default_rng(seed)
+    t = tones = ac.tones(list(ac.SOURCES), seconds=1.0)
+    n = t["WING"].shape[0]
+    white = rnd.normal(0, 1, n)
+    sp = np.fft.rfft(white) / np.sqrt(np.maximum(np.fft.rfftfreq(n, 1 / ac.RATE), 1.0))
+    pink = np.fft.irfft(sp, n)
+    pink *= 10 ** (pink_db / 20) / np.sqrt(np.mean(pink ** 2))
+    rec = {}
+    for o in ac.OUTS:
+        x = rnd.normal(0, 1e-5, n)
+        for s in routing.get(o, []):
+            if s == ac.AUX:
+                x = x + pink
+            else:
+                c, i, _ = ac.SOURCES[s]
+                x = x + tones[c][:, i] * 10 ** (gain_db / 20)
+        rec[o] = x
+    return rec
+
+
+def test_bytes_round_trip():
+    a = ac.tones(["Guitar", "USB 3"], seconds=0.1)
+    for card, (ch, _, nb) in ac.CARDS.items():
+        back = ac.from_bytes(ac.to_bytes(a[card], nb), ch, nb)
+        assert np.max(np.abs(back - a[card])) < 1e-6
+
+
+def test_levels_find_each_tone_and_the_pink_noise():
+    lv = ac.levels(outputs({"XLR L": ["Guitar", "USB 4"], "Phones R": ["Aux"]}))
+    assert abs(lv["XLR L"]["Guitar"] - (-26.0)) < 0.5 and abs(lv["XLR L"]["USB 4"] - (-26.0)) < 0.5
+    assert lv["XLR L"]["Mic"] < ac.ABSENT and lv["XLR L"][ac.AUX] < ac.AUX_ABSENT
+    assert lv["Phones R"][ac.AUX] > ac.AUX_PRESENT
+    assert ac.judge(lv, {"XLR L": ["Guitar", "USB 4"], "Phones R": ["Aux"]}) == []   # the noise is no Guitar tone
+
+
+def test_a_tone_in_pink_noise_is_found():
+    lv = ac.levels(outputs({"XLR L": ["Aux", "Guitar", "Return 1"]}))
+    assert ac.judge(lv, {"XLR L": ["Aux", "Guitar", "Return 1"]}) == []
+
+
+def test_judge_passes_the_right_routing_and_names_wrong_ones():
+    want = {"XLR L": ["Guitar"], "XLR R": ["Guitar"]}
+    assert ac.judge(ac.levels(outputs(want)), want) == []
+    wrong = ac.judge(ac.levels(outputs({"XLR L": ["Guitar"], "XLR R": ["Mic"], "Send 1": ["Aux"]})), want)
+    assert any("XLR R: Guitar missing" in w for w in wrong)
+    assert any("XLR R: Mic there" in w for w in wrong) and any("Send 1: Aux there" in w for w in wrong)
+
+
+def test_cases_are_well_formed():
+    names = [c["name"] for c in audio_cases.CASES]
+    assert len(names) == len(set(names))
+    for c in audio_cases.CASES:
+        for p in ("path1", "path2"):
+            if p in c:
+                assert c[p][0] in ac.INPUTS and c[p][1] in ac.OUTPUTS, (c["name"], c[p])
+        for ph in c.get("phases", [{"expect": c.get("expect", {})}]):
+            for o, srcs in ph["expect"].items():
+                assert o in ac.OUTS, (c["name"], o)
+                assert all(s in ac.SOURCES or s == ac.AUX for s in srcs), (c["name"], srcs)
+            assert all(s in ac.SOURCES for s in ph.get("play", c.get("play", ac.DEFAULT_PLAY)))
+        if "gate" in c:
+            assert c["gate"][1] in ac.KEYS
+
+
+def test_select_by_name_and_group():
+    cs = audio_cases.CASES
+    assert {c["name"] for c in ac.select(cs, ["digital"])} >= {"digital-mono", "digital-lr", "phones-digital-11"}
+    assert [c["name"] for c in ac.select(cs, ["gate-usb3"])] == ["gate-usb3"]
+    assert len(ac.select(cs, ["all"])) == len(cs)
