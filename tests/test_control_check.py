@@ -16,8 +16,9 @@ def note(kind, q, **p):
 class Floor:
     """Enough of the Floor as seen on CE1 2026-12-20. `fault` breaks one thing."""
 
-    def __init__(self, fault=None, edited=False, name="New Preset", pedal_fw=True, feet=()):
+    def __init__(self, fault=None, edited=False, name="New Preset", pedal_fw=True, feet=(), ten=True, touch=1):
         self.fault, self.edited, self.name, self.pedal_fw = fault, edited, name, pedal_fw
+        self.ten, self.touch = ten, touch
         self.at, self.mode, self.toe, self.b, self.sw, self.exp = (0, 2), 1, 1, {}, {}, {}
         self.select_tempo, self.tempo, self.taps = 1, 120.0, []
         self.q, self.ed, self.nf, self.ctl, self.t = [], self, self, self, 0.0
@@ -30,7 +31,7 @@ class Floor:
     def select(self, s, p): self.at, self.b, self.sw, self.exp = (s, p), {}, {}, {}
 
     def request(self, op, p, timeout=None):
-        if op == 24: return {118: p[118], 119: {21: self.mode, 14: self.select_tempo, 16: self.tempo}[p[118]]}
+        if op == 24: return {118: p[118], 119: {21: self.mode, 14: self.select_tempo, 16: self.tempo, 19: self.ten, 17: self.touch}[p[118]]}
         if op == 39:
             self.b[p[98]] = [True, 0.0]
             self.sel = min(self.b)                                 # (block 1 is selected after the adds)
@@ -79,10 +80,11 @@ class Floor:
         elif name.startswith("fs"):
             i = int(name[2:]) - 1
             if self.mode != 0: raise AssertionError("a footswitch in Preset mode loads a preset")
+            if not self.ten and i in (0, 6): raise AssertionError("FS1 / FS7 are Up / Down with 8 switches")
             if self.fault == "dead fs2" and i == 1 or i not in self.sw: return
             s = self.sw[i]
             if self.fault == "crossed" and i in (2, 3): s = self.sw[5 - i]
-            if (kind == "touch" or real) and s != self.sel:
+            if (kind == "touch" and self.touch in (1, 3) or real) and s != self.sel:
                 self.sel = s
                 self.q.append(note(39, {98: s, 26: 0}))
             if kind == "press":
@@ -189,6 +191,24 @@ def test_global_tempo_is_never_tapped():
         f = Floor(feet=feet)
         f.select_tempo = 2
         assert go(f, mode, "fixed")[0] == {"mode": "PASS", "tap": "SKIP"} and not f.taps
+
+
+FEET8 = [f"press:fs{n}" for n in (2, 2, 3, 3, 4, 4, 5, 5, 8, 8, 9, 9, 10, 10, 11, 11)]
+
+
+def test_eight_switches_leave_fs1_and_fs7_alone():
+    f = Floor(ten=False)
+    out, log = go(f)
+    assert out["switches"] == "PASS" and "8 switches" in log and not any(s in ("press:fs1", "press:fs7", "touch:fs1",
+                                                                                "touch:fs7") for s in f.sent)
+    out, log = go(Floor(ten=False, feet=FEET8), "foot", "switches")
+    assert out == {"switches": "PASS"} and "not FS1, FS6, FS7 or FS12" in log
+
+
+def test_touch_select_off_is_not_required():
+    f = Floor(touch=2)
+    out, log = go(f)
+    assert out["switches"] == "PASS" and "touch not checked" in log and not any(s.startswith("touch") for s in f.sent)
 
 
 def test_parse_ignores_idle_and_unknown():

@@ -30,8 +30,19 @@ sys.path[:0] = [HERE, os.path.join(HERE, "hx")]
 import unit_check as uc  # noqa: E402
 
 GAIN = 260                                           # Volume/Pan > Gain, mono: 0.5 % of a DSP, parameter 0 in dB
-SWITCHES = [1, 2, 3, 4, 5, 7, 8, 9, 10, 11]          # FS6 is MODE, FS12 is TAP
-SLOTS = {fs: uc.wire_slot(i // 5, i % 5) for i, fs in enumerate(SWITCHES)}      # footswitch -> wire slot
+SWITCHES = [1, 2, 3, 4, 5, 7, 8, 9, 10, 11]          # Stomp Mode Switches = 10 (setting 19 true); FS6 MODE, FS12 TAP
+SWITCHES_8 = [2, 3, 4, 5, 8, 9, 10, 11]              # 8 Switches: FS1 / FS7 are Up / Down (banks, presets or snapshots,
+#                                                     setting 20) in Stomp mode too: never pressed (CE1 2026-12-22, f5)
+LAYOUT_ID, SELECT_ID = 19, 17                        # Stomp Mode Switches; Stomp Select: 0 Off, 1 Touch, 2 Press, 3 both
+
+
+def layout(switches):
+    """footswitch -> wire slot: the first half on path 1A, the rest on 2A, each from slot 1."""
+    half = (len(switches) + 1) // 2
+    return {fs: uc.wire_slot(i // half, i % half) for i, fs in enumerate(switches)}
+
+
+SLOTS = layout(SWITCHES)
 TOE = 12                                             # the toe switch's 0-based number in a 41
 MODE_ID, STOMP = 21, 0
 TEMPO_SELECT_ID, GLOBAL, TEMPO_ID = 14, 2, 16        # 16: the tempo of the preset or snapshot (edit buffer)
@@ -50,6 +61,7 @@ class Rig:
         self.u, self.say, self.clock = unit, say, clock or getattr(unit, "clock", time)
         self.origin = self.mode0 = None
         self.toe_odd = False
+        self.switches, self.slots, self.touch_selects = SWITCHES, SLOTS, True
 
     def req(self, op, params):
         return self.u.request(op, params)
@@ -99,15 +111,25 @@ class Rig:
         self.u.set_blob(uc.test_blob(self.u.get_blob()))
 
     def add(self, slots):
-        for s in slots:
-            self.req(39, {98: s, 99: {19: 6, 20: {24: {23: False, 25: GAIN, 26: -1}, 9: 1, 10: True}}})
+        """Gain blocks by command 39, read back: a set-up that didn't take is a FAIL that names what the unit answered."""
+        answers = {s: self.req(39, {98: s, 99: {19: 6, 20: {24: {23: False, 25: GAIN, 26: -1}, 9: 1, 10: True}}})
+                   for s in slots}
+        have = self.blocks()
+        lost = [s for s in slots if s not in have]
+        if lost:
+            raise uc.Fail(f"set-up: no block in slots {lost} after add-block (answers {[answers[s] for s in lost]}; "
+                          f"the paths hold {sorted(have)})")
 
     def set_up_switches(self):
+        """The Global Settings decide which switches are stomp switches and whether a touch selects: read, not changed."""
+        self.switches = SWITCHES if self.setting(LAYOUT_ID) is True else SWITCHES_8
+        self.slots = layout(self.switches)
+        self.touch_selects = self.setting(SELECT_ID) in (1, 3)
         self.clear()
-        self.add(SLOTS.values())
-        for fs, slot in SLOTS.items():
+        self.add(self.slots.values())
+        for fs, slot in self.slots.items():
             self.req(56, {98: slot, 102: fs - 1})
-        for fs, slot in SLOTS.items():                    # (33 takes the number 1-based, answers 0-based)
+        for fs, slot in self.slots.items():               # (33 takes the number 1-based, answers 0-based)
             bound = [b[69][98] for b in self.req(33, {102: fs}).get(67) or [] if 69 in b]
             if bound != [slot]:
                 raise uc.Fail(f"FS{fs} carries slots {bound} after the assignment, expected [{slot}]")
@@ -147,13 +169,14 @@ class Rig:
 # ------------------------------------------------------------------------------------------------ emulated
 
 def switch_problems(rig, fs):
-    """Touch, press, press on one switch -> list of problems (empty: right)."""
-    slot, bad = SLOTS[fs], []
-    rig.send(f"touch:fs{fs}")
-    got = rig.until(lambda g: any(e[0] == "selected" for e in g), 1.0)
-    chosen = [e[1] for e in got if e[0] == "selected"]
-    if chosen != [slot]:
-        bad.append(f"touch selected {chosen or 'nothing'}, expected slot {slot}")
+    """Touch (when Stomp Select has touch), press, press on one switch -> list of problems (empty: right)."""
+    slot, bad = rig.slots[fs], []
+    if rig.touch_selects:
+        rig.send(f"touch:fs{fs}")
+        got = rig.until(lambda g: any(e[0] == "selected" for e in g), 1.0)
+        chosen = [e[1] for e in got if e[0] == "selected"]
+        if chosen != [slot]:
+            bad.append(f"touch selected {chosen or 'nothing'}, expected slot {slot}")
     before = rig.blocks()
     for _ in range(2):
         want = not before[slot][0]
@@ -172,10 +195,17 @@ def switch_problems(rig, fs):
 def emulated_switches(rig):
     rig.set_up_switches()
     rig.to_mode(STOMP)
-    bad = {fs: p for fs in SWITCHES if (p := switch_problems(rig, fs))}
+    bad = {fs: p for fs in rig.switches if (p := switch_problems(rig, fs))}
     if bad:
         raise uc.Fail("; ".join(f"FS{fs}: {', '.join(p)}" for fs, p in bad.items()))
-    return f"{len(SWITCHES)} switches: touch selects, two presses bypass and restore, only their own block"
+    return f"{switch_names(rig)}: {'touch selects, ' if rig.touch_selects else ''}two presses bypass and restore, " \
+           "only their own block" + ("" if rig.touch_selects else " (Stomp Select without Touch: touch not checked)")
+
+
+def switch_names(rig):
+    if rig.switches == SWITCHES:
+        return "FS1-FS5 and FS7-FS11 (10 switches)"
+    return "FS2-FS5 and FS8-FS11 (8 switches; FS1 / FS7 are Up / Down, not pressed)"
 
 
 def emulated_pedal(rig):
@@ -257,12 +287,13 @@ def emulated_tap(rig):
 class SwitchLog:
     """What the real footswitches have shown so far, in any order. A press includes a touch, so two presses are enough."""
 
-    def __init__(self):
-        self.touched, self.states, self.wrong = set(), {fs: set() for fs in SWITCHES}, []
+    def __init__(self, slots=None, touch=True):
+        self.slots, self.touch = slots or SLOTS, touch
+        self.touched, self.states, self.wrong = set(), {fs: set() for fs in self.slots}, []
         self.last = None
 
     def add(self, e):
-        by_slot = {s: fs for fs, s in SLOTS.items()}
+        by_slot = {s: fs for fs, s in self.slots.items()}
         if e[0] == "selected" and e[1] in by_slot:
             self.touched.add(by_slot[e[1]])
         elif e[0] == "switch":
@@ -275,8 +306,8 @@ class SwitchLog:
 
     def missing(self):
         out = {}
-        for fs in SWITCHES:
-            m = ([] if fs in self.touched else ["touch"]) + ([] if len(self.states[fs]) == 2 else
+        for fs in self.slots:
+            m = ([] if fs in self.touched or not self.touch else ["touch"]) + ([] if len(self.states[fs]) == 2 else
                                                              ["press"] if self.states[fs] else ["2 presses"])
             if m:
                 out[fs] = " + ".join(m)
@@ -286,9 +317,10 @@ class SwitchLog:
 def foot_switches(rig, timeout):
     rig.set_up_switches()
     rig.to_mode(STOMP)
-    log, shown, quiet = SwitchLog(), None, rig.clock.monotonic()
+    log, shown, quiet = SwitchLog(rig.slots, rig.touch_selects), None, rig.clock.monotonic()
     rig.events(0.2)
-    rig.say("\n>> Press FS1-FS5 and FS7-FS11 twice each, in any order (not FS6 or FS12).")
+    others = "FS6 or FS12" if rig.switches == SWITCHES else "FS1, FS6, FS7 or FS12"
+    rig.say(f"\n>> Press {switch_names(rig).split(' (')[0]} twice each, in any order (not {others}).")
     while log.missing() and rig.clock.monotonic() - quiet < timeout:
         for e in rig.events(0.1):
             quiet = rig.clock.monotonic()
@@ -299,7 +331,8 @@ def foot_switches(rig, timeout):
             rig.say("   left: " + (", ".join(f"FS{fs} ({w})" for fs, w in left.items()) or "none"))
     if log.wrong or log.missing():
         raise uc.Fail("; ".join(log.wrong + [f"FS{fs}: no {w} seen" for fs, w in log.missing().items()]))
-    return f"{len(SWITCHES)} real switches: touch selects, presses bypass and restore their own block"
+    return f"{switch_names(rig)} by foot: {'touch selects, ' if rig.touch_selects else ''}presses bypass and " \
+           "restore their own block"
 
 
 def foot_mode(rig, timeout):

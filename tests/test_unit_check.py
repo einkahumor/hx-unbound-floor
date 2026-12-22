@@ -203,7 +203,7 @@ class SimE(FakeUnit):
         self.view, self.page, self.sel, self.listen, self.msg = "home", 1, 1, {}, False
         self.row, self.col, self.mode, self.fs6, self.toes = 0, 1, 1, 0, 0       # mode 1: Preset (the owner's)
         self.toe, self.sw, self.exp, self.taps, self.tempo, self.tempo_select = 1, {}, {}, [], 120.0, 1
-        self.added = []
+        self.added, self.ten = [], True
 
     def monotonic(self):
         return self.t
@@ -277,7 +277,7 @@ class SimE(FakeUnit):
     # -- the USB side
     def request(self, op, p=None, timeout=5):
         if op == 24:
-            return {118: p[118], 119: {21: self.mode, 14: self.tempo_select, 16: self.tempo}.get(p[118])}
+            return {118: p[118], 119: {21: self.mode, 14: self.tempo_select, 16: self.tempo, 19: self.ten, 17: 1}.get(p[118])}
         if op == 39:
             return self.add_block(p[98], p[99][20][24][25])
         if op == 56:
@@ -393,6 +393,7 @@ class SimE(FakeUnit):
             if self.mode != 0:
                 assert verb == "touch", "a footswitch pressed in Preset mode (it loads a preset)"
                 return
+            assert self.ten or fs not in (1, 7), "FS1 / FS7 are Up / Down with 8 switches (a bank change)"
             if verb == "touch" and len(w) > 2 and w[2] == "long":
                 if self.broken != "touch":
                     self.view = "assign"
@@ -542,6 +543,13 @@ def test_restore_puts_mode_back_after_a_crash(tmp_path):
     rc, r = run_e(tmp_path, u)
     assert r["switches"]["status"] == "ERROR" and r["restore"]["status"] == "PASS"
     assert u.mode == 1 and u.cur == (0, 0)
+
+
+def test_eight_stomp_switches(tmp_path):
+    u = SimE()
+    u.ten = False
+    rc, r = run_e(tmp_path, u)
+    assert r["switches"]["status"] == "PASS" and "8 switches" in r["switches"]["detail"] and rc == 0
 
 
 def test_touch_caught_while_held(tmp_path):

@@ -10,3 +10,4 @@ the Pi, with `unit_check.py`, `floor_input.py` and `hx/` beside them. Findings: 
 | `f2_exp.py` | 2026-12-20 | unassigned switches report nothing; EXP on a parameter puts the block on the toe switch; emulated EXP names its pedal |
 | `f3_tap.py` | 2026-12-20 | FS6 reports setting 21 (footswitch mode); TAP reports the tempo (16) from the second press on |
 | `f4_select.py` | 2026-12-22 | op 78, the joystick and the Amp key report the block they select (39); the Bypass key and knob 1 act on it |
+| `f5_switch_loss.py` | 2026-12-22 | with Stomp Mode Switches = 8 (setting 19 false) FS1 / FS7 are Bank Up / Down in Stomp mode too: FS1 twice, then FS2 loaded preset 02A of setlist 7 |
