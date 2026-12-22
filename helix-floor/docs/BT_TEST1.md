@@ -1,7 +1,13 @@
 # BT1: build tags on upstream main (`--tag`, branch `floor-build-tag` d1ff67c)
 
-Status: **built 2026-12-22, not flashed**. Tag `BT1` (code BT = build tags, rebased for the upstream PR). Owner,
-2026-12-22: "start BT1" (build, flash and test in one go). Recovery: CE1 (`a53d3756`).
+Status: **scripted checks PASSED on the unit 2026-12-22; by-hand steps (4) pending.** Built 2026-12-22; flashed
+2026-12-22 22:14–22:33 from the Pi (new flasher: 5773 steps answered, 17.8 min, unit back as P21; settings after:
+158 = 1, 120 = 0x50000000, BT1's pack word at its defaults; log `captures/flasher-20261222-221434-flash.log`). Suite R
+after the flash PASSED (`captures/checks-20261222-223315`). Suite RE (`~/floor-ce/checks/bt1-1`): 18 PASS, 8 SKIP,
+0 FAIL; again with the new refs `checks/ref-bt1` (`bt1-2`): **19 PASS, 7 SKIP, 0 FAIL** (screen_ref 1.58 %, picker
+0.00 %). The SKIPs are what BT1 lacks: Hard Gate Key and its 5 Key Listen checks, the pedal through 0x51. Tag `BT1`
+(code BT = build tags, rebased for the upstream PR). Owner, 2026-12-22: "start BT1" (build, flash and test in one
+go). Recovery: CE1 (`a53d3756`).
 
 Why: the #76 comment (2026-12-19) promises a unit test of the rebased tag stage before the build tags PR. This is it.
 This doc lives on `build-log`, not on `floor-build-tag`, so the PR branch stays as pushed.
