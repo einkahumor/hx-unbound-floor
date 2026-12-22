@@ -49,6 +49,7 @@ class Floor:
         return q + [{105: 22, 106: {82: 0, 68: 10, 121: 27, 106: None}}]
 
     def monotonic(self): return self.t
+    def notes(self, seconds=0.05): return [e for e in map(cc.parse, self.drain(seconds)) if e]
 
     def act(self, step, real=False):
         kind, name, *v = step.split(":")

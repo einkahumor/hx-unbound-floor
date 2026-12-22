@@ -8,7 +8,8 @@ Set-up goes over USB (HX Edit's commands), the result comes from the unit's own 
 buffer: no screenshots. On the empty scratch preset (the last of the last setlist): 10 Gain blocks (5 on path 1A, 5 on
 2A), bypass on FS1..5 and FS7..11; then Gain of slot 1 on EXP 1 and of slot 2 on EXP 2. Stomp mode is needed (setting
 21: 0 Stomp, 1 Preset); FS6 is sent if it isn't on, and again at the end. Only the edit buffer changes, nothing is saved;
-the preset that was on is loaded again. Refuses to start with unsaved edits.
+the preset that was on is loaded again. Refuses to start with unsaved edits. unit_check.py's suite E runs the emulated
+checks too (E/switches .. E/toe), on its own scratch preset.
 
 Learned on CE1 2026-12-20 (docs/UNIT_CHECKS_PLAN.md): a touch reports "selected" (39), a press the switch (41: 0-based
 number, state) and the block's bypass (49), a pedal the parameter (30), the mode the setting (22). An unassigned switch
@@ -39,39 +40,22 @@ LOW, HIGH = -120.0, 12.0                             # Gain's ends: the assignme
 EXP_SLOTS = {1: 1, 2: 2}                             # EXP n -> wire slot (parameter 0)
 
 
-def parse(m):
-    """One notification -> ("selected", slot) | ("switch", 0-based number, state) | ("bypass", slot, on) |
-    ("param", slot, index, value) | ("setting", id, value) | None (idle, or nothing this check uses)."""
-    if not isinstance(m, dict) or not isinstance(m.get(106), dict):
-        return None
-    kind, p = m.get(105), m[106]
-    q = p.get(106) if isinstance(p.get(106), dict) else {}
-    if kind == 39 and 98 in q:
-        return "selected", q[98]
-    if kind == 41 and 70 in p:
-        return "switch", p[70], bool(p.get(63))
-    if kind == 49 and 98 in q and 59 in q:
-        return "bypass", q[98], bool(q[59])
-    if kind == 30 and 98 in q and 119 in q:
-        return "param", q[98], q.get(28), q[119]
-    if kind == 22 and 118 in q:
-        return "setting", q[118], q.get(119)
-    return None
+parse = uc.parse_note                                # one notification -> an event tuple (unit_check.parse_note)
 
 
 class Rig:
     """The unit with the test preset on it."""
 
-    def __init__(self, unit, say=print, clock=time):
-        self.u, self.say, self.clock = unit, say, clock
+    def __init__(self, unit, say=print, clock=None):
+        self.u, self.say, self.clock = unit, say, clock or getattr(unit, "clock", time)
         self.origin = self.mode0 = None
         self.toe_odd = False
 
     def req(self, op, params):
-        return self.u.open().ed.request(op, params, timeout=5)
+        return self.u.request(op, params)
 
     def events(self, seconds=0.05):
-        return [e for e in map(parse, self.u.open().nf.drain(seconds)) if e]
+        return self.u.notes(seconds)
 
     def until(self, done, timeout):
         """Collect events until done(events) or timeout; a last short look catches what came with the awaited one."""
@@ -81,15 +65,8 @@ class Rig:
         return got + self.events(0.1)
 
     def send(self, *steps, force=False):
-        import floor_input
-        if getattr(self, "_inp", None) is None:
-            self._inp = floor_input.Input(ctl=self.u.open())
         self.events()                                     # what is left from before doesn't count
-        self._inp.force = force
-        try:
-            floor_input.run_steps(self._inp, floor_input.colon_steps(list(steps)))
-        finally:
-            self._inp.force = False
+        self.u.events(list(steps), force=force, settle=0)
 
     def setting(self, i):
         return self.req(24, {118: i}).get(119)
@@ -218,6 +195,7 @@ def emulated_pedal(rig):
 
 
 def emulated_toe(rig):
+    rig.set_up_pedal()                                    # its own set-up: the toe switch needs no pedal command
     before = rig.blocks()
     states = []
     for _ in range(2):
