@@ -1,7 +1,10 @@
 # Scripted unit checks (roadmap #3)
 
-Status 2026-12-18: **steps 0–3 done**: suites R + E **21 / 21 PASS** on CE1 from the Pi (run `checks/re13`). Branch `floor-unit-checks` (from `floor-control-emu`, local only,
-worktree `~/Code/hx-unbound-floor-uc`). The unit is on CE1 (a53d3756).
+Status 2026-12-22: **suite E set up over USB, general checks on stock blocks**: suites R + E **26 / 26 PASS** on CE1
+from the Pi (run `checks/re16`, 272 s), see "Suite E over USB" at the end. Branch `floor-unit-checks-usb` (from
+`floor-unit-checks`, local only, worktree `~/Code/hx-unbound-floor-ucg`). 2026-12-18: steps 0–3 done, 21 / 21 PASS
+(`checks/re13`). Branch `floor-unit-checks` (from `floor-control-emu`, local only, worktree
+`~/Code/hx-unbound-floor-uc`). The unit is on CE1 (a53d3756).
 
 Goal: after each flash, one command on the Pi runs the checks the owner has been doing by hand (boot tag, controls,
 Hard Gate Key, Key Listen + Clear Listen, Headphones Monitor, power-cycle) and writes a report: PASS / FAIL / SKIP /
@@ -250,3 +253,38 @@ screenshots. `foot` passed on CE1 the same day (owner): the 10 switches, pedal +
   the first: presses 0.66 s apart gave 91.0 BPM, 0.96 s apart 62.5; the stored global tempo (15) didn't move with
   Tempo Select = Per Preset. Reloading the preset puts the tempo back. With Tempo Select = Global TAP is a SKIP.
 - Not covered: the touch of FS6 and FS12 (FS12's reports nothing), and their long presses.
+
+## Suite E over USB (2026-12-22)
+
+Owner 2026-12-20 / 22: the set-up goes over USB, only the control under test is emulated, the general checks use stock
+blocks, and a check whose feature a build lacks is a SKIP, so the checks also run on other people's builds (first:
+the build tags build). What changed in `unit_check.py`:
+
+- Each check sets up its own preset on the scratch preset as HX Edit does: emptied, blocks added (39), one selected
+  (78), switches and pedals assigned (56 / 37). Results come from the edit buffer and the notifications (39 selected,
+  49 bypass, 30 parameter, 22 setting), the screen only for the picker, the meter, Key Listen and Bypass Assign.
+- General checks (stock Gain 260, amps 44 / 35, UK Wah 272): bypass, knob, path2 (joystick down / up), amp, picker
+  (Wah -> Mono, first; reference `e_picker_wah.png`), dsp_meter; and control_check's emulated checks: switches, mode,
+  tap, pedal, toe. E/touch_assign switches to Stomp mode by setting 21 (no probing by touch any more).
+- Feature checks: E/hgk_picker looks for Hard Gate Key in the model list (Dynamics -> Sidechain); only when it is there
+  do hgk_load, listen_clear, exclusive, listen_path2 and key_labels run (command 39 never gets a model the build may
+  not have: an odd add-block once crashed a POD Go, Fretwire). E/dsp_meter looks for the P1 / P2 boxes' edges; E/pedal
+  SKIPs when an emulated EXP moves nothing (classes 5..7 of 0x51 only get the reply without `NAM_INPUT_EXT`, upstream
+  too). `--expect hgk,exp,meter` makes a missing feature a FAIL (for our own builds); the report lists what was found.
+- R/settings: 120 may hold upstream's settings pack word (bits 30..27 = 0xA, upstream `settings.py`): a PASS, noted.
+- E/restore: the toe switch, the footswitch mode and the preset, through control_check's Rig.
+
+Learned on CE1 (scripts in `auto/explore/`):
+
+- f4: op 78 selects (and reports 39); the Bypass key and knob 1 act on that block (Gain +4 counts: 0.0 -> 5.4 dB).
+  Joystick down / up / right / left and the Amp key report the block they select (Amp: 3 -> 4 -> 3).
+- f5: the unit's **Stomp Mode Switches is 8 Switches** now (setting 19 false; 10 on 2026-12-18 and 20, cause not
+  known). Then FS1 / FS7 are Bank Up / Down in Stomp mode too: E/switches pressed FS1 twice and FS2 then loaded
+  setlist 7 02A (`checks/re14`, `re15`: ERROR, nothing saved). The check now reads 19 and Stomp Select (17) and never
+  changes them: with 8 switches it uses FS2-5 / FS8-11 and leaves FS1 / FS7 alone; without Touch it skips the touch.
+- The picker adds the model where the selection is. Joystick up from path 1 went to path 2, so the Wah and Hard Gate
+  Key both landed on path 2A slot 1; the picker checks look on both paths.
+
+Run `checks/re16` (`run --suite RE --expect-tag CE1 --expect hgk,exp,meter --ref checks/ref-ce1`): **26 / 26 PASS**,
+272 s (key_labels 56 s, the Listen checks 23..26 s each), unit back on setlist 2 04D in Preset mode. Not yet run on a
+build without the features (the build tags build is next).
