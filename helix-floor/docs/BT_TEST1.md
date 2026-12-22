@@ -1,0 +1,71 @@
+# BT1: build tags on upstream main (`--tag`, branch `floor-build-tag` d1ff67c)
+
+Status: **built 2026-12-22, not flashed**. Tag `BT1` (code BT = build tags, rebased for the upstream PR). Owner,
+2026-12-22: "start BT1" (build, flash and test in one go). Recovery: CE1 (`a53d3756`).
+
+Why: the #76 comment (2026-12-19) promises a unit test of the rebased tag stage before the build tags PR. This is it.
+This doc lives on `build-log`, not on `floor-build-tag`, so the PR branch stays as pushed.
+
+## Build
+
+Upstream's builder mix SPMN (boot screen, NAM Pedal + Lite blocks, DSP meter + Focus View, real-gear names; on the
+builder's REFERENCE list) plus `--tag BT1`, in worktree `hx-unbound-floor-bt` at `floor-build-tag` d1ff67c
+(upstream main d2aa6b1 + the one build tags commit). Python: a venv from `requirements-dev.txt` (nam-lite's venv has
+no Pillow).
+
+```bash
+NAM_STAGE_DIR=<scratch> python helix-floor/floor/build_floor2.py <stock .hxf> --mix SPMN \
+  -o ~/Code/floor-builds/Helix_Floor_BT_BT1.hxf --tag BT1
+```
+
+| Build | File | MD5 | Log |
+|---|---|---|---|
+| **Test** | `Helix_Floor_BT_BT1.hxf` | `3b468e6d953edfea8627812ddba4d46f` | `build_bt1.log` |
+| Reference (same command without `--tag`; PC only, not kept) | `Helix_Floor_UNBOUND_SPMN.hxf` | `3f02d6c01cdf02b54669bd0e33e9373f` (= the builder's REFERENCE for SPMN) | - |
+| Recovery | `Helix_Floor_CE_CE1.hxf` | `a53d3756e9da021fb7d8acf3f969628e` | `build_ce1.log` |
+
+Checks passed: build log without errors; the same PASS / `ALL OK` lines as the reference (`l6ia_verify` ALL OK,
+`test_arm_guards.py`, `test_ir_title.py`); the two logs differ only in the tag stage and the file names;
+`tests/test_floor_build_tag.py` + `tests/test_firmware_map.py` with `HX_FLOOR_HXF`: 48 passed. On d1ff67c
+(2026-12-21): fast suite 1360 passed / 24 skipped.
+
+## What changed from the reference
+
+Entry 0 only (Entries 1..15 identical, ediff). In the unpacked image 55 bytes differ:
+- the boot screen label `Firmware` -> `BT1` (at 0x13d654 in the file);
+- the Global Settings format `Firmware Version %01d.%02d.%01d%c` -> `BT1 Firmware %01d.%02d.%01d%c` (at 0xec920);
+- the header checksums (0x2c, 0x44, 0x244).
+
+In this rebase the tag stage runs last, right before packing.
+
+**From CE1 to BT1** (until the unit goes back): BT1 is upstream's tree, so it has no Hard Gate Key / Sidechain, Key
+Listen, Key Listen Output, Headphones Monitor 4..11 or pedal through 0x51. Setting 120 is CE1's Key Listen Output and
+one of upstream's pack words: `pi_run.sh flash` sets it to Phones (1) first, and BT1 reads a word without the pack
+magic as all defaults (SETTINGS.md). New on the unit: upstream's metronome and browsing settings (off / default until
+changed).
+
+## On the unit
+
+1. **Boot** (scripted: suite R after the flash, `--expect-tag BT1`; by eye too): boot screen grey `BT1`, Global
+   Settings `BT1 Firmware 3.80.0-7d01f5e`.
+2. **Suite R** (scripted, read-only; `pi_run.sh flash` runs it after a good flash).
+3. **Suite RE** (scripted, Pi `~/floor-ce`): `unit_check.py run --suite RE --expect-tag BT1 --expect meter --out
+   checks/bt1-1`. Hard Gate Key and EXP SKIP (not in BT1). Make `checks/ref-bt1` from it after checking the
+   pictures by eye.
+4. **By hand** (owner): a power cycle and a second boot (tag again); play through a preset (sound normal).
+
+| Result | Means | Next |
+|---|---|---|
+| 1–4 pass | the rebased tag stage works on upstream main's tree | build tags PR on the owner's word; flash CE1 back if wanted |
+| tag missing or wrong, the rest fine | the stage wrote a string the unit doesn't show | compare with PHM2 (passed) and the two string addresses |
+| E fails, R passes | more likely a check or the setup than the tag (Entry 0 strings only) | look at the failing check first |
+| boot fails / hang | upstream's SPMN at d2aa6b1 has never run on a Floor that we know of | recovery CE1 |
+
+Risk: **low** for the tag (two strings and the checksums, as on PHM2, which passed). The base is the bigger
+unknown: the builder's TESTED list is empty, so no build of upstream main's tree is known to have run on a Floor.
+
+Recovery: CE1 (`Helix_Floor_CE_CE1.hxf`, `a53d3756`), from the Pi; Update Mode by footswitches 6 + 12 at power-on.
+Back on CE1, setting 120 holds what BT1 left there: `pi_run.sh flash` writes Phones before the flash; if that write
+doesn't take, set Key Listen Output by hand.
+
+Before installing other firmware: Headphones Monitor back to 1..3 (pi_run.sh flash does it itself).

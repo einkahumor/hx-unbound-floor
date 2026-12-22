@@ -72,6 +72,7 @@ features before that. Start a new code when the work moves to a new feature, and
 | `SCL` | Sidechain labels: Hard Gate Key's Low Cut / High Cut and Key Digital L / R (SIDECHAIN.md, SCL_TEST1.md, branch `floor-sidechain`) |
 | `HGS` | Hard Gate Key Stereo (`NAM_KEY_STEREO`, HGK_STEREO_PLAN.md, HGS_TEST1.md, branch `floor-sidechain`) |
 | `CE` | Control emulation: the mirror's input command 0x51 also moves the expression pedals (`NAM_INPUT_EXT`, CONTROL_EMU_PLAN.md, CE_TEST1.md, branch `floor-control-emu`) |
+| `BT` | Build tags rebased on upstream main for the PR (`--tag`, BT_TEST1.md on `build-log`, branch `floor-build-tag`) |
 
 | Tag | Build | Status |
 |---|---|---|
@@ -94,3 +95,4 @@ features before that. Start a new code when the work moves to a new feature, and
 | HGS1D | HGS1 + Clear Listen diagnostic (`NAM_CL_DIAG`, message shows the set result), `77445b4b`; not for release | flashed 2026-12-16, PASSED 2026-12-16 (Clear Listen works: `CL f1 s0 g0 v0` in every case) |
 | HGT1 | HGS1 + Hard Gate Key names (`NAM_KEY_TITLE`: folder Sidechain, picker Hard Gate / Hard Gate Stereo, title Hard Gate Key, stereo icon), `ecabe763` | built 2026-12-16 (rebuilt with the folder named Sidechain; first build `e2825cdf` never flashed), flashed 2026-12-16, PASSED 2026-12-16 |
 | CE1 | HGT1 + pedal through 0x51 (`NAM_INPUT_EXT`: class 6 -> stock 0x2808c140), `a53d3756` | built 2026-12-17, flashed 2026-12-17 from the Pi; **PASSED 2026-12-17** (all 7 checks, Clear Listen too) |
+| BT1 | upstream main d2aa6b1's builder mix SPMN + build tags (`floor-build-tag` d1ff67c), `3b468e6d` | built 2026-12-22 |
