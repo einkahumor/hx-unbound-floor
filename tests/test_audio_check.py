@@ -112,3 +112,37 @@ def test_every_case_has_its_expectations():
     for c in audio_cases.CASES:
         assert ("expect" in c) != ("phases" in c), c["name"]
         assert all("expect" in ph for ph in c.get("phases", [])), c["name"]
+
+
+def test_a_dropped_session_is_reopened_and_the_case_run_again(monkeypatch):
+    class ProtocolError(Exception):
+        pass
+
+    calls, log = [], []
+
+    def fake_case(fl, case):
+        calls.append(case["name"])
+        if len(calls) == 1:
+            raise ProtocolError("timed out after 5.0 s waiting for message header")
+        return "PASS", ["    fine"]
+
+    class U:
+        def close(self):
+            log.append("close")
+            raise ProtocolError("dead")              # closing a dead session may fail
+
+        def open(self):
+            log.append("open")
+
+    class Fl:
+        def put_back(self):
+            log.append("put_back")
+
+    monkeypatch.setattr(ac, "run_case", fake_case)
+    assert ac.run_one(Fl(), U(), {"name": "in-guitar"}, wait=lambda s: None) == ("PASS", ["    fine"], 2)
+    assert log == ["close", "open", "put_back"]
+
+    calls.clear()
+    monkeypatch.setattr(ac, "run_case", lambda fl, case: (_ for _ in ()).throw(KeyError("expect")))
+    r, lines, tries = ac.run_one(Fl(), U(), {"name": "x"}, wait=lambda s: None)
+    assert (r, tries) == ("ERROR", 1)                    # anything else is not retried

@@ -297,6 +297,44 @@ def run_case(fl, case, say=print):
     return ("PASS" if not bad else "FAIL"), lines + [f"    PROBLEM {x}" for x in bad]
 
 
+def lost_session(e):
+    """The editor session dropped. Seen on BT1 2026-12-23: now and then, opening the HELIX card stalls the Floor's USB
+    side for ~5 s (kernel: 'cannot get freq (v2/v3): err -110'), the session misses its heartbeat, and every request
+    after that times out."""
+    return type(e).__name__ == "ProtocolError"
+
+
+def reopen(u, wait=time.sleep):
+    """Close the dropped session (that may fail: it is dead), let the unit forget it (~4 s), open a new one."""
+    try:
+        u.close()
+    except Exception:                                    # noqa: BLE001
+        pass
+    wait(5)
+    u.open()
+
+
+def run_one(fl, u, case, wait=time.sleep):
+    """One case -> (PASS | FAIL | ERROR, lines, tries). A dropped session is reopened and the case run once more."""
+    for tries in (1, 2):
+        try:
+            r, lines = run_case(fl, case)
+            return r, lines, tries
+        except Exception as e:                           # noqa: BLE001 (one case's error is its result)
+            r, lines = "ERROR", [f"    {type(e).__name__}: {e}"]
+            retry = tries == 1 and lost_session(e)
+            try:
+                if retry:
+                    reopen(u, wait)
+                fl.put_back()
+            except Exception as e2:                      # noqa: BLE001
+                lines.append(f"    settings NOT put back: {e2}")
+                retry = False
+            if not retry:
+                return r, lines, tries
+    return r, lines, tries
+
+
 def reamp(play):
     """The Floor's USB 7/8 always carry the dry Guitar and Mic (Re-amp Src 160 / 161 at their defaults)."""
     return {o: [s] for o, s in (("USB out 7", "Guitar"), ("USB out 8", "Mic")) if s in play}
@@ -342,16 +380,10 @@ def main(argv=None):
             rig.start()
             for c in todo:
                 t0 = time.time()
-                try:
-                    r, lines = run_case(fl, c)
-                except Exception as e:                       # noqa: BLE001 (one case's error is its result)
-                    r, lines = "ERROR", [f"    {type(e).__name__}: {e}"]
-                    try:
-                        fl.put_back()
-                    except Exception as e2:                  # noqa: BLE001
-                        lines.append(f"    settings NOT put back: {e2}")
+                r, lines, tries = run_one(fl, u, c)
                 results[c["name"]] = r
-                print(f"{r:5s} {c['name']} ({time.time() - t0:.0f} s)", flush=True)
+                again = ", second try: the USB session dropped" if tries > 1 else ""
+                print(f"{r:5s} {c['name']} ({time.time() - t0:.0f} s{again})", flush=True)
                 print("\n".join(lines), flush=True)
         except uc.Fail as e:
             print("STOPPED:", e)
