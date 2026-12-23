@@ -46,14 +46,15 @@ def wing(monkeypatch):
                 v = LEAVES[path]
                 m = pad(path.encode()) + (pad(b",s") + pad(v.encode()) if isinstance(v, str) else
                                           pad(b",sfi" if isinstance(v, int) else b",sff") + pad(str(v).encode()) +
-                                          struct.pack(">f", 0.5) + struct.pack(">i" if isinstance(v, int) else ">f", v))
+                                          struct.pack(">f", 0.5) + struct.pack(">i" if isinstance(v, int) else ">f",
+                                                                               v - 1 if path.endswith("/in") else v))
             else:
                 continue
             s.sendto(m, a)
     t = threading.Thread(target=serve)
     t.start()
     monkeypatch.setattr(wr, "OSC_PORT", s.getsockname()[1])
-    monkeypatch.setattr(wr, "ONE_CHILD", {"/io/out/A"})
+    monkeypatch.setattr(wr, "ONE_CHILD", {("out", "A")})
     w = wr.Wing("127.0.0.1")
     w.seen = seen
     yield w

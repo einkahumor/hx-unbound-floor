@@ -80,9 +80,12 @@ def parse(d):
 
 
 def value(types, vals):
-    """What a setting holds: its number when the WING sends one (rounded as floats are 32-bit), else its text."""
-    v = vals[-1]
-    return round(v, 4) if isinstance(v, float) else v
+    """What a setting holds, as the WING shows it: a level's number (its text is rounded), else the text, as a number
+    when it is one. (A choice's own number is its place in the list, from 0: output A.22's "in" is "6" and 5.)"""
+    if types.endswith("f"):
+        return round(vals[-1], 4)
+    v = vals[0]
+    return int(v) if isinstance(v, str) and v.lstrip("-").isdigit() else v
 
 
 class Wing:
@@ -140,7 +143,7 @@ class Wing:
                     out[a] = None
                     continue
                 t, v = got[a]
-                if set(t) == {"s"} and (len(t) > 1 or f"{a}/{v[0]}" in ONE_CHILD):
+                if set(t) == {"s"} and (len(t) > 1 or (a.rsplit("/", 1)[1], v[0]) in ONE_CHILD):
                     below += [f"{a}/{x}" for x in v if f"{a}/{x}" not in MOVING]
                 elif t:
                     out[a] = value(t, v)
@@ -148,7 +151,9 @@ class Wing:
         return out
 
 
-ONE_CHILD = set()                                  # nodes with a single child, which look like a text setting
+# (node, child) of the nodes with a single child, which look like a text setting: /bus/N/in, /main/N/in, /mtx/N/in
+# (every one in firmware 3.1.1's tree: each text value was tried as a child, 2026-12-23)
+ONE_CHILD = {("in", "set")}
 
 
 def routing(state):

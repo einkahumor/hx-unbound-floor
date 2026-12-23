@@ -49,7 +49,7 @@ routing or settings differs from then. Not covered: a stall that ends the sessio
 `wing.json`; in the case's `.json`, the outputs in use with their sources and those sources' settings, and whatever had
 changed since the start. `--again` lists what differs on the WING as well. By its settings on 2026-12-23, the Floor's
 inputs hang on stage box A: outputs 17 / 18 = USB 1 / 2 (Guitar, Mic), 21..24 = USB 5..8 (Return 1..4), and 19, between
-them, OSC 1 (so most likely the Aux feed's pink noise). The WING's USB 1..10 to the Pi come from box A's inputs 1..10.
+them, OSC 1 = pink noise at -16.5 dB: the Aux feed. The WING's USB 1..10 to the Pi come from box A's inputs 1..10.
 These are settings, not meters: a stray tone's level is in the recording.
 
 ## Results
