@@ -74,13 +74,14 @@ the other digital cases, and passed 2/2 (stock-dual2).
 
 (2) Not stalls, and nothing on the WING: the check's own mistake. It took single bins of the Aux pink noise for tones
 (797, 1307 and 2903 Hz on CE1, 797 Hz on BT2). The first kept recording (BT1, 1811 Hz) settled it: level and phase wander
-like at any other frequency, and pink noise alone fails about 4 % of such cases in a simulation. Fixed in 9433e9e (a tone
+like at any other frequency, and pink noise alone fails about 4 % of such cases in a simulation. CE1's and BT2's have no
+recordings, so for them it is by far the likeliest reading, not shown. Fixed in 9433e9e (a tone
 must stand 15 dB, not 10, over the noise round it).
 
 (3) Not stalls either. loop-aux in round 8 is the mistake of (2). loop-c in round 6 and
 loop-b in round 7: the 6..12 kHz band at -73 to -81 dBFS on all four outputs (limit -95; the pink noise reads about -36),
-so probably a short click, in the Floor's USB audio or an xrun on the Pi. The check keeps neither the recording nor
-what aplay / arecord print, so it can't tell. No other loop run showed one: 0 in 120 cases that could, BT2 2 in 60.
+so probably a short click, in the Floor's USB audio or an xrun on the Pi. The check then kept neither the recording nor
+what aplay / arecord print, so it can't be told. No other loop run showed one: 0 in 120 cases that could, BT2 2 in 60.
 BT1's two loops the same evening had none either.
 
 (4) After the recordings were judged again with the fixed rule (the runs' own lines: 79/80 and 76/80; one false tone each).
@@ -88,7 +89,7 @@ The three FAILs left are the stall itself: playback to the Floor hung for 5 s, t
 recording began, so Guitar and Mic were "missing" on USB 7/8.
 
 Runs in `~/floor-ce/checks/` on the Pi. The kernel log (since the Pi's boot on 2026-12-19) holds no other
-`cannot get freq` lines: 3 in the 01:00 hour, 1 at 07:31, all BT1. Until 2026-12-21 PiPedal kept the HELIX card
+`cannot get freq` lines: 8 in all, every one on BT1 (3 in the 01:00 hour, 1 at 07:31, 4 from 20:38 to 20:52). Until 2026-12-21 PiPedal kept the HELIX card
 open, so it was seldom reopened.
 
 ## What it shows
