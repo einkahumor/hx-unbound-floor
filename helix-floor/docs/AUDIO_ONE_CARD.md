@@ -110,10 +110,29 @@ open, so it was seldom reopened.
    passed 3/3 WING only on BT1, 2/2 and 3/3 on stock. It sits close to the Aux limit (Return 4's overtones in the 6..12 kHz
    band).
 
+## The suspect: the metronome's part in the audio core (read from the code, not proven)
+
+- The failing request is about interface 3, the Floor's recording side. The Pi switches it on together with playback
+  (playback takes its timing from it), so opening playback alone is enough.
+- USB audio on / off and the USB control requests are handled by the audio core (the LPC43xx's M0, Entry 0's segment
+  0x20000000).
+- `helix-floor/scripts/seg_diff.py` against stock: **CE1's audio core is stock, byte for byte. BT1's and BT2's are equal
+  and differ from stock** by the metronome's parts only (stage_metro.py, in every upstream mix and web build since PR
+  #86, 2026-12-19): the keep-alive (m4/m0_idle.s: hooks at 0x200034b4 in the stream start, 0x200009b8 the stop pointer,
+  0x200009a6 the start-up's end) and the click engine (m0_click.s).
+- Stock stops the I2S when no USB stream is open. The keep-alive leaves it running all the time, then stops and restarts it
+  inside the stream start: the moment the stall comes. It does so whether or not the metronome is switched on in Global
+  Settings.
+- How it would hang is not found. Look A (L) brings the same keep-alive for its level meters.
+- If this is it, BT2 stalls like BT1 with both cards, and stock and CE1 don't.
+
 ## Next (the owner's call)
 
-- **BT2 with both cards, loop x 10** (`run usb-loop --repeat 10`): a stall there puts it in upstream's base; none in 160
-  (about 1 to 2 % chance at BT1's rate) points to S / P / M / N, then builds with one or two of them.
+- **BT1's mix without the metronome** (`METRONOME=0 ... --mix SPMN --tag BT3`), then `run usb-loop --repeat 10` with both
+  cards. One change from a build known to stall, so it tells more than BT2 with both cards: none in 160 (about 1 to 2 %
+  chance at BT1's rate) means the metronome's part does it; a stall clears it.
+- Then the fix: the keep-alive only while the metronome is on (or Look A's meters need it), so the stream start is stock's
+  otherwise; the same test again; upstream.
 - CE1 with both cards the same way, and stock once more, to firm up points 3 and 4.
 - Any stall test from now on: both cards.
 - BT2's two clicks: not seen again; the next one will have its recording.
