@@ -41,6 +41,7 @@ cd ~/floor-ce
 | stock 3.80.0 | WING only | stock-wingonly1 | 19 x 3 | 57/57 | 0 | 0 | 0 |
 | stock 3.80.0 | both | stock-dual2 (08:29) | loop-digital x 2 | 2/2 | 4 | 0 | 0 |
 | CE1 | HELIX only | ce1-usbonly1 (08:53) | 8 x 10 | 76/80 (2) | 160 | 0 | 0 |
+| BT2 (upstream's base, no options, + tag) | HELIX only | bt2-usbonly1 (11:37) | 8 x 10 | 77/80 (3) | 160 | 0 | 0 |
 
 (1) loop-digital failed twice on the case, not the Floor: under Headphones Monitor Multi the phones carry what goes
 out Digital (or what comes back on S/PDIF in; the loop can't tell which). The case now sets XLR (158 = 3) like
@@ -51,6 +52,11 @@ and 1307 Hz, at -52 to -58 dBFS, judged as Return 2 / Return 4 / USB 6), seen on
 (loop-aux, loop-reamp-aux). Nothing on the Pi played them: the WING card was closed, the only player was the run's
 own HELIX aplay. Something on the WING side put sound on the Aux bus now and then (cause unknown); the same cases
 passed 5/5 on BT1 and stock earlier that morning.
+
+(3) Not stalls either. loop-aux in round 8: Return 2's tone on the Aux feed (-49 dBFS), as in (2). loop-c in round 6 and
+loop-b in round 7: the 6..12 kHz band at -73 to -81 dBFS on all four outputs (limit -95; the pink noise reads about -36),
+so probably a short click, in the Floor's USB audio or an xrun on the Pi. The check keeps neither the recording nor
+what aplay / arecord print, so it can't tell. No other loop run showed one: 0 in 120 cases that could, BT2 2 in 60.
 
 Runs in `~/floor-ce/checks/` on the Pi. The kernel log (since the Pi's boot on 2026-12-19) holds no other
 `cannot get freq` lines: 3 in the 01:00 hour, 1 at 07:31, all BT1. Until 2026-12-21 PiPedal kept the HELIX card
@@ -69,10 +75,19 @@ open, so it was seldom reopened.
    come back: it passed 3/3 WING only on BT1, 2/2 and 3/3 on stock. It sits close to the Aux limit
    (Return 4's overtones in the 6..12 kHz band).
 
+4. **BT2 (BT1's tree without the four options) didn't stall: 0 in 160.** That points to an option (S, P, M or N) or
+   its combination with the base, but weakly: BT1 stalled once in 80 opens with HELIX alone (3 of its 4 stalls came
+   with both cards, in one hour of one night). At that rate, none in 160 has a chance of about 13 %; at BT1's overall
+   rate, about 3 %. The same limit holds for CE1's 0 in 160.
+
 ## Next (the owner's call)
 
-- Which part of BT1 does it: CE1 done (no stall). Next the untagged upstream SPMN build (3f02d6c0, the builder's
-  reference: rules out the tag), then builds with one part each (S, P, M, N) of upstream's tree, until one stalls.
+- **First: BT1 again with the same loop (HELIX x 10, then both cards)**, to see that it still stalls. If it doesn't, the
+  stalls were that night's, not BT1's, and one-option builds would find nothing.
+
+- Which part of BT1 does it: CE1 and BT2 done (no stall; BT2 also carries the tag). If BT1 stalls again: builds with one
+  or two of the options (S, P, M, N) of upstream's tree, until one stalls.
+- `audio_check.py`: keep a failed case's recordings and print the xruns aplay / arecord report.
 - Aux feed: find what put tones on the WING's Aux bus (CE1 run, 08:59 and 09:04); save a failed case's recordings so
   the next one can be looked at.
 - Before every install: `preflash.py apply` (owner's rule, 2026-12-23).
