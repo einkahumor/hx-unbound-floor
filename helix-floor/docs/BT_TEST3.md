@@ -1,6 +1,17 @@
 # BT3: BT1 without the metronome
 
-Status: **built 2026-12-23, not flashed**
+Status: **flashed 2026-12-23 21:14-21:32 from the Pi; suite R PASSED; USB loop x 10 with both cards: it STALLS (1 in about 162
+opens) without the metronome. The metronome is not the cause, or not the only one.**
+
+| Check | Result |
+|---|---|
+| Flash (new flasher, 17.7 min, 5739 steps) | OK |
+| Suite R (tag BT3) | PASSED |
+| USB loop x 10, both cards (`checks/bt3-loopdual1`) | 77/80; 1 stall (21:44:21, loop-a round 10, kernel err -110, session dropped) |
+| Clicks in the same run | 2 (loop-reamp-aux round 6, loop-e round 10): USB playback slips by one channel for two samples |
+| 20 more rounds | not run: only asked for if the first 10 had no stall |
+
+Details: AUDIO_ONE_CARD.md on branch `floor-unit-checks-usb`.
 
 The owner asked for this build, its flash and the loop on 2026-12-23 (10 rounds; 20 more if there is no stall). Recovery:
 CE1 (`a53d3756`).
