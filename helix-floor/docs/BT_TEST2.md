@@ -1,7 +1,7 @@
 # BT2: upstream's base build (no options) with a build tag
 
-Status: **built and flashed 2026-12-23; boot + suite R PASSED; USB loop x 10: no stall, 77/80** (one FAIL is the WING's
-Aux feed, two are short clicks not explained yet)
+Status: **built and flashed 2026-12-23; boot + suite R PASSED; USB loop x 10 with the Floor's card
+alone: no stall, 78/80** (two short clicks not explained yet). With both cards, where BT1 stalls: not run yet.
 
 The owner asked for this build, its flash and the USB loop on 2026-12-23. Recovery: CE1 (`a53d3756`).
 
@@ -60,7 +60,7 @@ Settings format and the header checksums (0x2c, 0x44, 0x244).
 
 | FAIL | What the check saw | Reading |
 |---|---|---|
-| loop-aux, round 8 | Return 2's tone on USB out 3/4, -49 dBFS | the WING's Aux feed carried a tone, as on CE1 the same morning; not the Floor |
+| loop-aux, round 8 | Return 2's tone on USB out 3/4, -49 dBFS | the check's mistake: it took one bin of the Aux pink noise for a tone (fixed 9433e9e on floor-unit-checks-usb); a PASS |
 | loop-c, round 6 | 6..12 kHz band at -76 to -81 dBFS on all four outputs (limit -95) | probably a short click (the pink noise itself reads about -36); the tones were right |
 | loop-b, round 7 | the same, -73 to -80 dBFS on all four outputs | the same |
 
@@ -68,9 +68,9 @@ The clicks can come from the Floor's USB audio or from the Pi (an xrun): `audio_
 nor what aplay / arecord print unless they fail. BT1, stock and CE1 showed none in their loops: 0 in 120 cases that could
 show one, BT2 2 in 60. That can be chance (about 1 in 9).
 
-**What it says about the stalls:** the base alone didn't stall. BT1's rate is uncertain, though: 4 in about 180 opens
-overall, but only 1 in 80 with HELIX alone, as here. At those rates, none in 160 has a chance of about 3 % and 13 %.
-Before builds with one option each: run BT1 again with this same loop, to see that it still stalls.
+**What it says about the stalls: nothing yet.** The same evening BT1 ran this same loop (the Floor's card alone) without a
+stall too, 0 in 160, and then stalled 4 times in about 162 opens with both cards open (AUDIO_ONE_CARD.md). So the loop
+with both cards is the one that tells; BT2 hasn't run it. Next (the owner's call): BT2 with both cards, 10 rounds.
 
 Risk: low to medium. The tag is text only; the base is a part of BT1, which passed on the unit, but this mix is new there.
 
