@@ -16,9 +16,11 @@ says which sources must arrive where (and that everything else stays silent). Ru
                                      with its program, the routing and audio settings read back from the Floor, the
                                      firmware's tag, the cases before it, kernel lines, xruns
                       <case>.preset  the Floor's edit buffer as it was (the whole routing)
+                      wing.json      every setting of the WING at the start of the run (wing_read.py, read only); a
+                                     case's .json has its routing at the failure and what had changed by then
                       A case with a dropped session, a kernel USB error or an xrun gets the .json even when it passes.
   run --again FILE.json   that case again, from the file (with its cards; --repeat N as usual); the first round says
-                      what in the Floor's routing or settings differs from the time of the recording
+                      what in the Floor's or the WING's routing or settings differs from the time of the recording
   After each case the kernel log is read for the Floor's USB audio errors ("cannot get freq": the stalls
   seen on BT1 2026-12-23); the count is printed per case and at the end. So are the xruns aplay / arecord report
   (XRUN lines: a gap made on the Pi, not by the Floor). A failed case also gets LOOK lines: a click's time, tones that
@@ -478,7 +480,51 @@ def run_case(fl, case, say=print, cards=None):
 
 RIG = {"Aux in": "the WING's pink noise, all the time (about -36 dBFS in the 6..12 kHz band); made in the WING, not by "
                  "the Pi", "S/PDIF": "out looped to in", "Volume knob": "noon",
-       "note": "the WING's own routing and levels are not read: they are as the owner set them (2026-12-21)"}
+       "WING": "its routing and levels are under \"wing\" and in wing.json"}
+
+
+class WingLog:
+    """The WING's settings at the start of a run and at each failure. A WING that can't be read is an "error" in the
+    files, never the end of a run."""
+
+    def __init__(self, wing=None):
+        self.start = self.error = self.at = None
+        self.written = set()
+        try:
+            import wing_read
+            self.w = wing or wing_read.Wing()
+            self.at, self.start = now(), self.w.read()
+        except Exception as e:                           # noqa: BLE001
+            self.error = f"{type(e).__name__}: {e}"
+
+    def entry(self, out, tick=None):
+        if self.start is None:
+            return {"error": self.error}
+        import wing_read
+        self.w.tick = tick
+        try:
+            st = {"read_at": now()}
+            here = self.w.read()
+        except Exception as e:                           # noqa: BLE001
+            st["error"], here = f"{type(e).__name__}: {e}", None
+        if out not in self.written:
+            os.makedirs(out, exist_ok=True)
+            with open(os.path.join(out, "wing.json"), "w") as f:
+                json.dump(self.start, f, indent=0)
+            self.written.add(out)
+        st.update({"start_file": "wing.json", "start_read_at": self.at})
+        if here is not None:
+            st.update({"changed_since_start": wing_read.changes(self.start, here), "routing": wing_read.routing(here)})
+        return st
+
+
+def wing_then(path, doc):
+    """All the WING's settings at a saved failure -> {path: value}, or None (not read then)."""
+    w = doc.get("wing") or {}
+    if "changed_since_start" not in w:
+        return None
+    with open(os.path.join(os.path.dirname(path), w["start_file"])) as f:
+        return {**json.load(f), **{k: v[1] for k, v in w["changed_since_start"].items()}}
 
 
 def plain(x):
@@ -538,7 +584,8 @@ def add_to(path, **more):
 
 
 def load_case(path):
-    """A saved .json -> (the case as audio_cases.py writes it, its cards, the Floor's read-backs then)."""
+    """A saved .json -> (the case as audio_cases.py writes it, its cards, the Floor's read-backs then, the WING's
+    settings then)."""
     with open(path) as f:
         doc = json.load(f)
 
@@ -548,7 +595,7 @@ def load_case(path):
     for x in [c] + c.get("phases", []):
         if "settings" in x:
             x["settings"] = ints(x["settings"])
-    return c, tuple(doc["cards"]), doc["floor"]
+    return c, tuple(doc["cards"]), doc["floor"], wing_then(path, doc)
 
 
 def differences(then, state):
@@ -662,7 +709,7 @@ def main(argv=None):
     cases = audio_cases.CASES
     then = None
     if a.again:
-        case, saved_cards, then = load_case(a.again)
+        case, saved_cards, then, wing_was = load_case(a.again)
         cases, a.names, cards = [case], [case["name"]], cards or saved_cards
     if a.cmd == "list":
         for c in cases:
@@ -680,6 +727,13 @@ def main(argv=None):
     import unit_check as uc
     results, kernel, retried, xruns, docs = {}, [], 0, 0, []
     print(f"cards: {' + '.join(cards or CARDS)}; {len(todo)} cases x {a.repeat}", flush=True)
+    wing = WingLog()
+    print(f"WING: {len(wing.start)} settings read" if wing.start else f"WING: not read ({wing.error})", flush=True)
+    if a.again and wing.start and wing_was:
+        import wing_read
+        diff = wing_read.changes(wing_was, wing.start)
+        print("\n".join([f"    DIFFERS from the recording: WING {k}: {y}, then {x}" for k, (x, y) in diff.items()][:60]
+                        or ["    WING as in the recording"]), flush=True)
     with uc.Services(uc.DEFAULT_SERVICES.split()):
         u = uc.Unit()
         rig = cc.Rig(u)
@@ -707,7 +761,12 @@ def main(argv=None):
                         lines += [f"    DIFFERS from the recording: {x}" for x in differences(then, fl.state)] or \
                                  ["    routing and audio settings as in the recording"]
                     if r != "PASS" or tries > 1 or k or xr:
-                        saved = save_case(out, key, c, fl, result=r, lines=lines, tries=tries, round=rnd,
+                        def beat():
+                            try:
+                                fl.keep(0.02)
+                            except Exception:            # noqa: BLE001 (the next case finds a dropped session itself)
+                                pass
+                        saved = save_case(out, key, c, fl, wing=wing.entry(out, beat), result=r, lines=lines, tries=tries, round=rnd,
                                           started=datetime.datetime.fromtimestamp(t0).astimezone().isoformat(),
                                           cards=list(cards or CARDS), kernel=k, xruns=xr,
                                           before=before, command=" ".join(sys.argv))

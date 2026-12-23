@@ -301,7 +301,8 @@ def test_a_failed_case_keeps_all_that_is_needed_to_run_it_again(monkeypatch, tmp
     assert np.load(paths[0])["USB out 3"].shape == (48000,)
     assert open(paths[1], "rb").read() == fl.blob
 
-    again, cards, then = ac.load_case(paths[-1])
+    again, cards, then, wing = ac.load_case(paths[-1])
+    assert wing is None                                                      # (no WING in this one)
     assert cards == ("HELIX",) and again["settings"] == {158: 3} and again["expect"] == case["expect"]
     assert tuple(again["path1"]) == case["path1"]
     fl.always = True
@@ -361,3 +362,27 @@ def test_xruns_reported_by_the_programs_reach_the_caller(monkeypatch):
     assert set(rec) == {f"USB out {n}" for n in range(1, 9)}
     assert note["sources"] == ["USB 3"] and "hw:CARD=HELIX" in note["played"][0]["command"]
     assert note["xruns"] == ["arecord HELIX: overrun!!! (at least 2 ms long)", "aplay HELIX: underrun!!! (at least 2 ms long)"]
+
+
+class FakeWing:
+    def __init__(self, *states):
+        self.states = list(states)
+
+    def read(self):
+        return dict(self.states.pop(0))
+
+
+def test_the_wing_is_kept_with_a_failure(tmp_path):
+    a = {"/io/out/A/19/grp": "OSC", "/io/out/A/19/in": 1, "/io/in/OSC/1/mute": 0, "/ch/1/fdr": 0.0, "/io/out/A/20/grp": "OFF"}
+    b = {**a, "/ch/1/fdr": -10.0}
+    log = ac.WingLog(FakeWing(a, b))
+    out = str(tmp_path)
+    e = log.entry(out)
+    assert e["changed_since_start"] == {"/ch/1/fdr": [0.0, -10.0]}
+    assert e["routing"] == {"A.19": {"source": "OSC.1", "source_settings": {"mute": 0}}}
+    assert ac.wing_then(os.path.join(out, "x.json"), {"wing": e}) == b
+
+    class Gone:
+        def read(self):
+            raise OSError("no route")
+    assert ac.WingLog(Gone()).entry(out) == {"error": "OSError: no route"}
