@@ -386,3 +386,13 @@ def test_the_wing_is_kept_with_a_failure(tmp_path):
         def read(self):
             raise OSError("no route")
     assert ac.WingLog(Gone()).entry(out) == {"error": "OSError: no route"}
+
+
+def test_pink_noise_alone_is_never_taken_for_a_tone():
+    """2026-12-23: single bins of the Aux noise failed about 4 % of the cases; a weak real tone in it is still found."""
+    n = np.arange(ac.RATE) / ac.RATE
+    for seed in range(150):
+        x = outputs({"USB out 7": ["Aux"]}, pink_db=-24.0, seed=seed)["USB out 7"]
+        assert ac.judge(ac.levels({"USB out 7": x}), {"USB out 7": ["Aux"]}) == [], seed
+    y = x + 10 ** (-40 / 20) * np.sin(2 * np.pi * 1811 * n)
+    assert any("USB 2 there" in b for b in ac.judge(ac.levels({"USB out 7": y}), {"USB out 7": ["Aux"]}))

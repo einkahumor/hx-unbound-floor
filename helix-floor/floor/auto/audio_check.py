@@ -78,9 +78,12 @@ OUTPUTS = ["None", "Multi", "Path 2A", "Path 2B", "Path 2A+B", "1/4", "XLR", "Se
 IO_SLOTS = {1: (0, 9), 2: (20, 29)}            # path -> wire slots of its input and output nodes
 
 PRESENT, ABSENT = -60.0, -75.0                 # a tone's level (dBFS): above = there, below = not; between = unclear
-STANDS_OUT, BURIED = 20.0, 10.0                # ... and over the noise in the bins round it (dB): a tone is there only
+STANDS_OUT, BURIED = 20.0, 15.0                # ... and over the noise in the bins round it (dB): a tone is there only
 #                                                if it stands out of the noise; pink noise alone puts ~-68 dBFS into a
-#                                                low tone's bin (test_audio_check)
+#                                                low tone's bin (test_audio_check). BURIED was 10 until 2026-12-23: one
+#                                                bin of noise is 10 dB over the median about 1 time in 1000, and 14 tones
+#                                                are looked for: ~4 % of the cases with Aux failed on the noise itself
+#                                                ("tones on the Aux feed" on CE1, BT2, BT1). At 15 dB: 1 in 10^9.
 AUX_PRESENT, AUX_ABSENT = -80.0, -95.0         # the pink noise's 6..12 kHz band level (dBFS)
 HGK = 382                                      # Hard Gate Key (preset id); parameters: Open, Close, Hold, Decay,
 KEY_PARAM = 5                                  # Level, Key (index 5), Key Low Cut, Key High Cut, Key Listen
