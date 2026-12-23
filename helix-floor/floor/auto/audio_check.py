@@ -42,8 +42,8 @@ AUX = "Aux"                                     # the WING's pink noise: seen in
 DEFAULT_PLAY = [s for s in SOURCES if s not in ("USB 1", "USB 2")]   # USB 1/2 goes straight to the outputs (159)
 OUTS = {"XLR L": ("WING", 0), "XLR R": ("WING", 1), "1/4 L": ("WING", 2), "1/4 R": ("WING", 3),
         "Send 1": ("WING", 4), "Send 2": ("WING", 5), "Send 3": ("WING", 6), "Send 4": ("WING", 7),
-        "Phones L": ("WING", 8), "Phones R": ("WING", 9),
-        **{f"USB out {n}": ("HELIX", n - 1) for n in range(1, 9)}}
+        "Phones L": ("WING", 9), "Phones R": ("WING", 8),      # the rig's phones pair arrives swapped: L on WING USB
+        **{f"USB out {n}": ("HELIX", n - 1) for n in range(1, 9)}}   # 10, R on 9 (every stereo case, BT1 2026-12-23)
 CARDS = {"WING": (48, "S24_3LE", 3), "HELIX": (8, "S32_LE", 4)}       # channels, ALSA format, bytes a sample
 
 INPUTS = ["None", "Multi", "Guitar", "Aux", "Variax", "Variax Mags", "Mic", "Return 1", "Return 2", "Return 3",
@@ -275,7 +275,8 @@ def run_case(fl, case, say=print):
         path, key = case["gate"]
         fl.key_gate(path, key)
     lines, bad, seen = [], [], {}
-    for ph in case.get("phases", [{"play": case.get("play", DEFAULT_PLAY), "expect": case["expect"]}]):
+    phases = case["phases"] if "phases" in case else [{"play": case.get("play", DEFAULT_PLAY), "expect": case["expect"]}]
+    for ph in phases:
         for sid, v in ph.get("settings", {}).items():
             fl.setting(sid, v)
         play = ph.get("play", case.get("play", DEFAULT_PLAY))

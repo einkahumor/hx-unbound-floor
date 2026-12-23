@@ -105,3 +105,10 @@ def test_finish_waits_through_the_callers_wait():
         assert "still running" in str(e)
     else:
         raise AssertionError("no timeout")
+
+
+def test_every_case_has_its_expectations():
+    """A case has `expect`, or phases that each have one (volume-knob and the gate cases have phases only)."""
+    for c in audio_cases.CASES:
+        assert ("expect" in c) != ("phases" in c), c["name"]
+        assert all("expect" in ph for ph in c.get("phases", [])), c["name"]
