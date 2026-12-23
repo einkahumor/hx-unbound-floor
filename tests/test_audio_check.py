@@ -169,13 +169,13 @@ def test_one_card_plays_and_judges_only_its_own(monkeypatch):
     case = next(c for c in audio_cases.CASES if c["name"] == "loop-a")
     seen = []
 
-    def fake(play, wait, cards, xruns=None):
+    def fake(play, wait, cards, note):
         seen.append((list(play), cards))
         rec = outputs(case["expect"])
         return {o: x for o, x in rec.items() if ac.OUTS[o][0] in cards}
 
     class Fl:
-        xruns = []
+        notes, always = [], False
 
         def paths(self, *a):
             pass
@@ -221,20 +221,127 @@ def test_look_finds_a_click_and_a_foreign_tone():
     assert ac.look(x, ["USB 3"]) == []                       # the wanted tone alone: nothing to say
     y = np.concatenate([x[:20000], x[20037:], x[:37]])        # 37 samples lost at 416 ms: the tone jumps
     got = ac.look(y, ["USB 3"])
-    assert got and got[0].startswith("click at 41"), got
+    assert len(got) == 1 and got[0].startswith("click at 41"), got
     assert any("Aux there" in b for b in ac.judge(ac.levels({"USB out 1": y}), {"USB out 1": ["USB 3"]}))
     n = np.arange(ac.RATE) / ac.RATE
     z = x + 10 ** (-50 / 20) * np.sin(2 * np.pi * 797 * n) + 10 ** (-60 / 20) * np.sin(2 * np.pi * 5000 * n)
     assert ac.look(z, ["USB 3"]) == ["tone 797 Hz, -50.0 dBFS (Return 2's)", "tone 5000 Hz, -60.0 dBFS"]
 
 
-def test_xruns_are_picked_out_and_recordings_saved(tmp_path):
+def test_xruns_are_picked_out():
     err = "underrun!!! (at least 1.250 ms long)\nsomething else\n"
     assert ac.xrun_lines("aplay HELIX", err) == ["aplay HELIX: underrun!!! (at least 1.250 ms long)"]
-    rec = {"": {"USB out 1": np.ones(8)}, "knob up": {"XLR L": np.zeros(8)}}
-    paths = ac.save_recs(rec, str(tmp_path / "x"), "loop-b #7")
-    assert [os.path.basename(p) for p in paths] == ["loop-b-r7.npz", "loop-b-r7-knob_up.npz"]
-    assert np.load(paths[0])["USB out 1"].sum() == 8
+
+
+def fake_blob(path1=(14, 11), path2=(16, 12)):
+    """An edit buffer as the Floor sends it (node layout from a CE1 preset, 2026-12-18), paths = (input, output)."""
+    import hx_ctl
+    sec = {7: 0}
+    for dsp, (i, o) in enumerate((path1, path2)):
+        bl = [{19: 8, 20: None} for _ in range(20)]
+        bl[0] = {19: 0, 20: {5: i, 7: {2: 3, 3: 3, 4: [False, -48.0, 0.1]}}}
+        bl[9] = {19: 1, 20: {6: o, 7: {2: 2, 3: 2, 4: [0.5, 0.0]}}}
+        bl[10] = {19: 2, 20: {14: {5: 0, 7: {4: []}}, 15: {8: 257, 7: {4: [0.5, 0.5, False]}}, 18: False}}
+        bl[19] = {19: 3, 20: {16: {6: 0, 7: {4: []}}, 17: {8: 151, 7: {4: [0.0, 0.5]}}, 18: False}}
+        sec[dsp] = {22: bl}
+    return hx_ctl.encode_preset("l6-helix", sec)
+
+
+class FakeFloor:
+    """The parts of Floor that run_case and read_floor use, with one lost-sample click in the recordings."""
+
+    def __init__(self, blob):
+        self.notes, self.recs, self.state, self.always, self.now = [], {}, {}, False, {6: 0, 158: 1}
+        self.u = self.rig = self
+        self.blob = blob
+
+    def get_blob(self):
+        return self.blob
+
+    def setting(self, sid, value=None):
+        if value is None:
+            return self.now.get(sid, 0)
+        self.now[sid] = value
+
+    def paths(self, *a):
+        pass
+
+    def keep(self, s):
+        pass
+
+    def put_back(self):
+        self.now[158] = 1
+
+
+def test_a_failed_case_keeps_all_that_is_needed_to_run_it_again(monkeypatch, tmp_path):
+    case = {**next(c for c in audio_cases.CASES if c["name"] == "loop-c"), "settings": {158: 3}}
+
+    def fake(play, wait, cards, note):
+        note.update({"sources": list(play), "xruns": [], "played": [{"at": "x", "command": "aplay"}]})
+        rec = {o: x for o, x in outputs(case["expect"]).items() if ac.OUTS[o][0] in cards}
+        return {o: np.concatenate([x[:20000], x[20037:], x[:37]]) for o, x in rec.items()}
+
+    monkeypatch.setattr(ac, "play_and_record", fake)
+    fl = FakeFloor(fake_blob((16, 11), (14, 12)))
+    r, lines = ac.run_case(fl, case, cards=("HELIX",))
+    assert r == "FAIL" and any("LOOK USB out 3: click at 41" in x for x in lines)
+    paths = ac.save_case(str(tmp_path), "loop-c #6", case, fl, result=r, cards=["HELIX"])
+    ac.add_to(paths[-1], firmware_tag="BT1")
+    assert [os.path.basename(p) for p in paths] == ["loop-c-r6.npz", "loop-c-r6.preset", "loop-c-r6.json"]
+    import json
+    doc = json.load(open(paths[-1]))
+    assert doc["signals"]["USB 7"] == {"card": "HELIX", "channel": 7, "hz": 3181, "dbfs": -20.0, "seconds": 5.0,
+                                       "rate": 48000}
+    assert set(doc["signals"]) == {f"USB {n}" for n in range(3, 9)}          # (1 / 2 don't play by default)
+    assert doc["firmware_tag"] == "BT1"
+    got = doc["floor"][""]
+    assert (got["routing"]["path 1"]["input"], got["routing"]["path 1"]["output"]) == ("USB 7/8", "USB 3/4")
+    assert (got["routing"]["path 2"]["input"], got["routing"]["path 2"]["output"]) == ("USB 3/4", "USB 5/6")
+    assert got["settings"]["158"] == ["Headphones Monitor", 3]               # read before the case put it back
+    assert np.load(paths[0])["USB out 3"].shape == (48000,)
+    assert open(paths[1], "rb").read() == fl.blob
+
+    again, cards, then = ac.load_case(paths[-1])
+    assert cards == ("HELIX",) and again["settings"] == {158: 3} and again["expect"] == case["expect"]
+    assert tuple(again["path1"]) == case["path1"]
+    fl.always = True
+    ac.run_case(fl, again, cards=cards)
+    assert ac.differences(then, fl.state) == []
+    fl.blob, fl.now[1] = fake_blob((16, 10), (14, 12)), 7
+    ac.run_case(fl, again, cards=cards)
+    assert ac.differences(then, fl.state) == ["path 1 output: USB 1/2, then USB 3/4", "setting 1 (XLR Outputs): 7, then 0"]
+
+
+def test_a_floor_that_cannot_be_read_does_not_hide_the_failure():
+    class Dead:
+        def get_blob(self):
+            raise TimeoutError("gone")
+
+        def setting(self, sid):
+            raise TimeoutError("gone")
+
+    class Fl:
+        u = rig = Dead()
+
+    st = ac.read_floor(Fl())
+    assert "preset: TimeoutError" in st["error"] and "settings: TimeoutError" in st["error"]
+
+
+def test_open_streams_names_the_program(tmp_path):
+    sub = tmp_path / "asound" / "card3" / "pcm0p" / "sub0"
+    sub.mkdir(parents=True)
+    (tmp_path / "asound" / "card3" / "id").write_text("HELIX\n")
+    (tmp_path / "asound" / "card3" / "stream0").write_text("Playback:\n  Status: Running\n    Momentary freq = 48000 Hz\n")
+    (sub / "status").write_text("state: RUNNING\nowner_pid   : 77\n")
+    (sub / "hw_params").write_text("rate: 48000 (48000/1)\n")
+    (tmp_path / "77").mkdir()
+    (tmp_path / "77" / "cmdline").write_bytes(b"aplay\0-q\0x.raw\0")
+    other = tmp_path / "asound" / "card3" / "pcm0c" / "sub0"
+    other.mkdir(parents=True)
+    (other / "status").write_text("closed\n")
+    (s,) = ac.open_streams(str(tmp_path))
+    assert (s["card"], s["pcm"], s["program"]) == ("HELIX", "pcm0p", "aplay -q x.raw")
+    assert "Momentary freq = 48000 Hz" in s["usb"]
 
 
 def test_xruns_reported_by_the_programs_reach_the_caller(monkeypatch):
@@ -249,7 +356,8 @@ def test_xruns_reported_by_the_programs_reach_the_caller(monkeypatch):
         return real([sys.executable, "-c", code], stderr=stderr)
 
     monkeypatch.setattr(ac.subprocess, "Popen", fake)
-    got = []
-    rec = ac.play_and_record(["USB 3"], cards=("HELIX",), xruns=got)
+    note = {}
+    rec = ac.play_and_record(["USB 3"], cards=("HELIX",), note=note)
     assert set(rec) == {f"USB out {n}" for n in range(1, 9)}
-    assert got == ["arecord HELIX: overrun!!! (at least 2 ms long)", "aplay HELIX: underrun!!! (at least 2 ms long)"]
+    assert note["sources"] == ["USB 3"] and "hw:CARD=HELIX" in note["played"][0]["command"]
+    assert note["xruns"] == ["arecord HELIX: overrun!!! (at least 2 ms long)", "aplay HELIX: underrun!!! (at least 2 ms long)"]

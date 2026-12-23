@@ -29,6 +29,22 @@ cd ~/floor-ce
   source; their USB outputs go unjudged.
 - **stock** (36 cases): everything but Hard Gate Key and Headphones Monitor 4..11; includes usb-loop and reamp-swap.
 
+## A failed case's files (since 2026-12-23, after BT2's run)
+
+`--out DIR` (default `checks/audio-<time>`) gets, for each failed case and for any case with a dropped session, a kernel
+USB error or an xrun:
+
+- `<case>.npz`: the recordings, one array per output, 48 kHz.
+- `<case>.json`: all that is needed to run it again. Every tone that played (card, channel, Hz, level), the aplay / arecord
+  commands with their times, every sound stream open on the Pi with its program, the case, the cases before it, the
+  firmware's tag, kernel lines, xruns; and, **read back from the Floor before anything was changed**, both paths' inputs,
+  outputs, levels, splits and blocks and the global settings that touch audio.
+- `<case>.preset`: the Floor's edit buffer as it was.
+
+`audio_check.py run --again <case>.json [--repeat N]` runs it again with the same cards, and says what in the Floor's
+routing or settings differs from then. Not covered: the WING's own routing and levels (the Pi doesn't read them), and a
+stall that ends the session before the Floor could be read (the .json then has what was asked for, not a read-back).
+
 ## Results
 
 | Firmware | Cards | Run | Cases | Result | HELIX opens | Stalls | Sessions dropped |

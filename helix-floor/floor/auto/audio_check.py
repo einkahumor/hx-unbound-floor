@@ -9,8 +9,16 @@ says which sources must arrive where (and that everything else stays silent). Ru
                       card is never opened). HELIX alone: the Floor's USB in -> DSP -> USB out (group usb-loop);
                       WING alone: the analog and S/PDIF I/O, the Floor's USB used for control only (group analog).
   --repeat N          run the selection N times (a rare fault needs many runs)
-  --out DIR           where a failed case's recordings go (<case>.npz: one array per output, 48 kHz; default
-                      checks/audio-<time>, made at the first failure)
+  --out DIR           where a failed case's files go (default checks/audio-<time>, made at the first failure):
+                      <case>.npz     the recordings, one array per output, 48 kHz
+                      <case>.json    what is needed to run it again: the case, every tone played (card, channel, Hz,
+                                     level), the aplay / arecord commands and their times, every stream open on the Pi
+                                     with its program, the routing and audio settings read back from the Floor, the
+                                     firmware's tag, the cases before it, kernel lines, xruns
+                      <case>.preset  the Floor's edit buffer as it was (the whole routing)
+                      A case with a dropped session, a kernel USB error or an xrun gets the .json even when it passes.
+  run --again FILE.json   that case again, from the file (with its cards; --repeat N as usual); the first round says
+                      what in the Floor's routing or settings differs from the time of the recording
   After each case the kernel log is read for the Floor's USB audio errors ("cannot get freq": the stalls
   seen on BT1 2026-12-23); the count is printed per case and at the end. So are the xruns aplay / arecord report
   (XRUN lines: a gap made on the Pi, not by the Floor). A failed case also gets LOOK lines: a click's time, tones that
@@ -27,6 +35,10 @@ unsaved edits. Inputs and outputs are set with HX Edit's op 42 (Fretwire: {98: s
 output}); their numbers are HelixControls.json's input_type / output_type lists (INPUTS / OUTPUTS below).
 """
 import argparse
+import datetime
+import glob
+import hashlib
+import json
 import os
 import subprocess
 import sys
@@ -190,7 +202,8 @@ def look(x, want):
     near = np.array([np.median(lev[max(0, i - 40):i + 41]) for i in np.argsort(lev)[::-1][:60]])
     found = []
     for i, floor in zip(np.argsort(lev)[::-1][:60], near):
-        if lev[i] > 1e-4 and lev[i] > 10 * floor and hz[i] >= 20 and all(abs(hz[i] - f) > 5 for f, _ in found):
+        if lev[i] > 1e-4 and lev[i] > 10 * floor and hz[i] >= 20 and all(abs(hz[i] - f) > 5 for f, _ in found) and \
+                all(abs(hz[i] - SOURCES[s][2]) > 10 for s in want if s in SOURCES):    # (a click smears its tone)
             found.append((hz[i], lev[i]))
     for f, a in found[:3]:
         own = [s for s, (_, _, sf) in SOURCES.items() if abs(sf - f) <= 1]
@@ -223,11 +236,45 @@ def xrun_lines(who, err):
     return [f"{who}: {x.strip()}" for x in err.splitlines() if "underrun" in x or "overrun" in x or "xrun" in x.lower()]
 
 
-def play_and_record(play, wait=time.sleep, cards=None, xruns=None):
+def now():
+    return datetime.datetime.now().astimezone().isoformat(timespec="milliseconds")
+
+
+def read_text(path):
+    try:
+        with open(path, "rb") as f:
+            return f.read().replace(b"\0", b" ").decode(errors="replace").strip()
+    except OSError as e:
+        return f"({e.strerror})"
+
+
+def open_streams(root="/proc"):
+    """Every sound stream open on this computer, whoever opened it -> [{card, pcm, program, status, hw_params}], and
+    what USB rate and packets each open USB card has ("usb")."""
+    out = []
+    for st in sorted(glob.glob(f"{root}/asound/card*/pcm*/sub*/status")):
+        text = read_text(st)
+        if text.startswith("closed") or text.startswith("("):
+            continue
+        sub = os.path.dirname(st)
+        card = os.path.dirname(os.path.dirname(sub))
+        pid = next((x.split(":")[1].strip() for x in text.splitlines() if x.startswith("owner_pid")), "")
+        out.append({"card": read_text(f"{card}/id"), "pcm": os.path.basename(os.path.dirname(sub)),
+                    "program": read_text(f"{root}/{pid}/cmdline") if pid else "", "status": text.splitlines(),
+                    "hw_params": read_text(f"{sub}/hw_params").splitlines(),
+                    "usb": [x.strip() for x in read_text(f"{card}/stream0").splitlines()
+                            if any(k in x for k in ("Status", "Momentary", "Altset =", "Feedback", "Packet Size"))]})
+    return out
+
+
+def play_and_record(play, wait=time.sleep, cards=None, note=None):
     """Play every source in `play`, record every output -> {output: samples}; with `cards`, only those cards are
     opened (sources and outputs of the others are left out). With the unit open, `wait` must keep its session alive
     (Floor.keep): the Floor drops a session after ~4 s without a heartbeat, and the play takes 5 s (BT1, 2026-12-23:
-    every request after the first play timed out). The xruns aplay / arecord report are added to the list `xruns`."""
+    every request after the first play timed out). `note` (a dict) gets the commands, their start
+    times, the streams open on the Pi while recording, and the xruns aplay / arecord report."""
+    note = {} if note is None else note
+    note.update({"sources": list(play), "played": [], "recorded": [], "xruns": []})
     d = tempfile.mkdtemp(dir="/dev/shm" if os.path.isdir("/dev/shm") else None)
     procs = []
     try:
@@ -235,18 +282,22 @@ def play_and_record(play, wait=time.sleep, cards=None, xruns=None):
             ch, fmt, nb = CARDS[card]
             p = os.path.join(d, f"{card}.play")
             open(p, "wb").write(to_bytes(a, nb))
-            procs.append((card, subprocess.Popen(["aplay", "-q", "-D", card_dev(card), "-c", str(ch), "-f", fmt, "-r",
-                                                  str(RATE), "-t", "raw", p], stderr=subprocess.PIPE)))
+            cmd = ["aplay", "-q", "-D", card_dev(card), "-c", str(ch), "-f", fmt, "-r", str(RATE), "-t", "raw", p]
+            note["played"].append({"at": now(), "command": " ".join(cmd)})
+            procs.append((card, subprocess.Popen(cmd, stderr=subprocess.PIPE)))
         wait(SETTLE_S)
         recs = []
         for card, (ch, fmt, nb) in CARDS.items():
             if cards is not None and card not in cards:
                 continue
             p = os.path.join(d, f"{card}.rec")
-            recs.append((card, p, subprocess.Popen(["arecord", "-q", "-D", card_dev(card), "-c", str(ch), "-f", fmt,
-                                                    "-r", str(RATE), "-t", "raw", "-s", str(REC_N), p],
-                                                   stderr=subprocess.PIPE)))
-        got, said = {}, []
+            cmd = ["arecord", "-q", "-D", card_dev(card), "-c", str(ch), "-f", fmt, "-r", str(RATE), "-t", "raw", "-s",
+                   str(REC_N), p]
+            note["recorded"].append({"at": now(), "command": " ".join(cmd)})
+            recs.append((card, p, subprocess.Popen(cmd, stderr=subprocess.PIPE)))
+        wait(0.3)
+        note["streams"] = {"at": now(), "open": open_streams(), "load": read_text("/proc/loadavg")}
+        got, said = {}, note["xruns"]
         for card, p, r in recs:
             rc, err = finish(r, wait), r.stderr.read().decode(errors="replace")
             said += xrun_lines(f"arecord {card}", err)
@@ -259,8 +310,6 @@ def play_and_record(play, wait=time.sleep, cards=None, xruns=None):
             said += xrun_lines(f"aplay {card}", err)
             if rc:
                 raise RuntimeError(f"aplay {card}: {err.strip()[:200]}")
-        if xruns is not None:
-            xruns += said
         return {o: got[c][:, i] for o, (c, i) in OUTS.items() if c in got}
     finally:
         for _, p in procs:
@@ -277,7 +326,8 @@ class Floor:
 
     def __init__(self, rig, say=print):
         self.rig, self.u, self.say, self.saved = rig, rig.u, say, {}
-        self.recs, self.xruns = {}, []               # the last case's {phase: {output: samples}}; the xruns so far
+        self.recs, self.notes, self.state = {}, [], {}   # this case's recordings, plays and Floor read-backs by phase
+        self.always = False                              # read the Floor back after every phase, not only a failed one
 
     def keep(self, seconds):
         """Wait and keep the USB session alive (the stream's sleep polls, and polling sends the heartbeats)."""
@@ -330,10 +380,60 @@ class Floor:
             raise RuntimeError(f"Hard Gate Key on path {path}: reads {got}")
 
 
+# the global settings that can change what is heard or routed (upstream's settings_list.json, main d2aa6b1) + the ids our
+# builds use: read back when a case fails
+AUDIO_SETTINGS = {
+    0: '1/4" Outputs', 1: "XLR Outputs", 2: "Send/Return 1", 3: "Send/Return 2", 4: "Send/Return 3", 5: "Send/Return 4",
+    6: "Digital Output", 7: "Sample Rate", 8: "Mic In 48V Phantom", 30: "Guitar In-Z", 31: "Guitar In Pad",
+    32: "Mic In Gain", 64: "Clock Source", 80: "Level Input", 94: "Level Output", 127: "Auto Impedance",
+    128: "Preset Spillover", 133: "Trails", 134: "Guitar Pad", 150: "Mic In Low Cut", 153: "USB In 1/2 Trim",
+    154: "Return Type", 156: "Volume Knob Controls", 158: "Headphones Monitor", 159: "USB In 1/2 Destination",
+    160: "Re-amp Src (USB 7)", 161: "Re-amp Src (USB 8)", 164: "Digital Out Level", 190: "EQ Low Freq", 191: "EQ Low Q",
+    192: "EQ Low Gain", 193: "EQ Mid Freq", 194: "EQ Mid Q", 195: "EQ Mid Gain", 196: "EQ High Freq", 197: "EQ High Q",
+    198: "EQ High Gain", 199: "EQ Low Cut", 200: "EQ High Cut", 201: "EQ Level", 202: "EQ Apply", 203: "EQ Bypass",
+    **{i: "ours" for i in (*range(57, 64), 74, *range(118, 126), *range(129, 133))}}
+
+
+def routing(blob):
+    """The edit buffer's signal path in words: {"path 1": {input, input_params (gate on, threshold, decay), output,
+    output_params (pan, level dB), split, merge, blocks [[index, model, on, params]]}, "path 2": ...}."""
+    import unit_check as uc
+    _, sec = uc.decode(blob)
+    out = {}
+    for dsp in (0, 1):
+        bl = sec[dsp][22]
+        a, b = bl[0][20], bl[9][20]
+        out[f"path {dsp + 1}"] = {
+            "input": INPUTS[a[5]] if a[5] < len(INPUTS) else a[5], "input_params": a[7][4],
+            "output": OUTPUTS[b[6]] if b[6] < len(OUTPUTS) else b[6], "output_params": b[7][4],
+            "input B": bl[10][20][14][5], "split": bl[10][20][15], "output B": bl[19][20][16][6], "merge": bl[19][20][17],
+            "blocks": [[i, e[20].get(24, {}).get(25), e[20].get(10), e[20].get(11, {}).get(4)]
+                       for i, e in enumerate(bl) if e.get(19) not in (0, 1, 2, 3, 8) and isinstance(e.get(20), dict)]}
+    return out
+
+
+def read_floor(fl):
+    """What the Floor has right now -> {read_at, blob, routing, settings {id: [name, value]}}. Never raises: what
+    could not be read is there as "error"."""
+    st = {"read_at": now(), "settings": {}}
+    try:
+        st["blob"] = fl.u.get_blob()
+        st["routing"] = routing(st["blob"])
+    except Exception as e:                               # noqa: BLE001
+        st["error"] = f"preset: {type(e).__name__}: {e}"
+    try:
+        for sid, name in AUDIO_SETTINGS.items():
+            st["settings"][sid] = [name, fl.rig.setting(sid)]
+    except Exception as e:                               # noqa: BLE001
+        st["error"] = f"{st.get('error', '')} settings: {type(e).__name__}: {e}".strip()
+    return st
+
+
 def run_case(fl, case, say=print, cards=None):
     """-> (PASS | FAIL, lines). With `cards`, only their sources play and only their outputs are judged. The recordings
-    stay in fl.recs; xruns are added to fl.xruns."""
-    fl.recs = {}
+    stay in fl.recs, what played in fl.notes; after a phase with a problem the Floor is read back into fl.state, before
+    anything is changed."""
+    fl.recs, fl.state = {}, {}
     fl.paths(case.get("path1", ("None", "None")), case.get("path2", ("None", "None")))
     for sid, v in case.get("settings", {}).items():
         fl.setting(sid, v)
@@ -346,12 +446,15 @@ def run_case(fl, case, say=print, cards=None):
         for sid, v in ph.get("settings", {}).items():
             fl.setting(sid, v)
         play = on_cards(ph.get("play", case.get("play", DEFAULT_PLAY)), cards, SOURCES)
-        rec = fl.recs[ph.get("name", "")] = play_and_record(play, fl.keep, cards, fl.xruns)
+        fl.notes.append({"phase": ph.get("name", "")})
+        rec = fl.recs[ph.get("name", "")] = play_and_record(play, fl.keep, cards, fl.notes[-1])
         lv = seen[ph.get("name", "")] = levels(rec)
         expect = {**reamp(play), **ph["expect"]}
         rules = [r for r in ph.get("louder", []) if r[0] in lv and r[1] in lv]
         b = judge(lv, expect, case.get("ignore", ())) + louder(lv, rules)
         name = ph.get("name", "")
+        if b or fl.always:
+            fl.state[name] = read_floor(fl)
         bad += [f"{name}: {x}" if name else x for x in b]
         hurt = [o for o in rec if any(x.startswith(f"{o}: ") for x in b)]
         looks += [f"    LOOK {name + ' ' if name else ''}{o}: {x}" for o in hurt for x in look(rec[o], expect.get(o, []))]
@@ -367,19 +470,111 @@ def run_case(fl, case, say=print, cards=None):
                      f"{pb} {seen[pb][oa][src] - seen[pb][ob][src]:+.1f} dB")
         if d < db:
             bad.append(f"{oa} - {ob} moved {d:+.1f} dB from {pb} to {pa}, expected at least {db:+.1f}")
+    if bad and not fl.state:                             # (a comparison between phases failed)
+        fl.state[name] = read_floor(fl)
     fl.put_back()
     return ("PASS" if not bad else "FAIL"), lines + [f"    PROBLEM {x}" for x in bad] + looks
 
 
-def save_recs(recs, out, key):
-    """{phase: {output: samples}} -> <out>/<key>[-phase].npz, one float32 array per output -> [paths]."""
+RIG = {"Aux in": "the WING's pink noise, all the time (about -36 dBFS in the 6..12 kHz band); made in the WING, not by "
+                 "the Pi", "S/PDIF": "out looped to in", "Volume knob": "noon",
+       "note": "the WING's own routing and levels are not read: they are as the owner set them (2026-12-21)"}
+
+
+def plain(x):
+    """x as JSON holds it (numpy numbers, tuples, bytes, integer keys)."""
+    if isinstance(x, dict):
+        return {str(k): plain(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple, set)):
+        return [plain(v) for v in x]
+    if isinstance(x, (bytes, bytearray)):
+        return x.hex()
+    return x.item() if isinstance(x, np.generic) else x
+
+
+def signals(notes):
+    """Every tone that played, as the card got it: sine from phase 0, PLAY_S long, 20 ms ramps (tones() makes it)."""
+    return {s: {"card": SOURCES[s][0], "channel": SOURCES[s][1] + 1, "hz": SOURCES[s][2],
+                "dbfs": round(20 * float(np.log10(LEVEL)), 2), "seconds": PLAY_S, "rate": RATE}
+            for s in SOURCES if any(s in n.get("sources", []) for n in notes)}
+
+
+def save_case(out, key, case, fl, **more):
+    """A case's files (docstring at the top) -> [paths]: .npz and .preset per phase, one .json for the case."""
     os.makedirs(out, exist_ok=True)
+
+    def name(ph, ext):
+        return os.path.join(out, f"{key}{'-' + ph if ph else ''}".replace(" #", "-r").replace("/", "_").replace(" ", "_")
+                            + ext)
     paths = []
-    for ph, rec in recs.items():
-        p = os.path.join(out, f"{key}{'-' + ph if ph else ''}.npz".replace(" #", "-r").replace("/", "_").replace(" ", "_"))
-        np.savez_compressed(p, **{o: np.asarray(x, np.float32) for o, x in rec.items()})
-        paths.append(p)
-    return paths
+    for ph, rec in fl.recs.items():
+        np.savez_compressed(name(ph, ".npz"), **{o: np.asarray(x, np.float32) for o, x in rec.items()})
+        paths.append(name(ph, ".npz"))
+    floor = {}
+    for ph, st in fl.state.items():
+        st = dict(st)
+        blob = st.pop("blob", None)
+        if blob:
+            with open(name(ph, ".preset"), "wb") as f:
+                f.write(blob)
+            st["preset_file"] = os.path.basename(name(ph, ".preset"))
+            paths.append(name(ph, ".preset"))
+        floor[ph] = st
+    outs = {o: {"card": c, "channel": i + 1} for o, (c, i) in OUTS.items() if any(o in rec for rec in fl.recs.values())}
+    doc = {"case": key, "again": f"audio_check.py run --again {name('', '.json')}", "definition": case,
+           "signals": signals(fl.notes), "recorded_outputs": outs, "recorded_from_s": SETTLE_S, "plays": fl.notes,
+           "floor": floor, "rig": RIG, "scripts_md5": {f: hashlib.md5(open(os.path.join(HERE, f), "rb").read()).hexdigest()
+                                                       for f in ("audio_check.py", "audio_cases.py")}, **more}
+    with open(name("", ".json"), "w") as f:
+        json.dump(plain(doc), f, indent=1)
+    return paths + [name("", ".json")]
+
+
+def add_to(path, **more):
+    with open(path) as f:
+        doc = json.load(f)
+    with open(path, "w") as f:
+        json.dump({**doc, **more}, f, indent=1)
+
+
+def load_case(path):
+    """A saved .json -> (the case as audio_cases.py writes it, its cards, the Floor's read-backs then)."""
+    with open(path) as f:
+        doc = json.load(f)
+
+    def ints(d):
+        return {int(k): v for k, v in d.items()}
+    c = doc["definition"]
+    for x in [c] + c.get("phases", []):
+        if "settings" in x:
+            x["settings"] = ints(x["settings"])
+    return c, tuple(doc["cards"]), doc["floor"]
+
+
+def differences(then, state):
+    """What the Floor has now against the time of a recording -> [text] (phases read back both times)."""
+    out = []
+    for ph, a in then.items():
+        b = plain(state.get(ph, {}))
+        for path in a.get("routing", {}):
+            for k, v in a["routing"][path].items():
+                w = b.get("routing", {}).get(path, {}).get(k)
+                if w != v:
+                    out.append(f"{path} {k}: {w}, then {v}")
+        for sid, (name, v) in a.get("settings", {}).items():
+            w = b.get("settings", {}).get(sid, [name, "not read"])[1]
+            if w != v:
+                out.append(f"setting {sid} ({name}): {w}, then {v}")
+    return out
+
+
+def firmware_tag(u):
+    """The build tag the Floor shows ('' = stock's string), or why it can't be read."""
+    import unit_check as uc
+    try:
+        return next((t for t in (uc.find_tag(u.peek(b)) for b in uc.TAG_WINDOWS) if t is not None), "not found")
+    except Exception as e:                               # noqa: BLE001
+        return f"not read ({type(e).__name__}: {e})"
 
 
 def lost_session(e):
@@ -426,8 +621,8 @@ KERNEL_ERR = ("cannot get freq", "cannot set freq", "usb_set_interface failed", 
 def kernel_since(t0, run=subprocess.run):
     """Kernel log lines since `t0` (epoch seconds) that name a USB audio fault -> [lines]; None when the log can't be
     read. journalctl, then sudo journalctl (the Pi's user may not read the kernel log)."""
-    for cmd in (["journalctl", "-k", "-q", "--no-pager", "-o", "short-iso", f"--since=@{t0:.0f}"],
-                ["sudo", "-n", "journalctl", "-k", "-q", "--no-pager", "-o", "short-iso", f"--since=@{t0:.0f}"]):
+    for cmd in (["journalctl", "-k", "-q", "--no-pager", "-o", "short-iso-precise", f"--since=@{t0:.0f}"],
+                ["sudo", "-n", "journalctl", "-k", "-q", "--no-pager", "-o", "short-iso-precise", f"--since=@{t0:.0f}"]):
         try:
             p = run(cmd, capture_output=True, text=True, timeout=20)
         except (OSError, subprocess.TimeoutExpired):
@@ -459,11 +654,16 @@ def main(argv=None):
     ap.add_argument("names", nargs="*")
     ap.add_argument("--only", choices=tuple(CARDS), help="open this sound card only")
     ap.add_argument("--repeat", type=int, default=1, help="run the selection this many times")
-    ap.add_argument("--out", help="folder for the recordings of failed cases")
+    ap.add_argument("--out", help="folder for a failed case's files")
+    ap.add_argument("--again", metavar="FILE.json", help="run the case saved in this file")
     a = ap.parse_args(argv)
     out = a.out or time.strftime("checks/audio-%Y%m%d-%H%M%S")
     cards = (a.only,) if a.only else None
     cases = audio_cases.CASES
+    then = None
+    if a.again:
+        case, saved_cards, then = load_case(a.again)
+        cases, a.names, cards = [case], [case["name"]], cards or saved_cards
     if a.cmd == "list":
         for c in cases:
             print(f"{c['name']:28s} {' '.join(c.get('groups', []))}")
@@ -478,7 +678,7 @@ def main(argv=None):
     todo = select(cases, a.names or ["all"])
     import control_check as cc
     import unit_check as uc
-    results, kernel, retried = {}, [], 0
+    results, kernel, retried, xruns, docs = {}, [], 0, 0, []
     print(f"cards: {' + '.join(cards or CARDS)}; {len(todo)} cases x {a.repeat}", flush=True)
     with uc.Services(uc.DEFAULT_SERVICES.split()):
         u = uc.Unit()
@@ -488,9 +688,11 @@ def main(argv=None):
             rig.start()
             for rnd in range(1, a.repeat + 1):
                 for c in todo:
-                    t0, x0 = time.time(), len(fl.xruns)
+                    t0, fl.notes, fl.recs, fl.state = time.time(), [], {}, {}
+                    fl.always = then is not None and rnd == 1
                     r, lines, tries = run_one(fl, u, c, cards=cards)
                     key = c["name"] if a.repeat == 1 else f"{c['name']} #{rnd}"
+                    before = [f"{x} {y}" for x, y in list(results.items())[-8:]]
                     results[key] = r
                     retried += tries > 1
                     again = ", second try: the USB session dropped" if tries > 1 else ""
@@ -498,11 +700,26 @@ def main(argv=None):
                     kern = "" if not k else f", kernel: {len(k)} USB audio error(s)"
                     print(f"{r:5s} {key} ({time.strftime('%H:%M:%S', time.localtime(t0))}, "
                           f"{time.time() - t0:.0f} s{again}{kern})", flush=True)
-                    lines = lines + [f"    XRUN {x}" for x in fl.xruns[x0:]] + [f"    KERNEL {x}" for x in k or []]
-                    if r == "FAIL":
-                        lines += [f"    SAVED {p}" for p in save_recs(fl.recs, out, key)]
+                    xr = [x for n in fl.notes for x in n.get("xruns", [])]
+                    xruns += len(xr)
+                    lines = lines + [f"    XRUN {x}" for x in xr] + [f"    KERNEL {x}" for x in k or []]
+                    if fl.always:
+                        lines += [f"    DIFFERS from the recording: {x}" for x in differences(then, fl.state)] or \
+                                 ["    routing and audio settings as in the recording"]
+                    if r != "PASS" or tries > 1 or k or xr:
+                        saved = save_case(out, key, c, fl, result=r, lines=lines, tries=tries, round=rnd,
+                                          started=datetime.datetime.fromtimestamp(t0).astimezone().isoformat(),
+                                          cards=list(cards or CARDS), kernel=k, xruns=xr,
+                                          before=before, command=" ".join(sys.argv))
+                        docs.append(saved[-1])
+                        lines += [f"    SAVED {p}" for p in saved]
                     print("\n".join(lines), flush=True)
                     kernel += k or []
+            if docs:                                     # (last: it uses the screen mirror, which no case does)
+                tag = firmware_tag(u)
+                print(f"firmware tag: {tag or '(none: stock string)'}", flush=True)
+                for p in docs:
+                    add_to(p, firmware_tag=tag)
         except uc.Fail as e:
             print("STOPPED:", e)
             return 2
@@ -517,7 +734,7 @@ def main(argv=None):
                     u.close()
     n = sum(r == "PASS" for r in results.values())
     print(f"audio: {n}/{len(results)} PASS; sessions dropped {retried}; kernel USB audio errors {len(set(kernel))}; "
-          f"xruns {len(fl.xruns)}")
+          f"xruns {xruns}")
     return 0 if n == len(results) else 1
 
 
