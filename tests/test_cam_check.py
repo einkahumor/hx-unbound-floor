@@ -95,3 +95,17 @@ def test_refs_that_cannot_be_told_apart_are_refused():
     assert min(cm.separation(r["ref"], r["noise"], cm.SAFE + [cm.OFF]).values()) > cm.MIN_SEPARATION
     blown = {k: np.full_like(v, 250.0) + (k[1] % 3) for k, v in r["ref"].items()}      # every ring blown out to white
     assert max(cm.separation(blown, {fs: 4.0 for fs in SW}, cm.SAFE + [cm.OFF]).values()) < cm.MIN_SEPARATION
+
+
+def test_logins_file_and_url(tmp_path):
+    p = tmp_path / "helix-cam.env"
+    p.write_text("# comment\nCAM_HOST=10.0.0.5\nCAM_USER=cam user\nCAM_PASSWORD=p@ss:w/rd=1#\"x\nTAPO_PASSWORD= sp ace\n"
+                 "NO_EQUALS_LINE\n")
+    env = cm.load_env(str(p))
+    url, pw, host = cm.cam_settings(env, environ={})
+    assert host == "10.0.0.5"
+    assert url == "rtsp://cam%20user:p%40ss%3Aw%2Frd%3D1%23%22x@10.0.0.5:554/stream1"
+    assert pw == " sp ace"                                           # taken as written
+    assert cm.cam_settings(env, environ={"CAM_URL": "rtsp://given"})[0] == "rtsp://given"
+    assert cm.cam_settings({}, environ={}) == (None, None, cm.CAM_HOST)
+    assert cm.load_env(str(tmp_path / "missing.env")) == {}

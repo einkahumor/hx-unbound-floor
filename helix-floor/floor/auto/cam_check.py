@@ -6,11 +6,17 @@ Opt-in only: no other check runs it (owner 2026-12-21: use the camera only when 
   cam_check.py rings [--refs DIR]    the check: a few shots of known colours (the six that are far apart, on, bypassed and
                                      Off), each switch read against its own references
   cam_check.py night --out F.png     one night-mode picture (scribble strips and screen are readable only in night
-                                     mode), then back to day mode; the Tapo password on stdin (user admin)
+                                     mode), then back to day mode
+  cam_check.py boot --out DIR        power-cycle the Floor through the Shelly 1 and film the boot in night mode: frames
+                                     at 2 a second into a new folder, timeline.json beside them; [--seconds 90] after
+                                     the power is back, [--shelly 192.168.0.20]. Refuses while a flash or check runs.
 
-CAM_URL (the RTSP address, with the camera account) comes from the environment. The camera stays in day mode: the ring
-colours need it, and `night` puts it back. Day/night goes through pytapo in its own venv (CAM_PY, default
-~/cam-venv/bin/python); the TP-Link password is never stored: stdin -> the helper's stdin.
+The logins (owner 2026-12-23) are in ~/.config/helix-cam.env on the Pi (CAM_ENV overrides; chmod 600; KEY=value lines,
+no quotes, read here, never sourced or printed): CAM_HOST, CAM_USER + CAM_PASSWORD (the Tapo camera account, for the
+RTSP stream), TAPO_PASSWORD (the TP-Link account, for pytapo as user admin). CAM_URL in the environment still wins over
+the file's camera account; without TAPO_PASSWORD, night and boot read the password from stdin. The camera stays in day
+mode: the ring colours need it, and `night` and `boot` put it back. Day/night goes through pytapo in its own venv
+(CAM_PY, default ~/cam-venv/bin/python); the password goes to the helper on its stdin.
 
 ref and rings work like control_check.py: on the empty scratch preset (the last of the last setlist), 10 Gain blocks on
 FS1..5 and FS7..11, Stomp mode; colours (preset key 3 -> 8, entry 16, gated by 15) and on/bypassed are written to the
@@ -189,7 +195,13 @@ else:
 '''
 
 
-def tapo(mode, password, host="192.168.0.72"):
+CAM_ENV = os.path.expanduser(os.environ.get("CAM_ENV", "~/.config/helix-cam.env"))
+CAM_HOST = "192.168.0.72"
+SHELLY_HOST = "192.168.0.20"                    # the Shelly 1 on the Floor's power cable (by DHCP: it may move)
+BUSY = r"flasher/cli\.py|pi_run\.sh|unit_check\.py|control_check\.py|audio_check\.py"   # others that use the unit
+
+
+def tapo(mode, password, host=CAM_HOST):
     """Day/night through pytapo in its own venv: 'on' = night, 'off' = day, 'get'. The password goes on its stdin."""
     py = os.environ.get("CAM_PY", os.path.expanduser("~/cam-venv/bin/python"))
     r = subprocess.run([py, "-c", TAPO, host, mode], input=password + "\n", capture_output=True, text=True, timeout=30)
@@ -198,11 +210,117 @@ def tapo(mode, password, host="192.168.0.72"):
     return r.stdout.strip()
 
 
-def night(out, password, url, say=print):
-    """One night picture, then day mode again (always)."""
-    before = tapo("get", password)
+def load_env(path=CAM_ENV):
+    """The logins file: KEY=value lines, the value everything after the first '=' (no quotes, no shell); {} without it."""
+    env = {}
+    if os.path.exists(path):
+        for line in open(path, encoding="utf-8"):
+            line = line.rstrip("\r\n")
+            if line.strip() and not line.lstrip().startswith("#") and "=" in line:
+                k, _, v = line.partition("=")
+                env[k.strip()] = v
+    return env
+
+
+def cam_settings(env, environ=None):
+    """(RTSP url, TP-Link password or None, camera host). CAM_URL in the environment wins; else the file's camera
+    account, quoted into the URL (passwords may hold any character)."""
+    from urllib.parse import quote
+    environ = os.environ if environ is None else environ
+    host = env.get("CAM_HOST") or CAM_HOST
+    url = environ.get("CAM_URL")
+    if not url and env.get("CAM_USER") and env.get("CAM_PASSWORD"):
+        url = f"rtsp://{quote(env['CAM_USER'], safe='')}:{quote(env['CAM_PASSWORD'], safe='')}@{host}:554/stream1"
+    return url, env.get("TAPO_PASSWORD") or None, host
+
+
+def shelly(host, turn=None, timeout=5):
+    """The Shelly 1's relay (Gen1 HTTP API, no login): read it, or switch it ('on' / 'off'). True = on."""
+    import urllib.request
+    with urllib.request.urlopen(f"http://{host}/relay/0" + (f"?turn={turn}" if turn else ""), timeout=timeout) as r:
+        return bool(json.load(r)["ison"])
+
+
+def busy():
+    """The command lines of anything else that talks to the unit (a flash, a check); [] when it is free."""
+    r = subprocess.run(["pgrep", "-af", BUSY], capture_output=True, text=True)
+    return [line for line in r.stdout.splitlines() if line.split()[0] != str(os.getpid())]
+
+
+def boot(out, password, url, host=CAM_HOST, plug=SHELLY_HOST, seconds=90, say=print):
+    """Power-cycle the Floor through the Shelly and film it in night mode (the boot screen and the strips): frames at
+    2 a second into OUT (f0001.jpg ...), timeline.json beside them. The Shelly turns itself back on 10 s after off
+    (its auto-on); if it hasn't after 20 s, this turns it on. Always ends with the power on and the camera in day mode."""
+    others = busy()
+    if others:
+        raise RuntimeError("something else is using the unit: " + "; ".join(others)[:200])
+    if not shelly(plug):
+        raise RuntimeError(f"the Shelly at {plug} is off already (the Floor has no power): not touched")
+    os.makedirs(out, exist_ok=True)
+    if any(f.endswith(".jpg") for f in os.listdir(out)):
+        raise RuntimeError(f"{out} has frames already: give a new folder")
+    first = os.path.join(out, "f0001.jpg")
+    t = {"start": time.time()}
+    before = tapo("get", password, host)
+    rec = None
     try:
-        tapo("on", password)
+        tapo("on", password, host)
+        time.sleep(3)                                     # grey within ~2 s (2026-12-21)
+        for tr in ("udp", "tcp", "udp"):                  # the camera refused TCP twice on 2026-12-20; UDP works
+            rec = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-rtsp_transport", tr, "-i", url, "-an",
+                                    "-vf", "fps=2", "-q:v", "3", os.path.join(out, "f%04d.jpg")],
+                                   stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            for _ in range(80):
+                time.sleep(0.1)
+                if os.path.exists(first) or rec.poll() is not None:
+                    break
+            if os.path.exists(first):
+                break
+            rec.terminate()
+            rec.wait()
+            rec = None
+        if rec is None:
+            raise RuntimeError("camera: no picture")
+        t["first_frame"] = time.time()
+        time.sleep(3)                                     # a few frames of the unit as it was
+        t["off"] = time.time()
+        if shelly(plug, "off"):
+            raise RuntimeError("the Shelly didn't switch off")
+        say("power: off (the Shelly's auto-on brings it back after 10 s)")
+        while not shelly(plug):
+            waited = time.time() - t["off"]
+            if waited > 40:
+                raise RuntimeError("the Shelly stays off")
+            if waited > 20:
+                say("power: no auto-on after 20 s: switching on")
+                shelly(plug, "on")
+            time.sleep(0.5)
+        t["on"] = time.time()
+        say(f"power: on again after {t['on'] - t['off']:.1f} s; filming the boot for {seconds} s")
+        time.sleep(seconds)
+    finally:
+        try:
+            if not shelly(plug):
+                shelly(plug, "on")
+                say("power: switched back on")
+        finally:
+            if rec is not None:
+                rec.terminate()
+                rec.wait()
+            t["end"] = time.time()
+            now = tapo("off", password, host)
+            say(f"camera: was {before}, now {now} (off = day mode)")
+            n = len([f for f in os.listdir(out) if f.endswith(".jpg")])
+            with open(os.path.join(out, "timeline.json"), "w") as f:
+                json.dump({**t, "fps": 2, "frames": n}, f, indent=1)
+            say(f"{n} frames in {out}")
+
+
+def night(out, password, url, host=CAM_HOST, say=print):
+    """One night picture, then day mode again (always)."""
+    before = tapo("get", password, host)
+    try:
+        tapo("on", password, host)
         time.sleep(3)                                     # grey within ~2 s (2026-12-21)
         for tr in ("udp", "tcp", "udp"):
             r = subprocess.run(["ffmpeg", "-loglevel", "error", "-rtsp_transport", tr, "-i", url, "-frames:v", "1", "-y",
@@ -212,7 +330,7 @@ def night(out, password, url, say=print):
         else:
             raise RuntimeError("camera: no picture")
     finally:
-        now = tapo("off", password)
+        now = tapo("off", password, host)
         say(f"camera: was {before}, now {now} (off = day mode)")
     say("night picture:", out)
 
@@ -342,24 +460,36 @@ def do_rings(url, folder, say=print, seed=None):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=("ref", "rings", "night"))
+    ap.add_argument("what", choices=("ref", "rings", "night", "boot"))
     ap.add_argument("--refs", default=DEFAULT_REFS)
-    ap.add_argument("--out", help="night: the picture to write")
+    ap.add_argument("--out", help="night: the picture to write; boot: a new folder for the frames")
     ap.add_argument("--seed", type=int)
+    ap.add_argument("--seconds", type=int, default=90, help="boot: how long to film after the power is back")
+    ap.add_argument("--shelly", default=SHELLY_HOST, help="boot: the Shelly 1's address")
     a = ap.parse_args(argv)
-    url = os.environ.get("CAM_URL")
+    url, password, host = cam_settings(load_env())
     if not url:
-        sys.exit("CAM_URL is not set (the camera's RTSP address)")
+        sys.exit(f"no camera address: CAM_URL, or CAM_USER and CAM_PASSWORD in {CAM_ENV}")
+
+    def mask(s):
+        for x in (url, password):
+            s = s.replace(x, "***") if x else s
+        return s
+
     import unit_check as uc
     try:
-        if a.what == "night":
+        if a.what in ("night", "boot"):
             if not a.out:
-                sys.exit("night needs --out F.png")
-            night(a.out, sys.stdin.readline().rstrip("\n"), url)
+                sys.exit(f"{a.what} needs --out")
+            password = password or sys.stdin.readline().rstrip("\n")
+            if a.what == "night":
+                night(a.out, password, url, host)
+            else:
+                boot(a.out, password, url, host, a.shelly, a.seconds)
             return 0
         return do_ref(url, a.refs) if a.what == "ref" else do_rings(url, a.refs, seed=a.seed)
-    except (uc.Fail, RuntimeError) as e:
-        print("STOPPED:", str(e).replace(url, "<CAM_URL>"))
+    except (uc.Fail, RuntimeError, OSError) as e:
+        print("STOPPED:", mask(str(e)))
         return 2
 
 
