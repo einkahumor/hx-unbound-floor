@@ -159,8 +159,20 @@ def card_dev(card):
     return f"hw:CARD={card},DEV=0"
 
 
-def play_and_record(play):
-    """Play every source in `play`, record every output -> {output: samples}."""
+def finish(p, wait, limit=15.0):
+    """Wait for a process through `wait(seconds)` (so a USB session's heartbeat goes on) -> its exit code."""
+    end = time.monotonic() + limit
+    while p.poll() is None:
+        if time.monotonic() > end:
+            raise RuntimeError(f"{p.args[0]}: still running after {limit:.0f} s")
+        wait(0.2)
+    return p.returncode
+
+
+def play_and_record(play, wait=time.sleep):
+    """Play every source in `play`, record every output -> {output: samples}. With the unit open, `wait` must keep its
+    session alive (Floor.keep): the Floor drops a session after ~4 s without a heartbeat, and the play takes 5 s
+    (BT1, 2026-12-23: every request after the first play timed out)."""
     d = tempfile.mkdtemp(dir="/dev/shm" if os.path.isdir("/dev/shm") else None)
     procs = []
     try:
@@ -170,7 +182,7 @@ def play_and_record(play):
             open(p, "wb").write(to_bytes(a, nb))
             procs.append(subprocess.Popen(["aplay", "-q", "-D", card_dev(card), "-c", str(ch), "-f", fmt, "-r",
                                            str(RATE), "-t", "raw", p], stderr=subprocess.PIPE))
-        time.sleep(SETTLE_S)
+        wait(SETTLE_S)
         recs = []
         for card, (ch, fmt, nb) in CARDS.items():
             p = os.path.join(d, f"{card}.rec")
@@ -179,12 +191,12 @@ def play_and_record(play):
                                                    stderr=subprocess.PIPE)))
         got = {}
         for card, p, r in recs:
-            if r.wait(timeout=15):
+            if finish(r, wait):
                 raise RuntimeError(f"arecord {card}: {r.stderr.read().decode().strip()[:200]}")
             ch, _, nb = CARDS[card]
             got[card] = from_bytes(open(p, "rb").read(), ch, nb)
         for p in procs:
-            if p.wait(timeout=15):
+            if finish(p, wait):
                 raise RuntimeError(f"aplay: {p.stderr.read().decode().strip()[:200]}")
         return {o: got[c][:, i] for o, (c, i) in OUTS.items()}
     finally:
@@ -202,6 +214,10 @@ class Floor:
 
     def __init__(self, rig, say=print):
         self.rig, self.u, self.say, self.saved = rig, rig.u, say, {}
+
+    def keep(self, seconds):
+        """Wait and keep the USB session alive (the stream's sleep polls, and polling sends the heartbeats)."""
+        self.u.open().ed.idle(seconds)
 
     def setting(self, sid, value):
         import functools
@@ -263,7 +279,7 @@ def run_case(fl, case, say=print):
         for sid, v in ph.get("settings", {}).items():
             fl.setting(sid, v)
         play = ph.get("play", case.get("play", DEFAULT_PLAY))
-        lv = seen[ph.get("name", "")] = levels(play_and_record(play))
+        lv = seen[ph.get("name", "")] = levels(play_and_record(play, fl.keep))
         expect = {**reamp(play), **ph["expect"]}
         b = judge(lv, expect, case.get("ignore", ())) + louder(lv, ph.get("louder", []))
         name = ph.get("name", "")

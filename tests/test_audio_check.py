@@ -80,3 +80,28 @@ def test_select_by_name_and_group():
     assert {c["name"] for c in ac.select(cs, ["digital"])} >= {"digital-mono", "digital-lr", "phones-digital-11"}
     assert [c["name"] for c in ac.select(cs, ["gate-usb3"])] == ["gate-usb3"]
     assert len(ac.select(cs, ["all"])) == len(cs)
+
+
+def test_finish_waits_through_the_callers_wait():
+    """While aplay / arecord run, the wait goes through the caller (the unit's heartbeat), never a plain sleep."""
+    class P:
+        args, returncode, n = ["aplay"], None, 0
+
+        def poll(self):
+            self.n += 1
+            if self.n >= 4:
+                self.returncode = 0
+            return self.returncode
+    waits = []
+    assert ac.finish(P(), waits.append) == 0
+    assert waits == [0.2, 0.2, 0.2]
+
+    class Stuck(P):
+        def poll(self):
+            return None
+    try:
+        ac.finish(Stuck(), lambda s: None, limit=0.0)
+    except RuntimeError as e:
+        assert "still running" in str(e)
+    else:
+        raise AssertionError("no timeout")
