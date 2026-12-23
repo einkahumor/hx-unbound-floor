@@ -169,12 +169,14 @@ def test_one_card_plays_and_judges_only_its_own(monkeypatch):
     case = next(c for c in audio_cases.CASES if c["name"] == "loop-a")
     seen = []
 
-    def fake(play, wait, cards):
+    def fake(play, wait, cards, xruns=None):
         seen.append((list(play), cards))
         rec = outputs(case["expect"])
         return {o: x for o, x in rec.items() if ac.OUTS[o][0] in cards}
 
     class Fl:
+        xruns = []
+
         def paths(self, *a):
             pass
 
@@ -212,3 +214,42 @@ def test_kernel_log_lines_are_picked_out():
     assert ac.kernel_since(0, run=run) == ["x usb 3-2: 3:1: cannot get freq (v2/v3): err -110"]
     assert calls == ["journalctl", "sudo"]
     assert ac.kernel_since(0, run=lambda *a, **k: P(1, "")) is None
+
+
+def test_look_finds_a_click_and_a_foreign_tone():
+    x = outputs({"USB out 1": ["USB 3"]})["USB out 1"]
+    assert ac.look(x, ["USB 3"]) == []                       # the wanted tone alone: nothing to say
+    y = np.concatenate([x[:20000], x[20037:], x[:37]])        # 37 samples lost at 416 ms: the tone jumps
+    got = ac.look(y, ["USB 3"])
+    assert got and got[0].startswith("click at 41"), got
+    assert any("Aux there" in b for b in ac.judge(ac.levels({"USB out 1": y}), {"USB out 1": ["USB 3"]}))
+    n = np.arange(ac.RATE) / ac.RATE
+    z = x + 10 ** (-50 / 20) * np.sin(2 * np.pi * 797 * n) + 10 ** (-60 / 20) * np.sin(2 * np.pi * 5000 * n)
+    assert ac.look(z, ["USB 3"]) == ["tone 797 Hz, -50.0 dBFS (Return 2's)", "tone 5000 Hz, -60.0 dBFS"]
+
+
+def test_xruns_are_picked_out_and_recordings_saved(tmp_path):
+    err = "underrun!!! (at least 1.250 ms long)\nsomething else\n"
+    assert ac.xrun_lines("aplay HELIX", err) == ["aplay HELIX: underrun!!! (at least 1.250 ms long)"]
+    rec = {"": {"USB out 1": np.ones(8)}, "knob up": {"XLR L": np.zeros(8)}}
+    paths = ac.save_recs(rec, str(tmp_path / "x"), "loop-b #7")
+    assert [os.path.basename(p) for p in paths] == ["loop-b-r7.npz", "loop-b-r7-knob_up.npz"]
+    assert np.load(paths[0])["USB out 1"].sum() == 8
+
+
+def test_xruns_reported_by_the_programs_reach_the_caller(monkeypatch):
+    """aplay / arecord stand-ins that succeed but report an xrun: the recordings come back and so do the messages."""
+    real = ac.subprocess.Popen
+
+    def fake(cmd, stderr):
+        n = ac.CARDS["HELIX"][0] * ac.CARDS["HELIX"][2] * ac.REC_N
+        code = f"import sys; sys.stderr.write('{'overrun' if cmd[0] == 'arecord' else 'underrun'}!!! (at least 2 ms long)\\n')"
+        if cmd[0] == "arecord":
+            code += f"; open({cmd[-1]!r}, 'wb').write(bytes({n}))"
+        return real([sys.executable, "-c", code], stderr=stderr)
+
+    monkeypatch.setattr(ac.subprocess, "Popen", fake)
+    got = []
+    rec = ac.play_and_record(["USB 3"], cards=("HELIX",), xruns=got)
+    assert set(rec) == {f"USB out {n}" for n in range(1, 9)}
+    assert got == ["arecord HELIX: overrun!!! (at least 2 ms long)", "aplay HELIX: underrun!!! (at least 2 ms long)"]

@@ -9,8 +9,12 @@ says which sources must arrive where (and that everything else stays silent). Ru
                       card is never opened). HELIX alone: the Floor's USB in -> DSP -> USB out (group usb-loop);
                       WING alone: the analog and S/PDIF I/O, the Floor's USB used for control only (group analog).
   --repeat N          run the selection N times (a rare fault needs many runs)
+  --out DIR           where a failed case's recordings go (<case>.npz: one array per output, 48 kHz; default
+                      checks/audio-<time>, made at the first failure)
   After each case the kernel log is read for the Floor's USB audio errors ("cannot get freq": the stalls
-  seen on BT1 2026-12-23); the count is printed per case and at the end.
+  seen on BT1 2026-12-23); the count is printed per case and at the end. So are the xruns aplay / arecord report
+  (XRUN lines: a gap made on the Pi, not by the Floor). A failed case also gets LOOK lines: a click's time, tones that
+  are no source's.
 
 The rig (owner, 2026-12-21; docs: memory audio-rig): the Pi plays through the WING's USB into the Floor's Guitar (1),
 Mic (2) and Return 1..4 (5..8) inputs, and straight into the Floor's USB inputs 1..8 (card HELIX). The Floor's XLR,
@@ -163,6 +167,37 @@ def louder(lv, rules):
     return bad
 
 
+def look(x, want):
+    """What else is in one output's second of samples, with the wanted sources' tones taken out -> [text]: the loudest
+    millisecond above 4 kHz when it stands 20 dB over the usual one (a click), and up to three steady tones over -80 dBFS
+    that are no wanted source's."""
+    n = len(x)
+    sp = np.fft.rfft(np.asarray(x, float))
+    hz = np.fft.rfftfreq(n, 1 / RATE)
+    for s in want:
+        if s in SOURCES:
+            sp[np.abs(hz - SOURCES[s][2]) <= 2] = 0
+    out = []
+    hi = np.fft.irfft(np.where(hz >= 4000, sp, 0), n)
+    ms = RATE // 1000
+    top = np.abs(hi[:n // ms * ms]).reshape(-1, ms).max(axis=1)
+    at, usual = int(np.argmax(top)), float(np.median(top))
+    if top[at] > 10 * max(usual, 1e-9):
+        loud = int(np.sum(top > 10 * max(usual, 1e-9)))
+        out.append(f"click at {at} ms, peak {20 * np.log10(top[at]):.1f} dBFS above 4 kHz ({loud} ms in all over 20 dB "
+                   f"above the usual {20 * np.log10(max(usual, 1e-9)):.1f})")
+    lev = 2 * np.abs(sp) / n
+    near = np.array([np.median(lev[max(0, i - 40):i + 41]) for i in np.argsort(lev)[::-1][:60]])
+    found = []
+    for i, floor in zip(np.argsort(lev)[::-1][:60], near):
+        if lev[i] > 1e-4 and lev[i] > 10 * floor and hz[i] >= 20 and all(abs(hz[i] - f) > 5 for f, _ in found):
+            found.append((hz[i], lev[i]))
+    for f, a in found[:3]:
+        own = [s for s, (_, _, sf) in SOURCES.items() if abs(sf - f) <= 1]
+        out.append(f"tone {f:.0f} Hz, {20 * np.log10(a):.1f} dBFS" + (f" ({own[0]}'s)" if own else ""))
+    return out
+
+
 # ------------------------------------------------------------------------------------------------ the sound cards
 def card_dev(card):
     return f"hw:CARD={card},DEV=0"
@@ -183,11 +218,16 @@ def on_cards(names, cards, table):
     return [x for x in names if cards is None or table[x][0] in cards]
 
 
-def play_and_record(play, wait=time.sleep, cards=None):
+def xrun_lines(who, err):
+    """aplay / arecord's own messages -> the xruns among them, with the program and card in front."""
+    return [f"{who}: {x.strip()}" for x in err.splitlines() if "underrun" in x or "overrun" in x or "xrun" in x.lower()]
+
+
+def play_and_record(play, wait=time.sleep, cards=None, xruns=None):
     """Play every source in `play`, record every output -> {output: samples}; with `cards`, only those cards are
     opened (sources and outputs of the others are left out). With the unit open, `wait` must keep its session alive
     (Floor.keep): the Floor drops a session after ~4 s without a heartbeat, and the play takes 5 s (BT1, 2026-12-23:
-    every request after the first play timed out)."""
+    every request after the first play timed out). The xruns aplay / arecord report are added to the list `xruns`."""
     d = tempfile.mkdtemp(dir="/dev/shm" if os.path.isdir("/dev/shm") else None)
     procs = []
     try:
@@ -195,8 +235,8 @@ def play_and_record(play, wait=time.sleep, cards=None):
             ch, fmt, nb = CARDS[card]
             p = os.path.join(d, f"{card}.play")
             open(p, "wb").write(to_bytes(a, nb))
-            procs.append(subprocess.Popen(["aplay", "-q", "-D", card_dev(card), "-c", str(ch), "-f", fmt, "-r",
-                                           str(RATE), "-t", "raw", p], stderr=subprocess.PIPE))
+            procs.append((card, subprocess.Popen(["aplay", "-q", "-D", card_dev(card), "-c", str(ch), "-f", fmt, "-r",
+                                                  str(RATE), "-t", "raw", p], stderr=subprocess.PIPE)))
         wait(SETTLE_S)
         recs = []
         for card, (ch, fmt, nb) in CARDS.items():
@@ -206,18 +246,24 @@ def play_and_record(play, wait=time.sleep, cards=None):
             recs.append((card, p, subprocess.Popen(["arecord", "-q", "-D", card_dev(card), "-c", str(ch), "-f", fmt,
                                                     "-r", str(RATE), "-t", "raw", "-s", str(REC_N), p],
                                                    stderr=subprocess.PIPE)))
-        got = {}
+        got, said = {}, []
         for card, p, r in recs:
-            if finish(r, wait):
-                raise RuntimeError(f"arecord {card}: {r.stderr.read().decode().strip()[:200]}")
+            rc, err = finish(r, wait), r.stderr.read().decode(errors="replace")
+            said += xrun_lines(f"arecord {card}", err)
+            if rc:
+                raise RuntimeError(f"arecord {card}: {err.strip()[:200]}")
             ch, _, nb = CARDS[card]
             got[card] = from_bytes(open(p, "rb").read(), ch, nb)
-        for p in procs:
-            if finish(p, wait):
-                raise RuntimeError(f"aplay: {p.stderr.read().decode().strip()[:200]}")
+        for card, p in procs:
+            rc, err = finish(p, wait), p.stderr.read().decode(errors="replace")
+            said += xrun_lines(f"aplay {card}", err)
+            if rc:
+                raise RuntimeError(f"aplay {card}: {err.strip()[:200]}")
+        if xruns is not None:
+            xruns += said
         return {o: got[c][:, i] for o, (c, i) in OUTS.items() if c in got}
     finally:
-        for p in procs:
+        for _, p in procs:
             if p.poll() is None:
                 p.kill()
         for f in os.listdir(d):
@@ -231,6 +277,7 @@ class Floor:
 
     def __init__(self, rig, say=print):
         self.rig, self.u, self.say, self.saved = rig, rig.u, say, {}
+        self.recs, self.xruns = {}, []               # the last case's {phase: {output: samples}}; the xruns so far
 
     def keep(self, seconds):
         """Wait and keep the USB session alive (the stream's sleep polls, and polling sends the heartbeats)."""
@@ -284,25 +331,30 @@ class Floor:
 
 
 def run_case(fl, case, say=print, cards=None):
-    """-> (PASS | FAIL, lines). With `cards`, only their sources play and only their outputs are judged."""
+    """-> (PASS | FAIL, lines). With `cards`, only their sources play and only their outputs are judged. The recordings
+    stay in fl.recs; xruns are added to fl.xruns."""
+    fl.recs = {}
     fl.paths(case.get("path1", ("None", "None")), case.get("path2", ("None", "None")))
     for sid, v in case.get("settings", {}).items():
         fl.setting(sid, v)
     if "gate" in case:
         path, key = case["gate"]
         fl.key_gate(path, key)
-    lines, bad, seen = [], [], {}
+    lines, bad, seen, looks = [], [], {}, []
     phases = case["phases"] if "phases" in case else [{"play": case.get("play", DEFAULT_PLAY), "expect": case["expect"]}]
     for ph in phases:
         for sid, v in ph.get("settings", {}).items():
             fl.setting(sid, v)
         play = on_cards(ph.get("play", case.get("play", DEFAULT_PLAY)), cards, SOURCES)
-        lv = seen[ph.get("name", "")] = levels(play_and_record(play, fl.keep, cards))
+        rec = fl.recs[ph.get("name", "")] = play_and_record(play, fl.keep, cards, fl.xruns)
+        lv = seen[ph.get("name", "")] = levels(rec)
         expect = {**reamp(play), **ph["expect"]}
         rules = [r for r in ph.get("louder", []) if r[0] in lv and r[1] in lv]
         b = judge(lv, expect, case.get("ignore", ())) + louder(lv, rules)
         name = ph.get("name", "")
         bad += [f"{name}: {x}" if name else x for x in b]
+        hurt = [o for o in rec if any(x.startswith(f"{o}: ") for x in b)]
+        looks += [f"    LOOK {name + ' ' if name else ''}{o}: {x}" for o in hurt for x in look(rec[o], expect.get(o, []))]
         for o, want in sorted(ph["expect"].items()):
             if o not in lv:
                 continue
@@ -316,7 +368,18 @@ def run_case(fl, case, say=print, cards=None):
         if d < db:
             bad.append(f"{oa} - {ob} moved {d:+.1f} dB from {pb} to {pa}, expected at least {db:+.1f}")
     fl.put_back()
-    return ("PASS" if not bad else "FAIL"), lines + [f"    PROBLEM {x}" for x in bad]
+    return ("PASS" if not bad else "FAIL"), lines + [f"    PROBLEM {x}" for x in bad] + looks
+
+
+def save_recs(recs, out, key):
+    """{phase: {output: samples}} -> <out>/<key>[-phase].npz, one float32 array per output -> [paths]."""
+    os.makedirs(out, exist_ok=True)
+    paths = []
+    for ph, rec in recs.items():
+        p = os.path.join(out, f"{key}{'-' + ph if ph else ''}.npz".replace(" #", "-r").replace("/", "_").replace(" ", "_"))
+        np.savez_compressed(p, **{o: np.asarray(x, np.float32) for o, x in rec.items()})
+        paths.append(p)
+    return paths
 
 
 def lost_session(e):
@@ -396,7 +459,9 @@ def main(argv=None):
     ap.add_argument("names", nargs="*")
     ap.add_argument("--only", choices=tuple(CARDS), help="open this sound card only")
     ap.add_argument("--repeat", type=int, default=1, help="run the selection this many times")
+    ap.add_argument("--out", help="folder for the recordings of failed cases")
     a = ap.parse_args(argv)
+    out = a.out or time.strftime("checks/audio-%Y%m%d-%H%M%S")
     cards = (a.only,) if a.only else None
     cases = audio_cases.CASES
     if a.cmd == "list":
@@ -423,7 +488,7 @@ def main(argv=None):
             rig.start()
             for rnd in range(1, a.repeat + 1):
                 for c in todo:
-                    t0 = time.time()
+                    t0, x0 = time.time(), len(fl.xruns)
                     r, lines, tries = run_one(fl, u, c, cards=cards)
                     key = c["name"] if a.repeat == 1 else f"{c['name']} #{rnd}"
                     results[key] = r
@@ -433,7 +498,10 @@ def main(argv=None):
                     kern = "" if not k else f", kernel: {len(k)} USB audio error(s)"
                     print(f"{r:5s} {key} ({time.strftime('%H:%M:%S', time.localtime(t0))}, "
                           f"{time.time() - t0:.0f} s{again}{kern})", flush=True)
-                    print("\n".join(lines + [f"    KERNEL {x}" for x in k or []]), flush=True)
+                    lines = lines + [f"    XRUN {x}" for x in fl.xruns[x0:]] + [f"    KERNEL {x}" for x in k or []]
+                    if r == "FAIL":
+                        lines += [f"    SAVED {p}" for p in save_recs(fl.recs, out, key)]
+                    print("\n".join(lines), flush=True)
                     kernel += k or []
         except uc.Fail as e:
             print("STOPPED:", e)
@@ -448,7 +516,8 @@ def main(argv=None):
                 finally:
                     u.close()
     n = sum(r == "PASS" for r in results.values())
-    print(f"audio: {n}/{len(results)} PASS; sessions dropped {retried}; kernel USB audio errors {len(set(kernel))}")
+    print(f"audio: {n}/{len(results)} PASS; sessions dropped {retried}; kernel USB audio errors {len(set(kernel))}; "
+          f"xruns {len(fl.xruns)}")
     return 0 if n == len(results) else 1
 
 
