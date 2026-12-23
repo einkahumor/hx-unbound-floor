@@ -65,21 +65,27 @@ These are settings, not meters: a stray tone's level is in the recording.
 | stock 3.80.0 | both | stock-dual2 (08:29) | loop-digital x 2 | 2/2 | 4 | 0 | 0 |
 | CE1 | HELIX only | ce1-usbonly1 (08:53) | 8 x 10 | 76/80 (2) | 160 | 0 | 0 |
 | BT2 (upstream's base, no options, + tag) | HELIX only | bt2-usbonly1 (11:37) | 8 x 10 | 77/80 (3) | 160 | 0 | 0 |
+| BT1 | HELIX only | bt1-usbonly2 (20:26) | 8 x 10 | 80/80 (4) | 160 | 0 | 0 |
+| **BT1** | **both** | bt1-loopdual1 (20:38) | 8 x 10 | 77/80 (4) | about 162 | **4** | 4 |
 
 (1) loop-digital failed twice on the case, not the Floor: under Headphones Monitor Multi the phones carry what goes
 out Digital (or what comes back on S/PDIF in; the loop can't tell which). The case now sets XLR (158 = 3) like
 the other digital cases, and passed 2/2 (stock-dual2).
 
-(2) Not stalls: in rounds 6 and 10 the Aux feed itself carried a tone for a few seconds (797 Hz, 1307 Hz, 2903 Hz
-and 1307 Hz, at -52 to -58 dBFS, judged as Return 2 / Return 4 / USB 6), seen only in the two cases that route Aux
-(loop-aux, loop-reamp-aux). Nothing on the Pi played them: the WING card was closed, the only player was the run's
-own HELIX aplay. Something on the WING side put sound on the Aux bus now and then (cause unknown); the same cases
-passed 5/5 on BT1 and stock earlier that morning.
+(2) Not stalls, and nothing on the WING: the check's own mistake. It took single bins of the Aux pink noise for tones
+(797, 1307 and 2903 Hz on CE1, 797 Hz on BT2). The first kept recording (BT1, 1811 Hz) settled it: level and phase wander
+like at any other frequency, and pink noise alone fails about 4 % of such cases in a simulation. Fixed in 9433e9e (a tone
+must stand 15 dB, not 10, over the noise round it).
 
-(3) Not stalls either. loop-aux in round 8: Return 2's tone on the Aux feed (-49 dBFS), as in (2). loop-c in round 6 and
+(3) Not stalls either. loop-aux in round 8 is the mistake of (2). loop-c in round 6 and
 loop-b in round 7: the 6..12 kHz band at -73 to -81 dBFS on all four outputs (limit -95; the pink noise reads about -36),
 so probably a short click, in the Floor's USB audio or an xrun on the Pi. The check keeps neither the recording nor
 what aplay / arecord print, so it can't tell. No other loop run showed one: 0 in 120 cases that could, BT2 2 in 60.
+BT1's two loops the same evening had none either.
+
+(4) After the recordings were judged again with the fixed rule (the runs' own lines: 79/80 and 76/80; one false tone each).
+The three FAILs left are the stall itself: playback to the Floor hung for 5 s, the WING's 5 s of tones were over when the
+recording began, so Guitar and Mic were "missing" on USB 7/8.
 
 Runs in `~/floor-ce/checks/` on the Pi. The kernel log (since the Pi's boot on 2026-12-19) holds no other
 `cannot get freq` lines: 3 in the 01:00 hour, 1 at 07:31, all BT1. Until 2026-12-21 PiPedal kept the HELIX card
@@ -87,30 +93,27 @@ open, so it was seldom reopened.
 
 ## What it shows
 
-1. **The stalls need only the Floor's own USB audio.** HELIX alone reproduces them; WING alone never stalled and
-   never dropped a session in 57 cases, with the editor session open the whole time.
-2. **Stock and CE1 didn't stall: stock 0 in about 230 HELIX opens, CE1 0 in 160, against BT1's 4 in about 180.** At BT1's rate (about 2 % an
-   open), 0 in 230 has a chance of about 1 %, 0 in 160 about 3 %. So the cause is most likely in BT1, not in the rig
-   or the Pi; and as CE1 (more features, our older tree) doesn't stall, most likely in what BT1 has and CE1 hasn't:
-   upstream's code since CE1's base (BT1 = upstream d2aa6b1 + build tags, mix SPMN). Not proof: the runs were at
-   different hours on the same Pi boot.
-3. Every routing the checks cover works the same on BT1 and stock. in-return4's one failure (BT1 run 4) didn't
-   come back: it passed 3/3 WING only on BT1, 2/2 and 3/3 on stock. It sits close to the Aux limit
-   (Return 4's overtones in the 6..12 kHz band).
-
-4. **BT2 (BT1's tree without the four options) didn't stall: 0 in 160.** That points to an option (S, P, M or N) or
-   its combination with the base, but weakly: BT1 stalled once in 80 opens with HELIX alone (3 of its 4 stalls came
-   with both cards, in one hour of one night). At that rate, none in 160 has a chance of about 13 %; at BT1's overall
-   rate, about 3 %. The same limit holds for CE1's 0 in 160.
+1. **The stall comes when playback to the Floor is opened.** All four caught in bt1-loopdual1 are the same: aplay opens
+   HELIX, the Floor's USB answers nothing more (the editor session too), and 5.0 to 5.2 s later the kernel gives up on its
+   sample-rate request (err -110). Recording had not begun. The WING's settings hadn't changed, the Pi was idle (load
+   0.1), aplay / arecord reported no xruns.
+2. **On BT1 it comes almost only with both cards open:** 7 in about 262 opens with both (3 the night before, 4 this
+   evening), 1 in 240 with HELIX alone. (The WING and the Floor share the Pi's USB controller; the WING's stream is large:
+   48 channels each way.) So it is not that night's: it came back 19 hours later.
+3. **Stock didn't, with both cards: 0 in 152.** At BT1's rate (about 2.7 % an open) that has a chance of about 2 %. So
+   something in BT1 most likely matters, but not proven: one stock run, at another hour.
+4. **CE1 and BT2 have only run with HELIX alone** (0 in 160 each), where BT1 hardly stalls either (at 1 in 240, none in 160
+   is what one expects). Those runs say nothing about the options S / P / M / N, the base or CE1's older tree. An earlier
+   version of this page read them as "CE1 and BT2 don't stall": withdrawn.
+5. Every routing the checks cover works the same on BT1 and stock. in-return4's one failure (BT1 run 4) didn't come back: it
+   passed 3/3 WING only on BT1, 2/2 and 3/3 on stock. It sits close to the Aux limit (Return 4's overtones in the 6..12 kHz
+   band).
 
 ## Next (the owner's call)
 
-- **First: BT1 again with the same loop (HELIX x 10, then both cards)**, to see that it still stalls. If it doesn't, the
-  stalls were that night's, not BT1's, and one-option builds would find nothing.
-
-- Which part of BT1 does it: CE1 and BT2 done (no stall; BT2 also carries the tag). If BT1 stalls again: builds with one
-  or two of the options (S, P, M, N) of upstream's tree, until one stalls.
-- `audio_check.py`: keep a failed case's recordings and print the xruns aplay / arecord report.
-- Aux feed: find what put tones on the WING's Aux bus (CE1 run, 08:59 and 09:04); save a failed case's recordings so
-  the next one can be looked at.
+- **BT2 with both cards, loop x 10** (`run usb-loop --repeat 10`): a stall there puts it in upstream's base; none in 160
+  (about 1 to 2 % chance at BT1's rate) points to S / P / M / N, then builds with one or two of them.
+- CE1 with both cards the same way, and stock once more, to firm up points 3 and 4.
+- Any stall test from now on: both cards.
+- BT2's two clicks: not seen again; the next one will have its recording.
 - Before every install: `preflash.py apply` (owner's rule, 2026-12-23).
