@@ -98,7 +98,9 @@ for name, p1, p2 in (("loop-a", ("USB 3/4", "USB 1/2"), ("USB 5/6", "USB 3/4")),
         case["expect"] = {**case["expect"], **usb_loop(*p2)}
     CASES.append(case)
 CASES += [
-    {"name": "loop-digital", "groups": ["usb-loop", "usb", "digital"], "settings": {6: 0},
+    # Headphones Monitor XLR as in the other digital cases: under Multi the phones carry what goes out Digital (or
+    # comes back on S/PDIF in: the loop can't tell; stock 3.80.0, checks/stock-dual1, 2026-12-23)
+    {"name": "loop-digital", "groups": ["usb-loop", "usb", "digital"], "settings": {6: 0, 158: 3},
      "path1": ("USB 3/4", "Digital"), "path2": ("S/PDIF", "USB 5/6"), "expect": usb_loop("USB 3/4", "USB 5/6")},
     {"name": "loop-aux", "groups": ["usb-loop", "usb"], "path1": ("Aux", "USB 3/4"),
      "expect": {"USB out 3": ["Aux"], "USB out 4": ["Aux"]}},
