@@ -1,6 +1,9 @@
 # BT1: build tags on upstream main (`--tag`, branch `floor-build-tag` d1ff67c)
 
-Status: **scripted checks PASSED on the unit 2026-12-22; by-hand steps (4) pending.** Built 2026-12-22; flashed
+Status: **scripted checks PASSED on the unit 2026-12-22; power cycle + second boot PASSED 2026-12-23** (no hands:
+`cam_check.py boot`, the Shelly 1 off for 10.1 s, filmed in night mode, `~/floor-ce/checks/bt1-boot1`: screen on at
++6.4 s, the splash shows **"BT1 Version 3.80.0"**, home view at +20.9 s; suite R after it 6/6 PASS, screen_ref 0.00 %,
+`checks/bt1-boot1-r`). **Still open: play through a preset** (or the audio checks). Built 2026-12-22; flashed
 2026-12-22 22:14–22:33 from the Pi (new flasher: 5773 steps answered, 17.8 min, unit back as P21; settings after:
 158 = 1, 120 = 0x50000000, BT1's pack word at its defaults; log `captures/flasher-20261222-221434-flash.log`). Suite R
 after the flash PASSED (`captures/checks-20261222-223315`). Suite RE (`~/floor-ce/checks/bt1-1`): 18 PASS, 8 SKIP,
