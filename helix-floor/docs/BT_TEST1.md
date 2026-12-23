@@ -3,7 +3,14 @@
 Status: **scripted checks PASSED on the unit 2026-12-22; power cycle + second boot PASSED 2026-12-23** (no hands:
 `cam_check.py boot`, the Shelly 1 off for 10.1 s, filmed in night mode, `~/floor-ce/checks/bt1-boot1`: screen on at
 +6.4 s, the splash shows **"BT1 Version 3.80.0"**, home view at +20.9 s; suite R after it 6/6 PASS, screen_ref 0.00 %,
-`checks/bt1-boot1-r`). **Still open: play through a preset** (or the audio checks). Built 2026-12-22; flashed
+`checks/bt1-boot1-r`). **Audio 2026-12-23** (`audio_check.py`, the 27 cases that fit BT1: inputs, outputs, USB,
+digital, phones 1..3, volume knob; `~/floor-ce/checks/bt1-audio5`): **26/27 PASS**; every route arrived where expected.
+The one FAIL, in-return4, is the check's own edge: Aux (pink noise, the 6..12 kHz band) read -76..-89 dBFS where none is
+expected (limit -95); it passed in run 2; Return 4's tone (1307 Hz) has overtones in that band. Not run on BT1: Hard
+Gate Key (16) and phones 4..11 (8), which BT1 lacks. Found on the way (the check, not BT1): the session needs its
+heartbeat while tones play; phones L/R arrive swapped on WING USB 10/9 (rig); now and then opening the HELIX card stalls
+the Floor's USB side ~5 s (kernel `cannot get freq ... err -110`, 3 times in 5 runs) and the session drops: the check
+now reopens it and runs the case again (run 5: once). Built 2026-12-22; flashed
 2026-12-22 22:14–22:33 from the Pi (new flasher: 5773 steps answered, 17.8 min, unit back as P21; settings after:
 158 = 1, 120 = 0x50000000, BT1's pack word at its defaults; log `captures/flasher-20261222-221434-flash.log`). Suite R
 after the flash PASSED (`captures/checks-20261222-223315`). Suite RE (`~/floor-ce/checks/bt1-1`): 18 PASS, 8 SKIP,
