@@ -5,6 +5,13 @@ says which sources must arrive where (and that everything else stays silent). Ru
   audio_check.py run NAME|GROUP ...           run those cases ("all" = every case)
   audio_check.py probe                        no set-up: one recording with the preset that is on, levels only
 
+  --only WING|HELIX   open one sound card only: play its sources, record its outputs, judge only those (the other
+                      card is never opened). HELIX alone: the Floor's USB in -> DSP -> USB out (group usb-loop);
+                      WING alone: the analog and S/PDIF I/O, the Floor's USB used for control only (group analog).
+  --repeat N          run the selection N times (a rare fault needs many runs)
+  After each case the kernel log is read for the Floor's USB audio errors ("cannot get freq": the stalls
+  seen on BT1 2026-12-23); the count is printed per case and at the end.
+
 The rig (owner, 2026-12-21; docs: memory audio-rig): the Pi plays through the WING's USB into the Floor's Guitar (1),
 Mic (2) and Return 1..4 (5..8) inputs, and straight into the Floor's USB inputs 1..8 (card HELIX). The Floor's XLR,
 1/4", Send 1..4 and Phones come back on the WING's USB 1..10; its USB outputs 1..8 on card HELIX. The WING plays pink
@@ -64,12 +71,14 @@ KEYS = ["Self", "Guitar", "Aux", "Mic", "Return 1", "Return 2", "Return 3", "Ret
 
 
 # ------------------------------------------------------------------------------------------------ signals
-def tones(play, seconds=PLAY_S):
-    """{card: interleaved int array} with every source in `play` on its channel."""
+def tones(play, seconds=PLAY_S, cards=None):
+    """{card: interleaved int array} with every source in `play` on its channel (every card, or those in `cards`)."""
     n = int(seconds * RATE)
     t = np.arange(n) / RATE
     out = {}
     for card, (ch, _, nbytes) in CARDS.items():
+        if cards is not None and card not in cards:
+            continue
         a = np.zeros((n, ch))
         for s in play:
             c, i, hz = SOURCES[s]
@@ -169,14 +178,20 @@ def finish(p, wait, limit=15.0):
     return p.returncode
 
 
-def play_and_record(play, wait=time.sleep):
-    """Play every source in `play`, record every output -> {output: samples}. With the unit open, `wait` must keep its
-    session alive (Floor.keep): the Floor drops a session after ~4 s without a heartbeat, and the play takes 5 s
-    (BT1, 2026-12-23: every request after the first play timed out)."""
+def on_cards(names, cards, table):
+    """The names (sources or outputs) whose card is one of `cards` (None: all)."""
+    return [x for x in names if cards is None or table[x][0] in cards]
+
+
+def play_and_record(play, wait=time.sleep, cards=None):
+    """Play every source in `play`, record every output -> {output: samples}; with `cards`, only those cards are
+    opened (sources and outputs of the others are left out). With the unit open, `wait` must keep its session alive
+    (Floor.keep): the Floor drops a session after ~4 s without a heartbeat, and the play takes 5 s (BT1, 2026-12-23:
+    every request after the first play timed out)."""
     d = tempfile.mkdtemp(dir="/dev/shm" if os.path.isdir("/dev/shm") else None)
     procs = []
     try:
-        for card, a in tones(play).items():
+        for card, a in tones(play, cards=cards).items():
             ch, fmt, nb = CARDS[card]
             p = os.path.join(d, f"{card}.play")
             open(p, "wb").write(to_bytes(a, nb))
@@ -185,6 +200,8 @@ def play_and_record(play, wait=time.sleep):
         wait(SETTLE_S)
         recs = []
         for card, (ch, fmt, nb) in CARDS.items():
+            if cards is not None and card not in cards:
+                continue
             p = os.path.join(d, f"{card}.rec")
             recs.append((card, p, subprocess.Popen(["arecord", "-q", "-D", card_dev(card), "-c", str(ch), "-f", fmt,
                                                     "-r", str(RATE), "-t", "raw", "-s", str(REC_N), p],
@@ -198,7 +215,7 @@ def play_and_record(play, wait=time.sleep):
         for p in procs:
             if finish(p, wait):
                 raise RuntimeError(f"aplay: {p.stderr.read().decode().strip()[:200]}")
-        return {o: got[c][:, i] for o, (c, i) in OUTS.items()}
+        return {o: got[c][:, i] for o, (c, i) in OUTS.items() if c in got}
     finally:
         for p in procs:
             if p.poll() is None:
@@ -266,8 +283,8 @@ class Floor:
             raise RuntimeError(f"Hard Gate Key on path {path}: reads {got}")
 
 
-def run_case(fl, case, say=print):
-    """-> (PASS | FAIL, lines)."""
+def run_case(fl, case, say=print, cards=None):
+    """-> (PASS | FAIL, lines). With `cards`, only their sources play and only their outputs are judged."""
     fl.paths(case.get("path1", ("None", "None")), case.get("path2", ("None", "None")))
     for sid, v in case.get("settings", {}).items():
         fl.setting(sid, v)
@@ -279,15 +296,20 @@ def run_case(fl, case, say=print):
     for ph in phases:
         for sid, v in ph.get("settings", {}).items():
             fl.setting(sid, v)
-        play = ph.get("play", case.get("play", DEFAULT_PLAY))
-        lv = seen[ph.get("name", "")] = levels(play_and_record(play, fl.keep))
+        play = on_cards(ph.get("play", case.get("play", DEFAULT_PLAY)), cards, SOURCES)
+        lv = seen[ph.get("name", "")] = levels(play_and_record(play, fl.keep, cards))
         expect = {**reamp(play), **ph["expect"]}
-        b = judge(lv, expect, case.get("ignore", ())) + louder(lv, ph.get("louder", []))
+        rules = [r for r in ph.get("louder", []) if r[0] in lv and r[1] in lv]
+        b = judge(lv, expect, case.get("ignore", ())) + louder(lv, rules)
         name = ph.get("name", "")
         bad += [f"{name}: {x}" if name else x for x in b]
         for o, want in sorted(ph["expect"].items()):
+            if o not in lv:
+                continue
             lines.append(f"    {name + ' ' if name else ''}{o}: " + ", ".join(f"{s} {lv[o][s]:.1f}" for s in want))
     for pa, pb, oa, ob, src, db in case.get("compare", []):
+        if oa not in seen[pa] or ob not in seen[pa]:
+            continue
         d = (seen[pa][oa][src] - seen[pa][ob][src]) - (seen[pb][oa][src] - seen[pb][ob][src])
         lines.append(f"    {oa} - {ob} ({src}): {pa} {seen[pa][oa][src] - seen[pa][ob][src]:+.1f} dB, "
                      f"{pb} {seen[pb][oa][src] - seen[pb][ob][src]:+.1f} dB")
@@ -314,11 +336,11 @@ def reopen(u, wait=time.sleep):
     u.open()
 
 
-def run_one(fl, u, case, wait=time.sleep):
+def run_one(fl, u, case, wait=time.sleep, cards=None):
     """One case -> (PASS | FAIL | ERROR, lines, tries). A dropped session is reopened and the case run once more."""
     for tries in (1, 2):
         try:
-            r, lines = run_case(fl, case)
+            r, lines = run_case(fl, case, cards=cards)
             return r, lines, tries
         except Exception as e:                           # noqa: BLE001 (one case's error is its result)
             r, lines = "ERROR", [f"    {type(e).__name__}: {e}"]
@@ -333,6 +355,23 @@ def run_one(fl, u, case, wait=time.sleep):
             if not retry:
                 return r, lines, tries
     return r, lines, tries
+
+
+KERNEL_ERR = ("cannot get freq", "cannot set freq", "usb_set_interface failed", "reset high-speed USB device")
+
+
+def kernel_since(t0, run=subprocess.run):
+    """Kernel log lines since `t0` (epoch seconds) that name a USB audio fault -> [lines]; None when the log can't be
+    read. journalctl, then sudo journalctl (the Pi's user may not read the kernel log)."""
+    for cmd in (["journalctl", "-k", "-q", "--no-pager", "-o", "short-iso", f"--since=@{t0:.0f}"],
+                ["sudo", "-n", "journalctl", "-k", "-q", "--no-pager", "-o", "short-iso", f"--since=@{t0:.0f}"]):
+        try:
+            p = run(cmd, capture_output=True, text=True, timeout=20)
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        if p.returncode == 0:
+            return [x for x in p.stdout.splitlines() if any(k in x for k in KERNEL_ERR)]
+    return None
 
 
 def reamp(play):
@@ -355,14 +394,17 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=("list", "run", "probe"))
     ap.add_argument("names", nargs="*")
+    ap.add_argument("--only", choices=tuple(CARDS), help="open this sound card only")
+    ap.add_argument("--repeat", type=int, default=1, help="run the selection this many times")
     a = ap.parse_args(argv)
+    cards = (a.only,) if a.only else None
     cases = audio_cases.CASES
     if a.cmd == "list":
         for c in cases:
             print(f"{c['name']:28s} {' '.join(c.get('groups', []))}")
         return 0
     if a.cmd == "probe":
-        lv = levels(play_and_record(DEFAULT_PLAY))
+        lv = levels(play_and_record(on_cards(DEFAULT_PLAY, cards, SOURCES), cards=cards))
         for o, row in lv.items():
             there = {s: round(v, 1) for s, v in row.items() if not s.endswith(" floor") and
                      (v > AUX_ABSENT if s == AUX else v > ABSENT and v - row[s + " floor"] > BURIED)}
@@ -371,20 +413,28 @@ def main(argv=None):
     todo = select(cases, a.names or ["all"])
     import control_check as cc
     import unit_check as uc
-    results = {}
+    results, kernel, retried = {}, [], 0
+    print(f"cards: {' + '.join(cards or CARDS)}; {len(todo)} cases x {a.repeat}", flush=True)
     with uc.Services(uc.DEFAULT_SERVICES.split()):
         u = uc.Unit()
         rig = cc.Rig(u)
         fl = Floor(rig)
         try:
             rig.start()
-            for c in todo:
-                t0 = time.time()
-                r, lines, tries = run_one(fl, u, c)
-                results[c["name"]] = r
-                again = ", second try: the USB session dropped" if tries > 1 else ""
-                print(f"{r:5s} {c['name']} ({time.time() - t0:.0f} s{again})", flush=True)
-                print("\n".join(lines), flush=True)
+            for rnd in range(1, a.repeat + 1):
+                for c in todo:
+                    t0 = time.time()
+                    r, lines, tries = run_one(fl, u, c, cards=cards)
+                    key = c["name"] if a.repeat == 1 else f"{c['name']} #{rnd}"
+                    results[key] = r
+                    retried += tries > 1
+                    again = ", second try: the USB session dropped" if tries > 1 else ""
+                    k = kernel_since(t0 - 1)
+                    kern = "" if not k else f", kernel: {len(k)} USB audio error(s)"
+                    print(f"{r:5s} {key} ({time.strftime('%H:%M:%S', time.localtime(t0))}, "
+                          f"{time.time() - t0:.0f} s{again}{kern})", flush=True)
+                    print("\n".join(lines + [f"    KERNEL {x}" for x in k or []]), flush=True)
+                    kernel += k or []
         except uc.Fail as e:
             print("STOPPED:", e)
             return 2
@@ -398,7 +448,7 @@ def main(argv=None):
                 finally:
                     u.close()
     n = sum(r == "PASS" for r in results.values())
-    print(f"audio: {n}/{len(results)} PASS")
+    print(f"audio: {n}/{len(results)} PASS; sessions dropped {retried}; kernel USB audio errors {len(set(kernel))}")
     return 0 if n == len(results) else 1
 
 

@@ -120,7 +120,7 @@ def test_a_dropped_session_is_reopened_and_the_case_run_again(monkeypatch):
 
     calls, log = [], []
 
-    def fake_case(fl, case):
+    def fake_case(fl, case, cards=None):
         calls.append(case["name"])
         if len(calls) == 1:
             raise ProtocolError("timed out after 5.0 s waiting for message header")
@@ -146,3 +146,69 @@ def test_a_dropped_session_is_reopened_and_the_case_run_again(monkeypatch):
     monkeypatch.setattr(ac, "run_case", lambda fl, case: (_ for _ in ()).throw(KeyError("expect")))
     r, lines, tries = ac.run_one(Fl(), U(), {"name": "x"}, wait=lambda s: None)
     assert (r, tries) == ("ERROR", 1)                    # anything else is not retried
+
+
+def test_one_card_groups():
+    cs = audio_cases.CASES
+    loop = ac.select(cs, ["usb-loop"])
+    for c in loop:                                   # HELIX alone: only USB sources (or Aux) and USB outputs
+        assert all(o.startswith("USB out") for o in c["expect"]), c["name"]
+        assert all(s.startswith("USB") or s == ac.AUX for v in c["expect"].values() for s in v), c["name"]
+    pairs = {(c[p][0], c[p][1]) for c in loop for p in ("path1", "path2") if p in c and c[p][0].startswith("USB")
+             and c[p][1].startswith("USB")}
+    assert pairs == {(i, o) for i in ("USB 3/4", "USB 5/6", "USB 7/8") for o in ("USB 1/2", "USB 3/4", "USB 5/6")}
+    analog = {c["name"] for c in ac.select(cs, ["analog"])}
+    assert {"in-guitar", "in-aux", "out-multi", "digital-mono", "volume-knob", "phones-3"} <= analog
+    assert not analog & {"in-usb34", "out-usb12", "usb12-direct", "digital-lr", "phones-4", "phones-digital-8"}
+    stock = {c["name"] for c in ac.select(cs, ["stock"])}
+    assert len(stock) == 36 and not any(n.startswith("gate-") for n in stock) and "phones-7" not in stock
+
+
+def test_one_card_plays_and_judges_only_its_own(monkeypatch):
+    """--only HELIX: only USB sources play, only USB outputs are judged; the WING's are never recorded."""
+    case = next(c for c in audio_cases.CASES if c["name"] == "loop-a")
+    seen = []
+
+    def fake(play, wait, cards):
+        seen.append((list(play), cards))
+        rec = outputs(case["expect"])
+        return {o: x for o, x in rec.items() if ac.OUTS[o][0] in cards}
+
+    class Fl:
+        def paths(self, *a):
+            pass
+
+        def keep(self, s):
+            pass
+
+        def put_back(self):
+            pass
+
+    monkeypatch.setattr(ac, "play_and_record", fake)
+    r, lines = ac.run_case(Fl(), case, cards=("HELIX",))
+    assert r == "PASS", lines
+    assert seen[0][1] == ("HELIX",) and all(ac.SOURCES[s][0] == "HELIX" for s in seen[0][0])
+    case2 = {**case, "expect": {"USB out 1": ["USB 5"], "USB out 2": ["USB 6"]}}
+    r, lines = ac.run_case(Fl(), case2, cards=("HELIX",))
+    assert r == "FAIL" and any("USB out 1: USB 3 there" in x for x in lines)
+    vk = next(c for c in audio_cases.CASES if c["name"] == "volume-knob")   # compare on WING outputs only
+    assert ac.on_cards(["XLR L", "USB out 1"], ("WING",), ac.OUTS) == ["XLR L"]
+    assert vk["compare"][0][2] in ac.OUTS
+
+
+def test_kernel_log_lines_are_picked_out():
+    class P:
+        def __init__(self, rc, out):
+            self.returncode, self.stdout = rc, out
+
+    calls = []
+
+    def run(cmd, **kw):
+        calls.append(cmd[0])
+        if cmd[0] == "journalctl":
+            return P(1, "")
+        return P(0, "x usb 3-2: 3:1: cannot get freq (v2/v3): err -110\nx something else\n")
+
+    assert ac.kernel_since(0, run=run) == ["x usb 3-2: 3:1: cannot get freq (v2/v3): err -110"]
+    assert calls == ["journalctl", "sudo"]
+    assert ac.kernel_since(0, run=lambda *a, **k: P(1, "")) is None

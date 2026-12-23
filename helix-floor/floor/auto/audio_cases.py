@@ -6,9 +6,13 @@ unless the case lists it in `ignore`. The Floor's USB out 7 / 8 (re-amp: dry Gui
 Sources: Guitar, Mic, Return 1..4, USB 1..8 (tones), Aux (the WING's pink noise, always on). Outputs: XLR L/R, 1/4 L/R,
 Send 1..4, Phones L/R, USB out 1..8.
 
+Groups for one sound card at a time: usb-loop (HELIX alone), analog (WING alone). Group stock: every case stock
+firmware can run (no Hard Gate Key, Headphones Monitor 1..3). analog and stock are made at the end of this file.
+
 Settings used: 156 Volume Knob Controls (1 Multi, 2 1/4"+XLR, 3 1/4", 4 XLR, 5 Digital), 158 Headphones Monitor
 (1 Multi, 2 1/4", 3 XLR, 4..7 + Return 3/4, 8..11 + Digital In: docs PHONES_MONITOR.md, PHONES_DIGITAL_PLAN.md),
-159 USB In 1/2 Destination (1 Multi, 2 1/4", 3 XLR), 6 Digital Output (0 S/PDIF: the loop needs it).
+159 USB In 1/2 Destination (1 Multi, 2 1/4", 3 XLR), 6 Digital Output (0 S/PDIF: the loop needs it), 160 / 161
+Re-amp Src USB 7 / 8 (1 Guitar, 2 Aux, 3 Variax, 4 Variax Mags, 5 Mic; stock 1 / 5).
 """
 import audio_check as ac
 
@@ -70,6 +74,41 @@ CASES += [
      "expect": {**lr("XLR", ["USB 3"], ["USB 4"]), **lr("Phones", ["USB 3"], ["USB 4"])}},
 ]
 
+# --- USB loop: the Floor's USB in -> a path -> USB out, both paths, every USB in pair to every USB out pair once.
+# Needs only the HELIX card (audio_check.py --only HELIX usb-loop); with both cards it checks the WING side stays
+# silent too. Re-amp Src 160 / 161 offer Guitar, Aux, Variax, Variax Mags and Mic only (FLOOR_GLOBALS_SCREEN.md):
+# with the WING closed, Aux (its pink noise, not played over USB) is the only source USB out 7 / 8 can carry.
+USB_PAIRS = {"USB 1/2": (1, 2), "USB 3/4": (3, 4), "USB 5/6": (5, 6), "USB 7/8": (7, 8)}
+
+
+def usb_loop(inp, out):
+    """{USB out l: [USB l of the input], USB out r: [USB r]} for a USB input pair routed to a USB output pair."""
+    (il, ir), (ol, orr) = USB_PAIRS[inp], USB_PAIRS[out]
+    return {f"USB out {ol}": [f"USB {il}"], f"USB out {orr}": [f"USB {ir}"]}
+
+
+for name, p1, p2 in (("loop-a", ("USB 3/4", "USB 1/2"), ("USB 5/6", "USB 3/4")),
+                     ("loop-b", ("USB 5/6", "USB 5/6"), ("USB 7/8", "USB 1/2")),
+                     ("loop-c", ("USB 7/8", "USB 3/4"), ("USB 3/4", "USB 5/6")),
+                     ("loop-d", ("USB 3/4", "USB 3/4"), ("USB 7/8", "USB 5/6")),
+                     ("loop-e", ("USB 5/6", "USB 1/2"), None)):
+    case = {"name": name, "groups": ["usb-loop", "usb"], "path1": p1, "expect": usb_loop(*p1)}
+    if p2:
+        case["path2"] = p2
+        case["expect"] = {**case["expect"], **usb_loop(*p2)}
+    CASES.append(case)
+CASES += [
+    {"name": "loop-digital", "groups": ["usb-loop", "usb", "digital"], "settings": {6: 0},
+     "path1": ("USB 3/4", "Digital"), "path2": ("S/PDIF", "USB 5/6"), "expect": usb_loop("USB 3/4", "USB 5/6")},
+    {"name": "loop-aux", "groups": ["usb-loop", "usb"], "path1": ("Aux", "USB 3/4"),
+     "expect": {"USB out 3": ["Aux"], "USB out 4": ["Aux"]}},
+    {"name": "loop-reamp-aux", "groups": ["usb-loop", "usb", "reamp"], "settings": {160: 2, 161: 2},
+     "expect": {"USB out 7": ["Aux"], "USB out 8": ["Aux"]}},
+    # both cards: Mic on USB 7, Guitar on USB 8
+    {"name": "reamp-swap", "groups": ["usb", "reamp"], "settings": {160: 5, 161: 1},
+     "expect": {"USB out 7": ["Mic"], "USB out 8": ["Guitar"]}},
+]
+
 # --- Headphones Monitor: Guitar on XLR, Mic on 1/4", Return 3/4 on no path
 for v, phones in ((1, ["Guitar", "Mic"]), (2, ["Mic"]), (3, ["Guitar"])):
     CASES.append({"name": f"phones-{v}", "groups": ["phones"], "settings": {158: v},
@@ -107,3 +146,27 @@ for key in GATE_KEYS:
     if key.startswith("Digital"):
         case["path2"], case["settings"] = ("USB 3/4", "Digital"), {159: 2, 6: 0}
     CASES.append(case)
+
+
+# --- group analog: the cases the WING alone can run (audio_check.py --only WING analog): no USB input, no USB
+# source expected, at least one output on the WING, stock settings only (Headphones Monitor 1..3); their USB outputs
+# (out-multi's USB 1/2, re-amp 7/8) go unjudged.
+def _analog(c):
+    if c.get("settings", {}).get(158, 1) > 3:
+        return False
+    phases = c.get("phases", [{"expect": c.get("expect", {})}])
+    srcs = {s for ph in phases for v in ph["expect"].values() for s in v}
+    outs = {o for ph in phases for o in ph["expect"]}
+    ins = [c[p][0] for p in ("path1", "path2") if p in c]
+    return ("gate" not in c and not any(i.startswith("USB") for i in ins) and not any(s.startswith("USB") for s in srcs)
+            and any(ac.OUTS[o][0] == "WING" for o in outs))
+
+
+def _stock(c):
+    """Runs on stock firmware: no Hard Gate Key, Headphones Monitor 1..3 only."""
+    phases = c.get("phases", [])
+    return "gate" not in c and all(x.get("settings", {}).get(158, 1) <= 3 for x in [c] + phases)
+
+
+for _c in CASES:
+    _c["groups"] = _c.get("groups", []) + [g for g, ok in (("analog", _analog(_c)), ("stock", _stock(_c))) if ok]
