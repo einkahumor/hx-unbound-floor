@@ -504,6 +504,10 @@ def check_blob2(words, sw):
 
 
 # ---------------------------------------------------------------- Entry 4
+STR_ROOM = sum(12 + len(s) + 1 for s in (NAME, STATE))     # what apply_e4 adds to the string section (stage_sidechain
+#                                                            leaves this room when it adds its models)
+
+
 def apply_e4(e4, pa):
     """HD2_AppDSP1 + `keyListenOutput` (slot SLOT, int MIN..MAX, default DEFAULT; phonesSelect's state / param records
     as the template). The two strings go at the string section's end, in the room before the next table (the build

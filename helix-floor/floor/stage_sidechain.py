@@ -630,9 +630,23 @@ def apply_e5(data, e5, src_blobs, lays=LAYS):
 
 
 # ---------------------------------------------------------------- Entry 4 (the model database)
+def add_model_with_room(room):
+    """stage_model's Floor copy of patch_amp.add_model_entry3, with `room` bytes free after the strings, before the
+    model table: Key Listen Output adds two strings there later. The table sits on a 512-byte edge, so a build whose
+    strings had that room already comes out the same."""
+    import inspect
+    from stage_model import N_MODELS
+    src = inspect.getsource(pa.add_model_entry3).replace("864", str(N_MODELS))
+    a = "_align(new_str_off + len(section), 0x200)"
+    assert src.count(a) == 1
+    ns = {}
+    exec(compile(src.replace(a, f"_align(new_str_off + len(section) + {room}, 0x200)"), "<add_model_entry3 + room>", "exec"),
+         pa.__dict__, ns)
+    return ns["add_model_entry3"]
+
+
 def apply_e4(e4, blob_index, lay=LAY):
-    from stage_model import _floor_copy
-    add_model_entry3 = _floor_copy(pa.add_model_entry3)
+    add_model_entry3 = add_model_with_room(klo.STR_ROOM if lay.out else 0)
     db = pa.parse_entry3_full(e4)
     S = db['strings']
     mod, ns = lay.model, lay.model.n_src

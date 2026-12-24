@@ -9,6 +9,17 @@ sidechain, Noise Gate first.
   (605, 280). Each is the stock Noise Gate plus Key, Low Cut, High Cut and Key Listen, as on Hard Gate Key.
 - No new DSP code (Entry 2 is unchanged). Entries 0, 4 and 5 change.
 
+## Offline checks (2026-12-24, on branch `claude/pensive-wright-en0ye8`, HGT1's flags without Headphones Monitor)
+
+- With the flag off the build is byte for byte the one before this work (`6679df30`).
+- NGK1 `85427284`: every build check and guard test passes. Against the same build without the flag only Entries 0, 4
+  and 5 differ. Room left: seg0 cave 280 B, Entry 4 46 KB, Entry 5 1.4 MB.
+- Noise Gate's stock core, in the simulator, opens on the key input only and leaves the key unchanged.
+- Key Listen Output's two strings no longer fitted before the model table in Entry 4; the sidechain stage now leaves
+  room for them (`add_model_with_room`).
+- The whole test suite passes with the stock file, apart from tests that need tools or files not in that container
+  (the Stomp files, `ziglang`, `arm-none-eabi-gcc`) and the two marked slow.
+
 ## Checks on the unit
 
 1. Boots. Dynamics -> Sidechain lists Hard Gate, Hard Gate Stereo, Noise Gate, Noise Gate Stereo.
