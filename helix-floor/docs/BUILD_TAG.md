@@ -117,8 +117,8 @@ features before that. Start a new code when the work moves to a new feature, and
 | BT4 (HX Effects) | stock + tag, `19c91615` | built 2026-12-24, not flashed |
 | BASE1 (no tag) | `hx-unbound-for-all` with no new option = upstream main 0a172e5's mix SPMN, byte for byte, `cf799a52` | built 2026-12-24, flashed 2026-12-24 21:48-22:07 from the Pi (5773 steps, 17.7 min); suites R+E PASSED 2026-12-24 (17 PASS, 8 SKIP: no Hard Gate Key, no EXP command; the tag check then only knew tagged builds, fixed and re-run) |
 | USB1 (no tag) | BASE1 + USB fixes (mix SPMNU), `126cfb46` | built 2026-12-24, flashed 2026-12-24 22:13-22:32 from the Pi (17.7 min); PASSED 2026-12-24: basics 11/11, 0 stalls in 9000 reads, 0 slips in 2 one-minute runs with an editor session open |
-| TAG1 | USB1 + the build tag (mix SPMNU, `--tag`), `f76d6130` | built 2026-12-24; flash started 2026-12-24 22:38 from the Pi (recovery USB1) |
-| HGK1 | TAG1 + Hard Gate with a key, mono and stereo (SPMNUK; stereo id 518, no Digital keys), `4ae2abbb` | built 2026-12-24; rebuilt with the hard gate's DSP code in place of dead stock code (Entry 2 keeps its size) before any flash |
+| TAG1 | USB1 + the build tag (mix SPMNU, `--tag`), `f76d6130` | built 2026-12-24; flashed 2026-12-24 22:38-22:57 from the Pi (recovery USB1); PASSED: suites R+E short run, 11 of 11 (tag TAG1 read, mirror, settings, bypass, knob, picker, DSP meter) |
+| HGK1 | TAG1 + Hard Gate with a key, mono and stereo (SPMNUK; stereo id 518, no Digital keys), `4ae2abbb` | built 2026-12-24; rebuilt with the hard gate's DSP code in place of dead stock code (Entry 2 keeps its size) before any flash; flash started 2026-12-24 23:00 from the Pi (recovery TAG1) |
 | HPM1 | HGK1 + Headphones Monitor 4..7 (SPMNUKH), `26f78534` | built 2026-12-24 |
 | KLO2 | HPM1 + Key Listen Output on the settings framework (SPMNUKOH), `053d3703` | built 2026-12-24 |
 | DSP1 | KLO2 with the DSP meter alone, no Focus View (SPDNUKOH), `0e9ac212` | built 2026-12-24 |
