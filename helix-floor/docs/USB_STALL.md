@@ -45,9 +45,9 @@ What the code does (all of the USB driver is in the audio core):
 - So neither the WING, nor the Pi's audio, nor our builds are needed. The computer only has to ask something while the
   editor session talks. Opening the audio does exactly that (it asks for the sample rate): 1 stall in about 480 opens on
   stock in the 30-round loop.
-- Not shown: that the code path above is the one. The last proof is a build with the fix that no longer stalls.
+- The last proof that the code path above is the one: the build with the fix no longer stalls (below).
 
-A fix is built on stock as a proof of concept (USF1, 2026-12-24, not flashed; branch `floor-usb-stall-fix`, USF_TEST1.md): a request
+A fix is built on stock as a proof of concept (USF1, branch `floor-usb-stall-fix`, USF_TEST1.md; flashed 2026-12-24: 0 stalls in 18,000 busy reads, stock 118 in 9000): a request
 counts only while ENDPTSETUPSTAT is still set. In an emulator, with the audio core's own code, stock stalls when an editor
 message falls between the request and the moment the task reads it; the fix never does.
 
@@ -102,8 +102,9 @@ Slips come mostly in the first 40 seconds of a run, so the long runs above can't
 - Open: in 15 of the 30 short runs (5 of them `closed`) USB 5/6, or USB 6 alone, were already a frame late when the check began. The session
   is still open while a `closed` run starts its audio, so this doesn't show whether it takes the editor too.
 
-A fix is built, not flashed (2026-12-24): UCF1, UCF_TEST1.md on branch `floor-usb-click-fix`. Two words more in the queue, and the
-I2S interrupt is let through between two packets of the USB interrupt.
+Fixed in UCF1 (flashed 2026-12-24; UCF_TEST1.md on branch `floor-usb-click-fix`): two words more in the queue, and the I2S interrupt is
+let through between two packets of the USB interrupt. No click in 20 one-minute runs with the session open (stock 19 of 20, USF1 16
+of 20), nor in one hour with a busy editor. The late USB 5/6 at the start of some runs is still there (4 of 30): another fault.
 
 The digital I/O's clock (measured the same night): DIGITAL_IO.md.
 
