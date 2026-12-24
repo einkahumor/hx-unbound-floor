@@ -2,7 +2,7 @@
 
 2026-12-24. Stock stalls like our builds (USB loop with both cards, round 12: 00:15:14, same kernel line). The traffic was
 recorded (floor/auto/usbwatch.c, read with scripts/usb_stall.py), the audio core's code read (Entry 0, segment 0x20000000,
-stock 3.80.0). **The stall is reproduced on stock without any audio (below), at the moment the code says. The slip is still open.**
+stock 3.80.0). **The stall is reproduced on stock without any audio (below), at the moment the code says. The slip is reproduced on stock too.**
 
 ## The stall
 
@@ -64,6 +64,16 @@ Stock slips too (2026-12-24, steady tones, every sample checked):
 | `slip --every 20`, WING closed | 2 | | |
 | **`slip --closed`: editor session closed, 30 minutes** | **0** | | |
 | `slip --closed` again, 60 minutes | **0** | | |
+| `slip --digital-out aes`, WING closed, 60 minutes | 2 | | USB 6, then USB 5 and 6 |
+
+Slips come mostly in the first 40 seconds of a run, so the long runs above can't be compared minute by minute. `slip_ab.sh`:
+30 runs of one minute, the three kinds in turn (2026-12-24, 08:41 to 09:26, WING closed):
+
+| Runs | Editor session | S/PDIF output | Runs with a slip | Slips |
+|---|---|---|---|---|
+| `ab*-open` | open, a message about every 4 ms | on | 10 of 10 | 11 |
+| `ab*-aes` | open, a message about every 4 ms | off | 9 of 10 | 14 |
+| **`ab*-closed`** | **closed** | on | **0 of 10** | **0** |
 
 - **Not the Pi:** in all four recordings every frame it sent was right (`usb_stall.py --data --steady`: 0 of 5.5 million differ).
 - **One word too many between the audio core and the DSPs.** During a slip every input holds its left neighbour's sample; it
@@ -75,12 +85,14 @@ Stock slips too (2026-12-24, steady tones, every sample checked):
 - **What makes it wait:** the USB interrupt. The I2S interrupt has the highest priority (0, USB has 1: 0x200047d0), but the USB
   interrupt switches all interrupts off from its first to its last instruction (0x20001506 to 0x200015f8), so the priority
   is of no use. The more one run of it has to do, the longer the I2S waits.
-- **It takes an editor message.** With the session open 9 slips in 70 minutes, with it closed 0 in 90 (chance: about 1 in
-  100,000). Every slip has an editor transfer 2.0 to 2.25 ms before the click reaches the Pi (4.7 ms round the S/PDIF
-  cable); with an idle session these come in only two or three groups a second (`usb_stall.py --slip`). But more messages don't bring more slips (idle about 3 a second, `--busy` about 300), so
-  something else must meet the message. Probably audio packets handled in the same interrupt run: not shown.
-- The WING isn't needed. The S/PDIF loop alone doesn't do it (it was closed in the 90 minutes without a session); whether it
-  plays a part is open: 0 slips in 10 minutes with it off, where 1 or 2 are usual. A 60-minute run is on.
+- **It takes an editor message.** One-minute runs: 19 of 20 slip with the session open, 0 of 10 with it closed (chance: about
+  1 in 3 million). In the runs with an idle session every slip has an editor transfer 2.0 to 2.5 ms before the click
+  reaches the Pi (4.7 ms round the S/PDIF cable), though these come in only two or three groups a second
+  (`usb_stall.py --slip`). In the long runs more messages didn't bring more slips, so something else must meet the message.
+  Probably audio packets handled in the same interrupt run: not shown. Nor is why the slips come early in a run.
+- The WING isn't needed, and neither is the S/PDIF loop: as many slips with the S/PDIF output off (table).
+- Open: in 15 of the 30 short runs (5 of them `closed`) USB 5/6, or USB 6 alone, were already a frame late when the check began. The session
+  is still open while a `closed` run starts its audio, so this doesn't show whether it takes the editor too.
 
 A fix would be to let the I2S interrupt through while the USB interrupt runs. To check first: what the two share (the
 audio ring buffers).
@@ -90,11 +102,12 @@ The digital I/O's clock (measured the same night): DIGITAL_IO.md.
 ## What it means in use
 
 Both faults need an open editor session (HX Edit, Fretwire's service, our scripts). With it closed: no stall in 9000 control
-reads, no slip in 90 minutes. So for recording over USB: close the editor. Not tried: HX Edit itself, a Mac or a PC.
+reads, no slip in 90 minutes and in ten short runs. So for recording over USB: close the editor. Not tried: HX Edit itself, a Mac or a PC.
 
 ## Tests
 
-`floor/auto/usb_hunt.py`, under `watched.sh`; `hunt_queue.sh` runs the slip tests in a row:
+`floor/auto/usb_hunt.py`, under `watched.sh`; `hunt_queue.sh` runs the slip tests in a row, `slip_ab.sh` the short
+runs in turn (`slip_ab.sh PREFIX count` counts them); that is the test for a fixed build:
 
 - `control`, `clock`: done, above.
 - `slip`, `digital`: done, above. Runs `checks/stock-*` on the Pi, 2026-12-24.

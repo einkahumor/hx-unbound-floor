@@ -158,5 +158,5 @@ BT3's run has two, both with recordings (`loop-reamp-aux-r6`, `loop-e-r10`). `he
 ## Next (the owner's call)
 
 - A build with a fix for both (USB_STALL.md), then `usb_hunt.py control` and `slip` on it: stock gives about 13 stalls in 1000
-  busy reads and a slip about every 8 minutes, so a fix shows within the hour.
+  busy reads and a slip in 19 of 20 one-minute runs (`slip_ab.sh`), so a fix shows within the hour.
 - Before every install: `preflash.py apply` (owner's rule, 2026-12-23).
