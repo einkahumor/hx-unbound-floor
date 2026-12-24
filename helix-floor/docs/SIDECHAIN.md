@@ -1,0 +1,204 @@
+# Sidechain/Key blocks (`NAM_SIDECHAIN=1`)
+
+A new folder in Dynamics, **Sidechain/Key**, for blocks whose key (sidechain) signal can come from any input.
+Step 1 has one block: **Hard Gate Key**, Hard Gate Mono plus a **Key** parameter. The stock Hard Gate stays
+stock, so a preset that doesn't need a key pays nothing extra.
+
+Ported from the owner's Hard Gate Mono key work in helix-floor-nam-lite (builds GK3..GK33), redesigned as a separate
+block family on one new DSP primitive, **InputTap**. Plan: nam-lite `helix-floor/docs/GATE_KEY_PORT_PLAN.md`
+(approved 2026-12-14). Sidechain doesn't depend on Headphones Monitor (`NAM_PHONES_MENU`).
+
+## On the unit
+
+- **Dynamics → Sidechain/Key → Hard Gate Key.** Its knobs are Hard Gate's (Open, Close, Hold, Decay, Level) plus
+  **Key**.
+- **Key** picks what the gate listens to:
+
+  | Index | Key | Index | Key |
+  |---|---|---|---|
+  | 0 | Self (default: as stock Hard Gate) | 10..17 | USB 1..8 |
+  | 1 | Guitar | 18 | Variax |
+  | 2 | Aux | 19 | Variax Mags |
+  | 3 | Mic | | |
+  | 4..7 | Return 1..4 | | |
+  | 8, 9 | Digital L, R (the S/PDIF / AES input) | | |
+
+  Presets store the index, so this order is final: new sources are only ever added at the end.
+- **Preset id 382**, DSP cost **140** (Hard Gate: 115).
+
+### Key filters: Low Cut / High Cut (`NAM_KEY_FILTERS=1`, step 2, needs `NAM_SIDECHAIN=1`)
+
+- Two more knobs on Hard Gate Key: **Low Cut** (19.9 Hz = Off .. 1 kHz) and **High Cut** (1 kHz .. 20.1 kHz =
+  Off), the EQ "Low and High Cut" block's ranges and labels (short "Hi Cut"). KF1..HPD1 showed them as "Key Low
+  Cut" / "Key High Cut", and the Key list showed "S/PDIF L/R"; the owner renamed both on 2026-12-15 (SCL1, labels
+  only: presets store the parameter names `KeyLowCut` / `KeyHighCut` and the Key index, which stay). They filter only the key, whichever source it comes from
+  (Self too), never the audio. Both at Off: the gate behaves as without them.
+- DSP cost **195** (nam-lite GK11: + 55 for the two biquads). Parameters are now 8 (slots 7 and 8).
+- These are nam-lite GK11's filters (passed on the unit 2026-11-24): two stock biquads (primitive `0x102`, copies of
+  the EQ block's member 2, 12 dB/oct) as members 3 (high-pass, type 4) and 4 (low-pass, type 3), buffer 1 → 1 after
+  InputTap. Core, Level and output become members 5, 6, 7. The model blob sets the biquads' pids (type, frequency,
+  gain 0, Q 0.707), and two float inputs on slots 7, 8 write their pid 2. Map word 23 = 5, its member table moved to
+  the map's end (the fix GK11 needed). The composite's members, the filters' init records and the knobs' defaults
+  are GK11's, member 2 aside (InputTap for GK11's Peek). No DSP code changes.
+
+### Key Listen (`NAM_KEY_LISTEN=1`, step 3, needs `NAM_KEY_FILTERS=1`)
+
+- One more knob: **Key Listen** (Off / On, slot 9). On: the **headphones** play the key (after Key Low / High Cut)
+  instead of the mix, so the filters and the source can be set by ear. The main outputs never change. Off: the
+  headphones play the mix as before.
+- DSP cost **205** (+ 10, as nam-lite GK30). Parameters are now 9.
+- **Guards** (nam-lite GK30's, all of them, never without them): Key Listen is never saved On. That holds for
+  presets, block copies (user default, Favorites), the whole-flow images, and copy / paste. A loaded preset starts
+  Off. Only one block has Listen On: turning one on turns the others off. A controller or snapshot can't turn it
+  On. **Clear Listen** sits on every panel's page 2, slot 3. While any Listen is On, the screen shows "Key Listen On"
+  every few seconds.
+- How: ListenWrite (`0x20f`) as member 7 adds the key to stereo bus 11 (left key, right 1.0), enabled by root
+  port 0. On DSP1 the headphones' bus 10 read becomes ListenRead (`0x105`). Where the flag is on, it plays bus 11
+  plus DSP0's part; elsewhere the stock mix. DSP0's part comes over the link on channels 2 / 3: DSP0 member 85 now
+  reads bus 11 instead of the unused bus 1. Code: 54 instructions in `0x8ea06..0x8ea4e`; `0x104`'s code after it
+  stays stock. It is GK30's design, with InputTap for Peek and port 0 for port 1.
+- `stage_sidechain.py --graphs` changes the two system graphs. It runs last, after Headphones Monitor, which checks
+  the stock headphone group. The ARM guards are `key_listen_arm.py`, placed by `stage_main` after segment 1.
+  `listen_table_arm.MODELS` lists Hard Gate Key (382, value 8).
+
+### Key Listen Output (`NAM_KEY_LISTEN_OUT=1`, step 4, needs `NAM_KEY_LISTEN=1`)
+
+- **Global Settings → Ins/Outs, page 3, knob 5: Key Listen Output.** Where Key Listen plays the key, besides the
+  headphones:
+
+  | Value | Key Listen plays on |
+  |---|---|
+  | 1 Phones (default) | the headphones only, as without this flag |
+  | 2 Phones + 1/4" | the headphones and the 1/4" outputs |
+  | 3 Phones + XLR | the headphones and the XLR outputs |
+  | 4 Phones + Digital | the headphones and the Digital (S/PDIF / AES) outputs, left and right |
+
+  Same flag rule as on the headphones: where Listen is on, that output plays the key instead of the mix. With
+  Listen Off, every output plays the mix whatever this says. Before installing other firmware: set it back to
+  **Phones**.
+- **Setting ID 120.** A spare main-store ID (stock limits bool, default 1, so a unit that never wrote it reads 1 =
+  Phones). nam-lite GK33 used 118, which is Look A's on main. 120 is also in open PR #38's unassigned pool; the map
+  lists that as a known clash.
+- **DSP:** ListenOut takes ListenRead's place: the same row (`0x200598`) and region (70 of 72 instructions in
+  `0x8ea06..0x8ea4e`, `0x104`'s code still stock). Its control (pid 2) writes the setting's value to word 0 of mono
+  bus 11 (`0xe70c2`, used by no graph). On the headphone read (bus 10) it works as ListenRead, then hands bus 11
+  over to DSP0's feed. On the 1/4", XLR and Digital L / R reads (DSP1 members 123, 145, 167, 182; bus 5 counts as
+  Digital) it replaces the mix only when the value selects that output. Those four reads change type only, so each
+  keeps its 1 DM word.
+- **HD2_AppDSP1:** a new int parameter `keyListenOutput` (slot 55, 1..4, default 1). In its blob, slot 55 writes
+  pid 2 of the four output reads (phonesSelect's input node as the template). The parameter and its strings are
+  appended to Entry 4 in place.
+- **ARM** (nam-lite GK33's hooks, after Key Listen's guards; `listen_out_arm.py`, `listen_store_arm.py`):
+  - **L** the setting's limits (`0x2814ea2c`): int 1..4, default 1;
+  - **F** its value names: entered after the value-text function's push (`0x280941c8`), so it works behind the DSP
+    meter's trampoline at `0x280941c0`;
+  - **W** the store write (`0x2814f448`): a write to ID 120 also sets HD2_AppDSP1's `keyListenOutput`, under the
+    settings lock, only when it differs;
+  - **B** boot settings init (`0x28151320`): sends the stored value once;
+  - the label "Key Listen\nOutput" (long label only) and the Ins/Outs page 3 slot.
+- `--graphs` does the DSP1 reads, HD2_AppDSP1's blob and Entry 4, and writes hook W's string index into Entry 0.
+
+### Hard Gate Key Stereo (`NAM_KEY_STEREO=1`, needs `NAM_SIDECHAIN=1`; plan [HGK_STEREO_PLAN.md](HGK_STEREO_PLAN.md))
+
+- A second item in Sidechain/Key, after the mono one: **Hard Gate Key Stereo** (short name "Hard Gate Key St").
+  It is the stock Hard Gate Stereo with whatever the build gives the mono model: Key, the two key filters, Key
+  Listen. One key drives both channels; Key = Self is the stock behaviour (the gate hears L + R).
+- **Preset id 383**, DSP cost **308** with filters and Listen (Hard Gate Stereo 218 + InputTap 25 + filters 55 +
+  Listen 10). Parameters as on mono (same names, slots 6..9), so Listen is value 8 there too.
+- How: Hard Gate Stereo's composite (`0x600035`: member 1 sums L + R into buffer 2, cores 2 and 6 take their key
+  from buffer 2 and from member 5's copy of it) with InputTap inserted after the sum, writing buffer 2; the filters
+  on buffer 2; ListenWrite reading buffer 2 before the output. The model blob is Hard Gate Stereo's with its paths
+  renumbered (each knob still writes both cores, Level both Levels; the meter reads the left core). The Table 2 row
+  is Hard Gate Stereo's (word 20 bit 16, the stereo flag), the browser item Dynamics → Stereo's.
+- The stage is per model since this step (`Model`, `Layout(..., model=)`): both composites go into Blob 0 with one
+  move of the composite header table, so with the flag the mono composite sits 7 words later (same content); with
+  the flag off the output is byte-identical to SCL1. The Listen guards' table (`listen_table_arm.MODELS`) gets the
+  row (383, 8): every guard covers both models, and Listen On on one turns the other's Off.
+
+## How it works
+
+**InputTap** is a new SHARC primitive (`floor/input_tap.py`).
+- It sits in the dead code of two primitives no graph uses:
+  - `0x100`, 38 instructions at ISA `0x8d0a5`;
+  - `0x209`, 21 instructions at `0x8d3c1`.
+- It takes `0x100`'s registry row `0x2000d8`: `[0x100, 0x60fd4d, 0, 0, 0x611246, 0x8d0a5, 4, 0]`.
+  - Init is the stock 4-word clear.
+  - Control is the link receive's: pid 1 → state word 0. It converts the value to float and truncates it back,
+    so an int stays an int.
+- Per call it reads the Key index from its state:
+  - **0 (Self):** returns at once; the key buffer keeps the gate's own input.
+  - **On DSP1:** tail-jumps into the stock link receive for that input's link channel.
+  - **On DSP0:** tail-jumps into the stock hardware reader of that input, with zero latency. Its channel goes in
+    word 1; the Guitar reader keeps its two state words in words 2 and 3.
+  - **Anything else:** 16 zeros.
+- **Which DSP it's on:** stock `DM(0xc7360)`, 0 on DSP0 and 1 on DSP1, set at boot. The stock port setup reads the
+  same word.
+
+**Hard Gate Key**
+- **Composite:** Hard Gate Mono's composite (`0x6000e0`) copied as a new composite, with InputTap inserted as
+  member 2. It sits after the self tap, which copies the input into the key buffer 1, and writes buffer 1. The
+  core, Level and output follow as members 3, 4, 5.
+- **Model blob:** Hard Gate Mono's, renumbered, with two additions:
+  - InputTap's tree and sub-list entries, and the member table (map word 23 = 3) moved to the map's end;
+  - an int input on slot 6 (Key) writing InputTap's pid 1.
+
+  Stock `HD2_AppDSPFlow2Input` drives its link receives' channel the same way (`linkLChannel` / `linkRChannel`,
+  int input → writer → pid 1).
+- **Model DB:** `HD2_GateHardGateKeyMono` has Hard Gate Mono's record, parameters and states, plus Key and its
+  state.
+- **Entry 0:**
+  - Table 1 and Table 2 rows;
+  - folder index 3 of Dynamics (category 3), named "Sidechain/Key", with the one item. Dynamics has four folder
+    slots; stock uses three.
+
+## Checks in the build
+
+`stage_sidechain.py` runs after `stage_kernel`. `stage_main` writes the Entry 0 part, and
+`stage_sidechain.py --check` runs on the finished image, after DSP_OPT. They check:
+- **Stock bytes:** CRCs of both code regions; the registry rows of `0x100`, `0x209`, `0x236` and `0x232b`.
+- **Ids unused:** `0x100` and `0x209` are used by no graph in Blob 0, in Entry 7's I/O graphs or anywhere in
+  Entry 6.
+- **Simulator (ssim):** InputTap runs against the stock readers and link receive of the same image, for every
+  index and out-of-range values, on both DSPs, 4 cycles each. Outputs, reader state, registers and every DM
+  write must match. At most 315 instructions a call; Self takes 3.
+- **Blob 0:** the SHARC relocation check; no existing composite changes; the new composite's members, buffers,
+  init lists and memory (+4 DM words).
+- **Model blob:** stock array rules; every old writer still reaches the same member type; Key → InputTap pid 1.
+- **Model DB:** read back; the old models are unchanged.
+- **With the key filters:** the biquads are the EQ's member 2 (primitive, sizes, no init list), buffer 1 → 1; the core
+  still takes [audio, key]; each knob's writer reaches its biquad's pid 2; the gain-reduction reader still reads the
+  core; the member table is 5 × 8 zero words at the map's end; the knobs' ranges and states are the EQ's.
+- **Entry 0:** read back: rows, preset id unique, the folder and its item.
+- **With Key Listen:**
+  - `0x104`'s code, the stock stereo read/write code and the rows are stock before;
+  - the Listen code and rows are as built after (also after DSP_OPT);
+  - ssim runs ListenWrite and ListenRead on the built Entry 2: flag off / on / partial / at the 0.5 edge, with and
+    without DSP0's feed, dirty L / M registers, the frame read checked against the stock link receive; at most
+    347 instructions a call;
+  - only Hard Gate Key's member 7 writes bus 11, ListenRead only on DSP1, and DSP0 85 is bus 11's only reader;
+  - the 10 guard tests run in capstone's Thumb interpreter.
+- **With Key Listen Output:**
+  - ListenWrite is Key Listen's word for word; ListenOut and its control are as built (also after DSP_OPT);
+  - ssim runs ListenOut on every output read with every value, flags all / part / none / at the 0.5 edge, the
+    phones' hand-over of DSP0's feed, two blocks in a row with ListenWrite, and the control up to its jump to the
+    stock one; dirty M / L registers; at most 303 instructions a call;
+  - ListenOut only on DSP1's headphone and four output reads; mono bus 11 used by no graph;
+  - HD2_AppDSP1's blob: evaluated, slot 55 reaches pid 2 of the four reads only; the old nodes unchanged; Entry 4
+    read back, the old parameters unchanged;
+  - hooks L / F / W / B read back with the real string index; `l6ia_verify` again after `--graphs`;
+  - the 2 hook tests (61 and 104 cases) run in capstone's Thumb interpreter.
+
+Tests: `tests/test_floor_sidechain.py`. With `HX_FLOOR_HXF`, it runs the stages, and the simulator must catch
+four kinds of broken InputTap code, five of broken Key Listen code and seven of broken Listen Output code.
+
+## Limits and next steps
+
+- **Preset ids:** ids must be ≤ 832, and only 10 are free in stock. NAM takes 380, 516, 572 and 768, and Hard Gate
+  Key takes 382, Hard Gate Key Stereo 383. That leaves 381, 517, 518 and 605 for further Sidechain models.
+- **Planned steps** (each its own flag and build):
+  - `NAM_KEY_FILTERS`: Key Low/High Cut (built: KF1);
+  - `NAM_KEY_LISTEN`: Key Listen with all its guards, headphones only (built: KL1);
+  - `NAM_KEY_LISTEN_OUT`: Listen output routing (built: KLO1);
+  - `NAM_KEY_STEREO`: Hard Gate Key Stereo (HGS1);
+  - then more keyed blocks (owner's ranking 2026-12-15: last of seven items).
+- **HX Edit:** HX Unbound's editor doesn't list Hard Gate Key yet.

@@ -237,6 +237,8 @@ MIX_TOGGLE_ENV = {"P": {"NAM_PEDAL": "1", "NAM_LAYERS": "1"},
                   "W": {**{k: _STORE_ENV[k] for k in ("NAM_DSP_METER", "NAM_FOCUS_VIEW", "NAM_EMMC_ART")},
                         "NAM_METER_HIDDEN": "1"},       # (Focus View's code is in the meter's module: dsp_meter.HIDDEN)
                   "U": {"NAM_USB_FIX": "1"},
+                  "K": {k: "1" for k in ("NAM_SIDECHAIN", "NAM_KEY_FILTERS", "NAM_KEY_LISTEN", "NAM_KEY_STEREO", "NAM_KEY_TITLE")},
+                  "O": {"NAM_KEY_LISTEN_OUT": "1"},
                   "N": {"NAM_NAMES": _STORE_ENV["NAM_NAMES"]},
                   "I": {"NAM_IR_FILTER": _STORE_ENV["NAM_IR_FILTER"]},   # (F: --full's own environment)
                   "V": {"NAM_BRIDGE_PORT": "1", "NAM_BLOCK_LOOK": "1"}}  # live look: the bridge port, per-block looks
@@ -881,6 +883,16 @@ def main():
         sys.path[:] = path0
 
 
+def key_flags():
+    """The Hard Gate Key switches, checked: (NAM_SIDECHAIN, NAM_KEY_LISTEN, NAM_KEY_LISTEN_OUT)."""
+    on = {k: os.environ.get("NAM_" + k) == "1" for k in ("SIDECHAIN", "KEY_FILTERS", "KEY_LISTEN", "KEY_LISTEN_OUT",
+                                                         "KEY_STEREO", "KEY_TITLE")}
+    for k, needs in (("KEY_FILTERS", "SIDECHAIN"), ("KEY_STEREO", "SIDECHAIN"), ("KEY_TITLE", "SIDECHAIN"),
+                     ("KEY_LISTEN", "KEY_FILTERS"), ("KEY_LISTEN_OUT", "KEY_LISTEN")):
+        assert not on[k] or on[needs], f"NAM_{k}=1 needs NAM_{needs}=1"
+    return on["SIDECHAIN"], on["KEY_LISTEN"], on["KEY_LISTEN_OUT"]
+
+
 def _have_capstone():
     """capstone importable (not in the web builder's Pyodide): the capstone self-checks run only then."""
     try:
@@ -1068,6 +1080,7 @@ def _main():
     os.environ["NAM_MAX_STEADY"] = "60000"           # (bit-exact still checked; speed judged on the unit)
     bf.run(os.path.join(HERE, "stage_slots2.py"), s0, s1)
     bf.run(os.path.join(HERE, "stage_model.py"), s1, s2)
+    key, listen, lout = key_flags()
     if mix is not None:                      # (the browser keeps each stage file in memory: s1 is not read again)
         os.remove(s1)
     klog = bf.run(os.path.join(HERE, "stage_kernel.py"), s2, s3)
@@ -1077,6 +1090,9 @@ def _main():
         fn6a_res = _fn6a_images_step(s3, b, sim)   # B3 / B4 on the staged Entry 2 (clean stage), then FN6c I1..I4
         fn6b_res = _fn6c_images_step(s3, b, fn6c_on)   # in place of FN6b's step (clean stage): image F's segment
         fn6a_models = _fn6a_models_step(s2)
+    if key:                                  # Dynamics -> Sidechain: Hard Gate Key, mono and stereo (stage_sidechain.py)
+        bf.run(os.path.join(HERE, "stage_sidechain.py"), s3, s3 + ".sc")
+        os.replace(s3 + ".sc", s3)
     mlog = bf.run(os.path.join(HERE, "stage_main.py"), s3, s4)
     del os.environ["NAM_KERNEL"], os.environ["NAM_MAX_BLOCKS"]
     if fn6c:
@@ -1156,6 +1172,12 @@ def _main():
     if _have_capstone():
         bf.run(os.path.join(HERE, "test_arm_guards.py"))      # (the 13-cap rule set; 16 differs by the constant)
         bf.run(os.path.join(HERE, "test_ir_title.py"))
+        if os.environ.get("NAM_KEY_TITLE") == "1":            # the title / icon hooks in the Thumb interpreter
+            bf.run(os.path.join(HERE, "test_key_title.py"))
+        if listen:                                            # Key Listen's guards (key_listen_arm.TESTS)
+            import key_listen_arm
+            for t in key_listen_arm.TESTS + (key_listen_arm.TESTS_OUT if lout else ()):
+                bf.run(os.path.join(HERE, t))
     else:
         print("build_floor2: test_arm_guards.py / test_ir_title.py skipped (no capstone here: their Thumb interpreter "
               "decodes with it)")
@@ -1227,6 +1249,12 @@ def _main():
     if os.environ.get("BROWSE") == "1":      # browsing settings (stage_browse.py), after the stages whose bytes its
         import stage_browse                  # sites must still not have touched
         print(stage_browse.apply_l6ia(s4, s4))
+    if listen:                               # Key Listen's system graphs (DSP0 85, DSP1's headphone read), after Headphones
+        bf.run(os.path.join(HERE, "stage_sidechain.py"), "--graphs", s4, s4 + ".graphs")   # Monitor's stage
+        os.replace(s4 + ".graphs", s4)
+        assert "ALL OK" in bf.run(os.path.join(TOOLS, "l6ia_verify.py"), s4)
+    if key:                                  # InputTap and the Sidechain models as built, on the finished image
+        bf.run(os.path.join(HERE, "stage_sidechain.py"), "--check", s4)
     if os.environ.get("NAM_USB_FIX") == "1":     # the USB stall and click fixes (docs/USB_FIX_MODELS.md): audio core only,
         import usb_fix_stage                 # after the metronome, which appends to that core's segment
         print(usb_fix_stage.apply_l6ia(s4, s4))
