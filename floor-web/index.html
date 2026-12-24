@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HX Unbound Floor</title>
-<meta name="description" content="Build HX Unbound firmware for the Line 6 Helix Floor, all in your browser.">
+<title>HX Unbound for all Helix models</title>
+<meta name="description" content="Build custom firmware for the Line 6 Helix Floor, LT, Rack, HX Stomp, HX Stomp XL and HX Effects, all in your browser.">
 <style>
 :root {
   --bg: #f6f5f2; --panel: #ffffff; --text: #1d1d1b; --muted: #5d5b55; --line: #dedbd3;
@@ -70,32 +70,55 @@ pre { background: var(--code); padding: 10px; border-radius: 6px; overflow-x: au
 </head>
 <body>
 <main>
-  <h1>HX Unbound Floor</h1>
-  <p class="lede">Build custom firmware for the <b>Line 6 Helix Floor</b> from your own Line 6 file. Everything runs in this browser. Nothing is uploaded.</p>
-  <div class="warn"><b>Unofficial and experimental.</b> Not made or supported by Line 6. Tested on one Helix Floor. Installing modified firmware is at your own risk and may void your warranty. Read <a href="#recovery">Recovery</a> first.</div>
+  <h1>HX Unbound for all Helix models</h1>
+  <p class="lede">Build custom firmware for your Helix from your own Line 6 file. Everything runs in this browser. Nothing is uploaded.</p>
+  <div class="warn"><b>Unofficial and experimental.</b> Not made or supported by Line 6. Tested on one Helix Floor; <b>this page's builds for the other models have not run on a unit</b>. Installing modified firmware is at your own risk and may void your warranty. Read <a href="#recovery">Recovery</a> first.</div>
   <nav class="noprint"><a href="#s1">Build firmware</a><a href="#s2">Convert captures</a><a href="#recovery">Recovery</a></nav>
 
   <section id="s1">
     <h2>Build firmware</h2>
-    <p class="sub">You need a <b>Helix Floor</b> (not LT, Rack, Stomp or Stadium) and Line 6's file <code>Helix_Floor_v3.80.0_0x7d01f5efb.hxf</code>, unchanged. Use Chrome or Edge on a computer.</p>
+    <p class="sub">Choose Line 6's own <b>3.80.0</b> file for your model, unchanged. Use Chrome or Edge on a computer.</p>
+    <div class="row noprint"><input type="file" id="stock" accept=".hxf" aria-label="Stock firmware file"></div>
+    <div class="status" id="modelStatus" role="status">Models: Helix Floor, Helix LT, Helix Rack, HX Stomp, HX Stomp XL, HX Effects.</div>
+    <div class="tablewrap"><table id="modelTable">
+      <thead><tr><th>Model</th><th>What this page can add</th></tr></thead>
+      <tbody>
+        <tr><td>Helix Floor</td><td>every option below</td></tr>
+        <tr><td>HX Stomp, HX Stomp XL</td><td>NAM A2 Lite, USB fix, build tag</td></tr>
+        <tr><td>Helix LT, Helix Rack, HX Effects</td><td>USB fix, build tag</td></tr>
+      </tbody>
+    </table></div>
+    <div data-models="Helix_Floor">
     <p>Always included: two NAM A2 Lite blocks per path (a preset with a NAM Full block has its own rules, below), faster DSP code for stock amps and drives (about 15% less DSP per amp measured on one Floor; poly pitch models are not changed; the block limit is unchanged), HX Edit Unbound support, a fix for a stopped MIDI clock, a metronome and browsing settings.</p>
     <p class="muted">The metronome is off until you switch it on at the Floor: Global Settings &gt; Unbound: Metronome &gt; On/Off. Then hold footswitch 5 (you can choose another) to open it, and press START/STOP. It follows the Floor's tempo. While the metronome is on, a short press of that footswitch acts when you let go, so a momentary effect on it does not work: choose another footswitch for one.</p>
     <p class="muted">Browsing settings change nothing until you set them at the Floor: Global Settings &gt; Unbound: Browsing. Presets, models and the selected block can then load after a delay, or only when you press, instead of at every step of the knob or joystick.</p>
     <div class="warn" id="storeNote"><b>The NAM store is a preview, off unless you switch it on (NAM Full switches it on). It is planned to become the default on January 1.</b> Without it, NAM A2 Lite, NAM Pedal and NAM Lite 16 / 14 blocks play captures from User IR slots: convert them below and import them in HX Edit. With it, NAM A2 Lite, NAM Pedal, NAM Lite 16 / 14 and NAM Full blocks play the capture at their Model number in the Floor's NAM store, not from User IR slots. Put captures there with HX Edit Unbound's NAM store support (Put on Floor), not by importing them as User IRs: stock HX Edit has no command for the store, and its User IR import fills slots that these NAM blocks no longer read. Coming from a build that plays captures from User IR slots: get HX Edit Unbound with NAM store support before you install a build with the store. After installing, start it first: it offers its Lite migration, and when you run it (Review, then Move) it moves the Lite captures from the User IR slots into the store, each to the number of its slot where it can, and tells you which Model to set where it cannot. Until then those NAM blocks are silent. Keep the IR-slot copies until you are sure you will stay on a build with the NAM store.</div>
-    <div class="opts noprint">
+    </div>
+    <div class="opts noprint" data-models="Helix_Floor">
       <label><input type="checkbox" data-opt="splash" checked><div><b>Boot screen</b><span>HX Floor Unbound picture while it starts.</span></div></label>
       <label><input type="checkbox" data-opt="pedal" checked><div><b>NAM Pedal and Lite blocks</b><span>Three lighter NAM blocks: NAM Pedal for pedal captures, and NAM Lite 16 / Lite 14 (37% and 34% of a DSP instead of 43%) for the Light and Lighter versions HX Edit Unbound makes of a capture. With the NAM store they play captures from it too.</span></div></label>
-      <label><input type="checkbox" data-opt="meter" checked><div><b>DSP meter and Focus View</b><span>DSP load on screen and a large view of one block. Focus View's pictures are loaded separately from a PC.</span></div></label>
+      <label><input type="checkbox" data-opt="meter" checked><div><b>DSP meter</b><span>The DSP load of both paths on screen.</span></div></label>
+      <label><input type="checkbox" data-opt="focus" checked><div><b>Focus View</b><span>A large view of one block. Its pictures are loaded separately from a PC.</span></div></label>
       <label><input type="checkbox" data-opt="names" checked><div><b>Real-gear names</b><span>Amps, cabs and effects named after the real gear. Text only.</span></div></label>
-      <label><input type="checkbox" data-opt="look"><div><b>New screens (Look A)</b><span>The Floor's own screens in HX Edit Unbound's style: block tiles and knob dials, input and output level meters, the model list as pictures, and a keyboard for names. Needs the DSP meter. It has run on a Floor, beside the NAM store, the NAM blocks and NAM Full. Note your Global Settings first: installing any build resets the stock ones to their defaults. The gear pictures load separately: <a href="https://github.com/Suddl3/hx-unbound-floor/blob/main/helix-floor/docs/PICTURES.md">how</a>.</span></div></label>
+      <label><input type="checkbox" data-opt="look"><div><b>New screens (Look A)</b><span>The Floor's own screens in HX Edit Unbound's style: block tiles and knob dials, input and output level meters, the model list as pictures, and a keyboard for names. Needs the DSP meter and Focus View. It has run on a Floor, beside the NAM store, the NAM blocks and NAM Full. Note your Global Settings first: installing any build resets the stock ones to their defaults. The gear pictures load separately: <a href="https://github.com/Suddl3/hx-unbound-floor/blob/main/helix-floor/docs/PICTURES.md">how</a>.</span></div></label>
       <label><input type="checkbox" data-opt="store"><div><b>NAM store (preview)</b><span>NAM blocks play captures from the Floor's NAM store instead of User IR slots (the note above). Planned to become the default on January 1. NAM Full includes it: switching NAM Full on switches it on.</span></div></label>
       <div class="status warnText noprint" id="storeNeeded" role="status" hidden>The new screens (Look A), NAM Pedal and Lite blocks and the IR/NAM filter, with real-gear names or live look, do not fit in the firmware's free room together without the NAM store: with the store their modules move into the larger space the store build makes, so switch the NAM store on (or one of them off).</div>
       <label><input type="checkbox" data-opt="full"><div><b>NAM Full (beta)</b><span>NAM Full plays full-size A2 captures, and includes the NAM Pedal, NAM Lite 16 and NAM Lite 14 blocks (for pedal captures and the Light and Lighter versions of a capture). Put NAM Full on path 1 with path 2 empty and Preset Spillover off (the Floor greys it out otherwise): path 2's DSP runs it. One NAM A2 Lite, NAM Lite 16 or NAM Lite 14 block can sit beside it on path 1; a NAM Pedal block can't be added there, and NAM blocks can't be added to path 2 while it is there. A preset can still load a NAM Pedal beside it: it then plays as a Lite block, silent with a pedal capture and able to overload the DSP with an amp capture (the IR/NAM filter, if built in and left On, keeps its knob on pedal captures), and NAM Full can't be added on path 1, or chosen for a block there, until that NAM Pedal is deleted. No capture is built in, and an empty slot is silent. Full captures go in the NAM store too, with HX Edit Unbound's NAM store support (Put on Floor). They reach the Floor the next time HX Edit Unbound starts or closes. As it already includes NAM Pedal and Lite blocks, switching it on switches that option off, and the other way round. Building it needs about 4 GB of free memory: on an 8 GB PC, close other tabs and programs first. A beta: it has run on one Floor, in the build with the DSP meter, real-gear names, New screens (Look A) and the IR/NAM filter. Other combinations of options have not, so know the recovery steps before you install it.</span></div></label>
       <label><input type="checkbox" data-opt="filter"><div><b>IR/NAM filter</b><span>Knob 1 of an IR block steps only through User IR slots that hold IRs, and knob 1 of a NAM block only through those that hold a capture that block plays (with the NAM store, the NAM store numbers that hold one): each NAM block, Lite, Pedal or Full, steps only through those of its kind. Empty slots are skipped, and a new block starts on a filled slot of its kind. HX Edit, presets and snapshots can still choose any slot. Global Settings &gt; Unbound &gt; IR/NAM Filter switches it Off and On on the Floor; with the NAM store the page is called IR Filter and is for the IR blocks only, as the NAM blocks always skip the numbers they cannot play.</span></div></label>
-      <label><input type="checkbox" data-opt="live"><div><b>Live look (preview)</b><span>HX Edit Unbound changes Focus View's background and picture as you edit, while HX Edit stays connected, and each block can have a look of its own. Adds a second editor port that only HX Edit Unbound's tools use. Needs the DSP meter. It has run on one Floor in a build without the NAM store; with the NAM store, these builds have not run on a Floor yet: its parts are checked in an emulator only.</span></div></label>
+      <label><input type="checkbox" data-opt="live"><div><b>Live look (preview)</b><span>HX Edit Unbound changes Focus View's background and picture as you edit, while HX Edit stays connected, and each block can have a look of its own. Adds a second editor port that only HX Edit Unbound's tools use. Needs the DSP meter and Focus View. It has run on one Floor in a build without the NAM store; with the NAM store, these builds have not run on a Floor yet: its parts are checked in an emulator only.</span></div></label>
+      <label><input type="checkbox" data-opt="key"><div><b>Hard gate with a key (sidechain)</b><span>Dynamics &gt; Sidechain: Hard Gate and Hard Gate Stereo that open on another input: Guitar, Aux, Mic, Return 1 to 4, USB 1 to 8, Variax. With low and high cut for the key, and Listen to hear it in the headphones. Not with NAM Full yet.</span></div></label>
+      <label><input type="checkbox" data-opt="keyout"><div><b>Key Listen Output</b><span>Global Settings &gt; Unbound: Key Listen: send Listen to the 1/4", XLR or digital output too, not only the headphones. Needs the hard gate with a key.</span></div></label>
+      <label><input type="checkbox" data-opt="phones"><div><b>Headphones Monitor with Return 3/4</b><span>Four more choices in Global Settings &gt; Ins/Outs &gt; Headphones Monitor: Multi, 1/4" or XLR with Return 3/4, and Return 3/4 alone. <b>Before you install any other firmware, set it back to Multi, 1/4" or XLR.</b> Not with NAM Full yet.</span></div></label>
     </div>
-    <div class="row noprint"><input type="file" id="stock" accept=".hxf" aria-label="Stock firmware file"></div>
-    <label class="noprint"><input type="checkbox" id="agree"> I know the recovery (footswitches <b>6 + 12</b> at power-on) and accept the risk.</label>
+    <div class="opts noprint" data-models="HX_Stomp HX_Stomp_XL">
+      <label><input type="checkbox" data-opt="nam" checked><div><b>NAM A2 Lite</b><span>Up to three NAM blocks that play captures from User IR slots (upstream hx-stomp-nam-lite's build, <a href="../web/">more about it</a>).</span></div></label>
+    </div>
+    <div class="opts noprint" data-models="*">
+      <label><input type="checkbox" data-opt="usb" checked><div><b>USB fix</b><span>With an editor connected, stock firmware can stop USB for about 5 seconds, and clicks in USB playback. This fixes both. (HX Effects has no USB audio: only the stop.)</span></div></label>
+      <label><div><b>Build tag</b><span>Up to 9 characters, shown on the start screen (and on Helix Floor, LT and Rack in Global Settings) to tell builds apart. Leave it empty for none.</span><input type="text" id="tag" maxlength="9" size="10" pattern="[A-Za-z0-9 ._+\-]*" autocomplete="off" spellcheck="false" aria-label="Build tag"></div></label>
+      <div class="status bad" id="tagBad" role="status" hidden>The tag can have letters, digits, spaces and . _ + -</div>
+    </div>
+    <label class="noprint"><input type="checkbox" id="agree"> I know the <a href="#recovery">recovery</a> (<span id="agreeKeys">footswitches <b>6 + 12</b> at power-on</span>) and accept the risk.</label>
     <div class="row noprint"><button id="buildBtn" disabled>Build</button></div>
     <progress id="prog" value="0" max="9" hidden></progress>
     <div class="status" id="buildStatus" role="status"></div>
@@ -107,10 +130,10 @@ pre { background: var(--code); padding: 10px; border-radius: 6px; overflow-x: au
     <details><summary>Build log</summary><pre id="log"></pre></details>
     <details><summary>How to install it</summary>
       <ol>
-        <li>On the Floor, select a preset <b>without</b> a NAM block.</li>
-        <li>Close HX Edit. Open <b>Line 6 Updater</b>, choose <b>Offline Mode</b>, then your Helix Floor.</li>
+        <li>On the unit, select a preset <b>without</b> a NAM block or a hard gate with a key.</li>
+        <li>Close HX Edit. Open <b>Line 6 Updater</b>, choose <b>Offline Mode</b>, then your unit.</li>
         <li><b>Choose File</b>, pick the downloaded file, then <b>Update</b> and <b>Accept</b>. Don't unplug or switch off until it finishes (about 20 minutes).</li>
-        <li>The Floor restarts, possibly on a factory setlist: switch back to your own.</li>
+        <li>The unit restarts, possibly on a factory setlist: switch back to your own.</li>
         <li>With the NAM store: start HX Edit Unbound. If Lite captures are still in User IR slots, run its Lite migration (Review, then Move) to put them in the NAM store before you play those presets.</li>
       </ol>
     </details>
@@ -119,6 +142,7 @@ pre { background: var(--code); padding: 10px; border-radius: 6px; overflow-x: au
 
   <section id="s2">
     <h2>Convert captures</h2>
+    <p class="sub">HX Stomp and HX Stomp XL: use the converter on <a href="../web/">their own page</a>. This one is for the Floor.</p>
     <p class="sub">For a build with the NAM store (or NAM Full), don't convert: its NAM blocks play only captures in the Floor's NAM store. Put the <b>.nam</b> files on the Floor with HX Edit Unbound's NAM store support (Put on Floor); its Lite migration moves Lite captures that are already in User IR slots, when you run it.</p>
     <p class="sub">For a build that plays captures from User IR slots (without the NAM store): pick <b>.nam</b> A2 Lite captures. Each becomes a <b>.wav</b> to import in HX Edit as a User IR (it carries the capture, not a sound). The files are numbered in slot order. On the Floor, add <b>Amp, NAM, NAM A2 Lite</b> and turn <span class="knob">Model</span> to the slot number.</p>
     <div class="row noprint">
@@ -144,10 +168,17 @@ pre { background: var(--code); padding: 10px; border-radius: 6px; overflow-x: au
   <section id="recovery">
     <h2>Recovery, or going back to stock</h2>
     <ol>
-      <li>Switch the Floor off. Hold footswitches <b>6 + 12</b> and switch it on; keep holding until it shows update mode.</li>
-      <li>In Line 6 Updater (Offline Mode), install the stock <code>Helix_Floor_v3.80.0_0x7d01f5efb.hxf</code>.</li>
+      <li>If Headphones Monitor is on a Return 3/4 choice and the unit still works, set it back to Multi, 1/4" or XLR first.</li>
+      <li>Switch the unit off. Hold these while you switch it on, until it is in update mode (the screen may stay dark):
+        <div class="tablewrap"><table><tbody id="keysTable">
+          <tr><td>Helix Floor, Helix LT</td><td>footswitches <b>6 + 12</b></td></tr>
+          <tr><td>Helix Rack</td><td>knobs <b>1 + 6</b> under the screen</td></tr>
+          <tr><td>HX Stomp, HX Stomp XL, HX Effects</td><td>the <b>Page Right (&gt;)</b> button</td></tr>
+        </tbody></table></div></li>
+      <li>In Line 6 Updater (Offline Mode), install Line 6's own 3.80.0 file for your model.</li>
     </ol>
-    <p>Your presets and IRs stay on the unit. NAM blocks in presets go silent on stock firmware.</p>
+    <p class="muted">Only the Floor's was tried by us; the others are from <a href="https://kb.line6.com/helix-rack-lt-fx-stomp-reset-procedures-and-troubleshooting-tricks">Line 6's support page</a>.</p>
+    <p>Your presets and IRs stay on the unit. NAM blocks and hard gates with a key in presets go silent or missing on stock firmware.</p>
     <p class="muted">Source and notes: <a href="https://github.com/Suddl3/hx-unbound-floor">the repository</a>. Captures convert with upstream hx-stomp-nam-lite's converter.</p>
   </section>
 </main>
@@ -159,18 +190,59 @@ pre { background: var(--code); padding: 10px; border-radius: 6px; overflow-x: au
 var stock = document.getElementById("stock"), buildBtn = document.getElementById("buildBtn");
 var prog = document.getElementById("prog"), bst = document.getElementById("buildStatus"), logEl = document.getElementById("log");
 var agree = document.getElementById("agree"), toggles = Array.prototype.slice.call(document.querySelectorAll("[data-opt]"));
-var worker = null, busy = false;
+var worker = null, busy = false, model = null;   // model: what the chosen file is for (null: no file, or not a stock file)
+// Line 6's 3.80.0 files by SHA-256 (browsers have no MD5; the worker checks the MD5 again)
+var FILES = {
+  "b28f3313064eb7cba2a8fb01d0a34d9358b1a73894591f2aa9d74116e3fbf6dc": "Helix_Floor",
+  "d59173ca253ddbaedda4b2927b8341416f8cabbe7e631954b4be15eb9e11db5f": "Helix_LT",
+  "c3e306efad194aa007ea0fb56048edaafbbd4292140e3503c42f8c8eeb40ca1f": "Helix_Rack",
+  "a56d2be006e7ecb5bbaf93ca0d7759653b654871720f330c232bfe1f2b3fdbfc": "HX_Stomp",
+  "ce1439e17ebe86a2f6a72dace5091ded45c27aa2e5b05ada4c5d639b6852c2d6": "HX_Stomp_XL",
+  "c5e29e834c20f0541805e94e210a770128e049c859931655440e4ebb501506a0": "HX_Effects",
+};
+var KEYS = { Helix_Floor: "footswitches 6 + 12", Helix_LT: "footswitches 6 + 12", Helix_Rack: "knobs 1 + 6", HX_Stomp: "Page Right",
+             HX_Stomp_XL: "Page Right", HX_Effects: "Page Right" };      // held at power-on: update mode
+var tagEl = document.getElementById("tag"), modelSt = document.getElementById("modelStatus");
+function opt(o) { return document.querySelector('[data-opt="' + o + '"]'); }
+function tagOk() { return /^[A-Za-z0-9 ._+-]{0,9}$/.test(tagEl.value.trim()); }
+function floorModel() { return !model || model === "Helix_Floor"; }      // (no file yet: the Floor's options are shown)
+function nothing() { return !floorModel() && !opt("usb").checked && !tagEl.value.trim() && !(/^HX_Stomp/.test(model) && opt("nam").checked); }
+function showModel() {
+  document.querySelectorAll("[data-models]").forEach(function (e) {
+    var m = e.getAttribute("data-models").split(" ");
+    e.hidden = m[0] !== "*" && m.indexOf(model || "Helix_Floor") < 0;
+  });
+  document.getElementById("modelTable").hidden = !!model;
+  document.getElementById("agreeKeys").textContent = KEYS[model || "Helix_Floor"] + " at power-on";
+}
+async function readModel() {
+  model = null;
+  modelSt.className = "status"; modelSt.textContent = "Checking the file...";
+  var f = stock.files[0], hex = "";
+  if (!f) { modelSt.textContent = ""; showModel(); ready(); return; }
+  try {
+    hex = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", await f.arrayBuffer()))).map(function (b) { return (b < 16 ? "0" : "") + b.toString(16); }).join("");
+  } catch (e) { modelSt.className = "status bad"; modelSt.textContent = "This browser can't check the file: open this page over https."; showModel(); ready(); return; }
+  if (f !== stock.files[0]) return;                  // (another file was chosen meanwhile)
+  model = FILES[hex] || null;
+  modelSt.className = "status " + (model ? "ok" : "bad");
+  modelSt.textContent = model ? model.replace(/_/g, " ") + " 3.80.0" + (model === "Helix_Floor" ? "" : ". This page's builds for this model have not run on a unit yet.")
+    : "Not one of Line 6's 3.80.0 files for Helix Floor, LT, Rack, HX Stomp, HX Stomp XL or HX Effects, unchanged.";
+  showModel(); ready();
+}
 var STORE_DEFAULT = false;   // the NAM store box's default (a preview; planned to become true on January 1)
 var storeOpt = document.querySelector('[data-opt="store"]'), fullOpt = document.querySelector('[data-opt="full"]');
 function needsStore() { return !storeOpt.checked && ["look", "pedal", "filter"].every(function (o) { return document.querySelector('[data-opt="' + o + '"]').checked; }) && ["names", "live"].some(function (o) { return document.querySelector('[data-opt="' + o + '"]').checked; }); }   // the worker refuses it too
-function ready() { var n = needsStore(); document.getElementById("storeNeeded").hidden = !n; buildBtn.disabled = busy || n || !stock.files.length || !agree.checked; [stock, agree].concat(toggles).forEach(function (e) { e.disabled = busy || (e === storeOpt && fullOpt.checked); }); }
-stock.addEventListener("change", ready); agree.addEventListener("change", ready);
+function ready() { var n = needsStore(); document.getElementById("storeNeeded").hidden = !n; buildBtn.disabled = busy || n && floorModel() || !model || nothing() || !tagOk() || !agree.checked; document.getElementById("tagBad").hidden = tagOk(); [stock, agree, tagEl].concat(toggles).forEach(function (e) { e.disabled = busy || (e === storeOpt && fullOpt.checked); }); }
+stock.addEventListener("change", readModel); tagEl.addEventListener("input", ready); agree.addEventListener("change", ready);
 toggles.forEach(function (t) { t.addEventListener("change", function () { document.getElementById("dlRow").hidden = true; document.getElementById("devBox").hidden = true; bst.textContent = ""; }); });
-var lookOpt = document.querySelector('[data-opt="look"]'), meterOpt = document.querySelector('[data-opt="meter"]');
+var lookOpt = document.querySelector('[data-opt="look"]'), meterOpt = document.querySelector('[data-opt="meter"]'), focusOpt = opt("focus");
 var liveOpt = document.querySelector('[data-opt="live"]');
-lookOpt.addEventListener("change", function () { if (lookOpt.checked) meterOpt.checked = true; });     // Look A needs the meter
-liveOpt.addEventListener("change", function () { if (liveOpt.checked) meterOpt.checked = true; });     // so does live look
-meterOpt.addEventListener("change", function () { if (!meterOpt.checked) { lookOpt.checked = false; liveOpt.checked = false; } });
+[lookOpt, liveOpt].forEach(function (e) { e.addEventListener("change", function () { if (e.checked) meterOpt.checked = focusOpt.checked = true; }); });   // Look A and live look need both
+[meterOpt, focusOpt].forEach(function (e) { e.addEventListener("change", function () { if (!e.checked) lookOpt.checked = liveOpt.checked = false; }); });
+var keyOpt = opt("key"), keyoutOpt = opt("keyout"), phonesOpt = opt("phones");
+keyoutOpt.addEventListener("change", function () { if (keyoutOpt.checked) keyOpt.checked = true; });     // Key Listen Output needs the hard gate
+keyOpt.addEventListener("change", function () { if (!keyOpt.checked) keyoutOpt.checked = false; });
 var pedalOpt = document.querySelector('[data-opt="pedal"]');
 var storeChoice = STORE_DEFAULT;     // the user's own choice for the NAM store box; NAM Full only overrides it while ticked
 function setStore() { storeOpt.checked = fullOpt.checked || storeChoice; }
@@ -179,6 +251,10 @@ setStore();
 fullOpt.addEventListener("change", function () { if (fullOpt.checked) pedalOpt.checked = false; });     // NAM Full already includes them
 fullOpt.addEventListener("change", setStore);                                                          // and the NAM store (ready() locks it)
 pedalOpt.addEventListener("change", function () { if (pedalOpt.checked) { fullOpt.checked = false; setStore(); } });
+[keyOpt, keyoutOpt, phonesOpt].forEach(function (e) { e.addEventListener("change", function () { if (e.checked) { fullOpt.checked = false; setStore(); } }); });   // not with NAM Full yet
+function fullAlone() { if (fullOpt.checked) keyOpt.checked = keyoutOpt.checked = phonesOpt.checked = false; }
+[fullOpt].forEach(function (e) { e.addEventListener("change", fullAlone); });
+showModel();
 toggles.forEach(function (t) { t.addEventListener("change", ready); }); ready();     // last, after the boxes above have settled
 buildBtn.addEventListener("click", async function () {
   busy = true; ready(); prog.hidden = false; prog.value = 0; logEl.textContent = "";
@@ -186,9 +262,15 @@ buildBtn.addEventListener("click", async function () {
   bst.className = "status"; bst.textContent = "Starting...";
   var options = {};
   toggles.forEach(function (t) { options[t.getAttribute("data-opt")] = t.checked; });
-  var full = options.full;
+  options.tag = tagEl.value.trim();
+  options.other = !floorModel();                     // (only the USB fix and the tag: the Floor's boxes don't count)
+  var full = options.full && !options.other, made;
   function free() { if (full) { worker.terminate(); worker = null; } }   // NAM Full's 1.1 GB Python heap: freed
   var buf = await stock.files[0].arrayBuffer();
+  if (options.other && options.nam && /^HX_Stomp/.test(model)) {
+    try { buf = await stompNam(buf); made = model; }
+    catch (e) { bst.className = "status bad"; bst.textContent = e.message; busy = false; ready(); return; }
+  }
   if (!worker) worker = new Worker("floor-worker.js");
   worker.onmessage = function (ev) {
     var m = ev.data;
@@ -207,12 +289,33 @@ buildBtn.addEventListener("click", async function () {
       document.getElementById("devBox").hidden = !m.live || m.reference === "differs";
       if (m.reference === "differs") { bst.className = "status bad"; bst.textContent = "Built, but it is not the same file as the reference build of this mix. Don't install it; please report this."; }
       else if (m.tested) { bst.className = "status ok"; bst.textContent = "Done. This exact file has run on a Helix Floor."; }
+      else if (options.other) { bst.className = "status warnText"; bst.textContent = "Done. This page's builds for this model have NOT run on a unit yet: know the recovery steps before you install it."; }
       else { bst.className = "status warnText"; bst.textContent = "Done" + (m.reference === "match" ? " (same file as the reference build)" : m.reference === "none" ? ". This build was not checked against a reference build: until the next firmware release only a short list of option mixes is checked (the default selection and the all-in-one build, every option but NAM Pedal and Lite blocks, among them), so this is expected for most mixes" : "") + ". This mix has NOT been run on a Floor yet: know the recovery steps before you install it."; }
       free(); busy = false; ready();
     }
   };
-  worker.postMessage({ stock: buf, options: options }, [buf]);
+  worker.postMessage({ stock: buf, options: options, made: made }, [buf]);
 });
+// HX Stomp and XL: NAM A2 Lite by the Stomp page's own worker, in a Python of its own (ended after it); its result is checked
+// against the build pinned there.
+function stompNam(buf) {
+  return new Promise(function (ok, bad) {
+    var w = new Worker("../web/firmware-worker.js");
+    w.onerror = function (e) { w.terminate(); bad(new Error("The NAM A2 Lite step failed: " + (e.message || "its worker did not start"))); };
+    w.onmessage = function (ev) {
+      var m = ev.data;
+      if (m.type === "progress") { prog.max = m.of; prog.value = m.step - 1; bst.textContent = "NAM A2 Lite, step " + m.step + " of " + m.of + ": " + m.text; }
+      else if (m.type === "log") logEl.textContent += m.text;
+      else {
+        w.terminate();
+        if (m.type === "error") bad(new Error(m.text));
+        else if (!m.pinned) bad(new Error("The NAM A2 Lite build is not the reference build. Please report this."));
+        else ok(m.bytes);
+      }
+    };
+    w.postMessage({ stock: buf }, [buf]);
+  });
+}
 
 // ---------- convert + slot map
 var nams = document.getElementById("nams"), first = document.getElementById("firstSlot");

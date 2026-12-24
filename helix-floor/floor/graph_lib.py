@@ -147,5 +147,43 @@ def ldr_view(w):
     return pm, dm
 
 
+def ldr_put(w, blocks):
+    """The stream w with the loader blocks `blocks` (tags 4 and 5, as pack_init_l32 / l48 make them) written in place: each word
+    into the block that last loads its address, as dsp_opt_port does. A block with an address nothing loads goes before
+    FINAL_INIT instead. The memory the stream leaves is the same as with every block appended (checked)."""
+    bl, fin = ldr_blocks(w)
+    home = {}                                            # (is PM, address) -> (tag, its block's word index, place in it)
+    for i, tag, cnt, addr in bl:
+        if tag in (4, 5):
+            for k in range(cnt):
+                home[tag == 5, addr + k] = (tag, i, k)
+        elif tag == 1:
+            for k in range(cnt):
+                home[False, addr + k] = (1, i, k)
+    out, rest, i = list(w), [], 0
+    while i < len(blocks):
+        tag, cnt, addr = blocks[i:i + 3]
+        n = {4: cnt, 5: (cnt + 1 & ~1) * 3 // 2}[tag]
+        body = blocks[i + 3:i + 3 + n]
+        if all(home.get((tag == 5, addr + k), (0,))[0] == tag for k in range(cnt)):
+            raw = struct.pack('<%dI' % n, *body)
+            for k in range(cnt):
+                _, at, place = home[tag == 5, addr + k]
+                if tag == 4:
+                    out[at + 3 + place] = body[k]
+                else:                                    # 48-bit words, three 16-bit halves each
+                    for j in range(3):
+                        h = struct.unpack_from('<H', raw, 6 * k + 2 * j)[0]
+                        q, r = divmod(3 * place + j, 2)
+                        old = out[at + 3 + q]
+                        out[at + 3 + q] = old & 0xffff | h << 16 if r else old & 0xffff0000 | h
+        else:
+            rest += blocks[i:i + 3 + n]
+        i += 3 + n
+    out = out[:fin] + rest + out[fin:]
+    assert ldr_view(out) == ldr_view(w[:fin] + blocks + w[fin:]), "the blocks written in place load something else"
+    return out
+
+
 def e2_words(e2):
     return list(struct.unpack('<%dI' % (len(e2) // 4), e2))

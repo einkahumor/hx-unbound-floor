@@ -178,8 +178,7 @@ def apply_e2(e2, lay=LAY):
     if lay.listen:                                     # Key Listen: ListenWrite / ListenRead (Out) and their rows
         lb, nl = lay.lx.e2_blocks(pm, dm, pa.pack_init_l48, pa.pack_init_l32)
         ldr += lb
-    _, fin = gl.ldr_blocks(w)
-    w2 = w[:fin] + ldr + w[fin:]
+    w2 = gl.ldr_put(w, ldr)                            # (dead stock code and rows: in place, Entry 2 stays as long)
     new = struct.pack('<%dI' % len(w2), *w2)
     assert len(new) <= E2_MAX, f"Entry 2 {len(new):#x} > {E2_MAX:#x}"
     return new, (na, nb, nl), len(e2), len(new)

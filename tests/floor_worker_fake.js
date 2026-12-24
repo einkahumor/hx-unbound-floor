@@ -33,6 +33,9 @@ function run(argv) {                                 // the DRIVER's run(): what
   if (s === "hxf.py") write(argv[3], "l6ia");
   else if (s === "l6ia_verify.py") return "ALL OK\n";
   else if (s === "floor_hxf.py") write(argv[3], "hxf");
+  else if (s === "usb_fix.py") write(argv[3], "hxf");
+  else if (s === "stage_sidechain.py" && argv[1] === "--graphs") write(argv[3], "l6ia");
+  else if (s === "stage_sidechain.py" && argv[1] === "--check") return "ok\n";
   else if (s === "build_floor2.py") {
     const out = argv[argv.indexOf("-o") + 1];
     write(out, "hxf"); write(out + ".live.json", LIVE); write(out + ".log", "log");
@@ -44,8 +47,12 @@ function run(argv) {                                 // the DRIVER's run(): what
   }
   return s + " ran\n";
 }
-function md5(p) { return p === "/work/stock.hxf" ? STOCK_MD5 : "0123456789abcdef0123456789abcdef"; }
-function setenv(env) { cur.env = Object.fromEntries(env instanceof Map ? env : Object.entries(env)); }
+let given = null;                                    // the MD5 of a file for another model (options.md5)
+function md5(p) { return p === "/work/stock.hxf" ? STOCK_MD5 : given && !cur.runs.length ? given : "0123456789abcdef0123456789abcdef"; }
+function setenv(env) {                               // (the last step empties it: the build's own stays in the report)
+  const e = Object.fromEntries(env instanceof Map ? env : Object.entries(env));
+  if (Object.keys(e).length) cur.env = e;
+}
 const py = {
   FS, loadPackage: async () => {}, toPy: (x) => x,
   runPython(code) {                                  // the DRIVER, or the worker's clean-up: rmtree('<folder>')
@@ -77,7 +84,8 @@ vm.runInContext(src, ctx);
   const report = [];
   for (const options of builds) {
     cur = { options, fetched: [], env: null, runs: [], progress: [], result: null };
-    await new Promise((r) => { resolve = r; ctx.onmessage({ data: { stock: new ArrayBuffer(8), options } }); });
+    given = options.md5 || null;
+    await new Promise((r) => { resolve = r; ctx.onmessage({ data: { stock: new ArrayBuffer(8), options, made: options.made } }); });
     cur.left = Array.from(files.keys()).filter((p) => p.startsWith("/work/"));
     report.push(cur);
   }

@@ -16,7 +16,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKER = (ROOT / "floor-web/floor-worker.js").read_text(encoding="utf-8")
-DIRS = ("helix-floor/floor", "tools", "tools/sharc")
+DIRS = ("helix-floor/floor", "helix-floor/models", "tools", "tools/sharc")
 NOT_IN_BROWSER = {"capstone", "bench2", "look_boot", "look_panel", "zig_env", "metro_m4", "metro_mode"}
                                                      # capstone: stubbed (listing only); bench2: the kernels' --bench only;
                                                      # look_boot: compiles Look A's parts (zig), the browser uses them prebuilt;
@@ -276,13 +276,24 @@ def needs_store(mix):
 
 
 def reference(name="REFERENCE"):
-    return re.findall(r'"([SPMNLCFIV]*)": "([0-9a-f]{32})"', WORKER.split(f"var {name} = {{")[1].split("};")[0])
+    return re.findall(r'"([A-Z]*)": "([0-9a-f]{32})"', WORKER.split(f"var {name} = {{")[1].split("};")[0])
 
 
 def short_list():
     sys.path.insert(0, str(ROOT / "helix-floor/scripts"))
     import builder_references as br
     return list(br.REFERENCE_MIXES)
+
+
+def our_short_list():
+    """Ours beside them (build_floor2.our_mixes' letters: D W U K O H)."""
+    sys.path.insert(0, str(ROOT / "helix-floor/scripts"))
+    import builder_references as br
+    return list(br.OUR_REFERENCE_MIXES)
+
+
+def our_mixes():
+    return build_floor2().our_mixes()
 
 
 def test_page_mixes():
@@ -298,7 +309,8 @@ def test_every_short_list_mix_has_a_reference():
     """REFERENCE is the short list (builder_references.REFERENCE_MIXES), every one a mix the page builds, in the page's
     order: builder_references.py writes it."""
     short = short_list()
-    assert [m for m, _ in reference()] == [m for m in page_mixes() if m in short] and len(short) == len(set(short))
+    assert [m for m, _ in reference()] == [m for m in page_mixes() if m in short] + our_short_list()
+    assert len(short) == len(set(short)) and set(our_short_list()) <= set(our_mixes())
     assert set(short) <= set(page_mixes()) and 10 <= len(short) <= 12
 
 
@@ -308,10 +320,12 @@ def test_short_list_covers_the_options():
     in another, all three store states are built (none, C, F), and NAM Pedal both with and without the store."""
     short = short_list()
     page = (ROOT / "floor-web/index.html").read_text(encoding="utf-8")
-    letters = dict(js_letters())
-    default = "".join(letters[o] for o in re.findall(r'data-opt="(\w+)" checked', page))
-    for mix in ("SMNLFIV", "SPMNLV", default, "", "SPMC", "SPMN", "MNLFI"):
+    default = mix_of({o: True for o in re.findall(r'data-opt="(\w+)" checked', page) if o != "nam"})
+    assert default == "SPMNU" and default in our_short_list()
+    for mix in ("SMNLFIV", "SPMNLV", "", "SPMC", "SPMN", "MNLFI"):
         assert mix in short, mix
+    for c in "DWUKOH":
+        assert any(c in m for m in our_short_list()), c
     for c in "SPMNLCFIV":
         assert any(c in m for m in short) and any(c not in m for m in short), c
     assert any(not set("CF") & set(m) for m in short) and any("C" in m for m in short) and any("F" in m for m in short)
@@ -348,14 +362,13 @@ def test_fingerprint_covers_what_the_worker_fetches():
 
 def test_page_toggles_match_the_worker():
     page = (ROOT / "floor-web/index.html").read_text(encoding="utf-8")
-    assert re.findall(r'data-opt="(\w+)" checked', page) == ["splash", "pedal", "meter", "names"]
-    assert re.findall(r'<input type="checkbox" data-opt="(\w+)"', page) == \
-        ["splash", "pedal", "meter", "names", "look", "store", "full", "filter", "live"]   # Look A, the store, NAM Full, the
-    assert [o for o, _ in js_letters()] == \
-        ["splash", "pedal", "meter", "names", "look", "store", "full", "filter", "live"]   # filter, live look off
+    assert re.findall(r'data-opt="(\w+)" checked', page) == ["splash", "pedal", "meter", "focus", "names", "nam", "usb"]
+    floor = ["splash", "pedal", "meter", "focus", "names", "look", "store", "full", "filter", "live", "key", "keyout", "phones"]
+    assert re.findall(r'<input type="checkbox" data-opt="(\w+)"', page) == floor + ["nam", "usb"]   # (nam: HX Stomp and XL)
+    assert sorted(o for o, _ in js_letters()) == sorted(floor + ["usb"])
     # live look: the bridge port (with its reply lock) and per-block looks together, behind one toggle that needs the meter
     assert 'live: { NAM_BRIDGE_PORT: "1", NAM_BLOCK_LOOK: "1" }' in WORKER
-    assert 'if (options.live && !options.meter) throw new Error(' in WORKER
+    assert 'if (options.live && !(options.meter && options.focus)) throw new Error(' in WORKER
     assert not re.search(r"NAM_BRIDGE_PORT|NAM_BLOCK_LOOK", WORKER.split("var BASE_ENV")[1].split("};")[0])
     # one toggle builds the NAM Pedal and the NAM Lite 16 / 14 blocks together (layer code laid out for the pedal kernel)
     assert 'pedal: { NAM_PEDAL: "1", NAM_LAYERS: "1" }' in WORKER
@@ -365,7 +378,7 @@ def test_page_toggles_match_the_worker():
 def test_developer_file_is_handed_out():
     """stage_main writes <image>.live.json (the live tools' addresses); the page offers it beside the firmware, as
     build_floor2.py writes <out.hxf>.live.json, so a builder-page firmware works with helix-floor/floor/auto's tools."""
-    assert '.live.json"' in WORKER and "live.hxf_md5 = out" in WORKER and "live: live ?" in WORKER
+    assert '.live.json"' in WORKER and "more.live.hxf_md5 = sum" in WORKER and "live: live," in WORKER
     page = (ROOT / "floor-web/index.html").read_text(encoding="utf-8")
     assert 'id="liveLink"' in page and 'id="devBox"' in page and '".live.json"' in page
 
@@ -406,12 +419,27 @@ def js_toggles():
 
 
 def js_letters():
-    """mixOf: [(option, letter)] in the mix's letter order."""
-    return re.findall(r'o\.(\w+) \? "(\w)"', re.search(r"function mixOf\(o\) \{(.*?)\n\}", WORKER, re.S)[1])
+    """mixOf: [(option, its letters)] in the mix's letter order. The meter and Focus View share one place: M both, D the
+    meter alone, W Focus View alone."""
+    body = re.search(r"function mixOf\(o\) \{(.*?)\n\}", WORKER, re.S)[1]
+    pair = '(o.meter && o.focus ? "M" : o.meter ? "D" : o.focus ? "W" : "")'
+    assert body.count(pair) == 1
+    out = []
+    for o, letter in re.findall(r'o\.(\w+) \? "(\w)"', body.replace(pair, '(o.PAIR ? "M" : "")')):
+        out += [("meter", "MD"), ("focus", "MW")] if o == "PAIR" else [(o, letter)]
+    return out
 
 
 def options(mix):
-    return {o: letter in mix for o, letter in js_letters()}
+    return {o: bool(set(letters) & set(mix)) for o, letters in js_letters()}
+
+
+def mix_of(opts):
+    """The worker's mixOf, for a dict of options."""
+    pair = {(True, True): "M", (True, False): "D", (False, True): "W", (False, False): ""}
+    on = lambda o: bool(opts.get(o))   # noqa: E731
+    return "".join(pair[on("meter"), on("focus")] if o == "meter" else "" if o == "focus" else letters if on(o) else ""
+                   for o, letters in js_letters())
 
 
 def nam_feature_letters():
@@ -428,17 +456,20 @@ def worker_env(mix):
     NAM Full the store's too, less FULL_DROPS."""
     env = js_object("BASE_ENV")
     toggles = js_toggles()
-    for o, letter in js_letters():
-        if letter in mix:
+    for o, on in options(mix).items():
+        if on:
             env.update(toggles.get(o, {}))
+    assert "if (o.focus && !o.meter) Object.assign(env, TOGGLE_ENV.focusOnly);" in WORKER
+    if "W" in mix:
+        env.update(toggles["focusOnly"])
     if "F" in mix:
         env.update(toggles["store"])
         for k in re.findall(r'"(\w+)"', re.search(r"var FULL_DROPS = \[(.*?)\];", WORKER, re.S)[1]):
             del env[k]
     if set(nam_feature_letters()) <= set(mix):   # (envOf: namFeatures(o) -> NAM_FEATURES)
         env.update(js_object("NAM_FEATURES"))
-    assert "env.METRO_MIX = mixOf(o);" in WORKER
-    env["METRO_MIX"] = mix                       # (the metronome's stage reads the mix's letters)
+    assert 'env.METRO_MIX = mixOf(o).replace("W", "M");' in WORKER
+    env["METRO_MIX"] = mix.replace("W", "M")     # (the metronome's stage reads the mix's letters)
     return env
 
 
@@ -450,7 +481,7 @@ def build_floor2():
 
 NAMES_CSV = re.search(r'var NAMES_CSV = "([^"]+)"', WORKER)[1]
 SPLASH = re.search(r'var SPLASH = "([^"]+)"', WORKER)[1]
-CLI_ONLY = ("NAM_DSP_OPT", "NAM_SPLASH")   # the worker's own stages (the faster DSP code, the boot screen) for a mix
+CLI_ONLY = ("NAM_DSP_OPT", "NAM_SPLASH", "NAM_USB_FIX")   # the worker's own stages (the faster DSP code, the boot screen) for a mix
                                            # without F; build_floor2.py --mix runs them from these variables
 
 
@@ -467,8 +498,9 @@ def test_full_mix_env():
     stages, and names the same files."""
     b = build_floor2()
     assert b.page_mixes() == page_mixes()
-    for mix in page_mixes():
+    for mix in page_mixes() + our_mixes():
         cli, w = b.mix_env(mix), worker_env(mix)
+        assert ("NAM_USB_FIX" in cli) == ("U" in mix) and "NAM_PHONES_DIGITAL" not in w, mix
         assert cli["NAM_DSP_OPT"] == "1", mix        # every mix has the faster DSP code, NAM Full too
         assert ("NAM_SPLASH" in cli) == ("S" in mix), mix
         if "S" in mix:
@@ -479,7 +511,7 @@ def test_full_mix_env():
             assert Path(cli["NAM_NAMES"]).samefile(ROOT / NAMES_CSV) and w["NAM_NAMES"] == "/work/names.csv"
         drop = set(CLI_ONLY) | {"NAM_NAMES"}
         assert {k: v for k, v in cli.items() if k not in drop} == {k: v for k, v in w.items() if k not in drop}, mix
-        assert w["METRONOME"] == "1" and w["METRO_MIX"] == mix, mix          # every mix has the metronome
+        assert w["METRONOME"] == "1" and w["METRO_MIX"] == mix.replace("W", "M"), mix          # every mix has the metronome
         assert w["BROWSE"] == "1", mix                                       # and browsing settings
         assert w["NAM_TABLES_SDRAM"] == "1" and "NAM_STORE_DEBUG" not in w and "NAM_AFB" not in w, mix
         if "C" in mix or "F" in mix:
@@ -606,8 +638,8 @@ def test_full_refuses_pedal():
     """NAM Full with NAM Pedal and Lite blocks: NAM Full already includes those blocks (fn1_arm_facts.FN_ALL_BLOCKS), so
     the worker refuses the pair before any work, with FULL_HAS_PEDAL (the page unticks the other box,
     test_page_full_unticks_pedal; this is the backstop), and so does build_floor2.py --mix, with the same text."""
-    body = re.search(r"async function build\(stock, options\) \{\r?\n(.*?)\n\}", WORKER, re.S)[1]
-    first = body.splitlines()[0].strip()
+    body = re.search(r"async function build\(stock, options, made\) \{\r?\n(.*?)\n\}", WORKER, re.S)[1]
+    first = body.splitlines()[2].strip()                  # (after the tag's rule and the other models' way out)
     m = re.fullmatch(r'if \(options\.full && options\.pedal\) throw new Error\("([^"]+)"\);', first)
     assert m and m[1] == FULL_HAS_PEDAL, first
     b = build_floor2()
@@ -617,7 +649,7 @@ def test_full_refuses_pedal():
     with pytest.raises(SystemExit, match="meter"):
         b.mix_check("LF")
     for mix in ("V", "SNFIV", "FV"):                      # live look needs the meter too, as the page and the worker say
-        with pytest.raises(SystemExit, match="^Live look needs the DSP meter and Focus View: switch it on too.$"):
+        with pytest.raises(SystemExit, match="^Live look needs the DSP meter and Focus View: switch both on too.$"):
             b.mix_check(mix)
     # (every live look mix fits beside the store, NAM Full's included: test_live_look_fits_with_the_store)
     for mix in ("MV", "PMNLCIV", "SPMNLCIV", "MNLFIV", "SMNLFIV", "VILNPMC", "PMNLV", "PMLV"):
@@ -635,6 +667,17 @@ def test_full_refuses_pedal():
         with pytest.raises(SystemExit, match="^" + re.escape(b.NEEDS_STORE) + "$"):
             b.mix_check(mix)
     assert b.NEEDS_STORE in WORKER
+    for mix in ("FK", "SMNFH", "SMNLFIVUKOH"):            # NAM Full's kernel knows by address what K and H move
+        with pytest.raises(SystemExit, match="^" + re.escape(b.NOT_WITH_FULL) + "$"):
+            b.mix_check(mix)
+    assert b.NOT_WITH_FULL in WORKER
+    with pytest.raises(SystemExit, match="^Key Listen Output needs the hard gate"):
+        b.mix_check("SPMNO")
+    for mix in ("DL", "WV", "MD", "DW"):                  # Look A and live look need both; M is D and W together
+        with pytest.raises(SystemExit):
+            b.mix_check(mix)
+    for mix in our_mixes():
+        assert b.mix_check(mix) == mix == mix_of(options(mix)), mix
 
 
 def test_page_full_unticks_pedal():
@@ -678,7 +721,7 @@ def test_page_has_no_look_pedal_names_filter_clash():
     note = re.search(r'<div class="status warnText noprint" id="storeNeeded" role="status" hidden>(.*?)</div>', page)[1]
     assert note == b.NEEDS_STORE.replace("The new screens", "The new screens (Look A)"), note
     assert "function ready() { var n = needsStore(); document.getElementById(\"storeNeeded\").hidden = !n; " \
-        "buildBtn.disabled = busy || n || !stock.files.length || !agree.checked;" in page
+        "buildBtn.disabled = busy || n && floorModel() || !model || nothing() || !tagOk() || !agree.checked;" in page
     assert page.index('toggles.forEach(function (t) { t.addEventListener("change", ready); })') > \
         max(page.index('pedalOpt.addEventListener("change"'), page.index('fullOpt.addEventListener("change", setStore);'))
     assert "too many" not in WORKER and WORKER.count("throw new Error(\"The new screens, NAM Pedal") == 1
@@ -897,7 +940,7 @@ def test_worker_runs_each_mix():
     the REFERENCE file, faster DSP code included); the progress count is exact; nothing is left in /work. A short-list
     mix is compared with its reference (the stand-in's MD5 differs); any other reports "none" and builds the same way."""
     F = "helix-floor/floor/"
-    mixes, short = page_mixes(), short_list()
+    mixes, short = page_mixes() + our_mixes(), short_list() + our_short_list()
     for mix, b in zip(mixes, fake(mixes)):
         assert b["result"].get("mix") == mix, (mix, b["result"])
         assert b["result"]["reference"] == ("differs" if mix in short else "none"), (mix, b["result"])
@@ -905,22 +948,83 @@ def test_worker_runs_each_mix():
         steps = [s for s, _ in b["progress"]]
         assert steps == list(range(1, len(steps) + 1)) and {n for _, n in b["progress"]} == {len(steps)}, b["progress"]
         env = dict(b["env"])
+        usb = [["helix-floor/models/usb_fix.py", "/work/out.hxf", "-o", "/work/fin.hxf"]] * ("U" in mix)
+        assert b["runs"][len(b["runs"]) - len(usb):] == usb, mix
         if "F" in mix:
             assert env.pop("NAM_STAGE_DIR") == "/work/fn"
-            assert b["runs"] == [[F + "build_floor2.py", "/work/stock.hxf", "--mix", mix, "-o", "/work/fn/out.hxf"]]
-            assert len(steps) == 2
+            assert b["runs"] == [[F + "build_floor2.py", "/work/stock.hxf", "--mix", mix.replace("U", ""), "-o",
+                                  "/work/fn/out.hxf"]] + usb
+            assert len(steps) == 2 + len(usb)
         else:
             names = [Path(a[0]).name for a in b["runs"]]
-            assert names == ["hxf.py", "stage_slots2.py", "stage_model.py", "stage_kernel.py", "stage_main.py",
-                             "l6ia_verify.py", "stage_dsp_opt.py"] + ["stage_splash.py"] * ("S" in mix) + \
-                ["stage_look.py"] * ("L" in mix) + ["stage_metro.py", "stage_browse.py", "floor_hxf.py"], (mix, names)
-            assert len(steps) == 10 + ("S" in mix) + ("L" in mix)
+            assert names == ["hxf.py", "stage_slots2.py", "stage_model.py", "stage_kernel.py"] + \
+                ["stage_sidechain.py"] * ("K" in mix) + ["stage_main.py"] + ["stage_phones_menu.py"] * ("H" in mix) + \
+                ["l6ia_verify.py", "stage_dsp_opt.py"] + ["stage_splash.py"] * ("S" in mix) + \
+                ["stage_look.py"] * ("L" in mix) + ["stage_metro.py", "stage_browse.py"] + \
+                ["stage_sidechain.py"] * 2 * ("K" in mix) + ["floor_hxf.py"] + ["usb_fix.py"] * ("U" in mix), (mix, names)
+            assert len(steps) == 10 + sum(c in mix for c in "SLHU") + 2 * ("K" in mix)
         assert env == worker_env(mix), mix
         assert set(b["left"]) <= {"/work/names.csv"}, (mix, b["left"])
-    assert sum(m not in short for m in mixes) == 194 - len(short)
+    assert sum(m not in short for m in mixes) == 194 + len(our_mixes()) - len(short)
     bad = fake(["SPMNF", "LF"])
     assert "NAM Pedal" in bad[0]["result"]["error"] and bad[0]["runs"] == [] and bad[0]["fetched"] == []
     assert "meter" in bad[1]["result"]["error"] and bad[1]["runs"] == []
+    no = fake(["SMNFKU", "SMNFH", "SPMNO", "SPDNL", "WV"])
+    assert [b["result"]["error"][:20] for b in no] == ["NAM Full can't be in"] * 2 + ["Key Listen Output ne", "The new screens need",
+                                                       "Live look needs the "] and not any(b["runs"] for b in no)
+
+
+FIX = ["helix-floor/models/usb_fix.py", "/work/out.hxf", "-o", "/work/fin.hxf"]
+
+
+@needs_node
+def test_worker_adds_the_tag_last():
+    """The build tag: on the finished file, after the USB fixes, with and without NAM Full; the reference is compared before
+    it (a tagged SPMNU is still checked); in the file's name; a tag the unit can't take is refused before any work."""
+    r = fake_options([dict(options("SPMNU"), tag="TAG1"), dict(options("SMNF"), tag="A b+1"), dict(options("SPMN"), tag="TOOLONGTAG"),
+                      dict(options("SPMN"), tag="a/b"), dict(options("SPMN"), tag="")])
+    assert r[0]["runs"][-2:] == [FIX, FIX + ["--no-stall", "--no-click", "--tag", "TAG1"]]
+    assert r[0]["result"] == {"file": "Helix_Floor_v3.80.0_UNBOUND_SPMNU_TAG1.hxf", "mix": "SPMNU", "reference": "differs",
+                              "live": True}
+    assert r[1]["runs"][-1] == FIX + ["--no-stall", "--no-click", "--tag", "A b+1"] and len(r[1]["progress"]) == 3
+    assert "A-b-1" in r[1]["result"]["file"]
+    assert all("build tag" in b["result"]["error"] and not b["runs"] for b in r[2:4])
+    assert r[4]["runs"][-1][0].endswith("floor_hxf.py")
+
+
+@needs_node
+def test_worker_other_models():
+    """The other models: the USB fixes and the tag on their stock file (its MD5 checked), or on the file the Stomp page's
+    worker made (made); the Floor's options do nothing there. A file that is none of the six is refused."""
+    md5s = dict(re.findall(r'"([0-9a-f]{32})": "(\w+)"', WORKER.split("var MODELS = {")[1].split("};")[0]))
+    sys.path.insert(0, str(ROOT / "helix-floor/models"))
+    import usb_fix
+    assert md5s == {m["md5"]: name for name, m in usb_fix.MODELS.items()}
+    lt = next(k for k, v in md5s.items() if v == "Helix_LT")
+    st = next(k for k, v in md5s.items() if v == "HX_Stomp")
+    every = {o: True for o, _ in js_letters()}
+    r = fake_options([dict(every, other=True, md5=lt, tag="LT1"), dict(other=True, md5=lt, tag="T"),
+                      dict(other=True, usb=True, made="HX_Stomp"), dict(other=True, usb=True, md5="f" * 32),
+                      dict(other=True, usb=True, md5=st, made="HX_Stomp")])
+    assert r[0]["runs"] == [FIX, FIX + ["--no-stall", "--no-click", "--tag", "LT1"]], r[0]
+    assert r[0]["result"] == {"file": "Helix_LT_v3.80.0_USBFIX_LT1.hxf", "mix": None, "reference": "none", "live": False}
+    assert r[1]["runs"] == [FIX + ["--no-stall", "--no-click", "--tag", "T"]]
+    assert r[2]["result"]["file"] == "HX_Stomp_v3.80.0_NAM_A2_Lite_USBFIX.hxf"
+    assert "not one of Line 6" in r[3]["result"]["error"] and "error" in r[4]["result"]      # (made, but it is the stock file)
+    for b in r[:3]:
+        steps = [s for s, _ in b["progress"]]
+        assert steps == list(range(1, len(steps) + 1)) and {n for _, n in b["progress"]} == {len(steps)}, b["progress"]
+        assert b["left"] == [], b["left"]
+
+
+def test_page_knows_the_six_files():
+    """The page tells the model by the file's SHA-256: the same six models as the worker's MD5s, each with its recovery."""
+    page = (ROOT / "floor-web/index.html").read_text(encoding="utf-8")
+    files = re.findall(r'"([0-9a-f]{64})": "(\w+)"', page)
+    models = re.findall(r'"[0-9a-f]{32}": "(\w+)"', WORKER.split("var MODELS = {")[1].split("};")[0])
+    assert sorted(m for _, m in files) == sorted(models) and len(set(h for h, _ in files)) == 6
+    keys = re.search(r"var KEYS = \{(.*?)\};", page, re.S)[1]
+    assert sorted(re.findall(r"(\w+): \"", keys)) == sorted(models)
 
 
 # ---- firmware: the REFERENCE files, built from the browser's file set as the worker builds them
@@ -1054,7 +1158,7 @@ def test_page_says_where_captures_play_from():
     by its feature, with no version number."""
     page = (ROOT / "floor-web/index.html").read_text(encoding="utf-8")
     note = re.search(r'<div class="warn" id="storeNote">.*?</div>', page, re.S).group(0)
-    assert page.index('id="storeNote"') < page.index('<div class="opts noprint">'), "the note before the options"
+    assert page.index('id="storeNote"') < page.index('<div class="opts noprint"'), "the note before the options"
     for words in ("preview", "off unless you switch it on", "NAM Full switches it on", "default on January 1",
                   "play captures from User IR slots: convert", "NAM store", "NAM A2 Lite", "NAM Pedal",
                   "NAM Lite 16 / 14", "not from User IR slots", "Put on Floor", "Lite migration", "silent",

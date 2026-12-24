@@ -288,8 +288,17 @@ def needs_store(mix):
     return set("PLI") <= set(mix) and bool(set("NV") & set(mix)) and not set("CF") & set(mix)
 
 
+def our_mixes():
+    """Mixes with the options beside upstream's, for the tests: the USB fixes, D / W in M's place, the hard gate with and
+    without its output setting, Headphones Monitor, each alone on the default mix and all together on the fullest ones."""
+    return ["U", "D", "W", "K", "KO", "H", "SPDN", "SPWN", "SPMNU", "SPDNU", "SPWNU", "SPMNUK", "SPMNUKO", "SPMNUH", "SPMNUKOH",
+            "SPDNUKOH", "SPWNUKOH", "SPMNLUKOH", "SPMNLVUKOH", "SPMLIUKOH", "SPMNCUKOH", "SPDNCIUKOH", "SPMNLCIVUKOH",
+            "DFU", "WFU", "SMNLFIVU"]
+
+
 def page_mixes():
-    """Every mix the web builder can build, in its REFERENCE table's order."""
+    """Every mix the web builder can build of upstream's options (all but D W U K O H: our_mixes), in its REFERENCE
+    table's order."""
     s3 = ["", "S", "P", "M", "SP", "SM", "PM", "SPM"]
     mixes = s3 + [m + "N" for m in s3]
     mixes += [m + "L" for m in mixes if "M" in m]
@@ -310,14 +319,21 @@ def mix_check(mix):
     if len(set("MDW") & set(mix)) > 1:
         sys.exit("M is the DSP meter and Focus View together, D the meter alone, W Focus View alone: use one of them.")
     if "L" in mix and "M" not in mix:
-        sys.exit("The new screens need the DSP meter and Focus View: switch it on too.")
+        sys.exit("The new screens need the DSP meter and Focus View: switch both on too.")
     if "V" in mix and "M" not in mix:
-        sys.exit("Live look needs the DSP meter and Focus View: switch it on too.")
+        sys.exit("Live look needs the DSP meter and Focus View: switch both on too.")
+    if "F" in mix and set("KH") & set(mix):
+        sys.exit(NOT_WITH_FULL)
+    if "O" in mix and "K" not in mix:
+        sys.exit("Key Listen Output needs the hard gate with a key: switch it on too.")
     if needs_store(mix):
         sys.exit(NEEDS_STORE)
     return mix
 
 
+# NAM Full's kernel knows the graph library's class table and DSP 1's graph by address (fn1_layout CLASS_TABLE, REC;
+# fn2_checks asserts both); the hard gate moves the table, Headphones Monitor changes the graph.
+NOT_WITH_FULL = "NAM Full can't be in one build with the hard gate or Headphones Monitor yet: switch one of them off."
 NEEDS_STORE = ("The new screens, NAM Pedal and Lite blocks and the IR/NAM filter, with real-gear names or live look, do "
                "not fit in the firmware's free room together without the NAM store: with the store their modules move into "
                "the larger space the store build makes, so switch the NAM store on (or one of them off).")

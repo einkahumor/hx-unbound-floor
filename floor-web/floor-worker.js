@@ -1,25 +1,39 @@
-// floor-worker.js - the HX Unbound Floor build (helix-floor/floor/build_floor2.py's stages) in the browser.
+// floor-worker.js - the HX Unbound build (helix-floor/floor/build_floor2.py's stages) in the browser.
 // Pyodide runs the repository's own Python on the user's stock Helix Floor 3.80.0 file, without the SHARC simulator check
 // (minutes here), then compares the result's MD5 with the same mix built on a PC.
+// The other models (MODELS) get the last step only: the USB fixes and the build tag (helix-floor/models/usb_fix.py), on
+// their stock file or, for HX Stomp and XL, on the file web/firmware-worker.js made from it (NAM A2 Lite).
 //
-// In:  { stock: ArrayBuffer, options: { splash, pedal, meter, names, look, store, full, filter, live } }
+// In:  { stock: ArrayBuffer, options: { splash, pedal, meter, focus, names, look, store, full, filter, live, usb, key, keyout,
+//        phones, tag: "" }, made: undefined | the model's name (the file is a build the page just made, not a stock file) }
 // Out: { type: "progress", step, of, text } | { type: "log", text }
 //      { type: "done", file, bytes: ArrayBuffer, md5, mix, reference, tested, live } | { type: "error", text }
 //      live: the developer file (<file>.live.json, as build_floor2.py writes it) for helix-floor/floor/auto's live tools, or null
 //      reference: "match" | "differs" | "none" (the mix is not on REFERENCE's short list: not checked against a PC
-//      build); tested: the mix has run on a Floor
+//      build), looked up before the tag goes in; tested: the mix has run on a Floor
 "use strict";
 
 var PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
 var STOCK_MD5 = "805caa03e8a30fd6ff7892f32ed5a9f4";   // Helix_Floor_v3.80.0_0x7d01f5efb.hxf
+var MODELS = {           // the stock 3.80.0 files (models/usb_fix.py MODELS): MD5 -> model
+  "805caa03e8a30fd6ff7892f32ed5a9f4": "Helix_Floor",
+  "7505704bd858864e38147e776b3cb7b2": "Helix_LT",
+  "4ef2fdf2e5a45e80ccf3ccdf23cf017d": "Helix_Rack",
+  "a2cd8f4ae56f49415380270ebc484bf1": "HX_Stomp",
+  "329e3a26d60d3de1988b6785fa833ee1": "HX_Stomp_XL",
+  "7c2ebdf1bffb6bcc5f89dda97f91e40c": "HX_Effects",
+};
 var NAMES_CSV = "helix-floor/names/real_names.csv";
 var SPLASH = "helix-floor/floor/splash/unbound_boot.png";
 
-// A mix is a letter per toggle that is on: S boot screen, P NAM Pedal + NAM Lite 16 / 14, M meter and Focus View,
+// A mix is a letter per toggle that is on: S boot screen, P NAM Pedal + NAM Lite 16 / 14, M DSP meter and Focus View (D the
+// meter alone, W Focus View alone),
 // N real-gear names, L the new screens (Look A, helix-floor/floor/stage_look.py; needs M), C the NAM capture store (a
 // preview: helix-floor/floor/stage_store.py; without it the NAM blocks play captures from User IR slots), F NAM Full (not
 // with P; it includes the store, so a NAM Full mix has no C), I the IR/NAM filter (helix-floor/floor/ir_filter.py), V live look, a preview (the bridge port 0x03F1 with its reply
-// lock, bridge_port.py, and per-block looks, block_look.py; needs M).
+// lock, bridge_port.py, and per-block looks, block_look.py; needs M), U the USB fixes (models/usb_fix.py, on the finished
+// file), K Hard Gate with a key (stage_sidechain.py), O Key Listen Output (key_listen_settings.py; needs K),
+// H Headphones Monitor + Return 3/4 (stage_phones_menu.py). K and H not with F yet (build_floor2.py NOT_WITH_FULL).
 // (P builds the extra NAM blocks together: the layer code is laid out for the pedal kernel.)
 // REFERENCE holds a short list of mixes (helix-floor/scripts/builder_references.py REFERENCE_MIXES says why these):
 // the page builds every mix, and a build of a mix not on it reports reference "none" (not checked against a PC build).
@@ -64,13 +78,18 @@ var BASE_ENV = {
 };
 var TOGGLE_ENV = {
   pedal: { NAM_PEDAL: "1", NAM_LAYERS: "1" },        // NAM Pedal, NAM Lite 16 and NAM Lite 14
-  meter: { NAM_DSP_METER: "1", NAM_FOCUS_VIEW: "1", NAM_EMMC_ART: "1" },
+  meter: { NAM_DSP_METER: "1" },
+  focus: { NAM_DSP_METER: "1", NAM_FOCUS_VIEW: "1", NAM_EMMC_ART: "1" },   // (its code is in the meter's module)
+  focusOnly: { NAM_METER_HIDDEN: "1" },              // Focus View without the meter: the bars stay off
   names: { NAM_NAMES: "/work/names.csv" },
   store: { NAM_STORE_CMD: "1", NAM_STORE_EMMC: "1",  // the NAM capture store (a preview; NAM Full has it too)
            NAM_STORE_LITE: "1", NAM_STORE_TITLE: "1", NAM_LITE_POOL: "1", NAM_RELEASE: "1" },
   full: {},                                          // NAM Full (build_floor2.py --mix: its --full image)
   filter: { NAM_IR_FILTER: "1" },                    // IR/NAM filter: knob 1 of IR and NAM blocks keeps to slots of their kind
   live: { NAM_BRIDGE_PORT: "1", NAM_BLOCK_LOOK: "1" },  // live look: HX Edit Unbound's tools beside HX Edit, per-block looks
+  key: { NAM_SIDECHAIN: "1", NAM_KEY_FILTERS: "1", NAM_KEY_LISTEN: "1", NAM_KEY_STEREO: "1", NAM_KEY_TITLE: "1" },
+  keyout: { NAM_KEY_LISTEN_OUT: "1" },               // Key Listen Output (Global Settings > Unbound: Key Listen)
+  phones: { NAM_PHONES_MENU: "1" },                  // Headphones Monitor + Return 3/4 (never the Digital In: NAM_PHONES_DIGITAL)
 };
 var FULL_DROPS = ["NAM_PAIR", "NAM_NOSENT", "NAM_LB_B0", "NAM_DSP_COST",            // (build_floor2.py MIX_FULL_DROPS)
                   "NAM_STORE_LITE", "NAM_STORE_TITLE", "NAM_LITE_POOL", "NAM_RELEASE"];  // (its store_mix_env: not with F)
@@ -144,12 +163,17 @@ var SOURCES = [
   "helix-floor/floor/clear_listen_arm.py",
   "helix-floor/floor/listen_warn_arm.py",
   "helix-floor/floor/key_listen_out.py",
-  "helix-floor/floor/listen_out_arm.py",
+  "helix-floor/floor/key_listen_settings.py",
   "helix-floor/floor/listen_store_arm.py",
   "helix-floor/floor/key_title_arm.py",
   "helix-floor/floor/input_tap.py",
   "helix-floor/floor/graph_lib.py",
   "helix-floor/floor/model_blob.py",
+  "helix-floor/floor/stage_phones_menu.py",          // Headphones Monitor
+  "helix-floor/floor/stage_phones_ret34b.py",
+  "helix-floor/floor/phones_menu_arm.py",
+  "helix-floor/models/usb_fix.py",                   // the USB fixes and the tag, on the finished file (every model)
+  "helix-floor/floor/build_probe.py",
   "helix-floor/floor/stage_dsp_opt.py",
   "helix-floor/floor/dsp_opt_port.py",
   "helix-floor/floor/dsp_opt_floor.json",
@@ -274,6 +298,7 @@ var FULL_SOURCES = [
   "helix-floor/floor/stage_full.py",                 // (stage_main loads it with NAM_FULL=1)
   "helix-floor/floor/a2_ref.py",
   "helix-floor/floor/build_floor2.py",
+  "helix-floor/floor/usb_fix_stage.py",              // (build_floor2 imports it for U; the page adds the USB fixes itself)
   "helix-floor/floor/fn2_checks.py",
   "helix-floor/floor/fn2_ep.py",
   "helix-floor/floor/fn2_layout.py",
@@ -382,32 +407,79 @@ async function boot() {
 }
 
 function mixOf(o) {
-  return (o.splash ? "S" : "") + (o.pedal ? "P" : "") + (o.meter ? "M" : "") + (o.names ? "N" : "") + (o.look ? "L" : "") +
-    (o.store ? "C" : "") + (o.full ? "F" : "") + (o.filter ? "I" : "") + (o.live ? "V" : "");
+  return (o.splash ? "S" : "") + (o.pedal ? "P" : "") + (o.meter && o.focus ? "M" : o.meter ? "D" : o.focus ? "W" : "") +
+    (o.names ? "N" : "") + (o.look ? "L" : "") + (o.store ? "C" : "") + (o.full ? "F" : "") + (o.filter ? "I" : "") +
+    (o.live ? "V" : "") + (o.usb ? "U" : "") + (o.key ? "K" : "") + (o.keyout ? "O" : "") + (o.phones ? "H" : "");
 }
 
 // The build's environment (build_floor2.py --mix sets the same: MIX_BASE_ENV, MIX_STORE, MIX_TOGGLE_ENV, MIX_FULL_DROPS)
 function envOf(o) {
   var env = Object.assign({}, BASE_ENV);
   Object.keys(TOGGLE_ENV).forEach(function (k) { if (o[k]) Object.assign(env, TOGGLE_ENV[k]); });
+  if (o.focus && !o.meter) Object.assign(env, TOGGLE_ENV.focusOnly);
   if (o.full) {                                      // NAM Full has the store, with --full's own profile
     Object.assign(env, TOGGLE_ENV.store);
     FULL_DROPS.forEach(function (k) { delete env[k]; });
   }
   if (namFeatures(o)) Object.assign(env, NAM_FEATURES);
-  env.METRO_MIX = mixOf(o);                          // (stage_metro.py: which parts Look A, the meter and NAM Full bring)
+  env.METRO_MIX = mixOf(o).replace("W", "M");        // (stage_metro.py: which parts Look A, Focus View and NAM Full bring)
   return env;
 }
 
-async function build(stock, options) {
+// The last step, for every model: the USB fixes and the build tag on the finished file (models/usb_fix.py; the bytes
+// build_floor2.py's own stages make). tag: null = the fixes, else the tag alone.
+function finish(run, tag) {
+  var argv = ["helix-floor/models/usb_fix.py", "/work/out.hxf", "-o", "/work/fin.hxf"];
+  py.globals.get("setenv")(py.toPy(new Map()));
+  post({ type: "log", text: run(py.toPy(tag === null ? argv : argv.concat(["--no-stall", "--no-click", "--tag", tag]))) });
+  py.FS.unlink("/work/out.hxf");
+  py.FS.rename("/work/fin.hxf", "/work/out.hxf");
+}
+var TAG_RULE = /^[A-Za-z0-9 ._+-]{1,9}$/;            // (stage_build_tag.check_tag's)
+
+// A model without the Floor's options: its stock file, or the file web/firmware-worker.js made from it (made)
+async function buildOther(stock, options, made) {
+  var n = 0, of = 2 + (options.usb ? 1 : 0) + (options.tag ? 1 : 0);
+  function step(text) { post({ type: "progress", step: ++n, of: of, text: text }); }
+  step("Loading Python and the build tools (first time: about a minute)");
+  if (!py) await boot();
+  var run = py.globals.get("run"), md5 = py.globals.get("md5");
+  py.FS.mkdirTree("/work");
+  py.FS.writeFile("/work/out.hxf", new Uint8Array(stock));
+  step("Checking your file");
+  var got = md5("/work/out.hxf"), model = MODELS[got];
+  if (made ? model : !model || model === "Helix_Floor") throw new Error("This is not one of Line 6's 3.80.0 files (" + got + ").");
+  model = made || model;
+  if (options.usb) { step("Adding the USB fix"); finish(run, null); }
+  if (options.tag) { step("Adding the build tag"); finish(run, options.tag); }
+  var name = model + "_v3.80.0" + (made ? "_NAM_A2_Lite" : "") + (options.usb ? "_USBFIX" : "");
+  handOver(name, options, { mix: null, reference: "none", tested: false, live: null });
+}
+
+// The finished /work/out.hxf to the page
+function handOver(name, options, more) {
+  var bytes = py.FS.readFile("/work/out.hxf"), sum = py.globals.get("md5")("/work/out.hxf");
+  if (more.live) { more.live.hxf_md5 = sum; more.live = JSON.stringify(more.live, null, 1); }   // (as build_floor2.py writes it)
+  py.FS.unlink("/work/out.hxf");
+  var buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+  var file = name + (options.tag ? "_" + options.tag.replace(/[^A-Za-z0-9]/g, "-") : "") + ".hxf";
+  post(Object.assign({ type: "done", file: file, bytes: buf, md5: sum }, more), [buf]);
+}
+
+async function build(stock, options, made) {
+  if (options.tag && !TAG_RULE.test(options.tag)) throw new Error("The build tag: 1 to 9 letters, digits, spaces or . _ + -");
+  if (options.other) return buildOther(stock, options, made);
   if (options.full && options.pedal) throw new Error("NAM Full already includes NAM Pedal and Lite blocks: switch NAM Pedal and Lite blocks off.");
-  if (options.look && !options.meter) throw new Error("The new screens need the DSP meter and Focus View: switch it on too.");
-  if (options.live && !options.meter) throw new Error("Live look needs the DSP meter and Focus View: switch it on too.");
+  if (options.look && !(options.meter && options.focus)) throw new Error("The new screens need the DSP meter and Focus View: switch both on too.");
+  if (options.live && !(options.meter && options.focus)) throw new Error("Live look needs the DSP meter and Focus View: switch both on too.");
+  if (options.full && (options.key || options.phones)) throw new Error("NAM Full can't be in one build with the hard gate or Headphones Monitor yet: switch one of them off.");
+  if (options.keyout && !options.key) throw new Error("Key Listen Output needs the hard gate with a key: switch it on too.");
   if (options.look && options.pedal && options.filter && (options.names || options.live) && !options.store && !options.full)
     throw new Error("The new screens, NAM Pedal and Lite blocks and the IR/NAM filter, with real-gear names or live look, do not fit in the firmware's free room together without the NAM store: with the store their modules move into the larger space the store build makes, so switch the NAM store on (or one of them off).");
   if (options.full) options = Object.assign({}, options, { store: false });   // NAM Full already includes the NAM store (no C)
   var mix = mixOf(options), n = 0;
-  var total = options.full ? 2 : 10 + (options.splash ? 1 : 0) + (options.look ? 1 : 0);
+  var total = (options.full ? 2 : 10 + (options.splash ? 1 : 0) + (options.look ? 1 : 0) + (options.key ? 2 : 0) + (options.phones ? 1 : 0)) +
+    (options.usb ? 1 : 0) + (options.tag ? 1 : 0);
   function step(text) { post({ type: "progress", step: ++n, of: total, text: text }); }
   step("Loading Python and the build tools (first time: about a minute)");
   if (!py) await boot();
@@ -445,7 +517,7 @@ async function build(stock, options) {
     step("Building the firmware with NAM Full (several minutes; the browser may look stuck)");
     py.FS.mkdirTree("/work/fn");
     try {
-      post({ type: "log", text: run(py.toPy([F + "build_floor2.py", "/work/stock.hxf", "--mix", mix, "-o", "/work/fn/out.hxf"])) });
+      post({ type: "log", text: run(py.toPy([F + "build_floor2.py", "/work/stock.hxf", "--mix", mix.replace("U", ""), "-o", "/work/fn/out.hxf"])) });
       live = JSON.parse(py.FS.readFile("/work/fn/out.hxf.live.json", { encoding: "utf8" }));
       py.FS.rename("/work/fn/out.hxf", "/work/out.hxf");
     } finally {
@@ -457,12 +529,14 @@ async function build(stock, options) {
     stage("Making room in the DSP memory", function (a, b) { return [F + "stage_slots2.py", a, b]; });
     stage("Adding the NAM model", function (a, b) { return [F + "stage_model.py", a, b]; });
     stage("Assembling the NAM kernel", function (a, b) { return [F + "stage_kernel.py", a, b]; });
+    if (options.key) stage("Adding the hard gate with a key", function (a, b) { return [F + "stage_sidechain.py", a, b]; });
     stage("Patching the main program", function (a, b) { return [F + "stage_main.py", a, b]; });
     try {
       var liveText = py.FS.readFile(cur + ".live.json", { encoding: "utf8" });
       live = JSON.parse(liveText); py.FS.unlink(cur + ".live.json");
       py.FS.writeFile("/work/live.json", liveText);  // (stage_look reads the meter's addresses from it)
     } catch (e) { }
+    if (options.phones) stage("Adding Headphones Monitor", function (a, b) { return [F + "stage_phones_menu.py", a, b]; });
     var v = run(py.toPy(["tools/l6ia_verify.py", cur]));
     if (v.indexOf("ALL OK") < 0) throw new Error("The firmware check failed:\n" + v);
     stage("Adding the faster DSP code", function (a, b) { return [F + "stage_dsp_opt.py", a, b, F + "dsp_opt_floor.json"]; });
@@ -474,20 +548,21 @@ async function build(stock, options) {
     if (!live) throw new Error("The build left no addresses for the metronome (no .live.json).");
     stage("Adding the metronome", function (a, b) { return [F + "stage_metro.py", a, b, "--live", "/work/live.json"]; });
     stage("Adding browsing settings", function (a, b) { return [F + "stage_browse.py", a, b]; });
+    if (options.key) {
+      stage("Adding Key Listen", function (a, b) { return [F + "stage_sidechain.py", "--graphs", a, b]; });
+      post({ type: "log", text: run(py.toPy([F + "stage_sidechain.py", "--check", cur])) });
+    }
     step("Packing the firmware file (checks every partition's size)");
     post({ type: "log", text: run(py.toPy([F + "floor_hxf.py", "pack", cur, "/work/out.hxf", "--donor", "/work/stock.hxf"])) });
   }
-  var out = md5("/work/out.hxf");
-  if (live) live.hxf_md5 = out;                      // as build_floor2.py writes <out.hxf>.live.json
-  var bytes = py.FS.readFile("/work/out.hxf");
-  ["/work/out.hxf", cur, "/work/stock.hxf", "/work/live.json"].forEach(function (p) { try { py.FS.unlink(p); } catch (e) { } });
-  var buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
-  var ref = REFERENCE[mix];
-  post({ type: "done", file: "Helix_Floor_v3.80.0_UNBOUND" + (mix ? "_" + mix : "") + ".hxf", bytes: buf, md5: out, mix: mix,
-         live: live ? JSON.stringify(live, null, 1) : null,
-         reference: !ref ? "none" : ref === out ? "match" : "differs", tested: TESTED[mix] === out }, [buf]);
+  if (options.usb) { step("Adding the USB fix"); finish(run, null); }
+  var ref = REFERENCE[mix], out = ref ? md5("/work/out.hxf") : null;      // (compared before the tag goes in)
+  if (options.tag) { step("Adding the build tag"); finish(run, options.tag); }
+  [cur, "/work/stock.hxf", "/work/live.json"].forEach(function (p) { try { py.FS.unlink(p); } catch (e) { } });
+  handOver("Helix_Floor_v3.80.0_UNBOUND" + (mix ? "_" + mix : ""), options, { mix: mix, live: live,
+    reference: !ref ? "none" : ref === out ? "match" : "differs", tested: !!ref && TESTED[mix] === out });
 }
 
 self.onmessage = function (ev) {
-  build(ev.data.stock, ev.data.options).catch(function (err) { post({ type: "error", text: String(err && err.message || err) }); });
+  build(ev.data.stock, ev.data.options, ev.data.made).catch(function (err) { post({ type: "error", text: String(err && err.message || err) }); });
 };
