@@ -55,3 +55,11 @@ def test_sine_out():
     x = .1 * np.sin(2 * np.pi * 2083.01 * n / uh.RATE + 1) + 1e-5 * np.sin(2 * np.pi * 500 * n / uh.RATE)
     f, level, rms, _ = uh.sine_out(x, 2083)
     assert abs(f - 2083.01) < 1e-3 and abs(level + 20) < .01 and abs(rms + 103) < .1
+
+
+def test_late():
+    ref = uh.steady()
+    x = np.zeros((uh.RATE, 8))
+    for o, i in uh.ROUTES.items():
+        x[:, o] = np.roll(ref[:, i], -100 + (o == 3))     # the last one a frame late
+    assert uh.late(x, 100) == [0, 0, 0, 1]

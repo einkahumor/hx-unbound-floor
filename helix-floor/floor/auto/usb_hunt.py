@@ -11,11 +11,13 @@ On the Pi, best under watched.sh (records the USB traffic round every find).
         helix         the Floor alone, the WING's audio stays closed
       --no-session: without the editor session (no control traffic to the Floor at all); "loop" is not possible then.
 
-  usb_hunt.py slip [--minutes 10] [--with-wing] [--busy]
+  usb_hunt.py slip [--minutes 10] [--with-wing] [--busy | --every MS | --closed]
       Plays steady tones into USB 3..8 without a break and checks every sample that comes back: path 1 USB 3/4 -> USB
       1/2, path 2 USB 5/6 -> USB 3/4. A wrong sample is printed with the USB input it belongs to. --with-wing: the
       WING plays and records too. --busy: the editor session asks for the current preset's name all the time (more USB
-      work for the Floor's audio core).
+      work for the Floor's audio core). --every MS: it asks, then stays silent for MS milliseconds. --closed: the
+      editor session is closed once the paths are set (it sends nothing at all) and opened again at the end.
+      After a slip some inputs can stay a frame late for good; that is printed too.
 
   usb_hunt.py control [--requests 3000]
       The stall without any audio: reads the Floor's device descriptor (what every computer does when it is plugged in;
@@ -440,6 +442,18 @@ def place(x):
     return at, float(err[at])
 
 
+def late(x, pos0):
+    """How many frames each of the four outputs is behind the place pos0 (after a slip some stay a frame late)."""
+    out = []
+    k = np.arange(RATE)
+    for o, i in ROUTES.items():
+        hz = ac.SOURCES[f"USB {i + 1}"][2]
+        p = np.angle(np.sum(x[:, o] * np.exp(-2j * np.pi * hz * k / RATE))) + np.pi / 2
+        d = np.angle(np.exp(1j * (2 * np.pi * hz * pos0 / RATE - p))) / (2 * np.pi * hz / RATE)
+        out.append(int(round(d)))
+    return out
+
+
 def explain(ref, pos0, x, at):
     """The wrong samples from index `at` on, each with the USB input it belongs to -> [text]."""
     out = []
@@ -483,15 +497,23 @@ def hunt_slip(a, fl):
             if len(b) < RATE * 32:
                 return
     threading.Thread(target=read, daemon=True).start()
-    slips, seconds, prev, pos0 = 0, 0, None, None
+    slips, seconds, prev, pos0, behind = 0, 0, None, None, [0, 0, 0, 0]
+    keep = fl.keep
+    if a.closed:
+        fl.u.close()
+        keep = time.sleep
     t0 = time.monotonic()
     try:
         while time.monotonic() - t0 < a.minutes * 60:
             if a.busy:
                 for _ in range(10):
                     fl.u.current()
+            elif a.every:
+                for _ in range(10):
+                    fl.u.current()
+                    time.sleep(a.every / 1000)
             else:
-                fl.keep(.05)
+                keep(.05)
             try:
                 b = q.get_nowait()
             except queue.Empty:
@@ -516,17 +538,20 @@ def hunt_slip(a, fl):
                 print("\n".join(explain(ref, pos0, x, int(bad[0]))), flush=True)
                 np.savez_compressed(os.path.join(a.out, f"slip-{slips}.npz"), rec=x.astype(np.float32), pos0=pos0)
             else:
-                here, err = place(x)
-                if here != pos0:
-                    say(f"JUMP: the tones are {here - pos0:+d} samples from where they were (samples lost or added)")
-                    pos0 = here
+                now = late(x, pos0)
+                if now != behind:
+                    say("from now on behind by (frames): " + ", ".join(f"USB {i + 1} {n}" for i, n in zip(ROUTES.values(), now)))
+                    behind = now
             if seconds % 60 == 0:
                 say(f"{seconds // 60} min: {slips} slips; late by {q.qsize()} s")
     finally:
         end.set()
         stop(rec, play, *wing)
+        if a.closed:
+            ac.reopen(fl.u)
     print(f"slip: {slips} in {seconds - 2} s checked{' with the WING streaming' if a.with_wing else ', the WING closed'}"
-          f"{', the editor session busy' if a.busy else ''}")
+          + (", the editor session busy" if a.busy else f", the editor asking every {a.every:g} ms" if a.every else
+             ", the editor session closed" if a.closed else ""))
     return slips
 
 
@@ -540,6 +565,8 @@ def main():
     ap.add_argument("--minutes", type=float, default=10)
     ap.add_argument("--with-wing", action="store_true")
     ap.add_argument("--busy", action="store_true")
+    ap.add_argument("--every", type=float, default=0, metavar="MS")
+    ap.add_argument("--closed", action="store_true")
     ap.add_argument("--requests", type=int, default=3000, help="control: per mode")
     ap.add_argument("--rate", type=int, choices=(0, 1, 2, 3), default=1, help="digital: setting 7")
     ap.add_argument("--digital-out", choices=("spdif", "aes"))
