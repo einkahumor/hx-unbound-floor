@@ -134,6 +134,7 @@ var SOURCES = [
   "helix-floor/floor/dsp_opt_port.py",
   "helix-floor/floor/dsp_opt_floor.json",
   "helix-floor/floor/stage_splash.py",
+  "helix-floor/floor/stage_build_tag.py",     // the build tag (build_floor2.py --tag)
   "helix-floor/floor/build_floor.py",
   "helix-floor/floor/fn_run.py",
   "helix-floor/floor/build_staged.py",
