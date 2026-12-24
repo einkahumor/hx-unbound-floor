@@ -10,6 +10,10 @@
                                       tones of usb_hunt.py slip / clock (without a break)
   usb_stall.py FILE.pcap --race       a run of usb_hunt.py control: which requests stall? For every read, the time from
                                       its start to the next message on the editor's endpoints, and how many stall by it
+  usb_stall.py FILE.pcap --slip 0:2083,1:2357
+                                      where in the Floor's own stream do steady tones break (output from 0 : Hz), and what
+                                      else was on the wire round it? Also how often editor messages come in this
+                                      recording, to judge a coincidence
 
 Needs numpy.
 """
@@ -196,14 +200,53 @@ def race(path):
                 print(f"| {lo}..{hi if hi < 1e6 else ''} | {int(m.sum())} | {int(bad[m].sum())} | {100 * bad[m].mean():.0f} % |")
 
 
+def slip(path, pairs):
+    dev, times, parts, other = floor_dev(records(path)), [], [], []
+    for h, d in records(path):
+        if h["dev"] != dev:
+            continue
+        t = h["sec"] + h["usec"] / 1e6
+        if h["xfer"]:
+            other.append((t, KIND[int(h["xfer"])], h["type"].decode(), int(h["ep"]), int(h["status"]), int(h["length"])))
+        elif h["ep"] & 128 and h["type"] == b"C":
+            iso, body = np.frombuffer(d[:16 * h["ndesc"]], ISO), d[16 * h["ndesc"]:]
+            for k, i in enumerate(iso):
+                if i["len"]:
+                    parts.append(body[i["off"]:i["off"] + i["len"]].tobytes())
+                    times.append(np.full(len(parts[-1]) // 32, t - (len(iso) - 1 - k) * 125e-6))
+    x, times = np.frombuffer(b"".join(parts), "<i4").reshape(-1, 8) / 2 ** 31, np.concatenate(times)
+    bad = np.zeros(len(x), bool)
+    for o, hz in pairs:
+        y = x[:, o]
+        bad[2:] |= np.abs(y[2:] - 2 * np.cos(2 * np.pi * hz / RATE) * y[1:-1] + y[:-2]) > 1e-4
+    at = np.where(bad)[0]
+    at = at[at > 4000]                                       # (the beginning: the tones fade in)
+    msg = np.array([o[0] for o in other if o[1] == "bulk" and o[2] == "C" and o[3] & 128 and o[4] == 0])
+    if len(msg) > 1:
+        g = np.diff(msg) * 1000
+        print(f"editor messages from the Floor: {len(msg)} in {msg[-1] - msg[0]:.1f} s, in {1 + int((g > 50).sum())} groups; "
+              f"pauses over 2.9 ms: {int((g > 2.9).sum())}")
+    for s in np.split(at, np.where(np.diff(at) > 2000)[0] + 1) if len(at) else []:
+        t = times[s[0]]
+        print(f"wrong frames {s[0]}..{s[-1]}, at the Pi {when(t)}; round it (ms):")
+        for o in other:
+            if -.012 < o[0] - t < .002 and o[1] != "interrupt" and o[2] == "C":
+                print(f"  {(o[0] - t) * 1000:8.3f} {o[1]} {'in ' if o[3] & 128 else 'out'} {o[5]:4d} bytes, status {o[4]}")
+    if not len(at):
+        print("the tones never break")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("file")
     ap.add_argument("--data", action="store_true")
     ap.add_argument("--steady", action="store_true")
     ap.add_argument("--race", action="store_true")
+    ap.add_argument("--slip", metavar="OUT:HZ,...")
     a = ap.parse_args()
-    if a.race:
+    if a.slip:
+        slip(a.file, [tuple(int(v) for v in q.split(":")) for q in a.slip.split(",")])
+    elif a.race:
         race(a.file)
     elif a.data:
         data(a.file, a.steady)

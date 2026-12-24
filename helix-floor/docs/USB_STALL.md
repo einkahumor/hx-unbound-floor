@@ -51,11 +51,25 @@ A fix would be small: take "one more request" only if ENDPTSETUPSTAT is still se
 
 ## The slip
 
-USB playback goes to the DSP through I2S0, word by word, from the interrupt at 0x200046d4: 8 words a frame, 384,000 a second.
-The hardware queue holds 8 words: about 21 us. The USB interrupt runs with every interrupt blocked (0x20004d14 at its
-start). If it keeps the I2S interrupt waiting longer than the queue lasts, a word too many goes out and the channels move
-by one. The frame's first word carries a mark in its lowest bit, by which the DSP could find its place again. Whether that is
-what happened on BT3 (two frames, AUDIO_ONE_CARD.md) is not shown yet.
+Stock slips too (2026-12-24, steady tones, every sample checked):
+
+| Run (10 minutes each) | Slips | Wrong frames | Afterwards |
+|---|---|---|---|
+| `slip --with-wing`, editor session idle | 1 | 15 | |
+| `slip --with-wing --busy` | 2 | 1 and 3 | USB 6 a frame late for good; then USB 5 and 6 |
+| `digital` (the Floor alone; tones round the S/PDIF cable) | 1 | under 16, then the converter's ringing | |
+
+- **Not the Pi:** in all four recordings every frame it sent was right (`usb_stall.py --data --steady`: 0 of 5.5 million differ).
+- **One word too many between the audio core and the DSPs.** During a slip every input holds its left neighbour's sample; it
+  ends within 16 frames, one DSP block (the DSP looks for the frame's mark once a block). But the extra word stays: from
+  then on the last inputs are a frame behind the others. That is what one extra word in an 8-word frame does.
+- **How it can come about** (code of the I2S interrupt, 0x200046d4): it sends one word for each word it receives, 384,000 a
+  second, and the hardware queue holds 8 words, about 21 us. If the interrupt has to wait longer, the hardware sends
+  something of its own, and the interrupt never takes a word back.
+- **What makes it wait:** probably an editor message. With an idle session the Floor sends two short groups a second; both
+  slips with an idle session came right on one (chance: about 0.5 % each, taking 1 ms as "right on"). In the busy run both came
+  after a pause of 3 to 4 ms in its replies (6 % of the replies do). `usb_stall.py --slip`. Tests with the session closed and
+  with a message every few milliseconds: running.
 
 The digital I/O's clock (measured the same night): DIGITAL_IO.md.
 
