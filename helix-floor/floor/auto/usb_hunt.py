@@ -38,6 +38,11 @@ On the Pi, best under watched.sh (records the USB traffic round every find).
       back is checked; a click is printed and its second saved. --rate: the digital output's sample rate (setting 7:
       0 = 44.1, 1 = 48, 2 = 88.2, 3 = 96 kHz).
 
+  --tonepush watch|busy   (slip, control) TonePush's command line is the editor instead of our session, which closes once
+      the paths are set: does another program's editor session do the same? watch: connected, a keep-alive every 0.7 s;
+      busy: it reads all preset names over and over. Neither writes anything. control then takes turns between closed,
+      watch and busy. TonePush's messages go to tonepush.txt.
+
   --digital-out spdif|aes   either hunt with the Floor's Digital Output (setting 6) on S/PDIF (stock; the rig's cable loops
       it back into S/PDIF in) or on AES/EBU, which should leave S/PDIF in without a signal. The level that comes round
       the loop is printed first, so it is seen, not assumed. The setting is put back at the end.
@@ -205,20 +210,60 @@ def free(dev, good):
     return False
 
 
+TONEPUSH = os.path.expanduser("~/.local/bin/tonepush")
+
+
+class TonePush:
+    """TonePush (github.com/crmne/tonepush, its command line) as the editor in place of our session, which must be closed.
+    Reads only: "watch" stays connected and sends a keep-alive every 0.7 s, "busy" reads all preset names over and over."""
+
+    def __init__(self, how, out):
+        self.how, self.out = how, open(out, "a")
+        self.end, self.runs, self.failed, self.p = threading.Event(), 0, 0, None
+        self.th = threading.Thread(target=self.loop, daemon=True)
+        self.th.start()
+
+    def loop(self):
+        while not self.end.is_set():
+            self.p = subprocess.Popen([TONEPUSH, "watch" if self.how == "watch" else "presets"],
+                                      stdout=self.out if self.how == "watch" else subprocess.DEVNULL, stderr=self.out)
+            rc = self.p.wait()
+            if not self.end.is_set():
+                self.runs += rc == 0
+                self.failed += rc != 0
+                if rc:                                    # (the Floor forgets a dropped session after ~4 s)
+                    self.end.wait(5)
+
+    def stop(self):
+        """-> what it did, for the log."""
+        up = self.p is not None and self.p.poll() is None
+        self.end.set()
+        if up:
+            self.p.terminate()
+        self.th.join(10)
+        self.out.close()
+        return (f"TonePush {self.how}: " + (f"{self.runs} reads of all names, " if self.how == "busy" else "") +
+                f"{self.failed} failed" + ("" if up or self.how == "busy" else ", NOT running at the end"))
+
+
 def hunt_control(a, uc):
     import usb.core
     dev = usb.core.find(idVendor=0x0E41, idProduct=0x4248)
     good = bytes(dev.ctrl_transfer(0x80, 6, 0x0100, 0, 18, 1000))
     say(f"device descriptor: {good.hex()}")
-    left = {"closed": a.requests, "idle": a.requests, "busy": a.requests}
+    left = dict.fromkeys(("closed", "TonePush watch", "TonePush busy") if a.tonepush else ("closed", "idle", "busy"),
+                         a.requests)
     tally = {m: [0, 0, 0, []] for m in left}              # requests, stalls, wrong answers, times
     part = max(100, a.requests // 5)
     while any(left.values()):
         for mode in left:
             if not left[mode]:
                 continue
-            u, end, errors, asked = None, threading.Event(), [], [0]
-            if mode != "closed":
+            u, tp, end, errors, asked = None, None, threading.Event(), [], [0]
+            if mode.startswith("TonePush"):
+                tp = TonePush(mode.split()[1], os.path.join(a.out, "tonepush.txt"))
+                time.sleep(2)                             # (its start-up isn't what is tested)
+            elif mode != "closed":
                 u = uc.Unit()
                 u.open()
 
@@ -249,6 +294,8 @@ def hunt_control(a, uc):
                     if not free(dev, good):
                         say("the Floor didn't come free: stopped. Open its audio once (aplay, 1 s of silence).")
                         end.set()
+                        if tp:
+                            say(tp.stop())
                         return
                 t[0] += 1
                 left[mode] -= 1
@@ -256,6 +303,8 @@ def hunt_control(a, uc):
                     left[mode] = 0
                     break
             end.set()
+            if tp:
+                errors.append(tp.stop())
             if u:
                 th.join(15)
                 try:
@@ -501,9 +550,13 @@ def hunt_slip(a, fl):
     threading.Thread(target=read, daemon=True).start()
     slips, seconds, prev, pos0, behind = 0, 0, None, None, [0, 0, 0, 0]
     keep = fl.keep
-    if a.closed:
+    tp = None
+    if a.closed or a.tonepush:
         fl.u.close()
         keep = time.sleep
+    if a.tonepush:
+        tp = TonePush(a.tonepush, os.path.join(a.out, "tonepush.txt"))
+        say(f"our editor session closed, TonePush {a.tonepush} started")
     t0 = time.monotonic()
     try:
         while time.monotonic() - t0 < a.minutes * 60:
@@ -552,12 +605,14 @@ def hunt_slip(a, fl):
                 say(f"{seconds // 60} min: {slips} slips; late by {q.qsize()} s")
     finally:
         end.set()
+        if tp:
+            say(tp.stop())
         stop(rec, play, *wing)
-        if a.closed:
+        if a.closed or tp:
             ac.reopen(fl.u)
     print(f"slip: {slips} in {seconds - 2} s checked{' with the WING streaming' if a.with_wing else ', the WING closed'}"
           + (", the editor session busy" if a.busy else f", the editor asking every {a.every:g} ms" if a.every else
-             ", the editor session closed" if a.closed else ""))
+             f", TonePush {a.tonepush} the only editor" if tp else ", the editor session closed" if a.closed else ""))
     return slips
 
 
@@ -573,6 +628,7 @@ def main():
     ap.add_argument("--busy", action="store_true")
     ap.add_argument("--every", type=float, default=0, metavar="MS")
     ap.add_argument("--closed", action="store_true")
+    ap.add_argument("--tonepush", choices=("watch", "busy"), help="slip, control: TonePush as the editor, not ours")
     ap.add_argument("--requests", type=int, default=3000, help="control: per mode")
     ap.add_argument("--rate", type=int, choices=(0, 1, 2, 3), default=1, help="digital: setting 7")
     ap.add_argument("--digital-out", choices=("spdif", "aes"))
