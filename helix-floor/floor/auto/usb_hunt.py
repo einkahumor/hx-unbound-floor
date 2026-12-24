@@ -31,6 +31,11 @@ On the Pi, best under watched.sh (records the USB traffic round every find).
       drop-outs), and the rate of the Floor's own audio clock against the Pi's. A clean tone at 44.1 kHz while the Floor
       stays at 48 kHz means: the input has a sample rate converter and doesn't pull the Floor's clock.
 
+  usb_hunt.py digital [--minutes 10] [--rate 1]
+      Clicks on the digital way: USB 3/4 -> Digital, round the rig's cable, S/PDIF -> USB 5/6. Every sample that comes
+      back is checked; a click is printed and its second saved. --rate: the digital output's sample rate (setting 7:
+      0 = 44.1, 1 = 48, 2 = 88.2, 3 = 96 kHz).
+
   --digital-out spdif|aes   either hunt with the Floor's Digital Output (setting 6) on S/PDIF (stock; the rig's cable loops
       it back into S/PDIF in) or on AES/EBU, which should leave S/PDIF in without a signal. The level that comes round
       the loop is printed first, so it is seen, not assumed. The setting is put back at the end.
@@ -338,6 +343,66 @@ def check_clock(a, fl):
         print(f"| {name} | {f:.4f} Hz, {lv:.2f} dBFS | {rms:.1f} / {pk:.1f} | {hz:.2f} Hz |")
 
 
+def hunt_digital(a, fl):
+    """Every sample that comes back round the S/PDIF cable, for minutes."""
+    fl.setting(6, 0)
+    fl.setting(7, a.rate)
+    fl.paths(("USB 3/4", "Digital"), ("S/PDIF", "USB 5/6"))
+    fl.keep(2)
+    play = aplay("HELIX", subprocess.PIPE)
+    block, end = ac.to_bytes(steady(), 4), threading.Event()
+
+    def feed():
+        try:
+            while not end.is_set():
+                play.stdin.write(block)
+        except (BrokenPipeError, ValueError):
+            pass
+    threading.Thread(target=feed, daemon=True).start()
+    fl.keep(2)
+    rec = subprocess.Popen(["arecord", "-q", "-D", ac.card_dev("HELIX"), "-c", "8", "-f", "S32_LE", "-r", str(RATE), "-t",
+                            "raw"], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    q = queue.Queue()
+
+    def read():
+        while True:
+            b = rec.stdout.read(RATE * 32)
+            q.put(b)
+            if len(b) < RATE * 32:
+                return
+    threading.Thread(target=read, daemon=True).start()
+    clicks, seconds, prev, t0 = 0, 0, None, time.monotonic()
+    try:
+        while time.monotonic() - t0 < a.minutes * 60:
+            fl.keep(.05)
+            try:
+                b = q.get_nowait()
+            except queue.Empty:
+                continue
+            if len(b) < RATE * 32:
+                raise RuntimeError(f"arecord ended: {rec.stderr.read().decode(errors='replace')[:200]}")
+            x = ac.from_bytes(b, 8, 4)
+            seconds += 1
+            if seconds > 2:
+                y = np.concatenate([prev, x])
+                e = [np.abs(y[2:, o] - 2 * np.cos(2 * np.pi * hz / RATE) * y[1:-1, o] + y[:-2, o])
+                     for o, hz in ((4, 2083), (5, 2357))]
+                bad = np.where(np.maximum(*e) > 1e-4)[0]
+                if len(bad):
+                    clicks += 1
+                    say(f"SLIP {clicks} (digital way) in second {seconds}: samples {bad[0]}..{bad[-1]}, {len(bad)} wrong; USB "
+                        f"out 5 off by up to {e[0].max():.5f}, USB out 6 by {e[1].max():.5f}")
+                    np.savez_compressed(os.path.join(a.out, f"digital-{clicks}.npz"), rec=y.astype(np.float32))
+            prev = x[-2:]
+            if seconds % 60 == 0:
+                say(f"{seconds // 60} min: {clicks} clicks; late by {q.qsize()} s")
+    finally:
+        end.set()
+        stop(rec, play)
+    print(f"digital: {clicks} clicks in {seconds - 2} s checked, digital output at "
+          f"{('44.1', '48', '88.2', '96')[a.rate]} kHz")
+
+
 def digital(a, fl):
     """Set the Digital Output as asked and print what comes round the S/PDIF cable (USB 3/4 -> Digital, S/PDIF -> USB 5/6)."""
     if not a.digital_out:
@@ -467,7 +532,7 @@ def hunt_slip(a, fl):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=("stall", "slip", "control", "clock"))
+    ap.add_argument("what", choices=("stall", "slip", "control", "clock", "digital"))
     ap.add_argument("--modes", default=",".join(MODES))
     ap.add_argument("--opens", type=int, default=300, help="per mode")
     ap.add_argument("--block", type=int, default=10)
@@ -476,6 +541,7 @@ def main():
     ap.add_argument("--with-wing", action="store_true")
     ap.add_argument("--busy", action="store_true")
     ap.add_argument("--requests", type=int, default=3000, help="control: per mode")
+    ap.add_argument("--rate", type=int, choices=(0, 1, 2, 3), default=1, help="digital: setting 7")
     ap.add_argument("--digital-out", choices=("spdif", "aes"))
     ap.add_argument("--out", default=".")
     a = ap.parse_args()
@@ -503,6 +569,8 @@ def main():
                 hunt_stall(a, fl, u)
             elif a.what == "slip":
                 hunt_slip(a, fl)
+            elif a.what == "digital":
+                hunt_digital(a, fl)
             else:
                 check_clock(a, fl)
         finally:
