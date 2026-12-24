@@ -320,9 +320,9 @@ def check_graphs(b0, nb, table, header, init_list, members_of_id):
 
 
 # ---------------------------------------------------------------- Entry 4
-def param():
-    """The KeyListen parameter for stage_sidechain.apply_e4 (an int list, as Key)."""
+def param(slot=SLOT):
+    """The KeyListen parameter for stage_sidechain.apply_e4 (an int list, as Key), on the model's Listen slot."""
     meta = [("displayName", 7, DISPLAY), ("displayNameShort", 7, SHORT), ("displayType", 7, "list")] + \
         [(str(k), 7, s) for k, s in enumerate(LABELS)]
-    return {'name': NAME, 'type': 2, 'raw': [0, 0, 0, 2, SLOT, 0, len(LABELS) - 1, 0], 'meta': meta,
+    return {'name': NAME, 'type': 2, 'raw': [0, 0, 0, 2, slot, 0, len(LABELS) - 1, 0], 'meta': meta,
             'state': NAME + 'State'}

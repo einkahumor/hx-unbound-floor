@@ -435,6 +435,20 @@ def test_stereo_layout():
     assert sc.MONO.key == [1] and sc.MONO.pid == 382 and sc.LAYS == [sc.LAY]          # (no NAM_KEY_STEREO here)
 
 
+def test_added_knobs_follow_the_stock_ones():
+    """Key, Low Cut, High Cut and Key Listen come right after the stock model's own knobs, whatever their number."""
+    import copy
+    import key_listen as kl
+    for n_src in (3, 5):
+        m = copy.copy(sc.MONO)
+        m.n_src = n_src
+        a = sc.Layout(True, True, model=m)
+        assert (a.key_slot, [fl[3] for fl in a.filters], a.listen_slot) == (n_src + 1, [n_src + 2, n_src + 3], n_src + 4)
+        assert a.n_par == a.listen_slot and kl.param(a.listen_slot)['raw'][4] == a.listen_slot
+        assert [fl[:3] + fl[4:] for fl in a.filters] == [fl[:3] + fl[4:] for fl in sc.FILTERS]
+    assert a.filters == sc.FILTERS and a.listen_slot == kl.SLOT           # Hard Gate's, as before
+
+
 def test_stereo_stock_model(stock):
     import patch_amp as pa
     import graph_lib as gl
