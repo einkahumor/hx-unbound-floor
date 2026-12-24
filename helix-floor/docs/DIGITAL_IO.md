@@ -42,3 +42,14 @@ both ends hang on the Floor's crystal).
 - variax.c: the chip reports "guitar connected" (1) and control bytes (3); the Floor sends with 2. On connection it sends
   F0 00 01 0C 07 00 2A 01 F7 (00 01 0C = Line 6).
 - The DSPs get two channels, frame slots 30 / 31: Variax (model or magnetics, by the guitar's switch) and Variax Mags.
+
+## An AES input on the Variax jack (owner's idea, 2026-12-24; read from stock, nothing built or tested)
+
+- **First, on stock, with a cable** (XLR 2 / 3 / 1 to RJ-45 5 / 4 / 1, nothing on 2 = +7 V): path 1 input Variax, path 2 input
+  Variax Mags, a different tone left and right. Open question: does the digital I/O chip pass audio with no guitar answering?
+  That chip's program is not ours and not identified; if it doesn't, no change below helps.
+- **Then, stereo as one input:** both DSPs' path-input selectors (DSP0 `0x600002`, DSP1 `0x6001c7`) hold Variax ch 0 (m12 / link
+  30) and Mags ch 1 (m25 / link 31) as separate readers, each fed to left and right. Give the Mags option ch 0 on the left and
+  it is AES L / R. The main processor already switches the receiver to the jack for that option (command 4 = 1). To check when
+  building: the readers' enable lists, so that ch 0 runs with that option.
+- S/PDIF in and this input can't run together: one receiver. HX Edit keeps its own name for the option.
