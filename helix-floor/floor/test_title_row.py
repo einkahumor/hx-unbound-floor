@@ -893,7 +893,7 @@ def test_every_mix_carries_it():
         import re
         names = set(re.findall(r"\b((?:NAM|LOOK|HX)_[A-Z0-9_]*(?:TITLE|ICON|ROW)[A-Z0-9_]*)\b",
                                open(os.path.join(ROOT, path), encoding="utf-8").read()))
-        assert names <= {"NAM_STORE_TITLE", "NAM_CAPTURE_ICONS", "NAM_ICON_PIX"}, (path, names)
+        assert names <= {"NAM_STORE_TITLE", "NAM_CAPTURE_ICONS", "NAM_ICON_PIX", "NAM_KEY_TITLE"}, (path, names)
     assert "environ" not in open(TR.__file__, encoding="utf-8").read(), "title_row.py reads no switch"
 
 

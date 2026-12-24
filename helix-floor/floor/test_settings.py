@@ -112,7 +112,8 @@ def full(entries):
 
 def test_registry_lines():
     """The committed lines: their storage, vid and slot never move; each value has its own bits of a pack word."""
-    assert [(p.key, p.word, p.lsb, p.width, p.vid, p.slot, p.legacy) for p in S.REGISTRY] == LINES
+    ours = ("key_listen.output", 132, 25, 2, 0xBD, ("Ins/Outs", 0x280C3E4C), 0)     # from the far end (last line)
+    assert [(p.key, p.word, p.lsb, p.width, p.vid, p.slot, p.legacy) for p in S.REGISTRY] == LINES + [ours]
     assert S.PACK_WORDS == (58, 59, 62, 63, 120, 121, 123, 124, 125, 129, 130, 131, 132)
     assert S.MARKER_ID == 57 and S.MARKER2_ID == 60 and sorted(S.WORD_IDS) == sorted((57, 60) + S.PACK_WORDS)
     S.check_registry()

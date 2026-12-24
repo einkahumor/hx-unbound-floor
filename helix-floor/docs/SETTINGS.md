@@ -62,6 +62,7 @@ stores a setting in the same bits, shows it under the same vid, on the same page
 | `browse.back` | 0xE0 | 59 | 24 | 3 | Unbound: Browsing, slot 4 | - |
 | `version_knob.lock` | 0xDC | 59 | 11 | 1 | Unbound: NAM Knobs, slot 1 | - |
 | `version_knob.version_lock` | 0xE1 | 62 | 0 | 1 | Unbound: NAM Knobs, slot 2 | - |
+| `key_listen.output` | 0xBD | 132 | 25 | 2 | Ins/Outs, page 3 knob 5 (Digital Output, Digital Out Level and Sample Rate move one knob on) | - |
 
 Storage is taken in a fixed order: the pack words 58, 59, 62, 63, 120, 121, 123, 124, 125, 129, 130, 131 and 132 (351
 bits), then the IDs settings were stored at before the packs (61, 74, 122, 118, 119). Every build with the module gives
