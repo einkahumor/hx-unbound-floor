@@ -96,7 +96,7 @@ var TOGGLE_ENV = {
   filter: { NAM_IR_FILTER: "1" },                    // IR/NAM filter: knob 1 of IR and NAM blocks keeps to slots of their kind
   live: { NAM_BRIDGE_PORT: "1", NAM_BLOCK_LOOK: "1" },  // live look: HX Edit Unbound's tools beside HX Edit, per-block looks
   key: { NAM_SIDECHAIN: "1", NAM_KEY_FILTERS: "1", NAM_KEY_LISTEN: "1", NAM_KEY_STEREO: "1", NAM_KEY_TITLE: "1" },
-  keyout: { NAM_KEY_LISTEN_OUT: "1" },               // Key Listen Output (Global Settings > Unbound: Key Listen)
+  keyout: { NAM_KEY_LISTEN_OUT: "1" },               // Key Listen Output (Global Settings > Ins/Outs, page 3)
   phones: { NAM_PHONES_MENU: "1" },                  // Headphones Monitor + Return 3/4 (never the Digital In: NAM_PHONES_DIGITAL)
 };
 var FULL_DROPS = ["NAM_PAIR", "NAM_NOSENT", "NAM_LB_B0", "NAM_DSP_COST",            // (build_floor2.py MIX_FULL_DROPS)

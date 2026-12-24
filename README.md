@@ -64,8 +64,12 @@ This is a standalone repository with imported history, not a GitHub fork, so Git
 ## Build
 
 **In the browser:** the [firmware builder](https://suddl3.github.io/hx-unbound-floor/floor-web/) builds the firmware from your own
-stock file, with toggles for the boot screen, the NAM Pedal and NAM Lite 16 / 14 blocks, DSP meter and Focus View, and
-real-gear names. Its source is [floor-web/](floor-web/index.html), published by the manual `pages` workflow.
+stock file. Put in the Helix Floor's file and it has toggles for the boot screen, the NAM Pedal and NAM Lite 16 / 14
+blocks, the DSP meter, Focus View, real-gear names, the USB fixes (stalls and clicks with an editor open), a hard gate
+with a key ([sidechain](helix-floor/docs/SIDECHAIN.md)), Key Listen Output, more Headphones Monitor choices and a build
+tag. The other models' 3.80.0 files work too: Helix LT, Rack and HX Effects get the USB fixes and the tag, HX Stomp and
+Stomp XL also NAM A2 Lite ([what is known per model](helix-floor/docs/MODEL_COMPARISON.md)); the USB fixes have not run
+on those models yet. Its source is [floor-web/](floor-web/index.html), published by the manual `pages` workflow.
 
 **The NAM store (preview).** The builder's **NAM store** option (off by default; `C` in `build_floor2.py --mix`; NAM Full
 has the store too, so ticking NAM Full ticks it) is planned to become the default on January 1. With it, the NAM A2 Lite,

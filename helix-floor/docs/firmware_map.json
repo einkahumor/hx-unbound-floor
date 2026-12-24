@@ -21034,7 +21034,7 @@
   {
    "name": "NAM_KEY_LISTEN_OUT",
    "default": "off (builder O)",
-   "what": "Key Listen Output: Global Settings > Unbound: Key Listen > Output (setting key_listen.output: Phones / Phones+1/4\" / Phones+XLR / Phones+Digital, pack word 132 bits 25..26, vid 0xBD) also sends Key Listen to that output; ListenOut 0x105 in place of ListenRead",
+   "what": "Key Listen Output: Global Settings > Ins/Outs, page 3 knob 5 (setting key_listen.output: Phones / Phones+1/4\" / Phones+XLR / Phones+Digital, pack word 132 bits 25..26, vid 0xBD) also sends Key Listen to that output; ListenOut 0x105 in place of ListenRead",
    "needs": [
     "NAM_KEY_LISTEN"
    ],
