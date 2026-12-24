@@ -249,6 +249,6 @@ experimental model layout. Keep independent NAM-preserving records and check the
 |---|---|
 | `floor/` | The build: stages (`stage_*.py`), kernels (`nam_floor*.py`, current `nam_floor5.py`), tests |
 | `dsp/`, `alloc/`, `scope/`, `scripts/` | Research tools used to map the Floor firmware (read-only analysis) |
-| `docs/` | Findings, design notes and the firmware map (`FIRMWARE_MAP.md` + `firmware_map.json`); the other Helix and HX models compared with the Floor (`MODEL_COMPARISON.md`, `DIGITAL_IO_MODELS.md`) |
+| `docs/` | Findings, design notes and the firmware map (`FIRMWARE_MAP.md` + `firmware_map.json`); the other Helix and HX models compared with the Floor (`MODEL_COMPARISON.md`, `DIGITAL_IO_MODELS.md`), their USB faults and the fix (`USB_FIX_MODELS.md`) |
 
 The scripts find upstream's `tools/` one level up (this folder sits at the repository root).
