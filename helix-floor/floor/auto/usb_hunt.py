@@ -20,8 +20,9 @@ On the Pi, best under watched.sh (records the USB traffic round every find).
   usb_hunt.py control [--requests 3000]
       The stall without any audio: reads the Floor's device descriptor (what every computer does when it is plugged in;
       changes nothing) again and again, in turns with the editor session closed, open but idle, and busy (asking for the
-      current preset's name all the time). An unanswered request counts as a stall; it is given up after 0.3 s, and the
-      next one frees the Floor. No sound card is opened.
+      current preset's name all the time). An unanswered request counts as a stall; it is given up after 0.3 s, and a
+      request without data frees the Floor (another read sticks too: first run, 2026-12-24; opening the Floor's audio
+      frees it as well). Stops if that fails. No sound card is opened.
 
   usb_hunt.py clock
       Whose clock does the digital I/O run on? With the rig's cable from S/PDIF out to S/PDIF in: USB 3/4 -> Digital,
@@ -181,6 +182,22 @@ def whose(ref, pos, value):
             if i > 1 and abs(ref[(pos + d) % RATE, i] - value) < 1e-5]
 
 
+def free(dev, good):
+    """After a stall: "remote wake-up off" (a standard request without data; it is off anyway), then a read -> freed?"""
+    import usb.core
+    for _ in range(3):
+        try:
+            dev.ctrl_transfer(0x00, 1, 1, 0, None, 1000)
+        except usb.core.USBError:                         # (refused is an answer too)
+            pass
+        try:
+            if bytes(dev.ctrl_transfer(0x80, 6, 0x0100, 0, 18, 300)) == good:
+                return True
+        except usb.core.USBError:
+            pass
+    return False
+
+
 def hunt_control(a, uc):
     import usb.core
     dev = usb.core.find(idVendor=0x0E41, idProduct=0x4248)
@@ -222,6 +239,10 @@ def hunt_control(a, uc):
                     t[1] += 1
                     if t[1] <= 3:
                         say(f"STALL {mode}, request {t[0] + 1}: {e}")
+                    if not free(dev, good):
+                        say("the Floor didn't come free: stopped. Open its audio once (aplay, 1 s of silence).")
+                        end.set()
+                        return
                 t[0] += 1
                 left[mode] -= 1
                 if t[1] >= 100:

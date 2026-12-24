@@ -8,6 +8,8 @@
                                       is compared with the tones audio_check.py plays (USB 3..8): a frame that differs is
                                       the Pi's fault, a click without one is made later, in the Floor. --steady: the
                                       tones of usb_hunt.py slip / clock (without a break)
+  usb_stall.py FILE.pcap --race       a run of usb_hunt.py control: which requests stall? For every read, the time from
+                                      its start to the next message on the editor's endpoints, and how many stall by it
 
 Needs numpy.
 """
@@ -167,13 +169,43 @@ def data(path, steady=False):
                   f"{(want[i + off] / FULL).round(5).tolist()}")
 
 
+def race(path):
+    recs = [h for h, _ in records(path)]
+    dev = max({int(h["dev"]) for h in recs if h["xfer"] == 3}, key=lambda d: sum(h["dev"] == d for h in recs))
+    recs = [h for h in recs if h["dev"] == dev]
+    t = np.array([h["sec"] + h["usec"] / 1e6 for h in recs])
+    bulk = {ep: np.array([x for h, x in zip(recs, t) if h["xfer"] == 3 and h["type"] == b"C" and h["ep"] == ep
+                          and h["status"] == 0]) for ep in sorted({int(h["ep"]) for h in recs if h["xfer"] == 3})}
+    open_, reads = {}, []
+    for h, x in zip(recs, t):
+        if h["xfer"] == 2 and h["type"] == b"S" and h["ep"] & 128:
+            open_[int(h["id"])] = x
+        elif h["xfer"] == 2 and int(h["id"]) in open_:
+            reads.append((open_.pop(int(h["id"])), int(h["status"]) != 0))
+    at, bad = np.array([r[0] for r in reads]), np.array([r[1] for r in reads])
+    print(f"{len(reads)} control reads, {int(bad.sum())} stalls")
+    edges = [0, .02, .04, .06, .08, .1, .12, .15, .2, .3, .5, 1, 5, 1e9]
+    for ep, b in bulk.items():
+        k = np.searchsorted(b, at)
+        gap = np.where(k < len(b), b[np.minimum(k, len(b) - 1)] - at, 1e6) * 1000
+        print(f"\nnext message done on the editor's endpoint {'in' if ep & 128 else 'out'} {ep & 15} after the read's start:\n"
+              "| ms | Reads | Stalls | |\n|---|---|---|---|")
+        for lo, hi in zip(edges, edges[1:]):
+            m = (gap >= lo) & (gap < hi)
+            if m.sum():
+                print(f"| {lo}..{hi if hi < 1e6 else ''} | {int(m.sum())} | {int(bad[m].sum())} | {100 * bad[m].mean():.0f} % |")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("file")
     ap.add_argument("--data", action="store_true")
     ap.add_argument("--steady", action="store_true")
+    ap.add_argument("--race", action="store_true")
     a = ap.parse_args()
-    if a.data:
+    if a.race:
+        race(a.file)
+    elif a.data:
         data(a.file, a.steady)
     else:
         stall(a.file)
