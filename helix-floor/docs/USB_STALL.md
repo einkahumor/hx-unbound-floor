@@ -47,7 +47,9 @@ What the code does (all of the USB driver is in the audio core):
   stock in the 30-round loop.
 - Not shown: that the code path above is the one. The last proof is a build with the fix that no longer stalls.
 
-A fix would be small: take "one more request" only if ENDPTSETUPSTAT is still set.
+A fix is built on stock as a proof of concept (USF1, 2026-12-24, not flashed; branch `floor-usb-stall-fix`, USF_TEST1.md): a request
+counts only while ENDPTSETUPSTAT is still set. In an emulator, with the audio core's own code, stock stalls when an editor
+message falls between the request and the moment the task reads it; the fix never does.
 
 ## The slip
 
@@ -99,9 +101,22 @@ audio ring buffers).
 
 The digital I/O's clock (measured the same night): DIGITAL_IO.md.
 
+## Another editor does the same: TonePush (stock, 2026-12-24)
+
+`--tonepush`: our session closed, TonePush's command line (0.9.1, on the Pi) the only editor. "watch" is connected and sends a
+keep-alive every 0.7 s, "busy" reads all preset names over and over.
+
+| | closed | TonePush watch | TonePush busy |
+|---|---|---|---|
+| Stalls in 60,000 control reads each | 0 | 0 | 2 |
+| Two-minute slip runs with a slip | | 3 of 6 (4 slips) | 7 of 8 (12 slips) |
+
+Runs `checks/stock-tp*` on the Pi. One more run of 1 minute (busy) had none. Three runs didn't start and aren't counted: twice our own
+session, opened after a TonePush run, got only 11 of 1024 bytes of a reply (unexplained), once the tones didn't come back as sent.
+
 ## What it means in use
 
-Both faults need an open editor session (HX Edit, Fretwire's service, our scripts). With it closed: no stall in 9000 control
+Both faults need an open editor session (shown with our scripts and TonePush; Fretwire's service holds one too). With it closed: no stall in 9000 control
 reads, no slip in 90 minutes and in ten short runs. So for recording over USB: close the editor. Not tried: HX Edit itself, a Mac or a PC.
 
 ## Tests
