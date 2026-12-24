@@ -21,11 +21,13 @@ The tag (1..9 of letters, digits, space . _ + -): text only, in place of "Firmwa
 
 Every byte that changes is in Entry 0, whose size stays; all other entries and the container's layout stay as they are.
 """
+import contextlib
 import hashlib
+import io
 import os
 import re
+import runpy
 import struct
-import subprocess
 import sys
 import tempfile
 import zlib
@@ -315,13 +317,19 @@ def pack(raw, old, new):
 
 
 def verify(payload):
+    """l6ia_verify.py on the archive, in this process (the web builder's Python can start no other)."""
+    argv, out = sys.argv, io.StringIO()
     with tempfile.TemporaryDirectory() as t:
         path = os.path.join(t, "x.l6ia")
         with open(path, "wb") as f:
             f.write(payload)
-        r = subprocess.run([sys.executable, os.path.join(TOOLS, "l6ia_verify.py"), path], capture_output=True, text=True,
-                           env={**os.environ, "PYTHONUTF8": "1"})
-    assert "ALL OK" in r.stdout, r.stdout + r.stderr
+        sys.argv = ["l6ia_verify.py", path]
+        try:
+            with contextlib.redirect_stdout(out):
+                runpy.run_path(os.path.join(TOOLS, "l6ia_verify.py"), run_name="__main__")
+        finally:
+            sys.argv = argv
+    assert "ALL OK" in out.getvalue(), out.getvalue()
 
 
 def build(src, out, stall=True, click=True, tag=None):

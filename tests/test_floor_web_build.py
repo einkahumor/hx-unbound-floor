@@ -1171,7 +1171,7 @@ def test_page_says_where_captures_play_from():
     assert "NAM store" in full and "Put on Floor" in full and "User IR" not in full, full
     filt = re.search(r'data-opt="filter">.*?</label>', page).group(0)
     assert "NAM store" in filt and "NAM Full" not in filt, filt
-    conv = page.split('<section id="s2">', 1)[1].split("</section>", 1)[0]
+    conv = page.split('<section id="s2"', 1)[1].split("</section>", 1)[0]
     assert "(without the NAM store)" in conv and "Put on Floor" in conv and "NAM store" in conv, conv[:600]
     assert "Without NAM Full" not in page and "builds without NAM Full" not in page and "PC build" not in page
     assert "<h2>NAM captures by User IR slot (for a build without the NAM store)</h2>" in page

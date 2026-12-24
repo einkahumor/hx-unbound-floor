@@ -63,6 +63,7 @@ pre { background: var(--code); padding: 10px; border-radius: 6px; overflow-x: au
 #slotlist-print { display: none; }
 .opts label { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0; }
 .opts input { margin-top: 5px; }
+input[type=text] { font: inherit; padding: 4px 6px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; }
 .opts b { display: block; }
 .opts span { color: var(--muted); font-size: .95rem; }
 .warnText { color: var(--warn); }
@@ -73,7 +74,7 @@ pre { background: var(--code); padding: 10px; border-radius: 6px; overflow-x: au
   <h1>HX Unbound for all Helix models</h1>
   <p class="lede">Build custom firmware for your Helix from your own Line 6 file. Everything runs in this browser. Nothing is uploaded.</p>
   <div class="warn"><b>Unofficial and experimental.</b> Not made or supported by Line 6. Tested on one Helix Floor; <b>this page's builds for the other models have not run on a unit</b>. Installing modified firmware is at your own risk and may void your warranty. Read <a href="#recovery">Recovery</a> first.</div>
-  <nav class="noprint"><a href="#s1">Build firmware</a><a href="#s2">Convert captures</a><a href="#recovery">Recovery</a></nav>
+  <nav class="noprint"><a href="#s1">Build firmware</a><a href="#s2" data-models="Helix_Floor">Convert captures</a><a href="#recovery">Recovery</a></nav>
 
   <section id="s1">
     <h2>Build firmware</h2>
@@ -114,8 +115,8 @@ pre { background: var(--code); padding: 10px; border-radius: 6px; overflow-x: au
       <label><input type="checkbox" data-opt="nam" checked><div><b>NAM A2 Lite</b><span>Up to three NAM blocks that play captures from User IR slots (upstream hx-stomp-nam-lite's build, <a href="../web/">more about it</a>).</span></div></label>
     </div>
     <div class="opts noprint" data-models="*">
-      <label><input type="checkbox" data-opt="usb" checked><div><b>USB fix</b><span>With an editor connected, stock firmware can stop USB for about 5 seconds, and clicks in USB playback. This fixes both. (HX Effects has no USB audio: only the stop.)</span></div></label>
-      <label><div><b>Build tag</b><span>Up to 9 characters, shown on the start screen (and on Helix Floor, LT and Rack in Global Settings) to tell builds apart. Leave it empty for none.</span><input type="text" id="tag" maxlength="9" size="10" pattern="[A-Za-z0-9 ._+\-]*" autocomplete="off" spellcheck="false" aria-label="Build tag"></div></label>
+      <label><input type="checkbox" data-opt="usb" checked><div><b>USB fix</b><span>With an editor connected, the stock firmware's USB can stop for about 5 seconds, and USB playback can click. This fixes both (HX Effects has no USB audio: only the stop).</span></div></label>
+      <label><div><b>Build tag</b><span>Up to 9 characters, shown on the start screen (and on Helix Floor, LT and Rack in Global Settings) to tell builds apart. Leave it empty for none.</span><br><input type="text" id="tag" maxlength="9" size="10" pattern="[A-Za-z0-9 ._+\-]*" autocomplete="off" spellcheck="false" aria-label="Build tag"></div></label>
       <div class="status bad" id="tagBad" role="status" hidden>The tag can have letters, digits, spaces and . _ + -</div>
     </div>
     <label class="noprint"><input type="checkbox" id="agree"> I know the <a href="#recovery">recovery</a> (<span id="agreeKeys">footswitches <b>6 + 12</b> at power-on</span>) and accept the risk.</label>
@@ -137,12 +138,16 @@ pre { background: var(--code); padding: 10px; border-radius: 6px; overflow-x: au
         <li>With the NAM store: start HX Edit Unbound. If Lite captures are still in User IR slots, run its Lite migration (Review, then Move) to put them in the NAM store before you play those presets.</li>
       </ol>
     </details>
-    <p class="muted">Please don't share the built file: it is Line 6's firmware with changes. The DSP rewrites are <a href="https://github.com/nocaseguy/hx-stomp-nam-lite/tree/dsp-opt-patch-list">nocaseguy's work</a> (GPL-3.0).</p>
+    <p class="muted">Please don't share the built file: it is Line 6's firmware with changes. The Floor's faster DSP code is <a href="https://github.com/nocaseguy/hx-stomp-nam-lite/tree/dsp-opt-patch-list">nocaseguy's work</a> (GPL-3.0).</p>
   </section>
 
-  <section id="s2">
+  <section data-models="HX_Stomp HX_Stomp_XL">
     <h2>Convert captures</h2>
-    <p class="sub">HX Stomp and HX Stomp XL: use the converter on <a href="../web/">their own page</a>. This one is for the Floor.</p>
+    <p class="sub">For NAM A2 Lite on HX Stomp and HX Stomp XL, use the converter on <a href="../web/">their own page</a>.</p>
+  </section>
+
+  <section id="s2" data-models="Helix_Floor">
+    <h2>Convert captures</h2>
     <p class="sub">For a build with the NAM store (or NAM Full), don't convert: its NAM blocks play only captures in the Floor's NAM store. Put the <b>.nam</b> files on the Floor with HX Edit Unbound's NAM store support (Put on Floor); its Lite migration moves Lite captures that are already in User IR slots, when you run it.</p>
     <p class="sub">For a build that plays captures from User IR slots (without the NAM store): pick <b>.nam</b> A2 Lite captures. Each becomes a <b>.wav</b> to import in HX Edit as a User IR (it carries the capture, not a sound). The files are numbered in slot order. On the Floor, add <b>Amp, NAM, NAM A2 Lite</b> and turn <span class="knob">Model</span> to the slot number.</p>
     <div class="row noprint">
@@ -168,7 +173,7 @@ pre { background: var(--code); padding: 10px; border-radius: 6px; overflow-x: au
   <section id="recovery">
     <h2>Recovery, or going back to stock</h2>
     <ol>
-      <li>If Headphones Monitor is on a Return 3/4 choice and the unit still works, set it back to Multi, 1/4" or XLR first.</li>
+      <li data-models="Helix_Floor">If Headphones Monitor is on a Return 3/4 choice and the unit still works, set it back to Multi, 1/4" or XLR first.</li>
       <li>Switch the unit off. Hold these while you switch it on, until it is in update mode (the screen may stay dark):
         <div class="tablewrap"><table><tbody id="keysTable">
           <tr><td>Helix Floor, Helix LT</td><td>footswitches <b>6 + 12</b></td></tr>

@@ -21137,6 +21137,46 @@
    "mix": "SMNLFIV",
    "reference_md5": "ccabdc3b654422ffba421ed73858fc56",
    "tested_mark": false
+  },
+  {
+   "mix": "SPMNU",
+   "reference_md5": "126cfb4654bdbf0424f987afa77a86f7",
+   "tested_mark": false
+  },
+  {
+   "mix": "SPMNUK",
+   "reference_md5": "9b98f21258bd0a9ed252b69d69247831",
+   "tested_mark": false
+  },
+  {
+   "mix": "SPMNUH",
+   "reference_md5": "d0fd5d48d611ebf2981f7bca0a61465b",
+   "tested_mark": false
+  },
+  {
+   "mix": "SPMNUKOH",
+   "reference_md5": "d2f32c171a6f8b0b9cd863ea0d35813c",
+   "tested_mark": false
+  },
+  {
+   "mix": "SPDNUKOH",
+   "reference_md5": "d1e5903ea9f80b1702549f3f363633bb",
+   "tested_mark": false
+  },
+  {
+   "mix": "SPWNUKOH",
+   "reference_md5": "fa85db8463375ae51543564e59ad01b3",
+   "tested_mark": false
+  },
+  {
+   "mix": "SPMNLCIVUKOH",
+   "reference_md5": "02ee37064313e10b8dc0905a1061f849",
+   "tested_mark": false
+  },
+  {
+   "mix": "SMNLFIVU",
+   "reference_md5": "a704309e0ec275314ba2cbd79efbce0a",
+   "tested_mark": false
   }
  ],
  "measured": {
