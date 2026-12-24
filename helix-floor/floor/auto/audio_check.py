@@ -9,6 +9,7 @@ says which sources must arrive where (and that everything else stays silent). Ru
                       card is never opened). HELIX alone: the Floor's USB in -> DSP -> USB out (group usb-loop);
                       WING alone: the analog and S/PDIF I/O, the Floor's USB used for control only (group analog).
   --repeat N          run the selection N times (a rare fault needs many runs)
+  --firmware NAME     what is on the Floor, for the files (needed on stock: its tag can't be read)
   --out DIR           where a failed case's files go (default checks/audio-<time>, made at the first failure):
                       <case>.npz     the recordings, one array per output, 48 kHz
                       <case>.json    what is needed to run it again: the case, every tone played (card, channel, Hz,
@@ -705,6 +706,8 @@ def main(argv=None):
     ap.add_argument("--only", choices=tuple(CARDS), help="open this sound card only")
     ap.add_argument("--repeat", type=int, default=1, help="run the selection this many times")
     ap.add_argument("--out", help="folder for a failed case's files")
+    ap.add_argument("--firmware", help="what is on the Floor: goes into the files instead of the tag read from its "
+                                       "screen memory (stock firmware can't be read that way: always give it there)")
     ap.add_argument("--again", metavar="FILE.json", help="run the case saved in this file")
     a = ap.parse_args(argv)
     out = a.out or time.strftime("checks/audio-%Y%m%d-%H%M%S")
@@ -778,7 +781,7 @@ def main(argv=None):
                     print("\n".join(lines), flush=True)
                     kernel += k or []
             if docs:                                     # (last: it uses the screen mirror, which no case does)
-                tag = firmware_tag(u)
+                tag = a.firmware or firmware_tag(u)
                 print(f"firmware tag: {tag or '(none: stock string)'}", flush=True)
                 for p in docs:
                     add_to(p, firmware_tag=tag)
