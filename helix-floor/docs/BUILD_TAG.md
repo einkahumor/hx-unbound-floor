@@ -75,6 +75,9 @@ features before that. Start a new code when the work moves to a new feature, and
 | `BT` | Build tags rebased on upstream main for the PR (`--tag`, BT_TEST1.md on `build-log`, branch `floor-build-tag`) |
 | `USF` | USB stall fix in the audio core (`usb_stall_fix.py`, USF_TEST1.md, branch `floor-usb-stall-fix`); USF1 is stock + this fix only |
 | `UCF` | USB click fix in the audio core (`usb_click_fix.py`, UCF_TEST1.md, branch `floor-usb-click-fix`); UCF1 has the stall fix too |
+| `UCF` | USB click fix and USB stall fix (`models/usb_fix.py`, USB_FIX_MODELS.md, branch `claude/wonderful-mayer-ywg9w7`) |
+| `USF` | USB stall fix only (`models/usb_fix.py --no-click`, USB_FIX_MODELS.md, branch `claude/wonderful-mayer-ywg9w7`) |
+| `BT` | the build tag alone on a stock file (`models/usb_fix.py --no-stall --no-click`, USB_FIX_MODELS.md, branch `claude/wonderful-mayer-ywg9w7`) |
 
 | Tag | Build | Status |
 |---|---|---|
@@ -102,3 +105,21 @@ features before that. Start a new code when the work moves to a new feature, and
 | BT3 | BT1 without the metronome (`METRONOME=0`, mix SPMN, `floor-build-tag` d1ff67c), `ee60eb8b` | built 2026-12-23, flashed 2026-12-23 21:14 from the Pi; suite R PASSED; USB loop x 10 with both cards: 1 stall in about 162 opens, 77/80 (2 clicks): the metronome is not the stall's cause, or not the only one (BT_TEST3.md) |
 | USF1 | stock 3.80.0 + the USB stall fix, nothing else from HX Unbound but the tag, `f58f1782` | built 2026-12-24, flashed 2026-12-24 from the Pi; the stall is gone: PASSED (scripted): 0 in 18,000 busy control reads, stock 118 in 9000; clicks as on stock, as expected (16 of 20 runs, stock 19 of 20) (USF_TEST1.md) |
 | UCF1 | USF1 + the USB click fix (stock 3.80.0, both fixes and the tag), `1958c967` | built 2026-12-24, flashed 2026-12-24 from the Pi; scripted steps PASSED 2026-12-24: 0 clicks in 30 one-minute runs and in one hour with a busy editor, 0 stalls in 9000 busy reads, USB loop 80/80; by hand and HX Edit open (UCF_TEST1.md) |
+| UCF1 (Helix LT) | stock + click fix + stall fix, `50503869` | built 2026-12-24, not flashed |
+| UCF1 (Helix Rack) | stock + click fix + stall fix, `00b5aca5` | built 2026-12-24, not flashed |
+| UCF1 (HX Stomp) | stock + click fix + stall fix, `fe897eeb` | built 2026-12-24, not flashed |
+| UCF1 (HX Stomp XL) | stock + click fix + stall fix, `e3774c3f` | built 2026-12-24, not flashed |
+| USF1 (HX Effects) | stock + stall fix (no USB audio, so no click), `cf8f632a` | built 2026-12-24, not flashed |
+| BT4 (Helix LT) | stock + tag, `b0ac2112` | built 2026-12-24, not flashed |
+| BT4 (Helix Rack) | stock + tag, `165ed9a3` | built 2026-12-24, not flashed |
+| BT4 (HX Stomp) | stock + tag, `04ab8814` | built 2026-12-24, not flashed |
+| BT4 (HX Stomp XL) | stock + tag, `18795718` | built 2026-12-24, not flashed |
+| BT4 (HX Effects) | stock + tag, `19c91615` | built 2026-12-24, not flashed |
+| BASE1 (no tag) | `hx-unbound-for-all` with no new option = upstream main 0a172e5's mix SPMN, byte for byte, `cf799a52` | built 2026-12-24; flash started 2026-12-24 21:48 from the Pi (recovery UCF1 `1958c967`) |
+| USB1 (no tag) | BASE1 + USB fixes (mix SPMNU), `126cfb46` | built 2026-12-24 |
+| TAG1 | USB1 + the build tag (mix SPMNU, `--tag`), `f76d6130` | built 2026-12-24 |
+| HGK1 | TAG1 + Hard Gate with a key, mono and stereo (SPMNUK; stereo id 518, no Digital keys), `69916139` | built 2026-12-24 |
+| HPM1 | HGK1 + Headphones Monitor 4..7 (SPMNUKH), `ff1fe8a2` | built 2026-12-24 |
+| KLO2 | HPM1 + Key Listen Output on the settings framework (SPMNUKOH), `e8535927` | built 2026-12-24 |
+| DSP1 | KLO2 with the DSP meter alone, no Focus View (SPDNUKOH), `a7ff03c0` | built 2026-12-24 |
+| FOC1 | KLO2 with Focus View alone, no meter (SPWNUKOH), `acf75dad` | built 2026-12-24 |
