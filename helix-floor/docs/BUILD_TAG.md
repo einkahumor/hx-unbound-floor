@@ -116,10 +116,12 @@ features before that. Start a new code when the work moves to a new feature, and
 | BT4 (HX Stomp XL) | stock + tag, `18795718` | built 2026-12-24, not flashed |
 | BT4 (HX Effects) | stock + tag, `19c91615` | built 2026-12-24, not flashed |
 | BASE1 (no tag) | `hx-unbound-for-all` with no new option = upstream main 0a172e5's mix SPMN, byte for byte, `cf799a52` | built 2026-12-24, flashed 2026-12-24 21:48-22:07 from the Pi (5773 steps, 17.7 min); suites R+E PASSED 2026-12-24 (17 PASS, 8 SKIP: no Hard Gate Key, no EXP command; the tag check then only knew tagged builds, fixed and re-run) |
-| USB1 (no tag) | BASE1 + USB fixes (mix SPMNU), `126cfb46` | built 2026-12-24; flash started 2026-12-24 22:20 from the Pi (recovery BASE1) |
-| TAG1 | USB1 + the build tag (mix SPMNU, `--tag`), `f76d6130` | built 2026-12-24 |
-| HGK1 | TAG1 + Hard Gate with a key, mono and stereo (SPMNUK; stereo id 518, no Digital keys), `69916139` | built 2026-12-24 |
-| HPM1 | HGK1 + Headphones Monitor 4..7 (SPMNUKH), `ff1fe8a2` | built 2026-12-24 |
-| KLO2 | HPM1 + Key Listen Output on the settings framework (SPMNUKOH), `e8535927` | built 2026-12-24 |
-| DSP1 | KLO2 with the DSP meter alone, no Focus View (SPDNUKOH), `a7ff03c0` | built 2026-12-24 |
-| FOC1 | KLO2 with Focus View alone, no meter (SPWNUKOH), `acf75dad` | built 2026-12-24 |
+| USB1 (no tag) | BASE1 + USB fixes (mix SPMNU), `126cfb46` | built 2026-12-24, flashed 2026-12-24 22:13-22:32 from the Pi (17.7 min); PASSED 2026-12-24: basics 11/11, 0 stalls in 9000 reads, 0 slips in 2 one-minute runs with an editor session open |
+| TAG1 | USB1 + the build tag (mix SPMNU, `--tag`), `f76d6130` | built 2026-12-24; flash started 2026-12-24 22:38 from the Pi (recovery USB1) |
+| HGK1 | TAG1 + Hard Gate with a key, mono and stereo (SPMNUK; stereo id 518, no Digital keys), `4ae2abbb` | built 2026-12-24; rebuilt with the hard gate's DSP code in place of dead stock code (Entry 2 keeps its size) before any flash |
+| HPM1 | HGK1 + Headphones Monitor 4..7 (SPMNUKH), `26f78534` | built 2026-12-24 |
+| KLO2 | HPM1 + Key Listen Output on the settings framework (SPMNUKOH), `053d3703` | built 2026-12-24 |
+| DSP1 | KLO2 with the DSP meter alone, no Focus View (SPDNUKOH), `0e9ac212` | built 2026-12-24 |
+| FOC1 | KLO2 with Focus View alone, no meter (SPWNUKOH), `725f000f` | built 2026-12-24 |
+| ALL1 | every option without NAM Full (SPMNLCIVUKOH), `0f366c4e` | built 2026-12-24 |
+| NFU1 | every option NAM Full allows (SMNLFIVU), `7b00e517` | built 2026-12-24 |
