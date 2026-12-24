@@ -11,10 +11,11 @@ On the Pi, best under watched.sh (records the USB traffic round every find).
         helix         the Floor alone, the WING's audio stays closed
       --no-session: without the editor session (no control traffic to the Floor at all); "loop" is not possible then.
 
-  usb_hunt.py slip [--minutes 10] [--with-wing]
+  usb_hunt.py slip [--minutes 10] [--with-wing] [--busy]
       Plays steady tones into USB 3..8 without a break and checks every sample that comes back: path 1 USB 3/4 -> USB
       1/2, path 2 USB 5/6 -> USB 3/4. A wrong sample is printed with the USB input it belongs to. --with-wing: the
-      WING plays and records too.
+      WING plays and records too. --busy: the editor session asks for the current preset's name all the time (more USB
+      work for the Floor's audio core).
 
   usb_hunt.py control [--requests 3000]
       The stall without any audio: reads the Floor's device descriptor (what every computer does when it is plugged in;
@@ -319,7 +320,11 @@ def hunt_slip(a, fl):
     t0 = time.monotonic()
     try:
         while time.monotonic() - t0 < a.minutes * 60:
-            fl.keep(.05)
+            if a.busy:
+                for _ in range(10):
+                    fl.u.current()
+            else:
+                fl.keep(.05)
             try:
                 b = q.get_nowait()
             except queue.Empty:
@@ -353,7 +358,8 @@ def hunt_slip(a, fl):
     finally:
         end.set()
         stop(rec, play, *wing)
-    print(f"slip: {slips} in {seconds - 2} s checked{' with the WING streaming' if a.with_wing else ', the WING closed'}")
+    print(f"slip: {slips} in {seconds - 2} s checked{' with the WING streaming' if a.with_wing else ', the WING closed'}"
+          f"{', the editor session busy' if a.busy else ''}")
     return slips
 
 
@@ -366,6 +372,7 @@ def main():
     ap.add_argument("--no-session", action="store_true")
     ap.add_argument("--minutes", type=float, default=10)
     ap.add_argument("--with-wing", action="store_true")
+    ap.add_argument("--busy", action="store_true")
     ap.add_argument("--requests", type=int, default=3000, help="control: per mode")
     ap.add_argument("--digital-out", choices=("spdif", "aes"))
     ap.add_argument("--out", default=".")
