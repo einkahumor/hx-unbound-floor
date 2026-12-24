@@ -3,9 +3,11 @@
 
   usb_stall.py FILE.pcap              the slowest control request to the Floor, and what every endpoint of the Floor and
                                       the WING did before, during and after it (who stopped answering, who started again)
-  usb_stall.py FILE.pcap --data       is what the Pi sent to the Floor right? Every 8-channel frame of each playback
+  usb_stall.py FILE.pcap --data [--steady]
+                                      is what the Pi sent to the Floor right? Every 8-channel frame of each playback
                                       is compared with the tones audio_check.py plays (USB 3..8): a frame that differs is
-                                      the Pi's fault, a click without one is made later, in the Floor
+                                      the Pi's fault, a click without one is made later, in the Floor. --steady: the
+                                      tones of usb_hunt.py slip / clock (without a break)
 
 Needs numpy.
 """
@@ -100,7 +102,7 @@ def wanted():
     return np.round(a * ramp[:, None] * FULL).astype("<i4")
 
 
-def data(path):
+def data(path, steady=False):
     dev, plays, last = floor_dev(records(path)), [], None
     bad_len = 0
     for h, d in records(path):
@@ -115,7 +117,8 @@ def data(path):
         for i in iso:
             bad_len += int(i["len"]) % 32 != 0
             plays[-1][1].append((t, body[i["off"]:i["off"] + i["len"]]))
-    want = wanted()
+    want = wanted() if not steady else np.round(np.stack(
+        [LEVEL * np.sin(2 * np.pi * f * np.arange(RATE) / RATE) for f in HZ], 1) * FULL).astype("<i4")
     print(f"packets that aren't whole frames: {bad_len}")
     for t, parts in plays:
         times = np.concatenate([np.full(len(p) // 32, x) for x, p in parts])
@@ -125,6 +128,20 @@ def data(path):
         print(f"playback from {when(t)}: {len(x)} frames; packets by frames in them: "
               + ", ".join(f"{i}: {n}" for i, n in enumerate(sizes) if n))
         if not len(some):
+            continue
+        if steady:                                           # (the second repeats: one place in it fits all the frames)
+            best = None
+            for i0 in some[len(some) // 2:][:50]:            # (a wrong frame can't be the key: try a few)
+                for k in np.where((want == x[i0]).all(1))[0]:
+                    diff = (x[some[0]:some[-1] + 1] != want[(np.arange(some[0], some[-1] + 1) - i0 + k) % RATE]).any(1)
+                    if best is None or diff.sum() < best.sum():
+                        best = diff
+            if best is None:
+                print("  not usb_hunt.py's steady tones")
+                continue
+            print(f"  frames {some[0]}..{some[-1]} against the steady tones: {int(best.sum())} differ")
+            for i in (np.where(best)[0] + some[0])[:8]:
+                print(f"    {when(times[i])} frame {i}: sent {(x[i] / FULL).round(5).tolist()}")
             continue
         # the place in the file: match one window, then compare all of it
         i0 = int(some[len(some) // 2])
@@ -154,5 +171,9 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("file")
     ap.add_argument("--data", action="store_true")
+    ap.add_argument("--steady", action="store_true")
     a = ap.parse_args()
-    (data if a.data else stall)(a.file)
+    if a.data:
+        data(a.file, a.steady)
+    else:
+        stall(a.file)
