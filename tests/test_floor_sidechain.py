@@ -467,7 +467,7 @@ def test_stereo_stock_model(stock):
     import graph_lib as gl
     data, _ = pa.load_l6ia_from_any(stock)
     b0 = gl.blob(gl.e2_words(pa.get_entry_swapped(data, 5)), 0)
-    for m in (sc.MONO, sc.STEREO, sc.NOISE, sc.NOISE_ST):
+    for m in (sc.MONO, sc.STEREO, sc.NOISE, sc.NOISE_ST, sc.COMP, sc.COMP_ST):
         sc.check_stock_gate(b0, m)                     # header, types, kinds, every member's buffers
 
 
@@ -677,3 +677,164 @@ def test_noise_core_keeps_the_key(stock):
     pm, dm = gl.ldr_view(gl.e2_words(sc.e2_payload(data)))
     r = noise_core_sim.run(pm, dm)
     assert len(r) == 3 and all(r.values()), r
+
+
+# ---- NAM_KEY_COMP=1: Deluxe Comp Key and Stereo (docs/DCK_TEST1.md) ----
+CK_ENV = {**NK_ENV, "NAM_KEY_COMP": "1"}
+
+
+@pytest.fixture(scope="module")
+def built_ck(built_nk):
+    d = built_nk[0]
+    log_sc = run(FLOOR / "stage_sidechain.py", d / "s2.l6ia", d / "ck3.l6ia", env=CK_ENV)
+    log_main = run(FLOOR / "stage_main.py", d / "ck3.l6ia", d / "ck4.l6ia", env=CK_ENV)
+    log_g = run(FLOOR / "stage_sidechain.py", "--graphs", d / "ck4.l6ia", d / "ck5.l6ia", env=CK_ENV)
+    return d, log_sc, log_main, log_g
+
+
+def walk(b0, comp, key=None, ports=()):
+    """What a composite computes, as text: each member in order on its buffers. A member with an enable runs when its
+    root port says so (ports: the ones that are 1). key: InputTap's signal (None = Self: the buffer stays).
+    -> ([outputs], what ListenWrite reads)."""
+    import graph_lib as gl
+    import key_listen as kl
+    buf, out, heard = {}, None, None
+    names = {sc.ABS: "abs", sc.MAX: "max", sc.BIQUAD: "eq", sc.SUM: "mix", sc.COMP_CORE: "comp", sc.LEVEL: "level", 0: ""}
+    for r in gl.table(b0, comp):
+        i, o = gl.io(b0, r, 7), gl.io(b0, r, 9)
+        if r[1]:
+            word = sc.port_of(b0, r)
+            if (word >> 1 in ports) == bool(word & 1):
+                continue
+        if r[4] == 4:
+            buf.update(zip(o, ("L", "R")))
+        elif r[4] == 8:
+            out = [buf[k] for k in i]
+        elif r[6] == it.TAP_ID:
+            buf[o[0]] = key or buf[o[0]]
+        elif r[6] == kl.LW_ID:
+            heard = buf[i[0]]
+        else:
+            a = ",".join(buf[k] for k in i)
+            buf[o[0]] = f"{names[r[6]]}({a})" if r[6] else a
+    return out, heard
+
+
+def test_deluxe_comp_layouts():
+    """A new member 1 makes the raw key buffer; ListenWrite right after the key filters; 7 stock knobs, so Key 8 ..
+    Listen 11; Key Listen on the first free root port."""
+    a, b = sc.Layout(True, True, model=sc.COMP), sc.Layout(True, True, model=sc.COMP_ST)
+    assert a.plan == [0, "pre", "tap", "filter", "filter", "lw", 1, 2, 3, 4, 5, 6, 7]
+    assert b.plan == [0, "pre", "tap", "filter", "filter", "lw", 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    assert a.dropped == set() and b.dropped == {2, 4, 5} and a.lw_member == b.lw_member == 5
+    assert (a.cost, b.cost) == (275, 397) and a.port == b.port == 2
+    assert a.n_par == b.n_par == a.listen_slot == b.listen_slot == 11 and a.key_slot == 8
+    assert (sc.COMP.pid, sc.COMP_ST.pid) == (586, 587) and sc.Layout(True, True).port == 0     # fixed: presets name them
+    assert all(m.pid in sc.RECLAIM for m in (sc.COMP, sc.COMP_ST))
+
+
+def test_reclaimed_ids_belong_to_hidden_models(stock):
+    """RECLAIM's stock models: in Table 1 under that id, in no browser list, and the id in no compare of the code
+    (cmp with the id, or a range test: subtract a base, compare with a count)."""
+    import patch_amp as pa
+    import stage_main as sm
+    capstone = pytest.importorskip("capstone")
+    data, _ = pa.load_l6ia_from_any(stock)
+    im, db = sm.Image(pa.get_entry_swapped(data, 0)), pa.parse_entry3_full(pa.get_entry_swapped(data, 4))
+    rows = [struct.unpack('<IHHI', im.rd(im.u32(sm.TAB1_BASE_PTRS[0]) + 12 * i, 12)) for i in range(823)]
+    lays = [sc.Layout(True, True, model=m) for m in (sc.MONO, sc.COMP, sc.COMP_ST)]
+    assert sc.reclaimed(im, sm, db, rows, lays) == [586, 587]
+    assert sc.reclaimed(im, sm, db, rows, lays[:1]) == []
+    md = capstone.Cs(capstone.CS_ARCH_ARM, capstone.CS_MODE_THUMB | capstone.CS_MODE_MCLASS)
+    md.skipdata = True
+    for _, p, n, va, _ in im.segs:
+        lo = 0x2807BDC0 - va if va == 0x28000000 else 0            # (seg2 starts with the unused copy of Entry 2)
+        last, less = {}, {}
+        for i in md.disasm(bytes(im.b[p + lo:p + n]), va + lo):
+            nums = i.op_str.rsplit("#", 1)
+            val = int(nums[1], 0) if len(nums) == 2 and nums[1].replace("x", "0").isalnum() and nums[1][:1].isdigit() else None
+            if i.mnemonic in ("movw", "mov.w"):
+                last[i.op_str.split(",")[0]] = (i.address, val)
+            elif i.mnemonic.startswith("sub") and val and i.op_str.count(",") == 2:
+                less[i.op_str.split(",")[0]] = (i.address, val)
+            elif i.mnemonic.startswith("cmp"):
+                at, base = less.get(i.op_str.split(",")[0], (0, 0))
+                if val is not None and i.address - at <= 12 and base >= 256 and val < 64:     # (a family of ids)
+                    assert not [p_ for p_ in sc.RECLAIM if base <= p_ <= base + val], f"{i.address:#x}: {base} + {i.op_str}"
+                regs = [last.get(x.strip(), (0, None)) for x in i.op_str.split(",")]
+                near = [v for at, v in regs if i.address - at <= 12]
+                assert not {val, *near} & set(sc.RECLAIM), f"{i.address:#x} {i.mnemonic} {i.op_str}"
+
+
+def test_deluxe_comp_stage_and_check(built_ck):
+    d, log_sc, log_main, log_g = built_ck
+    assert "'Deluxe Comp Key' (HD2_CompressorDeluxeCompKeyMono)" in log_sc and "'Deluxe Comp Key Stereo'" in log_sc
+    assert "preset id 586, DSP cost 275" in log_main and "preset id 587, DSP cost 397" in log_main and "6 items" in log_main
+    assert "hidden stock models on preset ids [586, 587] removed" in log_main
+    import patch_amp as pa
+    import listen_table_arm as lt
+    rows = lt.build([("", 382, 8), ("", 383, 8), ("", 381, 6), ("", 605, 6), ("", 586, 10), ("", 587, 10)])[0]
+    e0 = pa.get_entry_swapped(pa.load_l6ia_from_any(str(d / "ck5.l6ia"))[0], 0)
+    assert e0.count(rows) == 1                                                                 # the guards' table
+    out = run(FLOOR / "stage_sidechain.py", "--check", d / "ck5.l6ia", env=CK_ENV)
+    assert "'Deluxe Comp Key' on composite" in out and "preset id 586" in out and "preset id 587" in out
+
+
+def test_deluxe_comp_only_adds(built_ck):
+    """Against the Noise Gate Key build: no DSP code (Entry 2 the same); the four gates as they were."""
+    import patch_amp as pa
+    import graph_lib as gl
+    d = built_ck[0]
+    a, _ = pa.load_l6ia_from_any(str(d / "nk5.l6ia"))
+    b, _ = pa.load_l6ia_from_any(str(d / "ck5.l6ia"))
+    assert [k for k in range(16) if pa.get_entry_swapped(a, k) != pa.get_entry_swapped(b, k)] == [0, 4, 5]
+    wa, wb = gl.e2_words(pa.get_entry_swapped(a, 5)), gl.e2_words(pa.get_entry_swapped(b, 5))
+    da, db_ = pa.parse_entry3_full(pa.get_entry_swapped(a, 4)), pa.parse_entry3_full(pa.get_entry_swapped(b, 4))
+    noff = lambda ps: repr([{x: q[x] for x in q if x != 'off'} for q in ps])
+    for m in (sc.MONO, sc.STEREO, sc.NOISE, sc.NOISE_ST):
+        ka, kb = pa.find_model(da, m.name), pa.find_model(db_, m.name)
+        assert ka['blob_index'] == kb['blob_index'] and gl.blob(wa, ka['blob_index']) == gl.blob(wb, kb['blob_index'])
+        assert noff(ka['params']) == noff(kb['params'])
+
+
+def test_deluxe_comp_signal_path(built_ck):
+    """What reaches the compressor: with a key, only the filtered key's level; with Self, the block's own signal, as
+    the stock block. Key Listen hears the filtered key before the rectifier. Every stock knob reaches the same
+    member types as in the stock blob."""
+    import patch_amp as pa
+    import graph_lib as gl
+    import model_blob as mb
+    data, _ = pa.load_l6ia_from_any(str(built_ck[0] / "ck5.l6ia"))
+    w = gl.e2_words(pa.get_entry_swapped(data, 5))
+    b0 = gl.blob(w, 0)
+    db = pa.parse_entry3_full(pa.get_entry_swapped(data, 4))
+    comp = lambda name: (lambda b: b[b[2] + 1])(gl.blob(w, pa.find_model(db, name)['blob_index']))
+    out = lambda x, det: f"level(mix({x},comp({x},abs(eq(eq({det}))))))"
+    a, b = comp(sc.COMP.name), comp(sc.COMP_ST.name)
+    assert walk(b0, sc.COMP.comp) == (["level(mix(L,comp(L,abs(L))))"], None)                  # stock
+    assert walk(b0, sc.COMP_ST.comp)[0] == [f"level(mix({x},comp({x},max(abs(L),abs(R)))))" for x in "LR"]
+    assert walk(b0, a, "KEY", {2}) == ([out("L", "KEY")], "eq(eq(KEY))")
+    assert walk(b0, a, None, {2}) == ([out("L", "L")], "eq(eq(L))")
+    assert walk(b0, b, "KEY", {2}) == ([out("L", "KEY"), out("R", "KEY")], "eq(eq(KEY))")
+    assert walk(b0, b, None, {2}) == ([out("L", "mix(L,R)"), out("R", "mix(L,R)")], "eq(eq(mix(L,R)))")
+    assert walk(b0, a, "KEY")[1] is walk(b0, b, "KEY")[1] is None                              # Key Listen Off
+    for m in (sc.COMP, sc.COMP_ST):
+        got = []
+        for name in (m.src, m.name):
+            blob = gl.blob(w, pa.find_model(db, name)['blob_index'])
+            t, x = gl.table(b0, blob[blob[2] + 1]), mb.Blob.load(blob)
+            assert not mb.stock_rules(x)
+            got.append(sorted((s, t[p[0] - 1][6] if p[0] else -1, pid) for p, pid, _, _, ss in sc.writers_of(x) for s in ss if s <= 7))
+        assert got[0] == got[1] and {s for s, _, _ in got[0]}, m.name
+        assert [p['name'] for p in pa.find_model(db, m.name)['params']][7:] == ["Key", "KeyLowCut", "KeyHighCut", "KeyListen"]
+
+
+def test_rectifier_in_place(stock):
+    """The stock |x| member (0x239d) run on its own input buffer, as the new composites use it."""
+    import graph_lib as gl
+    import noise_core_sim as ns
+    import patch_amp as pa
+    data, _ = pa.load_l6ia_from_any(stock)
+    pm, dm = gl.ldr_view(gl.e2_words(sc.e2_payload(data)))
+    x = [(-1) ** k * (k + 1) / 20 for k in range(16)]
+    assert ns.member(pm, dm, sc.ABS, x) == pytest.approx([abs(v) for v in x], abs=1e-6)

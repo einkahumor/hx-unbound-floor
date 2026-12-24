@@ -43,6 +43,22 @@ def _run(pm, dm, entry, audio, key):
     return abs(ssim.b2f(mem[OUT + 15])), bool(touched & set(range(IN, IN + 32)))
 
 
+def member(pm, dm, typ, x):
+    """One call of a member without state whose output buffer is its input buffer."""
+    (row,) = [k for k in range(ROWS) if dm.get(REGISTRY + 8 * k) == typ]
+    s = ssim.Sim()
+    s.pm.update(pm)
+    s.dm.update(dm)
+    for k, v in ((5, 0), (6, 1), (7, 0xffffffff), (13, 0), (14, 1), (15, 0xffffffff)):
+        s.set(0x20 + k, v)
+    for reg, v in ((0x16, 0x9000), (0x17, 0x9000), (0x40, STATE), (0x41, IN), (0x42, IN), (0x48, PMEM)):
+        s.set(reg, v)
+    for k, v in enumerate(x):
+        s.dm[IN + k] = ssim.f2b(v)
+    s.call(dm[REGISTRY + 8 * row + PROCESS], limit=5000)
+    return [ssim.b2f(s.dm[IN + k]) for k in range(len(x))]
+
+
 def run(pm, dm, core=NOISE_CORE):
     """pm / dm: Entry 2's loader view. -> {what: held}."""
     (row,) = [k for k in range(ROWS) if dm.get(REGISTRY + 8 * k) == core]

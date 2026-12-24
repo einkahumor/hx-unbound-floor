@@ -206,12 +206,22 @@ four kinds of broken InputTap code, five of broken Key Listen code and seven of 
 
 - **Preset ids:** ids must be ≤ 832, and only 10 are free in stock. NAM takes 380, 516, 572 and 768, and Hard Gate
   Key takes 382, Hard Gate Key Stereo 383, Noise Gate Key 381 and 605. Current main's NAM blocks also take 383 and
-  517, so there Hard Gate Key Stereo moves to 518 and **no id is left** for another model without a larger id range
-  (the maps at `0x284c8758` and `0x284e575c`, 833 entries each).
+  517, so there Hard Gate Key Stereo moves to 518 and no free id is left.
+  - **A larger range is not worth it:** 833 is also the firmware's "no model" value (`movw #0x341` in about 20 places), some
+    30 compares test 832, and the per-model tables (`0x284c8758`, `0x284e575c`, `0x283c6ae8`) and a stored record of
+    0x122 bytes per id have 833 entries.
+  - **Instead, ids of hidden stock models** (`RECLAIM`): 21 stock models are in no browser list. Eight are the DSP
+    flow's own, and three are old versions that old presets may name (325..327). Of the other ten, 570 / 571 are tested
+    as loopers and 577..579 as poly pitch models. **568, 569, 586, 587 and 606 are in no compare.** Deluxe Comp Key takes 586
+    and 587 (Transient Shaper Mono / Stereo); 568, 569 (Shuffling Delay) and 606 (Dlx Room, stereo) are left. The
+    hidden model's Table 1 row goes; its database entry, blob and Table 2 row stay.
 - **Planned steps** (each its own flag and build):
   - `NAM_KEY_FILTERS`: Key Low/High Cut (built: KF1);
   - `NAM_KEY_LISTEN`: Key Listen with all its guards, headphones only (built: KL1);
   - `NAM_KEY_LISTEN_OUT`: Listen output routing (built: KLO1);
   - `NAM_KEY_STEREO`: Hard Gate Key Stereo (HGS1);
+  - `NAM_KEY_NOISE`: Noise Gate Key and Stereo (built: NGK1, `NGK_TEST1.md`);
+  - `NAM_KEY_COMP`: Deluxe Comp Key and Stereo (built: DCK1, `DCK_TEST1.md`), the first model with a `Front`: a new
+    first member that makes the raw key buffer, for stock blocks that rectify or filter their input right away;
   - then more keyed blocks (owner's ranking 2026-12-15: last of seven items).
 - **HX Edit:** HX Unbound's editor doesn't list Hard Gate Key yet.

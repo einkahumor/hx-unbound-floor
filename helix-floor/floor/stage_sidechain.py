@@ -61,21 +61,39 @@ KEY_LISTEN = kl.ENABLED
 KEY_LISTEN_OUT = klo.ENABLED                   # step 4: Listen Output routing (key_listen_out.py)
 KEY_STEREO = os.environ.get("NAM_KEY_STEREO") == "1"   # Hard Gate Key Stereo (docs/HGK_STEREO_PLAN.md, HGS1)
 KEY_NOISE = os.environ.get("NAM_KEY_NOISE") == "1"     # Noise Gate Key (+ Stereo with NAM_KEY_STEREO; docs/NGK_TEST1.md)
+KEY_COMP = os.environ.get("NAM_KEY_COMP") == "1"       # Deluxe Comp Key (+ Stereo with NAM_KEY_STEREO; docs/DCK_TEST1.md)
 KEY_TITLE = os.environ.get("NAM_KEY_TITLE") == "1"     # picker names Model.picker; title / icon: key_title_arm.py (HGT1)
 FOLDER = (3, "Sidechain" if KEY_TITLE else "Sidechain/Key")   # category 3 = Dynamics (Mono, Stereo, Legacy): its 4th
 #                                              folder (NAM_KEY_TITLE, HGT1: "Sidechain", owner 2026-12-16)
 # Preset id: fixed (saved presets name it). Ids must be <= 832 (a reverse map of 833 entries, FINDINGS.md); stock
 # leaves 380..383, 516..518, 572, 605, 768 free; NAM takes 380 (A2 Lite), 516, 572 (Lite 16 / 14), 768 (Pedal).
+# With those gone, a model takes the id of a stock model that no menu shows (RECLAIM): its Table 1 row goes, so its
+# name has no preset id; its database entry, blob and Table 2 row stay. Checked in 3.80.0 (docs/SIDECHAIN.md): of the
+# hidden models only 568, 569, 586, 587 and 606 are never tested by the code (570 / 571 count as loopers, 577..579 as
+# poly pitch models).
+RECLAIM = {586: "HD2_CompressorTransientShaperMono", 587: "HD2_CompressorTransientShaperStereo"}
+COST_PRE = 10                                 # Front's added copy or sum (one 16-sample loop)
 COST_TAP, COST_FILT = 25, 55                  # InputTap at most 315 instructions a call (~0.2% of a DSP, ~19 units
 #                                                of 9,000), rounded up with a margin; the two biquads + 55 (GK11:
 #                                                Hard Gate 115 -> 170). Key Listen: kl.COST_ADD.
 CORE, LEVEL, SUM = 0x23f0, 0x80, 0x89
+COMP_CORE, ABS, MAX = 0x271a, 0x239d, 0x239e    # Deluxe Comp's core: [audio, detector]; |x|; the larger of two (sample)
 NOISE_CORE = 0x2720                            # Noise Gate's core: inputs [audio, key] as Hard Gate's
 TAP_MEMBER = 2                                 # after member 1, whose output list is the key buffer in every model
 TAP_PATH = TAP_MEMBER + 1                      # paths are 1-based member numbers
 KEY_NAME = "Key"
 # A model's added knobs follow its n_src stock ones: Key, Low Cut, High Cut, Key Listen (Layout.key_slot, .filters,
 # .listen_slot). Hard Gate: 5 stock knobs, so Key 6, the cuts 7 / 8, Listen 9 (FILTERS and kl.SLOT say the same).
+
+
+class Front:
+    """For a stock model without a raw key buffer (Deluxe Comp: member 1 already writes |audio|). A new member 1 makes
+    one: a copy of a stock gate's (`src` = that gate: Hard Gate Mono's self copy or Hard Gate Stereo's L + R sum)
+    from the block's input to buffer `key`. drop = the stock members left out; rewire = {stock member: its new
+    (in buffers, out buffers)}: the first one kept reads the key buffer. Key Listen's ListenWrite then sits right
+    after the key filters, because the stock members after them write over the key buffer."""
+    def __init__(self, src, key, drop, rewire):
+        self.src, self.key, self.drop, self.rewire = src, [key], drop, rewire
 
 
 class Model:
@@ -86,9 +104,11 @@ class Model:
     folder = the stock model's Dynamics folder (0 Mono, 1 Stereo), whose browser item is copied.
     picker = the folder item's name with NAM_KEY_TITLE=1 (HGT1; the title then shows TITLE, key_title_arm.py);
     n_src = the stock model's number of parameters; core, level = its core's and Level's member types;
-    title = the block's title with NAM_KEY_TITLE=1 (one for the mono and the stereo model)."""
+    title = the block's title with NAM_KEY_TITLE=1 (one for the mono and the stereo model);
+    front = a Front, when member 1's output is not a raw key; ports = the stock composite's root ports (Key Listen
+    takes the next one)."""
     def __init__(self, src, name, display, short, pid, src_cost, comp, n_buf, io, tree, meter, folder, picker=None,
-                 n_src=5, core=CORE, level=LEVEL, title="Hard Gate Key"):
+                 n_src=5, core=CORE, level=LEVEL, title="Hard Gate Key", front=None, ports=0):
         self.n_src, self.core, self.level, self.title = n_src, core, level, title
         self.src, self.name, self.display, self.short = src, name, display, short
         self.picker = picker or display
@@ -96,7 +116,8 @@ class Model:
         self.io, self.tree, self.meter, self.folder = io, tree, meter, folder
         self.types = [t for t, _, _, _ in io]
         self.kinds = [k for _, k, _, _ in io]
-        self.key = io[1][3]                    # the key buffer
+        self.front, self.ports = front, ports
+        self.key = front.key if front else io[1][3]    # the key buffer
         assert len(short) <= 16 and len(display) <= 25 and len(self.picker) <= 25 and io[0][1] == 4 and io[-1][1] == 8
 
 
@@ -117,6 +138,27 @@ NOISE = Model("HD2_GateNoiseGateMono", "HD2_GateNoiseGateKeyMono", "Noise Gate K
 NOISE_ST = Model("HD2_GateNoiseGateStereo", "HD2_GateNoiseGateKeyStereo", "Noise Gate Key Stereo", "NoiseGate Key St",
                  605, 190, 0x600042, 5, [(NOISE_CORE,) + x[1:] if x[0] == CORE else x for x in STEREO.io],
                  [3, 4, 7, 8], 7, 1, "Noise Gate Stereo", 3, NOISE_CORE, title="Noise Gate Key")
+# NAM_KEY_COMP=1: Deluxe Comp. Stock mono: |audio| -> [1], two filters on it (off: root ports 0, 1), the core on
+# [audio, 1], Mix, Level. Here: audio -> [1], InputTap, the key filters, ListenWrite, then |x| in place and the rest.
+# Stock stereo: |R| -> [2], |L| -> [3], the larger -> [3]. Here one key for both sides, as Hard Gate Stereo: L + R
+# (-6 dB each) -> [3], InputTap .., |x| in place, the rest; so with Key = Self a wide signal is detected lower than
+# in the stock block (the same when L = R). Preset ids: RECLAIM.
+_CP, _BQ, _MIX = 0x0, 0x102, 0x89
+COMP = Model("HD2_CompressorDeluxeCompMono", "HD2_CompressorDeluxeCompKeyMono", "Deluxe Comp Key", "Deluxe Comp Key",
+             586, 175, 0x6000ca, 2,
+             [(0, 4, [], [0]), (ABS, 0, [0], [1]), (_BQ, 0, [1], [1]), (_BQ, 0, [1], [1]), (COMP_CORE, 0, [0, 1], [1]),
+              (_MIX, 0, [0, 1], [0]), (LEVEL, 0, [0], [0]), (0, 8, [0], [])],
+             [3, 4, 5, 6, 7], 5, 0, "Deluxe Comp", 7, COMP_CORE, title="Deluxe Comp Key",
+             front=Front(MONO, 1, (), {1: ([1], [1])}), ports=2)
+COMP_ST = Model("HD2_CompressorDeluxeCompStereo", "HD2_CompressorDeluxeCompKeyStereo", "Deluxe Comp Key Stereo",
+                "DeluxeCmp Key St", 587, 297, 0x60001f, 6,
+                [(0, 4, [], [0, 1]), (ABS, 0, [1], [2]), (ABS, 0, [0], [3]), (_CP, 1, [2], [4]), (MAX, 0, [3, 4], [3]),
+                 (_BQ, 0, [3], [3]), (_BQ, 0, [3], [2]), (_CP, 1, [2], [3]), (_CP, 1, [3], [2]), (_CP, 1, [1], [4]),
+                 (_CP, 1, [3], [5]), (COMP_CORE, 0, [4, 5], [4]), (_CP, 1, [1], [3]), (_MIX, 0, [3, 4], [3]),
+                 (LEVEL, 0, [3], [3]), (_CP, 1, [2], [1]), (COMP_CORE, 0, [0, 1], [1]), (_MIX, 0, [0, 1], [0]),
+                 (LEVEL, 0, [0], [0]), (_CP, 1, [3], [1]), (0, 8, [0, 1], [])],
+                [6, 7, 12, 14, 15, 17, 18, 19], 17, 1, "Deluxe Comp Stereo", 7, COMP_CORE, title="Deluxe Comp Key",
+                front=Front(STEREO, 3, (1, 3, 4), {2: ([3], [3])}), ports=2)
 # the mono model's names, as before the per-model refactor (tests, stage_main)
 SRC_MODEL, NAME, DISPLAY, SHORT, MODEL_PID = MONO.src, MONO.name, MONO.display, MONO.short, MONO.pid
 SRC_COST, GATE, GATE_TYPES, GATE_KINDS = MONO.src_cost, MONO.comp, MONO.types, MONO.kinds
@@ -137,7 +179,8 @@ class Layout:
     """Member layout of a Sidechain/Key model (Hard Gate Key unless `model` says otherwise): step 1 (SC), with the
     key filters (KF), with Key Listen too (KL). `out` (KLO, Listen Output) changes no member: only the Listen code
     in Entry 2 (lx) and the system graphs. Members: the stock 0, 1, InputTap, the filters, the stock 2 .. last - 1,
-    ListenWrite, the stock output."""
+    ListenWrite, the stock output. With a Front: the stock 0, the front's member 1, InputTap, the filters,
+    ListenWrite, the stock 1 .. last without front.drop. plan = that list: a stock member's number, or a name."""
     def __init__(self, kf, listen=False, out=False, model=MONO):
         assert kf or not listen, "Key Listen builds on the key filters (Listen = value 8)"
         assert listen or not out, "Listen Output builds on Key Listen: NAM_KEY_LISTEN_OUT=1 needs NAM_KEY_LISTEN=1"
@@ -147,20 +190,30 @@ class Layout:
         self.key_slot, self.listen_slot = ns + 1, ns + 4
         self.filters = tuple(fl[:3] + (ns + 2 + j,) + fl[4:] for j, fl in enumerate(FILTERS)) if kf else ()
         n, nl, t, N = len(self.filters), int(listen), model.types, len(model.io)
-        self.types = t[:TAP_MEMBER] + [it.TAP_ID] + [BIQUAD] * n + t[TAP_MEMBER:-1] + [kl.LW_ID] * nl + t[-1:]
-        self.slot_move = {p: p + 1 + n for p in range(TAP_PATH, N)}   # (tree slot / path = member + 1)
-        self.slot_move[N] = N + 1 + n + nl                            # the output
-        self.member_move = [k if k < TAP_MEMBER else self.slot_move[k + 1] - 1 for k in range(N)]
+        fr, lw = model.front, ["lw"] * nl
+        if fr:
+            self.plan = [0, "pre", "tap"] + ["filter"] * n + lw + [k for k in range(1, N) if k not in fr.drop]
+        else:
+            self.plan = [0, 1, "tap"] + ["filter"] * n + list(range(TAP_MEMBER, N - 1)) + lw + [N - 1]
+        assert self.plan[TAP_MEMBER] == "tap"
+        new = {"pre": fr and fr.src.io[1][0], "tap": it.TAP_ID, "filter": BIQUAD, "lw": kl.LW_ID}
+        self.types = [t[k] if isinstance(k, int) else new[k] for k in self.plan]
+        self.member_move = [self.plan.index(k) if k in self.plan else None for k in range(N)]
+        self.slot_move = {k + 1: j + 1 for k, j in enumerate(self.member_move) if j not in (k, None)}   # (tree slot /
+        #                                                                                   path = member + 1)
+        self.dropped = {k + 1 for k, j in enumerate(self.member_move) if j is None}
+        self.port = model.ports                        # Key Listen's root port: the first free one
         self.core_paths = [self.slot_move[k + 1] for k, x in enumerate(t) if x == model.core]
         self.level_paths = [self.slot_move[k + 1] for k, x in enumerate(t) if x == model.level]
         self.core_path, self.level_path = self.core_paths[0], self.level_paths[0]
-        self.lw_member = N + n if listen else None
-        self.cost = model.src_cost + COST_TAP + COST_FILT * int(kf) + kl.COST_ADD * nl
+        self.lw_member = self.plan.index("lw") if listen else None
+        self.cost = model.src_cost + COST_TAP + COST_FILT * int(kf) + kl.COST_ADD * nl + COST_PRE * bool(fr)
         self.n_par = ns + 1 + n + nl
 
 
 LAY = Layout(KEY_FILTERS, KEY_LISTEN, KEY_LISTEN_OUT)
-MODELS = [MONO] + [STEREO] * KEY_STEREO + [NOISE] * KEY_NOISE + [NOISE_ST] * (KEY_NOISE and KEY_STEREO)   # the folder's order
+MODELS = [MONO] + [STEREO] * KEY_STEREO + [NOISE] * KEY_NOISE + [NOISE_ST] * (KEY_NOISE and KEY_STEREO) + \
+    [COMP] * KEY_COMP + [COMP_ST] * (KEY_COMP and KEY_STEREO)                                     # the folder's order
 LAYS = [LAY] + [Layout(KEY_FILTERS, KEY_LISTEN, KEY_LISTEN_OUT, m) for m in MODELS[1:]]
 COST = LAY.cost
 SLOT_MOVE = LAY.slot_move
@@ -233,14 +286,21 @@ def other_graph_users(data, ids):
     return hits
 
 
+def port_of(b0, r):
+    """A member's enable, {2, list, 0} -> {2 * root port (+ 1: on while the port is 0), 0}: its first word."""
+    assert r[1] == 3 and b0[r[2]] == 2 and b0[r[2] + 2] == 0 and b0[b0[r[2] + 1] + 1] == 0, "a member's enable list"
+    return b0[b0[r[2] + 1]]
+
+
 def check_stock_gate(b0, m=MONO):
     """The stock composite of model m as its spec says: header, member types / kinds, every member's buffers (mono:
     the self tap -> buffer 1 -> the core's key; stereo: the L + R sum -> buffer 2 -> both cores' keys)."""
     _, h = gl.header(b0, m.comp)
-    assert h[:3] == [0, m.n_buf, len(m.io)] and h[4] == 0, f"{m.src}'s header {h}"
+    assert h[:3] == [m.ports, m.n_buf, len(m.io)] and h[4] == 0, f"{m.src}'s header {h}"
     g = gl.table(b0, m.comp)
     assert [r[6] for r in g] == m.types and [r[4] for r in g] == m.kinds, f"{m.src}'s members"
-    assert all(r[0] == r[5] == k and r[1] == 0 for k, r in enumerate(g)), "member indices / connections"
+    assert all(r[0] == r[5] == k and (r[1] == 0 or port_of(b0, r) < 2 * m.ports) for k, r in enumerate(g)), \
+        "member indices / connections"
     assert [(gl.io(b0, r, 7), gl.io(b0, r, 9)) for r in g] == [(i, o) for _, _, i, o in m.io], f"{m.src}'s buffers"
     return h, g
 
@@ -289,6 +349,7 @@ def add_block(b0, nb, lay):
     table and lists are copied as one relocated block (as patch_amp.clone_composite_in_blob0), the table longer,
     InputTap's init list [1, 0] after the lists. No existing composite changes. -> the composite's header."""
     h, g = check_stock_gate(b0, lay.model)
+    fr = lay.model.front
     nf = len(lay.filters)
     nl = int(lay.listen)
     tab0, tab_end, src_end = h[3], h[3] + 20 * len(g), h[5] + 4 * h[4]
@@ -300,25 +361,40 @@ def add_block(b0, nb, lay):
     # stereo: member 1 is the sum, whose init list holds its gains, so the first member with an empty one)
     e = next(k for k, r in enumerate(g) if k and r[1] == 0 and gl.init_list(b0, r) == [])
     dst = len(nb)
-    lists_at = dst + 20 * (len(g) + 1 + nf + nl)
+    lists_at = dst + 20 * len(lay.plan)
     rel = lambda ref: ref - tab_end + lists_at
+    for r in g:
+        if r[1]:                                       # an enable names its list by address: move that too
+            at = r[2] - tab_end + 1
+            assert tab_end <= lists[at] < src_end, "an enable list outside the composite's block"
+            lists[at] = rel(lists[at])
     tap_init = lists_at + len(lists)
     extra = [1, 0]                                     # InputTap's init list
+    ref = lambda words: (extra.extend(words), tap_init + len(extra) - len(words))[1]    # a new list -> its address
+    out_ref, rewired, pre = rel(g[1][10]), {}, None    # member 1's output list: the key buffer
+    if fr:                                             # the front: its member 1 from the gate, this model's buffers
+        out_ref = ref(fr.key)
+        _, gg = check_stock_gate(b0, fr.src)
+        src = gg[1]
+        pre = list(src)
+        assert src[1] == 0 and gl.io(b0, src, 7) == lay.model.io[0][3], "the front member does not read the block's input"
+        init = gl.init_list(b0, src)
+        pre[8], pre[10] = ref(gl.io(b0, src, 7)), out_ref
+        pre[2] = pre[12] = ref(init)
+        rewired = {k: (ref(i), ref(o)) for k, (i, o) in fr.rewire.items()}
     lw = []
     if nl:                                             # ListenWrite (GK30's member): key buffer 1 -> bus 11, one DM
         tmpl = stereo_write_template(b0)               # word, enabled by root port 0 ({2 * port, 0}, as GK3's Peek)
-        lw_init, port = tap_init + 2, tap_init + 4
-        en = port + 2
-        extra += [1, kl.LBUS, 2 * kl.PORT, 0, 2, port, 0]
+        lw_init = ref([1, kl.LBUS])
+        en = ref([2, ref([2 * lay.port, 0]), 0])
         r = list(tmpl)
         r[6] = kl.LW_ID
         r[1], r[2] = 3, en
-        r[7], r[8] = 1, rel(g[1][10])                  # in: the key buffer (member 1's out list)
-        r[9], r[10] = 0, rel(g[1][10])
+        r[7], r[8] = 1, out_ref                        # in: the key buffer (member 1's out list)
+        r[9], r[10] = 0, out_ref
         r[12] = lw_init
         lw = [r]
     end = tap_init + len(extra)
-    out_ref = rel(g[1][10])                            # member 1's output list: the key buffer
     tap = [TAP_MEMBER, 0, end, 0, 0, TAP_MEMBER, it.TAP_ID, 0, out_ref, 1, out_ref, 1, tap_init,
            it.DM_WORDS, 0, 0, 0, 0, 0, 0]              # (the link receive's shape: no inputs, one output, pid 1)
     filt = []
@@ -330,12 +406,16 @@ def add_block(b0, nb, lay):
             r[8], r[10] = out_ref, out_ref
             r[12] = rel(g[e][12])
             filt.append(r)
-    members = []
-    for r in g[:TAP_MEMBER] + [tap] + filt + g[TAP_MEMBER:-1] + lw + g[-1:]:
-        r = list(r)
-        if r[6] not in (it.TAP_ID, BIQUAD, kl.LW_ID):
+    members, new = [], {"pre": [pre], "tap": [tap], "filter": filt, "lw": lw}
+    for p in lay.plan:
+        if isinstance(p, int):                         # a stock member: its lists moved with the block
+            r = list(g[p])
             for col in (2, 8, 10, 12):
                 r[col] = rel(r[col])
+            if p in rewired:
+                r[8], r[10] = rewired[p]
+        else:
+            r = new[p].pop(0)
         k = len(members)
         r[0] = r[5] = k
         members.append(r)
@@ -365,29 +445,45 @@ def verify_one(b0, nb, comp, lay):
     m = lay.model
     old, new = gl.table(b0, m.comp), gl.table(nb, comp)
     nf, nl = len(lay.filters), int(lay.listen)
-    key = gl.io(b0, old[1], 9)
-    assert key == m.key
+    key, fr = m.key, m.front
+    assert key == (gl.io(nb, new[1], 9) if fr else gl.io(b0, old[1], 9))
     assert [r[6] for r in new] == lay.types
     assert all(r[0] == r[5] == k for k, r in enumerate(new))
     hn, ho = gl.header(nb, comp)[1], gl.header(b0, m.comp)[1]
     assert hn[0] == ho[0] + nl and hn[1] == ho[1] and hn[2] == len(new), f"header {hn}"
+    assert [k for k, j in enumerate(lay.member_move) if j is None] == list(fr.drop if fr else ())
     for k, j in enumerate(lay.member_move):
+        if j is None:
+            continue
         a, b = old[k], new[j]
         assert [a[c] for c in range(20) if c not in (0, 2, 5, 8, 10, 12)] == \
             [b[c] for c in range(20) if c not in (0, 2, 5, 8, 10, 12)], f"member {k} changed"
-        assert gl.io(b0, a, 7) == gl.io(nb, b, 7) and gl.io(b0, a, 9) == gl.io(nb, b, 9), f"member {k}'s buffers"
+        assert (gl.io(nb, b, 7), gl.io(nb, b, 9)) == \
+            ((fr.rewire if fr else {}).get(k) or (gl.io(b0, a, 7), gl.io(b0, a, 9))), f"member {k}'s buffers"
+        if a[1]:
+            assert port_of(b0, a) == port_of(nb, b), f"member {k}'s enable"
         assert gl.init_list(b0, a) == gl.init_list(nb, b), f"member {k}'s init list"
     t = new[TAP_MEMBER]
     assert t[4] == 0 and t[1] == 0 and gl.io(nb, t, 7) == [] and gl.io(nb, t, 9) == key
     assert gl.init_list(nb, t) == [1, 0] and t[13:] == [it.DM_WORDS, 0, 0, 0, 0, 0, 0]
     extra = [it.DM_WORDS, 0, 0]
+    if fr:                                             # the front's member 1 is the gate's, on this model's buffers
+        a, b = gl.table(b0, fr.src.comp)[1], new[1]
+        cols = [c for c in range(20) if c not in (0, 2, 5, 8, 10, 12)]
+        assert [a[c] for c in cols] == [b[c] for c in cols] and gl.init_list(b0, a) == gl.init_list(nb, b)
+        assert gl.io(nb, b, 7) == m.io[0][3]
+        extra = [extra[i] + b[13 + i] - sum(old[k][13 + i] for k in fr.drop) for i in range(3)]
+        rd = [k for k in range(1, len(old)) if k not in fr.drop and k in fr.rewire]
+        assert rd and rd[0] == next(k for k in range(1, len(old)) if k not in fr.drop) and fr.rewire[rd[0]][0] == key, \
+            "the first stock member kept does not read the key buffer"
     if nl:                                             # ListenWrite: key in, nothing out, bus 11, root port 0
         r, tw = new[lay.lw_member], stereo_write_template(b0)
         assert r[6] == kl.LW_ID and gl.io(nb, r, 7) == key and gl.io(nb, r, 9) == [] and gl.init_list(nb, r) == [1, kl.LBUS]
-        assert r[1] == 3 and nb[r[2]] == 2 and nb[r[2] + 2] == 0 and nb[nb[r[2] + 1]: nb[r[2] + 1] + 2] == [2 * kl.PORT, 0]
+        assert port_of(nb, r) == 2 * lay.port and not any(x[1] and port_of(nb, x) >> 1 == lay.port for x in new if x is not r)
         assert r[3:5] == tw[3:5] and r[11] == tw[11] and r[13:] == tw[13:] == [1, 0, 0, 0, 0, 0, 0]
-        assert lay.lw_member == len(new) - 2 and new[-1][4] == 8, "ListenWrite is not right before the output"
-        extra = [extra[0] + 1, 0, 0]
+        assert lay.lw_member == (TAP_MEMBER + 1 + nf if fr else len(new) - 2) and new[-1][4] == 8, \
+            "ListenWrite is not right before the output (with a front: right after the key filters)"
+        extra = [extra[0] + 1] + extra[1:]
     if nf:
         tmpl = biquad_template(b0)
         for j in range(nf):
@@ -411,6 +507,7 @@ def key_blob(words, comp, lay=LAY):
     x = mb.Blob.load(words)
     assert x.tree[0][:2] == [0, m.comp] and x.tree[0][3] == len(x.tree) - 1
     assert sorted(t[0] for t in x.tree[1:]) == m.tree and all(t[1] == 0xffffffff and t[3] == 0 for t in x.tree[1:])
+    assert not lay.dropped & set(m.tree), "the blob names a member the new composite leaves out"
     x.tree[0][1] = comp
     for t in x.tree[1:]:
         t[0] = SLOT_MOVE.get(t[0], t[0])               # (paths before InputTap stay: the stereo sum, path 2)
@@ -421,7 +518,7 @@ def key_blob(words, comp, lay=LAY):
 
     def remap(ref):
         v = x.value(ref)
-        assert len(v) == 1
+        assert len(v) == 1 and v[0] not in lay.dropped
         return x.array([SLOT_MOVE.get(v[0], v[0])])
     pm = x.pm
     nodes, edges = gl.map_tables(pm)
@@ -476,7 +573,7 @@ def key_blob(words, comp, lay=LAY):
     if lay.listen:                                     # GK30's Listen map: an int input on slot 9 -> root port 0
         root_ref = x.array([0])
         data = len(pm)
-        pm += [root_ref, kl.PORT, 0]                   # writer data: {root, port 0, 0} (as GK3's Key writer)
+        pm += [root_ref, lay.port, 0]                  # writer data: {root, port 0, 0} (as GK3's Key writer)
         x.map_refs.append(data)
         x.reloc_order.append(("m", data))
         i, wi = len(nodes), len(nodes) + 1
@@ -505,7 +602,7 @@ def key_blob(words, comp, lay=LAY):
     for path, typ, hz, knob, *_ in lay.filters:        # the knobs' root defaults
         pins.append([root, knob, x.value_array([F(hz)]), 1])
     if lay.listen:                                     # Key Listen = Off, root port 0 = 0 (GK30's defaults)
-        pins += [[root, lay.listen_slot, x.value_array([0]), 1], [root, kl.PORT, x.value_array([0]), 2]]
+        pins += [[root, lay.listen_slot, x.value_array([0]), 1], [root, lay.port, x.value_array([0]), 2]]
     for r in pins:
         x.reloc_order.append(("p", len(x.pins)))
         x.pins.append(r)
@@ -545,7 +642,8 @@ def verify_key_blob(old_words, new_words, nb0, comp, lay=LAY):
     for w, (path, typ, hz, knob, *_) in zip(wn[len(wo) + 1:], lay.filters):
         assert w == ([path], 2, 1, [FLOAT_INPUT_OP], [knob]) and types[path - 1] == BIQUAD, w
     if nl:
-        assert wn[-1] == ([0], kl.PORT, 0, [INT_INPUT_OP], [lay.listen_slot]), wn[-1]
+        assert wn[-1] == ([0], lay.port, 0, [INT_INPUT_OP], [lay.listen_slot]), wn[-1]
+        assert not any(p == [0] and pid == lay.port and kd == 0 for p, pid, kd, _, _ in wo), "Key Listen's port is taken"
     v = new.value
     pins_o = [(old.value(r[0]), r[1], old.value(r[2]), r[3]) for r in old.pins]
     pins_n = [(v(r[0]), r[1], v(r[2]), r[3]) for r in new.pins]
@@ -555,7 +653,7 @@ def verify_key_blob(old_words, new_words, nb0, comp, lay=LAY):
         want += [([path], 1, [typ], 1), ([path], 2, [F(hz)], 1), ([path], 3, [0], 1), ([path], 4, [F(Q)], 1)]
     want += [([0], knob, [F(hz)], 1) for path, typ, hz, knob, *_ in lay.filters]
     if nl:
-        want += [([0], lay.listen_slot, [0], 1), ([0], kl.PORT, [0], 2)]
+        want += [([0], lay.listen_slot, [0], 1), ([0], lay.port, [0], 2)]
     assert pins_n[len(pins_o):] == want
     ns0 = len(old.sub)
     assert [(v(a), v(b)) for a, b in new.sub] == \
@@ -747,6 +845,22 @@ def item_name(mod):
     return mod.picker if KEY_TITLE else mod.display
 
 
+def reclaimed(im, smain, db, rows, lays=LAYS):
+    """The preset ids of RECLAIM that these layouts use, each checked: stock 3.80.0's Table 1 gives it to the hidden
+    model RECLAIM names, and no browser list shows that model."""
+    use = [lay.model.pid for lay in lays if lay.model.pid in RECLAIM]
+    if not use:
+        return []
+    shown = set()
+    for idx in range(pa.E0_BLIST_SLOTS):
+        lp, lc = im.u32(smain.BLIST_PTR_TAB + 4 * idx), im.u32(smain.BLIST_CNT_TAB + 4 * idx)
+        shown |= {im.u32(lp + 48 * k + 4) for k in range(lc if lp else 0)}
+    for pid in use:
+        ni = pa.find_model(db, RECLAIM[pid])['words'][2]
+        assert [r[0] for r in rows if r[1] == pid] == [ni] and ni not in shown, f"preset id {pid} is not {RECLAIM[pid]}'s, hidden"
+    return use
+
+
 def e0_rows(im, smain, db, free, taken, lays=LAYS):
     """The Sidechain/Key models' Table 1 and Table 2 rows (in layout order) and the new folder holding their items:
     (t1 rows, t2 rows, (list index, count, items), (category, folder index, name bytes), log). Each row and item
@@ -868,7 +982,7 @@ def apply(data, lays=LAYS):
                    f"flags at the 0.5 edge, dirty L / M registers; at most {lsim[1]} instructions a call)")
     if lay.listen:
         log.append(f"sidechain: key listen: ListenWrite = member {lay.lw_member} (output -> {lay.lw_member + 1}), root port "
-                   f"{kl.PORT}; slot {lay.listen_slot} '{kl.DISPLAY}' (Off / On) -> root port {kl.PORT}; DSP cost {lay.cost}; "
+                   f"{lay.port}; slot {lay.listen_slot} '{kl.DISPLAY}' (Off / On) -> root port {lay.port}; DSP cost {lay.cost}; "
                    f"system graphs: stage_sidechain.py --graphs")
     return {E_DSP: new2, E_DB: new4, E_GL: new5}, log
 
@@ -974,7 +1088,7 @@ def check_image(path, lays=LAYS):
         assert not mb.stock_rules(x) and wr[-1 - nf - nl] == ([TAP_PATH], 1, 1, [INT_INPUT_OP], [x_lay.key_slot])
         assert wr[len(wr) - nf - nl: len(wr) - nl] == [([fl[0]], 2, 1, [FLOAT_INPUT_OP], [fl[3]]) for fl in x_lay.filters]
         if nl:
-            assert wr[-1] == ([0], kl.PORT, 0, [INT_INPUT_OP], [x_lay.listen_slot])
+            assert wr[-1] == ([0], x_lay.port, 0, [INT_INPUT_OP], [x_lay.listen_slot])
         ks.append(k)
         comps.append(comp)
     assert gl.users_of(b0, (it.TAP_ID, it.TAIL_ID)) == [(c, TAP_MEMBER) for c in comps]

@@ -17,8 +17,8 @@ sidechain, Noise Gate first.
 - Noise Gate's stock core, in the simulator, opens on the key input only and leaves the key unchanged.
 - Key Listen Output's two strings no longer fitted before the model table in Entry 4; the sidechain stage now leaves
   room for them (`add_model_with_room`).
-- The whole test suite passes with the stock file, apart from tests that need tools or files not in that container
-  (the Stomp files, `ziglang`, `arm-none-eabi-gcc`) and the two marked slow.
+- The whole test suite passes with the stock file, the two slow tests included. Skipped: tests that need tools or
+  files not in that container (the Stomp files, `ziglang`, `arm-none-eabi-gcc`).
 
 ## Checks on the unit
 

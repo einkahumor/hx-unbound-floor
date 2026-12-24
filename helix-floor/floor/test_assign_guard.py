@@ -97,10 +97,11 @@ def main():
     ok = 0
     on_i, on_f, on_hi, off = (b"\x02\x01\x00\x00\x00", b"\x03\x00\x00\x80\x3f", b"\x02\x00\x00\x00\x01",
                               b"\x02\x00\x00\x00\x00")
-    # 1. MODELS as built (Hard Gate Key, Listen = 8; NAM_KEY_STEREO: 383 / 8; NAM_KEY_NOISE: Noise Gate Key, Listen = 6)
+    # 1. MODELS as built (Hard Gate Key, Listen = 8; NAM_KEY_STEREO: 383 / 8; NAM_KEY_NOISE: Noise Gate Key, Listen = 6;
+    #    NAM_KEY_COMP: Deluxe Comp Key, Listen = 10)
     hg = lt.MODELS
     HG = hg[0][1]                                      # Hard Gate Key's preset id (382)
-    assert hg[0][1:] == (HG, 8) and all(i == (6 if "NoiseGate" in n else 8) for n, _, i in hg)
+    assert hg[0][1:] == (HG, 8) and all(i == (6 if "NoiseGate" in n else 10 if "DeluxeComp" in n else 8) for n, _, i in hg)
     OTHER = next(p for p in range(HG + 1, 0x10000) if p not in [r[1] for r in hg])   # a model not in the table
     blocks = {0: model_item(HG, 9, 8, 0), 3: model_item(HG, 9, 8, 1), 4: model_item(OTHER, 9),
               6: model_item(HG, 5), 8: model_item(HG, 9, 8, 1, typ=7), 12: model_item(HG, 12, 8, 1),
@@ -137,6 +138,14 @@ def main():
     for blk, b, hit in ((0, 8, True), (0, 6, False), (1, 6, True), (1, 5, False), (2, 6, True), (2, 3, False), (3, 6, False)):
         for val in (on_i, on_f):
             got, _ = run(sc4, blk, param(b=b), val, sd, result=blk)
+            assert got == (val[:1] + bytes(4) if hit else val), (blk, b, val, got)
+            ok += 1
+    # 1d. a NAM_KEY_COMP build: Deluxe Comp Key's Listen (value 10) can't be set On; its value 8 (Low Cut) can
+    sc6 = sc4 + [("HD2_CompressorDeluxeCompKeyMono", 586, 10), ("HD2_CompressorDeluxeCompKeyStereo", 587, 10)]
+    se = {0: model_item(586, 11, 10, 1), 1: model_item(587, 11, 10, 1), 2: model_item(119, 11, 10, 1), 3: model_item(382, 9, 8, 1)}
+    for blk, b, hit in ((0, 10, True), (0, 8, False), (1, 10, True), (1, 6, False), (2, 10, False), (3, 8, True)):
+        for val in (on_i, on_f):
+            got, _ = run(sc6, blk, param(b=b), val, se, result=blk)
             assert got == (val[:1] + bytes(4) if hit else val), (blk, b, val, got)
             ok += 1
     # 2. several models: each block's own Listen index only
