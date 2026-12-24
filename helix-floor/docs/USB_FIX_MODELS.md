@@ -80,11 +80,19 @@ test proves the one-byte difference.
 | Moments at which USB stalls | Floor | Stomp | XL | Effects |
 |---|---|---|---|---|
 | stock, one request | 144 of 3093 | 143 of 3064 | 143 of 3064 | 144 of 3084 |
-| stock, a second request right after | 192 of 570 | 192 of 570 | 192 of 570 | not finished |
-| with the fix, all runs that finished | 0 | 0 | 0 | 0 |
+| stock, a second request right after | 192 of 570 | 192 of 570 | 192 of 570 | 192 of 570 |
+| with the fix, all runs | 0 | 0 | 0 | 0 |
 
-**Click:** runs not finished. So far: stock clicks on the Stomp in 6 of 6 runs with editor messages and in none without. The
-click fix itself hasn't been through the emulator yet on the Stomp or the XL.
+**Click:** playback and recording without a break, editor messages at chance moments, 6 runs each.
+
+| | Floor | Stomp | XL |
+|---|---|---|---|
+| stock: runs with clicks | 5 of 6 | 6 of 6 | 6 of 6 |
+| stock without editor messages (3 runs) | 0 | 0 | 0 |
+| stock: longest wait of the audio interrupt (its limit is 2.6 us) | 6.9 us | 6.9 us | 6.9 us |
+| with the fix: runs with clicks, lost or repeated words | 0 | 0 | 0 |
+| with the fix: longest wait (the limit is now 7.8 us) | 3.7 us | 3.6 us | 3.6 us |
+| the same with slower peripherals | 4.0 us | 3.9 us | 3.9 us |
 
 Cycle counts are estimates and the operating system is a stand-in. The Floor's results agree with the unit.
 
