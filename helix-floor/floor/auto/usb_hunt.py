@@ -431,10 +431,12 @@ def wrong(prev, x):
     return np.where(bad)[0] - (len(y) - len(x))
 
 
-def place(x):
-    """Where in the steady second x begins -> (sample, phase error in radians)."""
+def place(x, outs=(0, 1)):
+    """Where in the steady second x begins, by the first two outputs (a slip makes the last inputs late, these seldom)
+    -> (sample, phase error in radians)."""
     k, err = np.arange(RATE), 0
-    for o, i in ROUTES.items():
+    for o in outs:
+        i = ROUTES[o]
         hz = ac.SOURCES[f"USB {i + 1}"][2]
         p = np.angle(np.sum(x[:, o] * np.exp(-2j * np.pi * hz * k / RATE))) + np.pi / 2
         err = err + np.abs(np.angle(np.exp(1j * (2 * np.pi * hz * k / RATE - p))))
@@ -530,7 +532,11 @@ def hunt_slip(a, fl):
                     say(f"levels {[round(20 * float(np.log10(np.abs(x[:, o]).max() + 1e-12)), 2) for o in range(8)]} dBFS; "
                         f"place {pos0}, phase error {err:.1e}")
                     if err > .01:
+                        np.savez_compressed(os.path.join(a.out, "start.npz"), rec=x.astype(np.float32))
                         raise RuntimeError("the tones don't come back as sent: check the routing")
+                    behind = late(x, pos0)
+                    if any(behind):
+                        say(f"a slip during the start (not counted): USB 3..6 are behind by {behind} frames")
                 continue
             if len(bad):
                 slips += 1
