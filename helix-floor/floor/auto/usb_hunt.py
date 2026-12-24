@@ -16,6 +16,12 @@ On the Pi, best under watched.sh (records the USB traffic round every find).
       1/2, path 2 USB 5/6 -> USB 3/4. A wrong sample is printed with the USB input it belongs to. --with-wing: the
       WING plays and records too.
 
+  usb_hunt.py control [--requests 3000]
+      The stall without any audio: reads the Floor's device descriptor (what every computer does when it is plugged in;
+      changes nothing) again and again, in turns with the editor session closed, open but idle, and busy (asking for the
+      current preset's name all the time). An unanswered request counts as a stall; it is given up after 0.3 s, and the
+      next one frees the Floor. No sound card is opened.
+
   --digital-out spdif|aes   either hunt with the Floor's Digital Output (setting 6) on S/PDIF (stock; the rig's cable loops
       it back into S/PDIF in) or on AES/EBU, which should leave S/PDIF in without a signal. The level that comes round
       the loop is printed first, so it is seen, not assumed. The setting is put back at the end.
@@ -167,6 +173,68 @@ def whose(ref, pos, value):
             if i > 1 and abs(ref[(pos + d) % RATE, i] - value) < 1e-5]
 
 
+def hunt_control(a, uc):
+    import usb.core
+    dev = usb.core.find(idVendor=0x0E41, idProduct=0x4248)
+    good = bytes(dev.ctrl_transfer(0x80, 6, 0x0100, 0, 18, 1000))
+    say(f"device descriptor: {good.hex()}")
+    left = {"closed": a.requests, "idle": a.requests, "busy": a.requests}
+    tally = {m: [0, 0, 0, []] for m in left}              # requests, stalls, wrong answers, times
+    part = max(100, a.requests // 5)
+    while any(left.values()):
+        for mode in left:
+            if not left[mode]:
+                continue
+            u, end, errors, asked = None, threading.Event(), [], [0]
+            if mode != "closed":
+                u = uc.Unit()
+                u.open()
+
+            def talk(u=u, end=end, errors=errors, asked=asked, mode=mode):
+                try:
+                    while not end.is_set():
+                        if mode == "busy":
+                            u.current()
+                            asked[0] += 1
+                        else:
+                            u.open().ed.idle(.05)
+                except Exception as e:                    # noqa: BLE001
+                    errors.append(f"{type(e).__name__}: {e}")
+            th = threading.Thread(target=talk, daemon=True)
+            if u:
+                th.start()
+            t = tally[mode]
+            for _ in range(min(part, left[mode])):
+                t0 = time.perf_counter()
+                try:
+                    if bytes(dev.ctrl_transfer(0x80, 6, 0x0100, 0, 18, 300)) != good:
+                        t[2] += 1
+                    t[3].append(time.perf_counter() - t0)
+                except usb.core.USBError as e:
+                    t[1] += 1
+                    if t[1] <= 3:
+                        say(f"STALL {mode}, request {t[0] + 1}: {e}")
+                t[0] += 1
+                left[mode] -= 1
+                if t[1] >= 100:
+                    left[mode] = 0
+                    break
+            end.set()
+            if u:
+                th.join(15)
+                try:
+                    u.close()
+                except Exception as e:                    # noqa: BLE001
+                    errors.append(f"close: {type(e).__name__}: {e}")
+            say(f"{mode}: {t[1]} stalls in {t[0]}" + (f"; editor asked {asked[0]} times" if mode == "busy" else "")
+                + (f"; {errors[0]}" if errors else ""))
+            time.sleep(1 if mode == "closed" else 5)      # (the Floor forgets a session after ~4 s)
+    print("| Editor session | Requests | Stalls | Wrong answers | Usual time (ms, median / longest) |\n|---|---|---|---|---|")
+    for m, (n, st, bad, ts) in tally.items():
+        x = np.array(ts or [np.nan]) * 1000
+        print(f"| {m} | {n} | {st} | {bad} | {np.median(x):.2f} / {x.max():.2f} |")
+
+
 def digital(a, fl):
     """Set the Digital Output as asked and print what comes round the S/PDIF cable (USB 3/4 -> Digital, S/PDIF -> USB 5/6)."""
     if not a.digital_out:
@@ -291,13 +359,14 @@ def hunt_slip(a, fl):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=("stall", "slip"))
+    ap.add_argument("what", choices=("stall", "slip", "control"))
     ap.add_argument("--modes", default=",".join(MODES))
     ap.add_argument("--opens", type=int, default=300, help="per mode")
     ap.add_argument("--block", type=int, default=10)
     ap.add_argument("--no-session", action="store_true")
     ap.add_argument("--minutes", type=float, default=10)
     ap.add_argument("--with-wing", action="store_true")
+    ap.add_argument("--requests", type=int, default=3000, help="control: per mode")
     ap.add_argument("--digital-out", choices=("spdif", "aes"))
     ap.add_argument("--out", default=".")
     a = ap.parse_args()
@@ -305,6 +374,9 @@ def main():
     import control_check as cc
     import unit_check as uc
     with uc.Services(uc.DEFAULT_SERVICES.split()):
+        if a.what == "control":
+            hunt_control(a, uc)
+            return 0
         if a.no_session:
             if a.digital_out:
                 sys.exit("--digital-out needs the session")
