@@ -91,7 +91,9 @@ def test_wrong_tag_fails(tmp_path):
 def test_no_tag_string(tmp_path):
     u = FakeUnit(tag=None)
     rc, r, _ = run(tmp_path, u, "--only", "tag")
-    assert rc == 1 and r["tag"]["status"] == "FAIL" and u.peeked == list(uc.TAG_WINDOWS)
+    assert rc == 0 and r["tag"]["status"] == "PASS" and "no tag" in r["tag"]["detail"] and u.peeked == list(uc.TAG_WINDOWS)
+    rc, r, _ = run(tmp_path, FakeUnit(tag=None), "--only", "tag", "--expect-tag", "CE1")
+    assert rc == 1 and r["tag"]["status"] == "FAIL"
 
 
 def test_blank_screen_fails(tmp_path):
@@ -345,7 +347,7 @@ class SimE(FakeUnit):
                 self._choose(amps[(amps.index(self.sel) + 1) % len(amps)] if self.sel in amps else amps[0])
         elif verb == "turn" and k == "knob6" and self.page == 1 and self.model(self.sel) == uc.HGK:
             def f(b):
-                b[11][4][5] = max(0, min(19 * 4, b[11][4][5] * 4 + int(w[2]))) // 4 if self.broken != "key" else 0
+                b[11][4][5] = max(0, min((uc.KEY_ENTRIES - 1) * 4, b[11][4][5] * 4 + int(w[2]))) // 4 if self.broken != "key" else 0
             self._edit(self.sel, f)
         elif verb == "turn" and k == "knob1" and self.broken != "knob":
             self._param(self.sel, add=1.35 * int(w[2]))
@@ -523,7 +525,7 @@ def test_test_blob_round_trip():
     import hx_ctl
     blob = uc.test_blob(open(EMPTY, "rb").read(), [uc.HGK, uc.HGKS])
     got = uc.path_a(blob)
-    assert {s: m[0] for s, m in got.items()} == {0: 382, 1: 383}
+    assert {s: m[0] for s, m in got.items()} == {0: 382, 1: 518}
     assert got[0][2][5] == 0 and isinstance(got[0][2][5], int) and isinstance(got[0][2][0], float)
     assert hx_ctl.decode_preset(blob)[0].startswith("l6-helix")
 
@@ -566,7 +568,7 @@ def test_picker_finds_the_wah_on_path_2(tmp_path):
 
 def test_key_labels_reference(tmp_path):
     rc, r = run_e(tmp_path, SimE())
-    assert r["key_labels"]["status"] == "PASS" and "20 Key entries (0..19)" in r["key_labels"]["detail"]
+    assert r["key_labels"]["status"] == "PASS" and "18 Key entries (0..17)" in r["key_labels"]["detail"]
     ref = tmp_path / "ref"
     ref.mkdir()
     (ref / "e_key_labels.png").write_bytes((tmp_path / "out" / "e_key_labels.png").read_bytes())
