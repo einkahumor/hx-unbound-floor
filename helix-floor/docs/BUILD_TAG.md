@@ -72,6 +72,9 @@ features before that. Start a new code when the work moves to a new feature, and
 | `SCL` | Sidechain labels: Hard Gate Key's Low Cut / High Cut and Key Digital L / R (SIDECHAIN.md, SCL_TEST1.md, branch `floor-sidechain`) |
 | `HGS` | Hard Gate Key Stereo (`NAM_KEY_STEREO`, HGK_STEREO_PLAN.md, HGS_TEST1.md, branch `floor-sidechain`) |
 | `CE` | Control emulation: the mirror's input command 0x51 also moves the expression pedals (`NAM_INPUT_EXT`, CONTROL_EMU_PLAN.md, CE_TEST1.md, branch `floor-control-emu`) |
+| `UCF` | USB click fix and USB stall fix (`models/usb_fix.py`, USB_FIX_MODELS.md, branch `claude/wonderful-mayer-ywg9w7`) |
+| `USF` | USB stall fix only (`models/usb_fix.py --no-click`, USB_FIX_MODELS.md, branch `claude/wonderful-mayer-ywg9w7`) |
+| `BT` | the build tag alone on a stock file (`models/usb_fix.py --no-stall --no-click`, USB_FIX_MODELS.md, branch `claude/wonderful-mayer-ywg9w7`) |
 
 | Tag | Build | Status |
 |---|---|---|
@@ -94,3 +97,13 @@ features before that. Start a new code when the work moves to a new feature, and
 | HGS1D | HGS1 + Clear Listen diagnostic (`NAM_CL_DIAG`, message shows the set result), `77445b4b`; not for release | flashed 2026-12-16, PASSED 2026-12-16 (Clear Listen works: `CL f1 s0 g0 v0` in every case) |
 | HGT1 | HGS1 + Hard Gate Key names (`NAM_KEY_TITLE`: folder Sidechain, picker Hard Gate / Hard Gate Stereo, title Hard Gate Key, stereo icon), `ecabe763` | built 2026-12-16 (rebuilt with the folder named Sidechain; first build `e2825cdf` never flashed), flashed 2026-12-16, PASSED 2026-12-16 |
 | CE1 | HGT1 + pedal through 0x51 (`NAM_INPUT_EXT`: class 6 -> stock 0x2808c140), `a53d3756` | built 2026-12-17, flashed 2026-12-17 from the Pi; **PASSED 2026-12-17** (all 7 checks, Clear Listen too) |
+| UCF1 (Helix LT) | stock + click fix + stall fix, `50503869` | built 2026-12-24, not flashed |
+| UCF1 (Helix Rack) | stock + click fix + stall fix, `00b5aca5` | built 2026-12-24, not flashed |
+| UCF1 (HX Stomp) | stock + click fix + stall fix, `fe897eeb` | built 2026-12-24, not flashed |
+| UCF1 (HX Stomp XL) | stock + click fix + stall fix, `e3774c3f` | built 2026-12-24, not flashed |
+| USF1 (HX Effects) | stock + stall fix (no USB audio, so no click), `cf8f632a` | built 2026-12-24, not flashed |
+| BT4 (Helix LT) | stock + tag, `b0ac2112` | built 2026-12-24, not flashed |
+| BT4 (Helix Rack) | stock + tag, `165ed9a3` | built 2026-12-24, not flashed |
+| BT4 (HX Stomp) | stock + tag, `04ab8814` | built 2026-12-24, not flashed |
+| BT4 (HX Stomp XL) | stock + tag, `18795718` | built 2026-12-24, not flashed |
+| BT4 (HX Effects) | stock + tag, `19c91615` | built 2026-12-24, not flashed |
