@@ -68,6 +68,7 @@ These are settings, not meters: a stray tone's level is in the recording.
 | BT1 | HELIX only | bt1-usbonly2 (20:26) | 8 x 10 | 80/80 (4) | 160 | 0 | 0 |
 | **BT1** | **both** | bt1-loopdual1 (20:38) | 8 x 10 | 77/80 (4) | about 162 | **4** | 4 |
 | **BT3** (BT1 without the metronome) | **both** | bt3-loopdual1 (21:33) | 8 x 10 | 77/80 (5) | about 162 | **1** (21:44:21) | 1 |
+| **stock 3.80.0** | **both** | stock-loopdual1 (12-24, 00:01) | 8 x 30 | 239/240 (6) | about 480 | **1** (00:15:14) | 1 |
 
 (1) loop-digital failed twice on the case, not the Floor: under Headphones Monitor Multi the phones carry what goes
 out Digital (or what comes back on S/PDIF in; the loop can't tell which). The case now sets XLR (158 = 3) like
@@ -90,6 +91,11 @@ The three FAILs left are the stall itself: playback to the Floor hung for 5 s, t
 recording began, so Guitar and Mic were "missing" on USB 7/8.
 
 (5) One FAIL is the stall (loop-a, round 10: Guitar and Mic missing, as in (4)); two are clicks, see "The clicks".
+
+(6) The FAIL is the stall (loop-c, round 12). No clicks.
+
+**Since then (2026-12-24): stall and clicks are stock faults, found and explained in USB_STALL.md.** What follows is how it
+looked before.
 
 Runs in `~/floor-ce/checks/` on the Pi. The kernel log (since the Pi's boot on 2026-12-19) holds no other
 `cannot get freq` lines: 9 in all, 8 on BT1 (3 in the 01:00 hour, 1 at 07:31, 4 from 20:38 to 20:52) and 1 on BT3 (21:44). Until 2026-12-21 PiPedal kept the HELIX card
@@ -151,9 +157,6 @@ BT3's run has two, both with recordings (`loop-reamp-aux-r6`, `loop-e-r10`). `he
 
 ## Next (the owner's call)
 
-- **Stock 3.80.0, both cards, `run usb-loop --repeat 30`** (about 480 opens, 40 minutes). A stall or a click there: Line 6's
-  own code or the rig, not our builds. None, with the 152 before: about a 2 % chance even at BT3's low rate, so then it is in
-  what BT3 adds, and the next step is one-option builds.
-- If stock stalls too: start the Floor's playback before the WING's, to see whether the rig sets it off.
-- Any stall test from now on: both cards, 30 rounds; 10 are too few at 1 in 162.
+- A build with a fix for both (USB_STALL.md), then `usb_hunt.py control` and `slip` on it: stock gives about 13 stalls in 1000
+  busy reads and a slip about every 8 minutes, so a fix shows within the hour.
 - Before every install: `preflash.py apply` (owner's rule, 2026-12-23).

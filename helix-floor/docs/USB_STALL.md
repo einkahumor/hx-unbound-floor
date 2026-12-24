@@ -53,11 +53,17 @@ A fix would be small: take "one more request" only if ENDPTSETUPSTAT is still se
 
 Stock slips too (2026-12-24, steady tones, every sample checked):
 
-| Run (10 minutes each) | Slips | Wrong frames | Afterwards |
+| Run, 10 minutes each unless noted | Slips | Extra words | Late for good (of USB 3..6) |
 |---|---|---|---|
-| `slip --with-wing`, editor session idle | 1 | 15 | |
-| `slip --with-wing --busy` | 2 | 1 and 3 | USB 6 a frame late for good; then USB 5 and 6 |
-| `digital` (the Floor alone; tones round the S/PDIF cable) | 1 | under 16, then the converter's ringing | |
+| `slip --with-wing`, editor session open, idle | 1 | 1 | none (only the 8th input, not checked) |
+| `slip --with-wing --busy` | 2 | 3, then 1 more | USB 6, then USB 5 and 6 |
+| `slip --with-wing --digital-out aes` (S/PDIF loop open) | 0 | | |
+| `slip`, WING closed | 1 | 3 | USB 6 |
+| `digital`, WING closed (tones round the S/PDIF cable) | 1 | | |
+| `slip --every 4` (a message about every 4 ms), WING closed | 2 | | |
+| `slip --every 20`, WING closed | 2 | | |
+| **`slip --closed`: editor session closed, 30 minutes** | **0** | | |
+| `slip --closed` again, 60 minutes | **0** | | |
 
 - **Not the Pi:** in all four recordings every frame it sent was right (`usb_stall.py --data --steady`: 0 of 5.5 million differ).
 - **One word too many between the audio core and the DSPs.** During a slip every input holds its left neighbour's sample; it
@@ -66,18 +72,29 @@ Stock slips too (2026-12-24, steady tones, every sample checked):
 - **How it can come about** (code of the I2S interrupt, 0x200046d4): it sends one word for each word it receives, 384,000 a
   second, and the hardware queue holds 8 words, about 21 us. If the interrupt has to wait longer, the hardware sends
   something of its own, and the interrupt never takes a word back.
-- **What makes it wait:** probably an editor message. With an idle session the Floor sends two short groups a second; both
-  slips with an idle session came right on one (chance: about 0.5 % each, taking 1 ms as "right on"). In the busy run both came
-  after a pause of 3 to 4 ms in its replies (6 % of the replies do). `usb_stall.py --slip`. Tests with the session closed and
-  with a message every few milliseconds: running.
+- **What makes it wait:** the USB interrupt. The I2S interrupt has the highest priority (0, USB has 1: 0x200047d0), but the USB
+  interrupt switches all interrupts off from its first to its last instruction (0x20001506 to 0x200015f8), so the priority
+  is of no use. The more one run of it has to do, the longer the I2S waits.
+- **It takes an editor message.** With the session open 9 slips in 70 minutes, with it closed 0 in 90 (chance: about 1 in
+  100,000). Every slip has an editor transfer 2.0 to 2.25 ms before the click reaches the Pi (4.7 ms round the S/PDIF
+  cable); with an idle session these come in only two or three groups a second (`usb_stall.py --slip`). But more messages don't bring more slips (idle about 3 a second, `--busy` about 300), so
+  something else must meet the message. Probably audio packets handled in the same interrupt run: not shown.
+- Neither the WING nor the S/PDIF cable is needed.
+
+A fix would be to let the I2S interrupt through while the USB interrupt runs. To check first: what the two share (the
+audio ring buffers).
 
 The digital I/O's clock (measured the same night): DIGITAL_IO.md.
+
+## What it means in use
+
+Both faults need an open editor session (HX Edit, Fretwire's service, our scripts). With it closed: no stall in 9000 control
+reads, no slip in 90 minutes. So for recording over USB: close the editor. Not tried: HX Edit itself, a Mac or a PC.
 
 ## Tests
 
 `floor/auto/usb_hunt.py`, under `watched.sh`; `hunt_queue.sh` runs the slip tests in a row:
 
 - `control`, `clock`: done, above.
-- `slip`: every sample of USB 3..6 checked, with and without the WING, with a busy session, with the S/PDIF loop open.
-- `digital`: every sample that comes back round the S/PDIF cable.
+- `slip`, `digital`: done, above. Runs `checks/stock-*` on the Pi, 2026-12-24.
 - `usb_stall.py --data [--steady]` on a recorded slip: was what the Pi sent right?
