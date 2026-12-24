@@ -3,7 +3,7 @@
 Status: **plan, 2026-12-24. Nothing built, nothing tested.** For the fork only: it takes the Variax away, so it is not
 meant for upstream (owner, 2026-12-24).
 
-Files named with a branch are not on `main`. `DIGITAL_IO.md` is on `floor-unit-checks-usb`, local, not pushed.
+Step 2 (reading the stock firmware) is done, 2026-12-24: `DIGITAL_IO_MODELS.md`. Files named with a branch are not on `main`. `DIGITAL_IO.md` is on `floor-unit-checks-usb`, local, not pushed.
 
 ## Goal
 
@@ -24,9 +24,10 @@ The mixer stays clock master.
 Headphones Monitor 8..11 and leaves the rest of digital in as in stock:
 
 - **One digital receiver** serves S/PDIF in and the Variax jack. The path input picks: Multi, Variax or Variax Mags
-  switch it to the jack, S/PDIF switches it back.
+  switch it to the jack, S/PDIF switches it back. Other inputs leave it as it is.
+- **It is muted from power-on** until one of those four has been selected. With only Guitar in use, 8..11 are silent.
 - **Multi = Guitar + Aux + Variax** (Line 6's 3.80 manuals), and Multi is the usual input. With it on any path, 8..11 and
-  Key = Digital L / R should go silent. Stock doesn't let you combine the two; our additions have no such check.
+  Key = Digital L / R should go silent. Our additions have no check for that.
 - On the Variax jack instead, Multi would put the monitor feed into the guitar path.
 
 Digital In on 8..11 has **never been checked on the unit** (owner, 2026-12-24). HPD1's "All pass" doesn't cover it.
@@ -41,11 +42,11 @@ preset or an editor can still select them.
 | The receiver switch (M4) | always the same side; the path input no longer changes it |
 | Path input S/PDIF, both paths | zeros |
 | Path input Variax, Variax Mags, both paths | zeros |
-| Path input Multi | Guitar + Aux; follows from the row above if Multi uses the same readers (step 2) |
+| Path input Multi | Guitar + Aux; follows from the row above, Multi uses the same reader |
 | Return and FX Loop blocks | nothing to do: they offer Return 1..4, singly or in pairs |
 | Key 8, 9, 18, 19 (Digital L / R, Variax, Variax Mags) | zeros; the entries stay, since presets store Key as a number |
 | Re-amp Src, USB 7 / 8 (settings 160, 161) on Variax or Variax Mags | zeros |
-| Tuner, meters, anything else | found by the count below |
+| Tuner, meters, anything else | nothing to do: none reads it |
 | **Headphones Monitor 8..11** | **the only reader** |
 
 Digital *out* is not touched. A preset whose only input is S/PDIF or Variax is silent on a PMD build. The feed has no
@@ -64,29 +65,29 @@ on, not the table above.
 | Jack | S/PDIF in | Variax jack |
 | Cable end at the Floor | passive 110 to 75 ohm transformer with a 10 dB pad, XLR to BNC, then BNC to RCA | XLR to RJ-45 |
 | Receiver held on (command 4) | 0 | 1 |
-| Headphone receives (members 199 / 200) | link channels 34 / 35, as now | link channels 30 / 31 |
-| Known | the input converts 44.1 to 96 kHz cleanly (measured with the Floor's own output) | nothing measured |
+| Headphone receives (members 199 / 200) | link channels 34 / 35, as now | the same: both pairs carry the receiver's audio |
+| Known | the input converts 44.1 to 96 kHz cleanly (measured with the Floor's own output) | same receiver and converters (read, not tested) |
 
 The old value `1` is refused with a pointer to this file, so the version that isn't exclusive can't be built by accident.
-Everything else is the same for both. **Step 0 picks the value.**
+Everything else is the same for both: the values differ in one constant. **Step 0 picks the value.**
 
 ## What changes in the firmware
 
-How sure: **C** = in our code, **R** = read in the stock firmware by an earlier session (`DIGITAL_IO.md`), **?** = open.
+How sure: **C** = in our code, **R** = read in the stock firmware (`DIGITAL_IO_MODELS.md`), not tested.
 
 | Part | Change | Sure |
 |---|---|---|
-| Entry 0 (M4) | `0x28118cea` sends command 4 (through `0x10009388`) to the digital I/O chip: 1 for input types 1, 4, 5 (Multi, Variax, Variax Mags), 0 for 13 (S/PDIF). Make it a constant | R; other senders of command 4: ? |
-| Entry 5, DSP0 | the path-input selector `0x600002` reads Variax ch 0 (member 12) and ch 1 (member 25); its S/PDIF readers and the second input composite `0x600011`: to find | R / ? |
-| Entry 5, DSP1 | the selector `0x6001c7` receives link channels 30 (member 2) and 31 (member 12); its S/PDIF receives (34 / 35): to find | R / ? |
+| Entry 0, the switch | in the path input function `0x28118c88`, the branch at `0x28118cf6` becomes unconditional, so every input type unmutes the receiver and sends the same command 4; for `spdif` its value at `0x28118d10` goes from 1 to 0, for `vdi` it stays 1 | R; all 17 input types reach this branch |
+| Entry 5, the readers | 14 records get type `0x238e` (stock "Silence"): `0x600002` members 12, 25, 34, 36; `0x600011` 2, 12, 18, 20; `0x6001c7` 2, 12, 18, 20; `0x6001c8` 6, 9 | R |
+| Entry 5, must stay | DSP0 members 132, 134 (S/PDIF pair to DSP1): they feed the headphones. 145, 147 (Variax pair) have no listener left | R |
 | InputTap (`input_tap.py`) | indexes 8, 9, 18, 19 go to its existing "16 zeros" exit | C |
-| `stage_phones_menu.py` | `DIG_CH` = 34 / 35 or 30 / 31 | C |
-| Re-amp Src | which members feed USB 7 / 8, and whether they share the selector's readers | ? |
+| `stage_phones_menu.py` | nothing, `DIG_CH` = 34 / 35 for both values | C |
 
 - **InputTap fits.** Dropping the S/PDIF and Variax ranges and adding a test for 8 and 9 assembles to 31 of 38 and 18 of 21
   instructions (today 38 and 18). Assembled only, not simulated. `simulate()` must expect zeros for the four indexes.
-- **Silencing a graph member** (step 2 decides how): the record and its memory keep their size, and the output buffer must
-  be written with zeros in every block. A reader that is only switched off would leave old samples in its buffer.
+- **Silencing a graph member:** word 6 (type) = `0x238e`, words 11 (init count) and 13 (DM size) = 0. It writes 16 zeros
+  every block, in the same record size and with less memory.
+- **LT and Rack:** the same graph edits; the switch is at `0x2811f83e` / `0x2811f858` and `0x2811cc10` / `0x2811cc56`.
 - **Not touched:** the bootloader, the DSP kernels, Entry 1.
 
 ## Steps
@@ -105,16 +106,21 @@ Each step ends with a result. Builds and flashes only on the owner's word.
 | Result | Then |
 |---|---|
 | Both tones clean, both sources | `vdi` |
-| Nothing, or only noise | the chip wants a guitar's answer: `spdif` with the passive adapter |
-| Clean from the Floor, not from the mixer | the jack doesn't convert the rate: `spdif` |
+| Nothing, or only noise | level or pinout (the firmware needs no answer from a guitar): `spdif` with the passive adapter |
+| Clean from the Floor, not from the mixer | not expected, the jack has the same converters as S/PDIF: look at the cable and level first |
 
-**1. Check what we believe about Multi**, on CE1 with the S/PDIF loop. Headphones Monitor 11, both path inputs Guitar: is
-Digital In there, left on left, right on right? Then path 1 to Multi: does it go silent? If it doesn't, the receiver works
-differently from what was read, and this plan has to change before anything is built.
+**1. Check what was read**, on CE1 with the S/PDIF loop, Headphones Monitor 11:
 
-**2. Read the stock firmware** (needs the stock file, no unit): every reader of S/PDIF and Variax in both graphs; every
-sender of command 4, at boot too; whether Multi shares its readers with Variax; Re-amp Src; the tuner; how to write zeros
-within the same record and memory sizes. Result: the reader list in this file.
+| Do | Expected |
+|---|---|
+| Power-cycle, both path inputs Guitar | silent (receiver muted) |
+| Path 1 to S/PDIF, then back to Guitar | Digital In is there and stays, left on left, right on right |
+| Path 1 to Multi | silent |
+| Path 1 to Guitar | still silent |
+
+Anything else: the receiver works differently from what was read, and this plan has to change before anything is built.
+
+**2. Read the stock firmware.** Done: the table above and `DIGITAL_IO_MODELS.md`.
 
 **3. Build PMD1** = the last build that passed + PMD, on its own branch off the fork's build tree. The checks below.
 
@@ -159,8 +165,8 @@ Before installing a build without 8..11: Headphones Monitor back to 1..3.
 
 ## Risk
 
-**Low to medium.** Small data changes and one changed branch in the main processor's code; no new members. The unknowns are
-in step 2. Recovery: the last build that passed; footswitches 6 + 12 at power-on, then Line 6 Updater in Offline Mode.
+**Low to medium.** Small data changes and one changed branch in the main processor's code; no new members. What is left
+unknown is electrical (step 0). Recovery: the last build that passed; footswitches 6 + 12 at power-on, then Line 6 Updater in Offline Mode.
 
 ## Where it lives
 
@@ -172,9 +178,7 @@ in step 2. Recovery: the last build that passed; footswitches 6 + 12 at power-on
 ## Open questions
 
 1. How much delay does digital in add? Not measured. It matters for monitoring.
-2. Does S/PDIF audio also turn up on the Variax channels, or the other way round? With every reader but the headphones
-   silent it can't leak, but it decides how strict the count has to be.
-3. Does the S/PDIF input accept the mixer's AES stream? It is a professional format on a consumer input: probably, not
+2. Does the S/PDIF input accept the mixer's AES stream? It is a professional format on a consumer input: probably, not
    tested.
-4. Key = Digital L / R in builds **without** PMD: leave as it is, silence it there too, or hide it? By decision 1 it
+3. Key = Digital L / R in builds **without** PMD: leave as it is, silence it there too, or hide it? By decision 1 it
    shouldn't be used there.
