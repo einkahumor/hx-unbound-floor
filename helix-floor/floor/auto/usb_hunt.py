@@ -548,7 +548,7 @@ def hunt_slip(a, fl):
             if len(b) < RATE * 32:
                 return
     threading.Thread(target=read, daemon=True).start()
-    slips, seconds, prev, pos0, behind = 0, 0, None, None, [0, 0, 0, 0]
+    slips, seconds, start, prev, pos0, behind = 0, 0, 2, None, None, [0, 0, 0, 0]
     keep = fl.keep
     tp = None
     if a.closed or a.tonepush:
@@ -579,11 +579,15 @@ def hunt_slip(a, fl):
             seconds += 1
             bad = wrong(prev, x)
             prev = x[-2:]
-            if seconds <= 2:                              # (the paths settle; the place in the second is found)
+            if seconds <= start:                              # (the paths settle; the place in the second is found)
                 pos0, err = place(x)
-                if seconds == 2:
+                if seconds == start:
                     say(f"levels {[round(20 * float(np.log10(np.abs(x[:, o]).max() + 1e-12)), 2) for o in range(8)]} dBFS; "
                         f"place {pos0}, phase error {err:.1e}")
+                    if err > .01 and start < 6:            # (a slip inside this very second blurs the place)
+                        say("the place isn't clear (a slip in this second? not counted): once more with the next one")
+                        start += 1
+                        continue
                     if err > .01:
                         np.savez_compressed(os.path.join(a.out, "start.npz"), rec=x.astype(np.float32))
                         raise RuntimeError("the tones don't come back as sent: check the routing")
@@ -610,7 +614,7 @@ def hunt_slip(a, fl):
         stop(rec, play, *wing)
         if a.closed or tp:
             ac.reopen(fl.u)
-    print(f"slip: {slips} in {seconds - 2} s checked{' with the WING streaming' if a.with_wing else ', the WING closed'}"
+    print(f"slip: {slips} in {seconds - start} s checked{' with the WING streaming' if a.with_wing else ', the WING closed'}"
           + (", the editor session busy" if a.busy else f", the editor asking every {a.every:g} ms" if a.every else
              f", TonePush {a.tonepush} the only editor" if tp else ", the editor session closed" if a.closed else ""))
     return slips
