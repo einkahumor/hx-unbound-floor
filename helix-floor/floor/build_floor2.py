@@ -8,6 +8,8 @@ Stages (as build_floor.py, with):
   3. stage_kernel  NAM_KERNEL=nam_floor4: weights streamed on EP DMA channel 1 (KernelCheck first)
   4. stage_main    NAM_MAX_BLOCKS=16: no block cap (all 16 slots stay), max 2 big-slot blocks per DSP
   (--tag TAG: stage_build_tag, the tag on the boot screen and in Global Settings; docs/BUILD_TAG.md)
+  (NAM_PHONES_MENU=1: stage_phones_menu right after stage_main; Headphones Monitor values 4..7, docs/PHONES_MONITOR.md)
+  (NAM_PHONES_DIGITAL=1 with it: values 8..11, Digital In, docs/PHONES_DIGITAL_PLAN.md; HPD1 = docs/HPD_TEST1.md)
 
 usage: build_floor2.py <stock Helix_Floor_v3.80.0_0x7d01f5efb.hxf> [-o out.hxf] [--tag TAG]
 
@@ -239,6 +241,7 @@ MIX_TOGGLE_ENV = {"P": {"NAM_PEDAL": "1", "NAM_LAYERS": "1"},
                   "U": {"NAM_USB_FIX": "1"},
                   "K": {k: "1" for k in ("NAM_SIDECHAIN", "NAM_KEY_FILTERS", "NAM_KEY_LISTEN", "NAM_KEY_STEREO", "NAM_KEY_TITLE")},
                   "O": {"NAM_KEY_LISTEN_OUT": "1"},
+                  "H": {"NAM_PHONES_MENU": "1"},
                   "N": {"NAM_NAMES": _STORE_ENV["NAM_NAMES"]},
                   "I": {"NAM_IR_FILTER": _STORE_ENV["NAM_IR_FILTER"]},   # (F: --full's own environment)
                   "V": {"NAM_BRIDGE_PORT": "1", "NAM_BLOCK_LOOK": "1"}}  # live look: the bridge port, per-block looks
@@ -974,6 +977,9 @@ def _main():
     if tag is not None:
         import stage_build_tag
         stage_build_tag.check_tag(tag)       # before the long stages
+    phones = os.environ.get("NAM_PHONES_MENU") == "1"    # Headphones Monitor + Return 3/4 (docs/PHONES_MONITOR.md)
+    if os.environ.get("NAM_PHONES_DIGITAL") == "1" and not phones:   # values 8..11, Digital In (docs/PHONES_DIGITAL_PLAN.md)
+        sys.exit("NAM_PHONES_DIGITAL=1 needs NAM_PHONES_MENU=1 (it extends Headphones Monitor 4..7)")
     assert hashlib.md5(open(stock, "rb").read()).hexdigest() == bf.STOCK_MD5, "not the stock Floor 3.80.0 file"
     fn6c = FULL_FLAG in argv or "F" in (mix or "")   # the FN6c image: NAM A2 Full beside Lite, tone knobs, captures store
     assert not (fn6c and any(a in argv for a in ("--diag", "--probe", "--profile", "--profile2", "--cal",
@@ -1078,6 +1084,8 @@ def _main():
         (FN3_KERNEL if fn6c else "nam_floor5d" if diag else "nam_floor5c" if cal else "nam_floor5t" if probe else "nam_floor5p" if profile else "nam_floor5q" if profile2 else "exp_ch1_meter" if (meter and ch1) else "nam_floor5m" if meter
          else "exp_ch1_nomask" if ch1 else "nam_floor5"), "16"
     os.environ["NAM_MAX_STEADY"] = "60000"           # (bit-exact still checked; speed judged on the unit)
+    if phones and "-o" not in argv:
+        out = out[:-len(".hxf")] + ("_PHONESDIG.hxf" if os.environ.get("NAM_PHONES_DIGITAL") == "1" else "_PHONES.hxf")
     bf.run(os.path.join(HERE, "stage_slots2.py"), s0, s1)
     bf.run(os.path.join(HERE, "stage_model.py"), s1, s2)
     key, listen, lout = key_flags()
@@ -1094,6 +1102,10 @@ def _main():
         bf.run(os.path.join(HERE, "stage_sidechain.py"), s3, s3 + ".sc")
         os.replace(s3 + ".sc", s3)
     mlog = bf.run(os.path.join(HERE, "stage_main.py"), s3, s4)
+    if phones:                               # Entries 4 / 5, before DSP_OPT, splash and art (stage_main added the names)
+        bf.run(os.path.join(HERE, "test_phones_menu.py"), stock)
+        bf.run(os.path.join(HERE, "stage_phones_menu.py"), s4, s4 + ".phones")
+        os.replace(s4 + ".phones", s4)
     del os.environ["NAM_KERNEL"], os.environ["NAM_MAX_BLOCKS"]
     if fn6c:
         for k in full_env:

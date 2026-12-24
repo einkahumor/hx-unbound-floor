@@ -51,6 +51,7 @@ import metro_settings  # noqa: E402
 METRO = metro_settings.ENABLED               # METRONOME=1: the metronome (stage_metro.py) and its settings
 import browse_settings  # noqa: E402,F401  (its page, in a build with browsing; found by the import)
 import stage_sidechain as sidechain  # noqa: E402
+import phones_menu_arm  # noqa: E402
 E_MAIN, E_COPY, E_DB = 0, 1, 4
 E_PICTURES, E_PIXELS = 8, 9                          # the picture index and pixel store
 TAB1_BASE_PTRS = (0x28134D70, 0x28134DBC, 0x28134DD4, 0x28134EC8, 0x28134F80)
@@ -743,6 +744,10 @@ def build_e0(e0, src_ni, new_ni, n_params, xeno_ni=None, names=None, extras=(), 
         log.append(bridge_port.apply(im))              # (in seg2's DSP-program copy, clear of NAM_TABLES_SDRAM's tables)
         if hole:                                       # the copy as built now holds the module too
             hole = (hole[0], hole[1], hashlib.md5(im.rd(E2_COPY[0], E2_COPY[1] - E2_COPY[0])).hexdigest(), *hole[3:])
+    if phones_menu_arm.ENABLED:                        # NAM_PHONES_MENU=1: Headphones Monitor's names, the copy's last bytes
+        log.append(phones_menu_arm.apply(im, E2_COPY))
+        if hole:                                       # the copy as built now holds the names too
+            hole = (hole[0], hole[1], hashlib.md5(im.rd(E2_COPY[0], E2_COPY[1] - E2_COPY[0])).hexdigest(), *hole[3:])
     # splice the cave after seg0's bytes and move every later segment
     b, segs = im.b, im.segs
     h0, p0, l0, d0, n0 = segs[0]
@@ -956,6 +961,8 @@ def verify(e0, src_ni, new_ni, addrs, xeno_ni=None, extras=(), sc_ni=None):
     if not (fx and fx.pre):                            # (NAM Full's PRE: sf.verify read its jump back)
         assert im.rd(arm_guards.TRAMP, 8) == arm_guards.tramp_bytes()
     assert im.rd(CAVE, len(arm_guards.build().assemble())) == arm_guards.build().assemble()
+    if phones_menu_arm.ENABLED:
+        phones_menu_arm.verify(im)
     if nsc:
         sidechain.check_e0(im, sys.modules[__name__], sc_ni)
     return "read back: pointers, counts, new rows, trampoline and HOOK bytes as built" + \

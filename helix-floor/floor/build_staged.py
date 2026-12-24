@@ -56,6 +56,9 @@ def check_and_pack(img, name, stock_raw):
 
 
 def main():
+    if os.environ.get("NAM_PHONES_MENU") == "1" or os.environ.get("NAM_PHONES_DIGITAL") == "1":  # only build_floor2.py
+                                                       # runs the DSP / model-database half
+        sys.exit("NAM_PHONES_MENU=1 is supported only by build_floor2.py (this build would add the names without the DSP part)")
     stock = sys.argv[1]
     raw = open(stock, "rb").read()
     assert hashlib.md5(raw).hexdigest() == floor_hxf.FLOOR_MD5
