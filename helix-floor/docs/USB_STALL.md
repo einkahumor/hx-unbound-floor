@@ -79,7 +79,8 @@ Stock slips too (2026-12-24, steady tones, every sample checked):
   100,000). Every slip has an editor transfer 2.0 to 2.25 ms before the click reaches the Pi (4.7 ms round the S/PDIF
   cable); with an idle session these come in only two or three groups a second (`usb_stall.py --slip`). But more messages don't bring more slips (idle about 3 a second, `--busy` about 300), so
   something else must meet the message. Probably audio packets handled in the same interrupt run: not shown.
-- Neither the WING nor the S/PDIF cable is needed.
+- The WING isn't needed. The S/PDIF loop alone doesn't do it (it was closed in the 90 minutes without a session); whether it
+  plays a part is open: 0 slips in 10 minutes with it off, where 1 or 2 are usual. A 60-minute run is on.
 
 A fix would be to let the I2S interrupt through while the USB interrupt runs. To check first: what the two share (the
 audio ring buffers).
