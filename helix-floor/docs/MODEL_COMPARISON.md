@@ -1,7 +1,9 @@
 # Helix Floor, LT, Rack, HX Stomp and HX Effects: what is the same
 
-Made from the 3.80.0 firmware files with `scripts/models/`, 2026-12-24. **Nothing was tested on a unit.** HX Stomp XL's
-file was not in the set. Its DSP program is known to be the same as the Stomp's (`floor/dsp_opt_floor.json`). HX One
+Made from the 3.80.0 firmware files with `scripts/models/`, 2026-12-24. **Nothing was tested on a unit.** HX Stomp XL has
+its own file (separate download, MD5 `329e3a26d60d3de1988b6785fa833ee1`), which was not in the set. According to
+`README_UPSTREAM.md` its DSP program, model database and graph library are the Stomp's byte for byte, and its main program
+is another build of the same code. So the Stomp column holds for the XL, but the Stomp's main-program addresses don't. HX One
 (3.83.0a) is another platform: other processor, other archive, no SHARC program. Nothing here applies to it.
 
 ## In short
