@@ -57,24 +57,7 @@ start). If it keeps the I2S interrupt waiting longer than the queue lasts, a wor
 by one. The frame's first word carries a mark in its lowest bit, by which the DSP could find its place again. Whether that is
 what happened on BT3 (two frames, AUDIO_ONE_CARD.md) is not shown yet.
 
-## The digital I/O's clock (stock, 2026-12-24)
-
-`usb_hunt.py clock`, with the rig's cable from S/PDIF out to S/PDIF in: USB 3/4 -> Digital, S/PDIF -> USB 5/6.
-
-| Digital output | Tone back (sent 2083 Hz) | Rest without the tone (RMS / peak, dBFS) | The Floor's own clock, by the Pi's |
-|---|---|---|---|
-| S/PDIF 48 kHz | 2083.0000 Hz | -107.8 / -87.6 | 48000.3 Hz |
-| S/PDIF 44.1 kHz | 2083.0000 Hz | -123.9 / -110.0 | 48000.5 Hz |
-| S/PDIF 88.2 kHz | 2083.0000 Hz | -117.5 / -103.9 | 48000.5 Hz |
-| S/PDIF 96 kHz | 2083.0000 Hz | -129.6 / -118.5 | 48000.3 Hz |
-| AES 48 kHz | nothing (the S/PDIF output is off) | | 48000.4 Hz |
-| S/PDIF 48 kHz again | 2083.0000 Hz | -79.1 / **-25.4: a click** | 48000.7 Hz |
-
-(The click came after the 4 s that were saved; `digital` below looks for more.)
-
-So output and input both have a sample rate converter, and the Floor always runs on its own 48 kHz. What comes in on S/PDIF
-needs no sync to the Floor and doesn't change its clock. Not tested: a signal from a device with a clock of its own (here
-both ends hang on the Floor's crystal).
+The digital I/O's clock (measured the same night): DIGITAL_IO.md.
 
 ## Tests
 
