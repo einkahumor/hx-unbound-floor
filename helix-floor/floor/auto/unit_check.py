@@ -443,7 +443,8 @@ AMPS = (44, 35)                     # stock WhoWatt 100 / Soup Pro = real names 
 #                                     (names/real_names.csv); CE1 picker: Amp -> Guitar, first two; type 17
 WAH, WAH_PATH = 272, (12, 10)       # stock UK Wah 846 = real name Vox V846 (HD2_WahUKWah846Mono): Wah -> Mono, first.
 #                                     Checks go by model number, never by name
-HGK, HGKS = 382, 383                                  # Hard Gate Key, Hard Gate Key Stereo (preset ids)
+HGK, HGKS = 382, 518                                  # Hard Gate Key, Hard Gate Key Stereo (preset ids); the stereo
+#                                                     block was 383 up to HGT1 / CE1 (--old-keys; NAM Full's now)
 HGK_KIND = 1
 HGK_PARAMS = [-50.0, -60.0, 0.01, 0.01, 0.0, 0, 19.9, 20100.0, 0]   # the picker's defaults on CE1: Open .. Level,
 #                                                    Key (int, Self), Low Cut, High Cut (Off), Key Listen (int, Off)
@@ -454,7 +455,8 @@ LABELS = (0, 428, 400, 478)                           # knob names 1..3 (page 2:
 UPPER = (0, 0, 800, 350)                              # the paths / the picker's columns
 PATH_A = list(range(1, 9))
 KEY_COUNTS = 4                      # knob counts per Key list entry (CE1 2026-12-18: 2 for the first, then 4)
-KEY_ENTRIES = 20                    # Self, Guitar, Aux, Mic, Return 1..4, Digital L/R, ... Variax, Variax Mags
+KEY_ENTRIES = 18                    # Self, Guitar, Aux, Mic, Return 1..4, USB 1..8, Variax, Variax Mags; up to
+#                                     HGT1 / CE1 also Digital L/R before USB: 20 (--old-keys)
 #                                     (docs/SIDECHAIN.md; a build that adds sources needs a new reference strip)
 METER_Y, METER_X = (25, 33), {1: (601, 649), 2: (687, 735)}   # inside the P1 / P2 boxes (CE1, NAM_DSP_METER;
 #                                                             borders at x 600 / 649 and 686 / 735)
@@ -1161,10 +1163,14 @@ def main(argv=None, unit=None, services_run=subprocess.run):
     p.add_argument("--out", help="report folder (default captures/checks-<date>-<time>)")
     p.add_argument("--only", nargs="+")
     p.add_argument("--force", action="store_true", help="suite E even when the current preset has unsaved edits")
+    p.add_argument("--old-keys", action="store_true", help="a build up to HGT1 / CE1: the stereo block is 383, 20 keys")
     sub.add_parser("list")
     p = sub.add_parser("ref")
     p.add_argument("dir")
     a = ap.parse_args(argv)
+    if getattr(a, "old_keys", False):
+        global HGKS, KEY_ENTRIES
+        HGKS, KEY_ENTRIES = 383, 20
 
     if a.cmd == "list":
         for c in CHECKS:
