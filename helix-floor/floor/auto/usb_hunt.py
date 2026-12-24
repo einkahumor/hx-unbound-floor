@@ -16,6 +16,10 @@ On the Pi, best under watched.sh (records the USB traffic round every find).
       1/2, path 2 USB 5/6 -> USB 3/4. A wrong sample is printed with the USB input it belongs to. --with-wing: the
       WING plays and records too.
 
+  --digital-out spdif|aes   either hunt with the Floor's Digital Output (setting 6) on S/PDIF (stock; the rig's cable loops
+      it back into S/PDIF in) or on AES/EBU, which should leave S/PDIF in without a signal. The level that comes round
+      the loop is printed first, so it is seen, not assumed. The setting is put back at the end.
+
 Set-up and put-back as audio_check.py (the empty scratch preset's edit buffer, never saved). SLIP and STALL lines are
 what watched.sh waits for.
 """
@@ -163,6 +167,18 @@ def whose(ref, pos, value):
             if i > 1 and abs(ref[(pos + d) % RATE, i] - value) < 1e-5]
 
 
+def digital(a, fl):
+    """Set the Digital Output as asked and print what comes round the S/PDIF cable (USB 3/4 -> Digital, S/PDIF -> USB 5/6)."""
+    if not a.digital_out:
+        return
+    fl.setting(6, ("spdif", "aes").index(a.digital_out))
+    fl.paths(("USB 3/4", "Digital"), ("S/PDIF", "USB 5/6"))
+    lv = ac.levels(ac.play_and_record(["USB 3", "USB 4"], fl.keep, ("HELIX",)))
+    got = [round(float(lv[f"USB out {o}"][s]), 1) for o, s in ((5, "USB 3"), (6, "USB 4"))]
+    say(f"Digital Output {a.digital_out}: round the S/PDIF cable come {got} dBFS "
+        f"({'the loop is closed' if min(got) > -60 else 'nothing comes round'})")
+
+
 ROUTES = {0: 2, 1: 3, 2: 4, 3: 5}                         # slip: USB out (0-based) <- USB in
 
 
@@ -282,6 +298,7 @@ def main():
     ap.add_argument("--no-session", action="store_true")
     ap.add_argument("--minutes", type=float, default=10)
     ap.add_argument("--with-wing", action="store_true")
+    ap.add_argument("--digital-out", choices=("spdif", "aes"))
     ap.add_argument("--out", default=".")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
@@ -289,6 +306,8 @@ def main():
     import unit_check as uc
     with uc.Services(uc.DEFAULT_SERVICES.split()):
         if a.no_session:
+            if a.digital_out:
+                sys.exit("--digital-out needs the session")
             if a.what == "slip":
                 sys.exit("slip needs the session (it sets the paths)")
             hunt_stall(a, None, None)
@@ -298,9 +317,11 @@ def main():
         fl = ac.Floor(rig)
         try:
             rig.start()
+            digital(a, fl)
             (hunt_stall(a, fl, u) if a.what == "stall" else hunt_slip(a, fl))
         finally:
             try:
+                fl.put_back()
                 if rig.origin is not None:
                     print("back on the preset from before" if rig.back() else "NOT back on the preset: check", flush=True)
             finally:
