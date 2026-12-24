@@ -348,6 +348,9 @@ def c_tag(ctx):
             if tag != ctx.expect_tag:
                 raise Fail(f"tag {shown}, expected {ctx.expect_tag}")
             return PASS, f"tag {tag}"
+    if ctx.expect_tag is None:
+        ctx.facts["tag"] = ""
+        return PASS, "no tag (an untagged build says 'Firmware Version'; no --expect-tag given)"
     raise Fail("no 'Firmware 3.80.0' string in the searched windows " + ", ".join(hex(b) for b in TAG_WINDOWS))
 
 
