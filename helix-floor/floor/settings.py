@@ -353,7 +353,10 @@ def collect(modules):
 
 
 def on_unbound(s):
-    return s.category == UNBOUND and not s.hidden
+    """On a page in Global Settings > Unbound: not a hidden setting, nor one of a feature this build hides (its module's
+    HIDDEN: dsp_meter's, in a build with Focus View and no meter), whose values it still carries."""
+    m = importlib.import_module(GROUP_MODULES[s.key.split(".")[0]])
+    return s.category == UNBOUND and not s.hidden and not getattr(m, "HIDDEN", False)
 
 
 def unbound_pages(modules, entries):

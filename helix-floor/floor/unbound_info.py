@@ -150,7 +150,8 @@ def table(blocks, env=None):
     and the head of its value (bin 16, 4096 bytes), which the module sends after it; the map's head counts it."""
     env = os.environ if env is None else env
     data = {"fmt": FORMAT, "blocks": [[int(pid), int(cost)] for pid, cost in blocks],
-            "feat": [name for name, flag in FEATURES if env.get(flag) == "1"
+            "feat": [name for name, flag in FEATURES if (env.get(flag) == "1" and
+                                                         not (name == "meter" and env.get("NAM_METER_HIDDEN") == "1"))
                      or (name == "focus" and env.get("NAM_EMMC_ART") == "1")     # the eMMC pictures imply Focus View
                      or (name == "real" and env.get(flag))]
                     + (["blk"] if env.get("NAM_EMMC_ART") == "1" and env.get("NAM_BLOCK_LOOK") == "1" else []),

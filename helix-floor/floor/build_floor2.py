@@ -215,7 +215,10 @@ if __name__ == "__main__" and sys.argv[1:2] == ["--store-env"]:     # (the Full-
 # test_full_mix_env holds them equal), the letters in mixOf's order. The options STORE_MIX also has (the screen mirror, the
 # clock-stop fix, the tuner trails fix, the DSP meter and Focus View, the pictures, the names, the faster DSP code) take their values from it:
 # STORE_MIX is the one definition: the Full-only mix is the page's MNLFI (test_full_mix_is_the_store_mix).
-MIX_LETTERS = "SPMNLCFIV"
+MIX_LETTERS = "SPMDWNLCFIVUKOH"
+# Letters beside upstream's SPMNLCFIV (hx-unbound-for-all): D the DSP meter alone, W Focus View alone (M is both, as upstream
+# has it), U the USB fixes (models/usb_fix.py), K Hard Gate with a key (stage_sidechain.py), O Key Listen Output (needs K),
+# H Headphones Monitor + Return 3/4 (stage_phones_menu.py). A mix without them builds upstream's bytes.
 _STORE_ENV = store_env()
 # Every mix has the model tables in SDRAM. C (the NAM capture store, a preview) and F (NAM Full, which needs it) add the
 # captures store in the hole they leave (NAM Full: after the lock, stage_full; C: stage_store, with the feed host in
@@ -230,6 +233,10 @@ MIX_BASE_ENV = {"NAM_KERNEL": "nam_floor5", "NAM_MAX_BLOCKS": "16", "NAM_DIAG": 
                 "BROWSE": "1"}               # browsing settings (stage_browse.py): likewise, each at Default until changed
 MIX_TOGGLE_ENV = {"P": {"NAM_PEDAL": "1", "NAM_LAYERS": "1"},
                   "M": {k: _STORE_ENV[k] for k in ("NAM_DSP_METER", "NAM_FOCUS_VIEW", "NAM_EMMC_ART")},
+                  "D": {"NAM_DSP_METER": "1"},
+                  "W": {**{k: _STORE_ENV[k] for k in ("NAM_DSP_METER", "NAM_FOCUS_VIEW", "NAM_EMMC_ART")},
+                        "NAM_METER_HIDDEN": "1"},       # (Focus View's code is in the meter's module: dsp_meter.HIDDEN)
+                  "U": {"NAM_USB_FIX": "1"},
                   "N": {"NAM_NAMES": _STORE_ENV["NAM_NAMES"]},
                   "I": {"NAM_IR_FILTER": _STORE_ENV["NAM_IR_FILTER"]},   # (F: --full's own environment)
                   "V": {"NAM_BRIDGE_PORT": "1", "NAM_BLOCK_LOOK": "1"}}  # live look: the bridge port, per-block looks
@@ -295,6 +302,8 @@ def mix_check(mix):
         sys.exit("NAM Full already includes NAM Pedal and Lite blocks: switch NAM Pedal and Lite blocks off.")
     if "F" in mix and "C" in mix:
         sys.exit("NAM Full already includes the NAM store: leave out C.")
+    if len(set("MDW") & set(mix)) > 1:
+        sys.exit("M is the DSP meter and Focus View together, D the meter alone, W Focus View alone: use one of them.")
     if "L" in mix and "M" not in mix:
         sys.exit("The new screens need the DSP meter and Focus View: switch it on too.")
     if "V" in mix and "M" not in mix:
@@ -337,7 +346,8 @@ def mix_env(mix):
         env.update(store_mix_env({}))
     if nam_features(mix):                    # the NAM features: always on where they fit
         env.update(dict.fromkeys(NAM_FEATURES, "1"))
-    env["METRO_MIX"] = mix                  # (stage_metro: which parts Look A, the meter and NAM Full bring)
+    # (stage_metro: which parts Look A, the meter and NAM Full bring; its M is the event post Focus View hooks: W has it, D not)
+    env["METRO_MIX"] = mix.replace("W", "M")
     return env
 
 
@@ -1217,6 +1227,10 @@ def _main():
     if os.environ.get("BROWSE") == "1":      # browsing settings (stage_browse.py), after the stages whose bytes its
         import stage_browse                  # sites must still not have touched
         print(stage_browse.apply_l6ia(s4, s4))
+    if os.environ.get("NAM_USB_FIX") == "1":     # the USB stall and click fixes (docs/USB_FIX_MODELS.md): audio core only,
+        import usb_fix_stage                 # after the metronome, which appends to that core's segment
+        print(usb_fix_stage.apply_l6ia(s4, s4))
+        assert "ALL OK" in bf.run(os.path.join(TOOLS, "l6ia_verify.py"), s4)
     if tag is not None:                      # last, on the finished image: Entry 0's two version strings only
         bf.run(os.path.join(HERE, "stage_build_tag.py"), s4, s4 + ".tag", "--tag", tag)   # (it checks that)
         os.replace(s4 + ".tag", s4)

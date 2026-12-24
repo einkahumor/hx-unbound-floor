@@ -42,6 +42,9 @@ PAINT_LIT, PAINT = 0x2809372c, 0x280d6be9    # the home view's paint, as the boo
 # Blocks 0 = On, 1 = Off (default Off); Paths 0 Off, 1 Meters (default), 2 Numbers
 SETTINGS = (settings.Setting("dsp_meter.blocks", ("DSP Meter", "Blocks"), ("On", "Off"), default=1),
             settings.Setting("dsp_meter.paths", ("DSP Meter", "Paths"), ("Off", "Meters", "Numbers"), default=1))
+# NAM_METER_HIDDEN=1: Focus View without the meter. The module stays (Focus View is in it), the meter in it is off for good:
+# load() drops the two GET_VALUE reads and starts dm_cfg at Off / Off, and the settings keep their pack bits but get no page.
+HIDDEN = ENABLED and os.environ.get("NAM_METER_HIDDEN") == "1"
 SETTINGS_TITLE = "DSP Meter"
 # A setting written from the PC posts a setting notice (kind 0x19, the word's ID), and the home view's handler answers three
 # stock IDs only. Its branch for the others (title_row.NOTICE_SITE) goes to the title row module's tr_notice instead: the
@@ -122,8 +125,22 @@ def assemble(*, check=False, update_symbols=False):
     return code, syms
 
 
+def hidden(code, syms):
+    """The module with the meter off for good (HIDDEN): both `blx r3` of the settings' reads -> `mvns r0, r0` (a failed
+    read: dm_cfg keeps its values), dm_cfg 1, 1 -> 0, 0 (no block labels, no path totals)."""
+    out, cfg = bytearray(code), syms["dm_cfg"]
+    read = bytes.fromhex("9847" "0028")                 # blx r3 ; cmp r0, #0
+    at = [i for i in range(syms["dm_paint"], syms["dm_paint"] + 0x60, 2) if code[i:i + 4] == read]
+    assert len(at) == 2 and code[cfg:cfg + 4] == bytes((1, 1, 0, 0)), (at, code[cfg:cfg + 4].hex())
+    for i in at:
+        out[i:i + 2] = bytes.fromhex("c043")            # mvns r0, r0: the ID -> a negative number
+    out[cfg:cfg + 2] = bytes(2)
+    return bytes(out)
+
+
 def load():
-    return open(BIN, "rb").read(), json.load(open(SYMS))
+    code, syms = open(BIN, "rb").read(), json.load(open(SYMS))
+    return (hidden(code, syms) if HIDDEN else code), syms
 
 
 def check_stock(im):
