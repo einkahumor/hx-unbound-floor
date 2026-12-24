@@ -33,7 +33,7 @@ def build(tmp_path, mix="", **extra):
     env = dict(os.environ)
     env.update(re.findall(r'(\w+): "([^"]*)"', WORKER.split("var BASE_ENV")[1].split("};")[0]))
     toggles = WORKER.split("var TOGGLE_ENV")[1].split("};\n")[0]
-    for letter, key in (("P", "pedal"), ("M", "meter"), ("C", "store")):
+    for letter, key in (("P", "pedal"), ("M", "meter"), ("M", "focus"), ("C", "store")):
         if letter in mix:
             env.update(re.findall(r'(\w+): "([^"]*)"', re.search(key + r": \{([^}]*)\}", toggles).group(1)))
     env["NAM_DSP_OPT"] = "1"
@@ -52,7 +52,7 @@ def build(tmp_path, mix="", **extra):
 
 
 def reference(mix):
-    return dict(re.findall(r'"([SPMNLCFIV]*)": "([0-9a-f]{32})"', WORKER.split("var REFERENCE")[1].split("};")[0]))[mix]
+    return dict(re.findall(r'"([A-Z]*)": "([0-9a-f]{32})"', WORKER.split("var REFERENCE")[1].split("};")[0]))[mix]
 
 
 # The store's plain mix C and the meter's mix M without the metronome and browsing settings (as --mix with
