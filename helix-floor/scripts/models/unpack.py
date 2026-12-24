@@ -1,4 +1,4 @@
-"""python3 -I run.py unpack <model>=<file.hxf> ...   (models: floor lt rack stomp fx; files from Line 6, kept outside the repo)"""
+"""python3 -I run.py unpack <model>=<file.hxf> ...   (models: floor lt rack stomp xl fx; files from Line 6, kept outside the repo)"""
 import os,sys,struct,zlib
 from fwdir import U,MODELS
 def chunks(b,p,e):

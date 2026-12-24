@@ -1,7 +1,7 @@
 """Model database + graph library + DSP primitive registry of one unpacked firmware."""
 import struct,sys,os
 from fwdir import U
-ENT={'floor':(4,5,6,7,2),'lt':(4,5,6,7,2),'rack':(4,5,6,7,2),'stomp':(3,4,5,6,2),'fx':(3,4,5,6,2)}
+ENT={'floor':(4,5,6,7,2),'lt':(4,5,6,7,2),'rack':(4,5,6,7,2),'stomp':(3,4,5,6,2),'xl':(3,4,5,6,2),'fx':(3,4,5,6,2)}
 def rd(k,i): return open(f'{U}{k}/entry{i:02}.bin','rb').read()
 class DB:
     def __init__(s,db):

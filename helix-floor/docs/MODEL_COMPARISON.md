@@ -1,9 +1,7 @@
-# Helix Floor, LT, Rack, HX Stomp and HX Effects: what is the same
+# Helix Floor, LT, Rack, HX Stomp, Stomp XL and HX Effects: what is the same
 
-Made from the 3.80.0 firmware files with `scripts/models/`, 2026-12-24. **Nothing was tested on a unit.** HX Stomp XL has
-its own file (separate download, MD5 `329e3a26d60d3de1988b6785fa833ee1`), which was not in the set. According to
-`README_UPSTREAM.md` its DSP program, model database and graph library are the Stomp's byte for byte, and its main program
-is another build of the same code. So the Stomp column holds for the XL, but the Stomp's main-program addresses don't. HX One
+Made from the 3.80.0 firmware files with `scripts/models/`, 2026-12-24. **Nothing was tested on a unit.** The HX Stomp
+column also holds for the HX Stomp XL, except for addresses in the main program ([below](#hx-stomp-xl)). HX One
 (3.83.0a) is another platform: other processor, other archive, no SHARC program. Nothing here applies to it.
 
 ## In short
@@ -65,6 +63,25 @@ certain.
   `l6Link.c`, `digitalAudioIo.c`, `signalFlowView.c`, `modelListView.c` and `uiDisplay.c`.
 - Stomp has no file names in it, so it can't be compared by file.
 
+## HX Stomp XL
+
+A file of its own (MD5 `329e3a26d60d3de1988b6785fa833ee1`), close to the Stomp's:
+
+| Entries | |
+|---|---|
+| 2 to 9, 14: DSP program, models, graphs, I/O, pictures, cabs | **identical** |
+| 0 main program | another build; 2,593 of the Stomp's 2,681 called functions found (92% of the bytes), most of them 11 to 26 KB further on |
+| 1 boot image | same size, different |
+| 10 | 2 bytes differ |
+| 11 to 13 presets | different |
+
+- Anything done in the DSP program, models or graphs on a Stomp fits the XL unchanged. Main-program changes need the XL's
+  addresses.
+- The XL's main program has names for more footswitches (`BtnFS0` to `BtnFS9`; the Stomp's stop at `BtnFS4`).
+- **Check on the method:** `tools/kit_patch_amp.py` has 25 Stomp addresses with their XL counterparts, found earlier in
+  another way. The matching gives the same XL address for all 25.
+- Our features on the XL: as in the Stomp column below, except look-a 9 / 5 / 9 and browse 0 / 0 / 141.
+
 ## Our features
 
 Every main-program hook and DSP rewrite in `firmware_map.json`, looked up in the other models:
@@ -116,7 +133,7 @@ addresses. A check that compares stock bytes needs its own expected bytes per mo
 3. **Name a hook by its function and position in it**, and find it by matching. That also covers the next firmware version.
 4. **Let the build place the modules** from the end of the model's own segments. The fixed addresses are what breaks on the
    Rack.
-5. **DSP code: search for the instructions.** All 24 rewrites were found on all five models. Only addresses inside them differ.
+5. **DSP code: search for the instructions.** All 24 rewrites were found on all six models. Only addresses inside them differ.
 6. **Stomp and FX: share the DSP part and the models**, write the user interface part separately.
 7. **Order: LT first** (memory layout fits, all hooks but browse's found), then Rack (graphs and database identical, layout
    has to move). Both need someone with the unit to test.
@@ -128,7 +145,7 @@ Digital I/O: `DIGITAL_IO_MODELS.md`.
 ```
 export HELIX_FW=~/helix-fw            # outside the repo; Line 6's files never go into it
 cd helix-floor/scripts/models
-python3 -I run.py unpack floor=<file.hxf> lt=<file.hxf> rack=<file.hxf> stomp=<file.hxf> fx=<file.hxf>
+python3 -I run.py unpack floor=<file.hxf> lt=<file.hxf> rack=<file.hxf> stomp=<file.hxf> xl=<file.hxf> fx=<file.hxf>
 ./run_all.sh                          # matches, writes docs/model_addresses.json
 python3 -I run.py compare_data        # entries, models, graphs, primitives
 python3 -I run.py digital_readers     # who reads digital in

@@ -81,7 +81,7 @@ def num(x):
 def main():
     d=json.load(open(FM)); res={'about':'Floor 3.80.0 hook and symbol addresses in the other models, 3.80.0 (scripts/models/port_map.py). Per model: [address, verdict, why]. yes = same function or data found; check = found, but the code around it changed; no = not found. Read from the files, nothing tested on a unit.','hooks':{},'dsp_code':{},'symbols':{}}
     items=[('hooks',h['id'],h['owner'],num(h.get('addr',''))) for h in d['hooks'] if h['space']=='arm' and not h.get('not_in_stock_image')]+[('symbols',x['name'],None,num(x['addr'])) for x in d['stock_symbols']]
-    for m in sys.argv[1:] or ('lt','rack','stomp','fx'):
+    for m in sys.argv[1:] or ('lt','rack','stomp','xl','fx'):
         M_=Map('floor',m); G,P=dsp_groups(m); own=collections.defaultdict(collections.Counter)
         for kind,n,o,v in items:
             if not v or (kind=='symbols' and v<0x8c000): continue       # structure offsets
