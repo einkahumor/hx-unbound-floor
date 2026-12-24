@@ -74,6 +74,7 @@ features before that. Start a new code when the work moves to a new feature, and
 | `CE` | Control emulation: the mirror's input command 0x51 also moves the expression pedals (`NAM_INPUT_EXT`, CONTROL_EMU_PLAN.md, CE_TEST1.md, branch `floor-control-emu`) |
 | `BT` | Build tags rebased on upstream main for the PR (`--tag`, BT_TEST1.md on `build-log`, branch `floor-build-tag`) |
 | `USF` | USB stall fix in the audio core (`usb_stall_fix.py`, USF_TEST1.md, branch `floor-usb-stall-fix`); USF1 is stock + this fix only |
+| `UCF` | USB click fix in the audio core (`usb_click_fix.py`, UCF_TEST1.md, branch `floor-usb-click-fix`); UCF1 has the stall fix too |
 
 | Tag | Build | Status |
 |---|---|---|
@@ -100,3 +101,4 @@ features before that. Start a new code when the work moves to a new feature, and
 | BT2 | upstream main d2aa6b1's builder mix "" (base, no options) + build tags (`floor-build-tag` d1ff67c), `c4e51b4e` | built 2026-12-23, flashed 2026-12-23 from the Pi; suite R PASSED; USB loop x 10, the Floor's card alone: 0 stalls in 160 opens, 78/80 (2 clicks, most likely BT3's one-channel slip, see BT_TEST2.md and BT_TEST3.md); with both cards not run |
 | BT3 | BT1 without the metronome (`METRONOME=0`, mix SPMN, `floor-build-tag` d1ff67c), `ee60eb8b` | built 2026-12-23, flashed 2026-12-23 21:14 from the Pi; suite R PASSED; USB loop x 10 with both cards: 1 stall in about 162 opens, 77/80 (2 clicks): the metronome is not the stall's cause, or not the only one (BT_TEST3.md) |
 | USF1 | stock 3.80.0 + the USB stall fix, nothing else from HX Unbound but the tag, `f58f1782` | built 2026-12-24, flashed 2026-12-24 from the Pi; the stall is gone: 0 in 18,000 busy control reads, stock 118 in 9000; audio loop and click runs on (USF_TEST1.md) |
+| UCF1 | USF1 + the USB click fix (stock 3.80.0, both fixes and the tag), `1958c967` | built 2026-12-24, not flashed (UCF_TEST1.md) |
