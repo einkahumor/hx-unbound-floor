@@ -48,3 +48,10 @@ def test_lost_sample_moves_the_place():
     ref, x = second(lose=100)
     assert uh.wrong(None, x)[0] == 100
     assert uh.place(second(place=12346)[1])[0] == 12346
+
+
+def test_sine_out():
+    n = np.arange(uh.RATE * 2)
+    x = .1 * np.sin(2 * np.pi * 2083.01 * n / uh.RATE + 1) + 1e-5 * np.sin(2 * np.pi * 500 * n / uh.RATE)
+    f, level, rms, _ = uh.sine_out(x, 2083)
+    assert abs(f - 2083.01) < 1e-3 and abs(level + 20) < .01 and abs(rms + 103) < .1

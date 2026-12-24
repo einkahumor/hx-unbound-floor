@@ -23,6 +23,13 @@ On the Pi, best under watched.sh (records the USB traffic round every find).
       current preset's name all the time). An unanswered request counts as a stall; it is given up after 0.3 s, and the
       next one frees the Floor. No sound card is opened.
 
+  usb_hunt.py clock
+      Whose clock does the digital I/O run on? With the rig's cable from S/PDIF out to S/PDIF in: USB 3/4 -> Digital,
+      S/PDIF -> USB 5/6, for each Sample Rate (setting 7: 44.1, 48, 88.2, 96 kHz) and once with S/PDIF off (AES). Prints
+      the tones' level and pitch after the round trip, what is left when they are taken out (a converter's trace, or
+      drop-outs), and the rate of the Floor's own audio clock against the Pi's. A clean tone at 44.1 kHz while the Floor
+      stays at 48 kHz means: the input has a sample rate converter and doesn't pull the Floor's clock.
+
   --digital-out spdif|aes   either hunt with the Floor's Digital Output (setting 6) on S/PDIF (stock; the rig's cable loops
       it back into S/PDIF in) or on AES/EBU, which should leave S/PDIF in without a signal. The level that comes round
       the loop is printed first, so it is seen, not assumed. The setting is put back at the end.
@@ -236,6 +243,80 @@ def hunt_control(a, uc):
         print(f"| {m} | {n} | {st} | {bad} | {np.median(x):.2f} / {x.max():.2f} |")
 
 
+def sine_out(x, hz):
+    """Take a sine near `hz` out of x -> (its frequency, level dBFS, the rest: RMS dBFS and peak dBFS)."""
+    n = np.arange(len(x))
+    f = hz
+    for _ in range(4):                                    # (the phase's slope between the halves corrects the frequency)
+        h = len(x) // 2
+        w = np.exp(-2j * np.pi * f * n / RATE)
+        a, b = np.sum(x[:h] * w[:h]), np.sum(x[h:2 * h] * w[h:2 * h])
+        f += float(np.angle(b * np.conj(a))) / (2 * np.pi * h / RATE)
+    m = np.c_[np.sin(2 * np.pi * f * n / RATE), np.cos(2 * np.pi * f * n / RATE), np.ones(len(x))]
+    q = np.linalg.lstsq(m, x, rcond=None)[0]
+    rest = x - m @ q
+
+    def db(v):
+        return 20 * float(np.log10(max(v, 1e-12)))
+    return f, db(np.hypot(q[0], q[1])), db(np.sqrt(np.mean(rest ** 2))), db(np.abs(rest).max())
+
+
+def hw_rate(keep, seconds):
+    """The Floor's capture rate by the Pi's clock, from the sound driver's frame counter -> frames a second."""
+    t, n, end = [], [], time.monotonic() + seconds
+    while time.monotonic() < end:
+        a = time.monotonic()
+        st = ac.read_text("/proc/asound/HELIX/pcm0c/sub0/status")
+        b = time.monotonic()
+        p = [x.split(":")[1] for x in st.splitlines() if x.startswith("hw_ptr")]
+        if p:
+            t.append((a + b) / 2)
+            n.append(int(p[0]))
+        keep(.05)
+    return float(np.polyfit(np.array(t) - t[0], np.array(n) - n[0], 1)[0]) if len(t) > 10 else float("nan")
+
+
+def check_clock(a, fl):
+    rows = []
+    for out, rate, name in ((0, 1, "S/PDIF 48 kHz"), (0, 0, "S/PDIF 44.1 kHz"), (0, 2, "S/PDIF 88.2 kHz"),
+                            (0, 3, "S/PDIF 96 kHz"), (1, 1, "AES 48 kHz (S/PDIF off)"), (0, 1, "S/PDIF 48 kHz again")):
+        fl.setting(6, out)
+        fl.setting(7, rate)
+        fl.paths(("USB 3/4", "Digital"), ("S/PDIF", "USB 5/6"))
+        fl.keep(1.5)
+        play = aplay("HELIX", subprocess.PIPE)
+        block, end = ac.to_bytes(steady(), 4), threading.Event()
+
+        def feed(play=play, end=end):
+            try:
+                while not end.is_set():
+                    play.stdin.write(block)
+            except (BrokenPipeError, ValueError):
+                pass
+        threading.Thread(target=feed, daemon=True).start()
+        fl.keep(2)
+        path = f"/dev/shm/clock-{os.getpid()}.raw"
+        rec = subprocess.Popen(["arecord", "-q", "-D", ac.card_dev("HELIX"), "-c", "8", "-f", "S32_LE", "-r", str(RATE), "-t",
+                                "raw", "-s", str(RATE * 22), path], stderr=subprocess.PIPE)
+        fl.keep(1)
+        hz = hw_rate(fl.keep, 18)
+        ac.finish(rec, fl.keep)
+        end.set()
+        stop(play)
+        x = ac.from_bytes(open(path, "rb").read(), 8, 4)[RATE * 2:]
+        os.remove(path)
+        res = [sine_out(x[:, o], ac.SOURCES[s][2]) for o, s in ((4, "USB 3"), (5, "USB 4"))]
+        say(f"{name}: " + "; ".join(f"USB out {5 + i}: {f:.4f} Hz at {lv:.2f} dBFS, rest {rms:.1f} RMS / {pk:.1f} peak"
+                                    for i, (f, lv, rms, pk) in enumerate(res)) + f"; the Floor's clock {hz:.2f} Hz")
+        rows.append((name, res, hz))
+        np.savez_compressed(os.path.join(a.out, f"clock-{len(rows)}.npz"), rec=x[:RATE * 4, 4:6].astype(np.float32))
+    print("| Digital output | Tone 1 back (sent 2083 Hz, -20 dBFS) | Rest without it (RMS / peak, dBFS) | The Floor's clock (by the "
+          "Pi's) |\n|---|---|---|---|")
+    for name, res, hz in rows:
+        f, lv, rms, pk = res[0]
+        print(f"| {name} | {f:.4f} Hz, {lv:.2f} dBFS | {rms:.1f} / {pk:.1f} | {hz:.2f} Hz |")
+
+
 def digital(a, fl):
     """Set the Digital Output as asked and print what comes round the S/PDIF cable (USB 3/4 -> Digital, S/PDIF -> USB 5/6)."""
     if not a.digital_out:
@@ -365,7 +446,7 @@ def hunt_slip(a, fl):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=("stall", "slip", "control"))
+    ap.add_argument("what", choices=("stall", "slip", "control", "clock"))
     ap.add_argument("--modes", default=",".join(MODES))
     ap.add_argument("--opens", type=int, default=300, help="per mode")
     ap.add_argument("--block", type=int, default=10)
@@ -397,7 +478,12 @@ def main():
         try:
             rig.start()
             digital(a, fl)
-            (hunt_stall(a, fl, u) if a.what == "stall" else hunt_slip(a, fl))
+            if a.what == "stall":
+                hunt_stall(a, fl, u)
+            elif a.what == "slip":
+                hunt_slip(a, fl)
+            else:
+                check_clock(a, fl)
         finally:
             try:
                 fl.put_back()
