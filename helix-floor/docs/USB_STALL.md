@@ -82,8 +82,14 @@ Slips come mostly in the first 40 seconds of a run, so the long runs above can't
   ends within 16 frames, one DSP block (the DSP looks for the frame's mark once a block). But the extra word stays: from
   then on the last inputs are a frame behind the others. That is what one extra word in an 8-word frame does.
 - **How it can come about** (code of the I2S interrupt, 0x200046d4): it sends one word for each word it receives, 384,000 a
-  second, and the hardware queue holds 8 words, about 21 us. If the interrupt has to wait longer, the hardware sends
-  something of its own, and the interrupt never takes a word back.
+  second, when 4 have come in. The start-up leaves only 4 words on the way, so the hardware's queue to the DSPs is empty by
+  then: if the interrupt has to wait longer than one word's time (2.6 us), the hardware sends something of its own, and the
+  interrupt never takes a word back. (Corrected 2026-12-24: 21 us, the whole queue of 8 words, was wrong. Seen in the emulator
+  with stock's code: `tests/test_usb_click_fix.py`, branch `floor-usb-click-fix`.)
+- **Why the slips come early and then stop:** each extra word stays in the queue, so the next slip needs a wait one word
+  longer. In the emulator stock slips once or twice in a run, as on the unit.
+- **The "Extra words" in the table above are probably too high:** they assume that a run starts in step. The mark of the
+  frame starts at a chance place, and a start two words off looks the same in USB 3..6. Then a slip is one word, as in the emulator.
 - **What makes it wait:** the USB interrupt. The I2S interrupt has the highest priority (0, USB has 1: 0x200047d0), but the USB
   interrupt switches all interrupts off from its first to its last instruction (0x20001506 to 0x200015f8), so the priority
   is of no use. The more one run of it has to do, the longer the I2S waits.
@@ -91,13 +97,13 @@ Slips come mostly in the first 40 seconds of a run, so the long runs above can't
   1 in 3 million). In the runs with an idle session every slip has an editor transfer 2.0 to 2.5 ms before the click
   reaches the Pi (4.7 ms round the S/PDIF cable), though these come in only two or three groups a second
   (`usb_stall.py --slip`). In the long runs more messages didn't bring more slips, so something else must meet the message.
-  Probably audio packets handled in the same interrupt run: not shown. Nor is why the slips come early in a run.
+  In the emulator it is what the USB interrupt has to do for the message, met by the moment the 4 words are in.
 - The WING isn't needed, and neither is the S/PDIF loop: as many slips with the S/PDIF output off (table).
 - Open: in 15 of the 30 short runs (5 of them `closed`) USB 5/6, or USB 6 alone, were already a frame late when the check began. The session
   is still open while a `closed` run starts its audio, so this doesn't show whether it takes the editor too.
 
-A fix would be to let the I2S interrupt through while the USB interrupt runs. To check first: what the two share (the
-audio ring buffers).
+A fix is built, not flashed (2026-12-24): UCF1, UCF_TEST1.md on branch `floor-usb-click-fix`. Two words more in the queue, and the
+I2S interrupt is let through between two packets of the USB interrupt.
 
 The digital I/O's clock (measured the same night): DIGITAL_IO.md.
 
