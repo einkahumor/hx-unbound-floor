@@ -99,6 +99,14 @@ def main():
         ("C: a Legacy block -> stock, not Ster", run_icon(55, b"Legacy"), NOT_STER),
         ("C: 383 + 0x10000 (folder Stereo) -> stock Ster path", run_icon(HGKS + 0x10000, b"Stereo"), STER_PATH),
     ]
+    nk, both = b"Noise Gate Key", ((HGK, "Hard Gate Key"), (HGKS, "Hard Gate Key"), (381, "Noise Gate Key"), (605, "Noise Gate Key"))
+    kw = {"title_pids": both, "icon_pids": (HGKS, 605)}               # NAM_KEY_NOISE: a title per model
+    for pid, want in ((HGK, k), (HGKS, k), (381, nk), (605, nk), (123, b"Hard Gate"), (128, b"Hard Gate"), (604, b"Hard Gate")):
+        cases.append((f"T, two titles: {pid} -> {want.decode()!r}", run_title(pid, **kw)[0], want))
+    cases.append(("T, two titles: 64 bytes, NUL padded", run_title(605, **kw)[1], nk.ljust(64, b"\0")))
+    for pid, folder, want in ((605, b"Sidechain", STEREO_ICON), (HGKS, b"Sidechain", STEREO_ICON), (381, b"Sidechain", NOT_STER),
+                              (128, b"Stereo", STER_PATH)):
+        cases.append((f"C, two stereo models: {pid} ({folder.decode()})", run_icon(pid, folder, **kw), want))
     code, ot, oc = kt.build([HGK], [])
     cases.append(("no stereo model: no icon hook", (oc, sorted(kt.site_patches(t.CAVE + ot, oc))), (None, [TITLE])))
     stock = {TITLE: "4846" "21f0aaf8" "21f0c8f8", ICON: "584a" "199b" "9342" "00f09a81"}

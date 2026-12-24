@@ -16145,8 +16145,23 @@
     "NAM_555"
    ],
    "group": "experimental",
-   "read_at": "helix-floor/floor/stage_sidechain.py:63",
+   "read_at": "helix-floor/floor/stage_sidechain.py:64",
    "offline_evidence": "helix-floor/floor/test_key_title.py",
+   "floor_evidence": ""
+  },
+  {
+   "name": "NAM_KEY_NOISE",
+   "default": "off",
+   "what": "Noise Gate Key (NGK_TEST1.md): Noise Gate's composite (mono 0x6000ed; stereo 0x600042 with NAM_KEY_STEREO=1) with InputTap and the build's key filters / Key Listen, as Hard Gate Key; preset ids 381 (cost 240) and 605 (cost 280), items after Hard Gate's in the Sidechain folder, Listen-table rows (381, 6) and (605, 6), title 'Noise Gate Key' with NAM_KEY_TITLE. No DSP code",
+   "needs": [
+    "NAM_SIDECHAIN"
+   ],
+   "excludes": [
+    "NAM_555"
+   ],
+   "group": "experimental",
+   "read_at": "helix-floor/floor/stage_sidechain.py:63",
+   "offline_evidence": "tests/test_floor_sidechain.py",
    "floor_evidence": ""
   }
  ],

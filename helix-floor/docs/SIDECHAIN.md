@@ -115,6 +115,17 @@ block family on one new DSP primitive, **InputTap**. Plan: nam-lite `helix-floor
   the flag off the output is byte-identical to SCL1. The Listen guards' table (`listen_table_arm.MODELS`) gets the
   row (383, 8): every guard covers both models, and Listen On on one turns the other's Off.
 
+### Noise Gate Key (`NAM_KEY_NOISE=1`, needs `NAM_SIDECHAIN=1`; [NGK_TEST1.md](NGK_TEST1.md))
+
+- Items after Hard Gate's in the folder: **Noise Gate**, and with `NAM_KEY_STEREO=1` **Noise Gate Stereo**. The stock
+  Noise Gate (Threshold, Decay, Level) with whatever the build gives Hard Gate Key: Key, the key filters, Key Listen.
+- **Preset ids 381 and 605**, DSP cost **240 / 280** with filters and Listen. The added knobs come right after the
+  model's own, so here they are slots 4..7 and Listen is value 6 (`Layout.key_slot`, `listen_table_arm.MODELS`).
+- How: Noise Gate's composites have Hard Gate's members and buffers with another core (`0x2720`), so the same insertion
+  works. The core listens to its second input and leaves it unchanged (`noise_core_sim.py`, stock code in the
+  simulator). No new DSP code.
+- With `NAM_KEY_TITLE=1` the block's title reads "Noise Gate Key" (`key_title_arm.py`: one title per model).
+
 ## How it works
 
 **InputTap** is a new SHARC primitive (`floor/input_tap.py`).
@@ -194,7 +205,9 @@ four kinds of broken InputTap code, five of broken Key Listen code and seven of 
 ## Limits and next steps
 
 - **Preset ids:** ids must be ≤ 832, and only 10 are free in stock. NAM takes 380, 516, 572 and 768, and Hard Gate
-  Key takes 382, Hard Gate Key Stereo 383. That leaves 381, 517, 518 and 605 for further Sidechain models.
+  Key takes 382, Hard Gate Key Stereo 383, Noise Gate Key 381 and 605. Current main's NAM blocks also take 383 and
+  517, so there Hard Gate Key Stereo moves to 518 and **no id is left** for another model without a larger id range
+  (the maps at `0x284c8758` and `0x284e575c`, 833 entries each).
 - **Planned steps** (each its own flag and build):
   - `NAM_KEY_FILTERS`: Key Low/High Cut (built: KF1);
   - `NAM_KEY_LISTEN`: Key Listen with all its guards, headphones only (built: KL1);

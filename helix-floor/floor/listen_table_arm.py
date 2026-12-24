@@ -30,6 +30,10 @@ import save_guard_arm as sg
 # NAM_KEY_STEREO=1 (docs/HGK_STEREO_PLAN.md): Hard Gate Key Stereo, the same 5 stock values -> Listen = value 8.
 MODELS = [("HD2_GateHardGateKeyMono", 382, 8)] + \
     ([("HD2_GateHardGateKeyStereo", 383, 8)] if os.environ.get("NAM_KEY_STEREO") == "1" else [])
+# NAM_KEY_NOISE=1: Noise Gate Key (and Stereo), 3 stock values -> Listen = value 6.
+if os.environ.get("NAM_KEY_NOISE") == "1":
+    MODELS += [("HD2_GateNoiseGateKeyMono", 381, 6)] + \
+        ([("HD2_GateNoiseGateKeyStereo", 605, 6)] if os.environ.get("NAM_KEY_STEREO") == "1" else [])
 
 
 def body_off(idx):

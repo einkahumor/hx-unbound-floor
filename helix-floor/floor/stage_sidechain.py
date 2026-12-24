@@ -60,6 +60,7 @@ KEY_FILTERS = os.environ.get("NAM_KEY_FILTERS") == "1"
 KEY_LISTEN = kl.ENABLED
 KEY_LISTEN_OUT = klo.ENABLED                   # step 4: Listen Output routing (key_listen_out.py)
 KEY_STEREO = os.environ.get("NAM_KEY_STEREO") == "1"   # Hard Gate Key Stereo (docs/HGK_STEREO_PLAN.md, HGS1)
+KEY_NOISE = os.environ.get("NAM_KEY_NOISE") == "1"     # Noise Gate Key (+ Stereo with NAM_KEY_STEREO; docs/NGK_TEST1.md)
 KEY_TITLE = os.environ.get("NAM_KEY_TITLE") == "1"     # picker names Model.picker; title / icon: key_title_arm.py (HGT1)
 FOLDER = (3, "Sidechain" if KEY_TITLE else "Sidechain/Key")   # category 3 = Dynamics (Mono, Stereo, Legacy): its 4th
 #                                              folder (NAM_KEY_TITLE, HGT1: "Sidechain", owner 2026-12-16)
@@ -69,6 +70,7 @@ COST_TAP, COST_FILT = 25, 55                  # InputTap at most 315 instruction
 #                                                of 9,000), rounded up with a margin; the two biquads + 55 (GK11:
 #                                                Hard Gate 115 -> 170). Key Listen: kl.COST_ADD.
 CORE, LEVEL, SUM = 0x23f0, 0x80, 0x89
+NOISE_CORE = 0x2720                            # Noise Gate's core: inputs [audio, key] as Hard Gate's
 TAP_MEMBER = 2                                 # after member 1, whose output list is the key buffer in every model
 TAP_PATH = TAP_MEMBER + 1                      # paths are 1-based member numbers
 KEY_NAME = "Key"
@@ -83,10 +85,11 @@ class Model:
     tree = the stock model blob's tree / sub-list paths; meter = the path its op 2 node (gain reduction) reads;
     folder = the stock model's Dynamics folder (0 Mono, 1 Stereo), whose browser item is copied.
     picker = the folder item's name with NAM_KEY_TITLE=1 (HGT1; the title then shows TITLE, key_title_arm.py);
-    n_src = the stock model's number of parameters; core, level = its core's and Level's member types."""
+    n_src = the stock model's number of parameters; core, level = its core's and Level's member types;
+    title = the block's title with NAM_KEY_TITLE=1 (one for the mono and the stereo model)."""
     def __init__(self, src, name, display, short, pid, src_cost, comp, n_buf, io, tree, meter, folder, picker=None,
-                 n_src=5, core=CORE, level=LEVEL):
-        self.n_src, self.core, self.level = n_src, core, level
+                 n_src=5, core=CORE, level=LEVEL, title="Hard Gate Key"):
+        self.n_src, self.core, self.level, self.title = n_src, core, level, title
         self.src, self.name, self.display, self.short = src, name, display, short
         self.picker = picker or display
         self.pid, self.src_cost, self.comp, self.n_buf = pid, src_cost, comp, n_buf
@@ -106,6 +109,14 @@ STEREO = Model("HD2_GateHardGateStereo", "HD2_GateHardGateKeyStereo", "Hard Gate
                                   (LEVEL, 0, [1], [1]), (0, 1, [0], [3]), (0, 1, [2], [4]), (CORE, 0, [3, 4], [3]),
                                   (LEVEL, 0, [3], [3]), (0, 1, [3], [0]), (0, 8, [0, 1], [])], [2, 3, 4, 7, 8], 7, 1,
                "Hard Gate Stereo")
+# NAM_KEY_NOISE=1: Noise Gate, the same members as Hard Gate with another core and 3 parameters (Threshold, Decay,
+# Level); the stereo one's blob doesn't name the L + R sum (path 2). Preset ids 381 and 605: the last two free ones.
+NOISE = Model("HD2_GateNoiseGateMono", "HD2_GateNoiseGateKeyMono", "Noise Gate Key", "Noise Gate Key", 381, 150,
+              0x6000ed, 2, [(NOISE_CORE,) + x[1:] if x[0] == CORE else x for x in MONO.io], [3, 4], 3, 0, "Noise Gate",
+              3, NOISE_CORE, title="Noise Gate Key")
+NOISE_ST = Model("HD2_GateNoiseGateStereo", "HD2_GateNoiseGateKeyStereo", "Noise Gate Key Stereo", "NoiseGate Key St",
+                 605, 190, 0x600042, 5, [(NOISE_CORE,) + x[1:] if x[0] == CORE else x for x in STEREO.io],
+                 [3, 4, 7, 8], 7, 1, "Noise Gate Stereo", 3, NOISE_CORE, title="Noise Gate Key")
 # the mono model's names, as before the per-model refactor (tests, stage_main)
 SRC_MODEL, NAME, DISPLAY, SHORT, MODEL_PID = MONO.src, MONO.name, MONO.display, MONO.short, MONO.pid
 SRC_COST, GATE, GATE_TYPES, GATE_KINDS = MONO.src_cost, MONO.comp, MONO.types, MONO.kinds
@@ -149,7 +160,8 @@ class Layout:
 
 
 LAY = Layout(KEY_FILTERS, KEY_LISTEN, KEY_LISTEN_OUT)
-LAYS = [LAY] + ([Layout(KEY_FILTERS, KEY_LISTEN, KEY_LISTEN_OUT, STEREO)] if KEY_STEREO else [])   # mono first
+MODELS = [MONO] + [STEREO] * KEY_STEREO + [NOISE] * KEY_NOISE + [NOISE_ST] * (KEY_NOISE and KEY_STEREO)   # the folder's order
+LAYS = [LAY] + [Layout(KEY_FILTERS, KEY_LISTEN, KEY_LISTEN_OUT, m) for m in MODELS[1:]]
 COST = LAY.cost
 SLOT_MOVE = LAY.slot_move
 N_STOCK_BLOBS = 863                            # Floor 3.80.0: blobs 0..862 (stage_model.N_MODELS)
@@ -986,6 +998,7 @@ def check_image(path, lays=LAYS):
 def main():
     assert ENABLED or not KEY_FILTERS, "NAM_KEY_FILTERS=1 needs NAM_SIDECHAIN=1"
     assert ENABLED or not KEY_STEREO, "NAM_KEY_STEREO=1 needs NAM_SIDECHAIN=1"
+    assert ENABLED or not KEY_NOISE, "NAM_KEY_NOISE=1 needs NAM_SIDECHAIN=1"
     assert KEY_FILTERS or not KEY_LISTEN, "NAM_KEY_LISTEN=1 needs NAM_KEY_FILTERS=1"
     assert KEY_LISTEN or not KEY_LISTEN_OUT, "NAM_KEY_LISTEN_OUT=1 needs NAM_KEY_LISTEN=1"
     args = [a for a in sys.argv[1:] if not a.startswith("--")]

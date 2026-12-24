@@ -416,8 +416,8 @@ def build_e0(e0, src_ni, new_ni, n_params, xeno_ni=None, names=None, extras=(), 
     if sidechain.KEY_TITLE:                            # NAM_KEY_TITLE=1 (HGT1): Sidechain/Key's title and stereo icon
         import key_title_arm                           # (key_title_arm.py; the picker names: stage_sidechain.item_name)
         assert sc_folder, "NAM_KEY_TITLE=1 needs NAM_SIDECHAIN=1"
-        ktitle = key_title_arm.apply(im, put, log, [x.model.pid for x in sidechain.LAYS],
-                                     [x.model.pid for x in sidechain.LAYS if x.model is sidechain.STEREO])
+        ktitle = key_title_arm.apply(im, put, log, [(x.model.pid, x.model.title) for x in sidechain.LAYS],
+                                     [x.model.pid for x in sidechain.LAYS if x.model.folder == 1])
     assert CAVE + len(cave) <= CAVE_END, f"cave {len(cave)} bytes, room {CAVE_END - CAVE}"
     kla = None
     if os.environ.get("NAM_KEY_LISTEN") == "1":        # Key Listen's guards (key_listen_arm.py): after segment 1, last

@@ -435,6 +435,19 @@ def test_stereo_layout():
     assert sc.MONO.key == [1] and sc.MONO.pid == 382 and sc.LAYS == [sc.LAY]          # (no NAM_KEY_STEREO here)
 
 
+def test_noise_gate_layouts():
+    """NAM_KEY_NOISE: Hard Gate Key's member order with Noise Gate's core; 3 stock knobs, so Key 4 .. Listen 7."""
+    import key_listen as kl
+    a, b = sc.Layout(True, True, model=sc.NOISE), sc.Layout(True, True, model=sc.NOISE_ST)
+    h, g = sc.Layout(True, True), sc.Layout(True, True, model=sc.STEREO)
+    core = lambda ts: [sc.CORE if t == sc.NOISE_CORE else t for t in ts]
+    assert (core(a.types), core(b.types)) == (h.types, g.types) and sc.CORE not in a.types + b.types
+    assert (a.member_move, b.member_move) == (h.member_move, g.member_move)
+    assert (a.cost, b.cost) == (240, 280) and a.n_par == b.n_par == a.listen_slot == b.listen_slot == 7
+    assert [m.pid for m in (sc.MONO, sc.STEREO, sc.NOISE, sc.NOISE_ST)] == [382, 383, 381, 605]    # fixed: presets name them
+    assert all(len(m.short) <= 16 for m in (sc.NOISE, sc.NOISE_ST))
+
+
 def test_added_knobs_follow_the_stock_ones():
     """Key, Low Cut, High Cut and Key Listen come right after the stock model's own knobs, whatever their number."""
     import copy
@@ -454,7 +467,7 @@ def test_stereo_stock_model(stock):
     import graph_lib as gl
     data, _ = pa.load_l6ia_from_any(stock)
     b0 = gl.blob(gl.e2_words(pa.get_entry_swapped(data, 5)), 0)
-    for m in (sc.MONO, sc.STEREO):
+    for m in (sc.MONO, sc.STEREO, sc.NOISE, sc.NOISE_ST):
         sc.check_stock_gate(b0, m)                     # header, types, kinds, every member's buffers
 
 
@@ -571,3 +584,96 @@ def test_guards_with_stereo(stock, script):
     """Every Key Listen guard test as a NAM_KEY_STEREO build runs them (the table holds 382 and 383)."""
     pytest.importorskip("capstone")
     run(FLOOR / script, env=ST_ENV)
+
+
+# ---------------------------------------------------------------- NAM_KEY_NOISE: Noise Gate Key, mono and stereo
+NK_ENV = {**ST_ENV, "NAM_KEY_NOISE": "1"}
+
+
+@pytest.fixture(scope="module")
+def built_nk(built_st):
+    d = built_st[0]
+    log_sc = run(FLOOR / "stage_sidechain.py", d / "s2.l6ia", d / "nk3.l6ia", env=NK_ENV)
+    log_main = run(FLOOR / "stage_main.py", d / "nk3.l6ia", d / "nk4.l6ia", env=NK_ENV)
+    log_g = run(FLOOR / "stage_sidechain.py", "--graphs", d / "nk4.l6ia", d / "nk5.l6ia", env=NK_ENV)
+    return d, log_sc, log_main, log_g
+
+
+def test_noise_stage_and_check(built_nk):
+    d, log_sc, log_main, log_g = built_nk
+    assert "'Noise Gate Key' (HD2_GateNoiseGateKeyMono)" in log_sc and "'Noise Gate Key Stereo'" in log_sc
+    assert "preset id 381, DSP cost 240" in log_main and "preset id 605, DSP cost 280" in log_main and "4 items" in log_main
+    assert "Table 2 row (7 parameters) 'Noise Gate Key', word 20 0x500" in log_main
+    assert "Table 2 row (7 parameters) 'NoiseGate Key St', word 20 0x10500" in log_main
+    import patch_amp as pa
+    import listen_table_arm as lt
+    rows = lt.build([("", 382, 8), ("", 383, 8), ("", 381, 6), ("", 605, 6)])[0]
+    e0 = pa.get_entry_swapped(pa.load_l6ia_from_any(str(d / "nk5.l6ia"))[0], 0)
+    assert e0.count(rows) == 1                                                                 # the guards' table
+    out = run(FLOOR / "stage_sidechain.py", "--check", d / "nk5.l6ia", env=NK_ENV)
+    assert "'Noise Gate Key' on composite" in out and "preset id 381" in out and "preset id 605" in out
+
+
+def test_noise_only_adds(built_nk):
+    """Against the Hard Gate Key build: no DSP code (Entry 2 the same); both Hard Gate models as they were."""
+    import patch_amp as pa
+    import graph_lib as gl
+    d = built_nk[0]
+    a, _ = pa.load_l6ia_from_any(str(d / "st5.l6ia"))
+    b, _ = pa.load_l6ia_from_any(str(d / "nk5.l6ia"))
+    assert [k for k in range(16) if pa.get_entry_swapped(a, k) != pa.get_entry_swapped(b, k)] == [0, 4, 5]
+    wa, wb = gl.e2_words(pa.get_entry_swapped(a, 5)), gl.e2_words(pa.get_entry_swapped(b, 5))
+    da, db_ = pa.parse_entry3_full(pa.get_entry_swapped(a, 4)), pa.parse_entry3_full(pa.get_entry_swapped(b, 4))
+    noff = lambda ps: repr([{x: q[x] for x in q if x != 'off'} for q in ps])
+    for m in (sc.MONO, sc.STEREO):
+        ka, kb = pa.find_model(da, m.name), pa.find_model(db_, m.name)
+        assert ka['blob_index'] == kb['blob_index'] and gl.blob(wa, ka['blob_index']) == gl.blob(wb, kb['blob_index'])
+        assert noff(ka['params']) == noff(kb['params'])
+
+
+def test_noise_composites_and_blobs(built_nk):
+    """The key buffer reaches every core's second input, each knob every core, Listen the output's flag."""
+    import patch_amp as pa
+    import graph_lib as gl
+    import model_blob as mb
+    import key_listen as kl
+    data, _ = pa.load_l6ia_from_any(str(built_nk[0] / "nk5.l6ia"))
+    w = gl.e2_words(pa.get_entry_swapped(data, 5))
+    b0 = gl.blob(w, 0)
+    db = pa.parse_entry3_full(pa.get_entry_swapped(data, 4))
+    C = sc.NOISE_CORE
+    want_io = {
+        sc.NOISE: [(0, [], [0]), (0, [0], [1]), (it.TAP_ID, [], [1]), (sc.BIQUAD, [1], [1]), (sc.BIQUAD, [1], [1]),
+                   (C, [0, 1], [0]), (sc.LEVEL, [0], [0]), (kl.LW_ID, [1], []), (0, [0], [])],
+        sc.NOISE_ST: [(0, [], [0, 1]), (sc.SUM, [0, 1], [2]), (it.TAP_ID, [], [2]), (sc.BIQUAD, [2], [2]),
+                      (sc.BIQUAD, [2], [2]), (C, [1, 2], [1]), (sc.LEVEL, [1], [1]), (0, [0], [3]), (0, [2], [4]),
+                      (C, [3, 4], [3]), (sc.LEVEL, [3], [3]), (0, [3], [0]), (kl.LW_ID, [2], []), (0, [0, 1], [])]}
+    # slot -> {(member type, pid)}: Threshold, Decay, Level, Key, Low Cut, High Cut, Listen
+    want_wr = {1: (C, 0), 2: (C, 1), 3: (sc.LEVEL, 1), 4: (it.TAP_ID, 1), 5: (sc.BIQUAD, 2), 6: (sc.BIQUAD, 2), 7: (None, kl.PORT)}
+    for m, io in want_io.items():
+        k = pa.find_model(db, m.name)
+        assert [(p['slot'], p['name']) for p in k['params']] == list(enumerate(
+            ["Threshold", "Decay", "Level", "Key", "KeyLowCut", "KeyHighCut", "KeyListen"], 1))
+        blob = gl.blob(w, k['blob_index'])
+        t = gl.table(b0, blob[blob[2] + 1])
+        assert [(r[6], gl.io(b0, r, 7), gl.io(b0, r, 9)) for r in t] == io
+        x = mb.Blob.load(blob)
+        assert not mb.stock_rules(x)
+        got = {}
+        for path, pid, kind, ops, slots in sc.writers_of(x):
+            for s in slots:
+                got.setdefault(s, []).append((t[path[0] - 1][6] if path[0] else None, pid))
+        n = 2 if m is sc.NOISE_ST else 1
+        assert got == {s: [v] * (n if s <= 3 else 1) for s, v in want_wr.items()}
+
+
+def test_noise_core_keeps_the_key(stock):
+    """Noise Gate's core in the simulator: it opens on input 2 (the key), not on the audio, and leaves the key buffer
+    as it was (Key Listen and the stereo model's second core read it afterwards)."""
+    import graph_lib as gl
+    import noise_core_sim
+    import patch_amp as pa
+    data, _ = pa.load_l6ia_from_any(stock)
+    pm, dm = gl.ldr_view(gl.e2_words(sc.e2_payload(data)))
+    r = noise_core_sim.run(pm, dm)
+    assert len(r) == 3 and all(r.values()), r
