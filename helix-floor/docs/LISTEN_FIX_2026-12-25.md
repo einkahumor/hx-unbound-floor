@@ -1,0 +1,52 @@
+# Two faults in the DSP code of the Key builds, fixed 2026-12-25
+
+Found offline while adding Kinky Comp and Rochester Comp. **Don't use a build with Key Listen that was made before this fix.**
+
+## 1. The stock wahs were broken in every build with Key Listen
+
+- **Which:** ten wahs, mono and stereo: Chrome, Chrome Custom, Colorful, Conductor, Fassel, Teardrop 310, Throaty, UK Wah 846,
+  Vetta Wah, Weeper. Not Teardrop Bass Q. KL1 (2026-12-14) up to SKP1, and ASK1, HZK1, EFK1, AHK1. Not SC1 or KF1.
+- **Why:** ListenWrite replaced primitive `0x20f` because no graph names it. But a model blob can swap a member's type (tree
+  row, word 1), and these wahs swap `0x20f` in as their filter.
+- **What it did,** from running the DSP code in the simulator: the wah's filter never wrote its output, and a wah switched on set
+  Key Listen's flag, so the headphones would play the wah's input. Not heard on a unit.
+- **Fix:** `0x20f` is stock again. ListenWrite is `0x838`, in `0x105`'s code (`0x8ea2d`). ListenRead / ListenOut keeps the id
+  `0x105` and moves to `0x449`'s code (`0x8d793`), which only the Legacy filters **V Tron and Voice Box** run. So every build with
+  Key Listen is without these two. In the EFK builds Autofilter Key already has their numbers (451, 452).
+- `0x838`, `0x2392`, `0xe` and `0x205` are also in no graph and no blob, but the stock code beside them jumps into theirs.
+  Only their ids are free, not their code.
+
+## 2. One instruction of 16 delays was zeroed in every build with stereo keys
+
+- **Which:** Adriatic Delay, Bucket Brigade, Elephant Man, Vintage Digital (and V2), Swell Vintage Digital, Swell Adriatic and Criss
+  Cross, mono and stereo. SKP1, ASK1, HZK1, EFK1, AHK1. Not NGK1.
+- **Why:** the packer rounds an odd number of instructions up to an even one. KeyTap's right half has 21, so a zero fell on the
+  first instruction of the next primitive, `0x46f` ("L1 = 0", a buffer length).
+- **What it could do:** if that register was not 0 already, the delay would read the wrong samples. Not heard on a unit.
+- **Fix:** the true count is written, as stock's own two odd blocks have it.
+
+## So that it can't come back
+
+- The sidechain stage stops if a graph **or a model blob** uses a type it takes (`check_unused_types`).
+- It stops if anything in the DSP program changed except its own instructions and registry rows (`check_only_ours`).
+- Tests run the wahs' filter from the stock file and from the new code and compare the output.
+
+## New builds
+
+MD5s of my builds; the other session's mixes have their own.
+
+| Build | Old, don't use | Fixed |
+|---|---|---|
+| NGK1 | `85427284` | `52a2d2b5` |
+| SKP1 | `2a595f7a` | `19081b43` |
+| ASK1 | `20db29ba` | `11482e59` |
+| HZK1 | `0b71d576` | `0852d4d3` |
+| EFK1 | `ee7c79e2` | `fc1c5a87` |
+| AHK1 | `7d32b5b4` | `339e9228` |
+
+## Check on the unit
+
+1. Each of two wahs (Fassel, Weeper) on path 1 and on path 2: sounds like stock, and the headphones play the normal mix.
+2. Vintage Digital and Bucket Brigade next to a block with a stereo key: no noise, right delay time.
+3. Key Listen again, on the phones and on each Key Listen Output: its code has moved.
+4. V Tron and Voice Box are gone from Filter > Legacy.

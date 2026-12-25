@@ -54,11 +54,11 @@ block family on one new DSP primitive, **InputTap**. Plan: nam-lite `helix-floor
   Off. Only one block has Listen On: turning one on turns the others off. A controller or snapshot can't turn it
   On. **Clear Listen** sits on every panel's page 2, slot 3. While any Listen is On, the screen shows "Key Listen On"
   every few seconds.
-- How: ListenWrite (`0x20f`) as member 7 adds the key to stereo bus 11 (left key, right 1.0), enabled by root
+- How: ListenWrite (`0x838`; `0x20f` until 2026-12-25, which broke the wahs: `LISTEN_FIX_2026-12-25.md`) as member 7 adds the key to stereo bus 11 (left key, right 1.0), enabled by root
   port 0. On DSP1 the headphones' bus 10 read becomes ListenRead (`0x105`). Where the flag is on, it plays bus 11
   plus DSP0's part; elsewhere the stock mix. DSP0's part comes over the link on channels 2 / 3: DSP0 member 85 now
-  reads bus 11 instead of the unused bus 1. Code: 54 instructions in `0x8ea06..0x8ea4e`; `0x104`'s code after it
-  stays stock. It is GK30's design, with InputTap for Peek and port 0 for port 1.
+  reads bus 11 instead of the unused bus 1. Code: 16 instructions in `0x105`'s code (`0x8ea2d`), 38 in
+  `0x449`'s (`0x8d793`; only V Tron and Voice Box ran it, so they are gone). `0x20f`'s and `0x104`'s code stay stock. It is GK30's design, with InputTap for Peek and port 0 for port 1.
 - `stage_sidechain.py --graphs` changes the two system graphs. It runs last, after Headphones Monitor, which checks
   the stock headphone group. The ARM guards are `key_listen_arm.py`, placed by `stage_main` after segment 1.
   `listen_table_arm.MODELS` lists Hard Gate Key (382, value 8).
@@ -81,8 +81,8 @@ block family on one new DSP primitive, **InputTap**. Plan: nam-lite `helix-floor
 - **Setting ID 120.** A spare main-store ID (stock limits bool, default 1, so a unit that never wrote it reads 1 =
   Phones). nam-lite GK33 used 118, which is Look A's on main. 120 is also in open PR #38's unassigned pool; the map
   lists that as a known clash.
-- **DSP:** ListenOut takes ListenRead's place: the same row (`0x200598`) and region (70 of 72 instructions in
-  `0x8ea06..0x8ea4e`, `0x104`'s code still stock). Its control (pid 2) writes the setting's value to word 0 of mono
+- **DSP:** ListenOut takes ListenRead's place: the same row (`0x200598`) and place (43 instructions at `0x8d793`; its
+  control's 11 after ListenWrite at `0x8ea2d`). Its control (pid 2) writes the setting's value to word 0 of mono
   bus 11 (`0xe70c2`, used by no graph). On the headphone read (bus 10) it works as ListenRead, then hands bus 11
   over to DSP0's feed. On the 1/4", XLR and Digital L / R reads (DSP1 members 123, 145, 167, 182; bus 5 counts as
   Digital) it replaces the mix only when the value selects that output. Those four reads change type only, so each

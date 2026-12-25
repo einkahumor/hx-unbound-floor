@@ -9,7 +9,7 @@ The Global Setting "Key Listen Output" (listen_out_arm.py, main-store ID 120: 1 
 alone; the other outputs only when Key Listen Output names them.
 
 Entry 2 (stage_sidechain's first pass, in key_listen's range 0x8ea06..0x8ea4e; 0x104's code after it stays stock):
-  ListenWrite (0x20f)  unchanged (key_listen's), same address.
+  ListenWrite (0x838)  unchanged (key_listen's), same address.
   ListenOut (0x105)    process: the stock stereo read of its bus (state word 0), then:
       bus 10 (the phones): where bus 11's flag is >= 0.5, both channels = bus 11's key; then bus 11 = DSP0's key / flag
         (link channels 2 / 3 in this DSP's frame, DM(0xc74d3) + 32 / + 48) for the next block (DSP1's gates add theirs
@@ -55,7 +55,19 @@ MONO_W, MONO_R = 0x25e6, 0x2618                                # the stock mono 
 BUS_OUT = {2: 2, 3: 3, 4: 4, 5: 4}                             # output bus -> the Listen Output value that selects it
 PHONES_BUS, LBUS = kl.HBUS, kl.LBUS
 LW_SRC = kl.SRC.split("LR:")[0]                                # key_listen's ListenWrite, as built
-SRC = LW_SRC + f"""
+SRC = LW_SRC.rsplit(".section", 1)[0] + f"""
+LC:     R2 = {PID};             // control (pid R4, the value at R8, the state R12), a C function
+        COMP(R4, R2);
+        IF NE JUMP {STOCK_CTRL:#x};
+        I4 = R8;
+        R2 = DM(0, I4);
+        R1 = 0x3F000000;        // a float (>= 0.5) is made int
+        COMPU(R2, R1);
+        IF LT JUMP lc1;
+        R2 = FIX F2;
+lc1:    DM({LOUT_A:#x}) = R2;   // Key Listen Output: one word for all the reads
+        JUMP {STOCK_CTRL:#x};   // it ignores pid 2 and returns
+.section pm {kl.AREA_R[0]:#x}
 LO:     R4 = DM(0, I0);         // ListenOut: R4 = this read's bus
         CALL {kl.S_READ:#x};    // the stock read of the bus -> I2 (32 words: left 16, right 16), the bus zeroed
         R5 = DM({LOUT_A:#x});   // R5 = Key Listen Output (the one word LC writes)
@@ -99,17 +111,6 @@ ls1:    DM(I2, M2) = R7;
         R5 = DM(I1, M1);
 lp1:    PM(I12, M12) = R5;
 ldone:  RTS (LR);
-LC:     R2 = {PID};             // control (pid R4, the value at R8, the state R12), a C function
-        COMP(R4, R2);
-        IF NE JUMP {STOCK_CTRL:#x};
-        I4 = R8;
-        R2 = DM(0, I4);
-        R1 = 0x3F000000;        // a float (>= 0.5) is made int
-        COMPU(R2, R1);
-        IF LT JUMP lc1;
-        R2 = FIX F2;
-lc1:    DM({LOUT_A:#x}) = R2;   // Key Listen Output: one word for all the reads
-        JUMP {STOCK_CTRL:#x};   // it ignores pid 2 and returns
 """
 # ---- Entry 5, blob 2, Entry 4
 OUT_BUSES = (2, 3, 4, 5)
@@ -123,44 +124,42 @@ INT_INPUT_OP, WRITE_OP = 11, 1
 
 # ---------------------------------------------------------------- Entry 2
 def assemble():
-    """-> (the PM section, symbols): ListenWrite as key_listen's, then ListenOut and its control, before 0x104's code."""
-    secs, syms = sasm.assemble(SRC, "key_listen_out.asm")
-    (s,) = secs
-    assert s.kind == "pm" and s.addr == kl.DEAD_LO and s.addr + len(s.words) <= kl.KEEP_104, \
-        f"the Listen Output code does not fit: {len(s.words)} of {kl.KEEP_104 - kl.DEAD_LO}"
-    s0, syms0 = kl.assemble()
-    n_lw = syms0["LR"] - kl.DEAD_LO
-    assert syms["LW"] == syms0["LW"] and list(s.words[:n_lw]) == list(s0.words[:n_lw]), "ListenWrite changed"
-    return s, syms
+    """-> ({address: instruction}, symbols): ListenWrite as key_listen's, then ListenOut's control; ListenOut."""
+    code, syms = kl.place(SRC, "key_listen_out.asm")
+    code0, syms0 = kl.assemble()
+    lo, hi = kl.AREA_W
+    assert syms["LW"] == syms0["LW"] and all(code[a] == x for a, x in code0.items() if lo <= a < hi), "ListenWrite changed"
+    return code, syms
 
 
 def rows(syms):
     row_lw = kl.rows(kl.assemble()[1])[kl.LW_REC]
     return {kl.LW_REC: row_lw,
-            LO_REC: [LO_ID, STOCK_INIT, 0, 0, syms["LC"], syms["LO"], 1, 0]}   # stock init, 1 DM word (GK32G)
+            LO_REC: [LO_ID, STOCK_INIT, 0, 0, syms["LC"], syms["LO"], 1, 0],   # stock init, 1 DM word (GK32G)
+            kl.OLD_REC: kl.old_row(syms)}
 
 
 def e2_blocks(pm, dm, pack_l48, pack_l32):
     """The loader blocks that put the Listen code (ListenWrite, ListenOut, its control) and the two rows in."""
     kl.check_stock_e2(pm, dm)
-    s, syms = assemble()
-    ldr = pack_l48(s.addr, s.words)
+    code, syms = assemble()
+    ldr = kl.pack(code, pack_l48)
     for a, rec in rows(syms).items():
         ldr += pack_l32(a, rec)
-    return ldr, len(s.words)
+    return ldr, code, rows(syms)
 
 
 def check_e2(pm, dm):
-    """The code and rows as built, 0x104's code stock, the stock stereo code stock, and the simulator.
+    """The code and rows as built, the stock code beside it, the stock stereo code stock, and the simulator.
     -> (instructions, the most a call)."""
-    s, syms = assemble()
-    assert [pm.get(s.addr + k) for k in range(len(s.words))] == list(s.words), "the Listen code is not as built"
+    code, syms = assemble()
+    assert all(pm.get(a) == x for a, x in code.items()), "the Listen code is not as built"
     for a, rec in rows(syms).items():
         assert [dm.get(a + k) for k in range(8)] == rec, f"registry row {a:#x} is not as built"
-    assert kl.pm_crc(pm, kl.KEEP_104, kl.DEAD_HI - kl.KEEP_104) == kl.CRC_104, "0x104's code is not stock"
+    kl.check_kept(pm, dm)
     for a, crc in kl.S_CRC.items():
         assert kl.pm_crc(pm, a, 24) == crc, f"the stock stereo bus code at {a:#x} changed (DSP_OPT?)"
-    return len(s.words), simulate(pm, dm, syms)[1]
+    return len(code), simulate(pm, dm, syms)[1]
 
 
 f2b = lambda x: struct.unpack('<I', struct.pack('<f', x))[0]

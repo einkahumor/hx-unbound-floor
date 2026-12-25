@@ -1,5 +1,7 @@
 # NGK1: Noise Gate Key, mono and stereo (`NAM_KEY_NOISE=1`)
 
+**The MD5s below are from before the wah fix; don't use those builds.** New ones: `LISTEN_FIX_2026-12-25.md`.
+
 Status: **passed on the unit 2026-12-25** in the other session's build (MD5 `0da8e75d`: this branch at aa201c0 merged on
 `hx-unbound-for-all-ngk`, with Headphones Monitor and `NAM_TABLES_SDRAM=1`; there Hard Gate Stereo has preset id 518, not
 383). My own build `85427284` was not flashed. Tag code NGK. Owner's request 2026-12-24: more dynamics blocks with a

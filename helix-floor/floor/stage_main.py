@@ -574,7 +574,7 @@ def verify(e0, src_ni, new_ni, addrs, xeno_ni=None, extras=(), sc_ni=None):
     nsc = 0 if sc_ni is None else len(sc_ni)            # NAM_SIDECHAIN: the Sidechain/Key rows after the NAM ones
     n_t1 = (823 if E555 else 824 + nx) + nsc
     if nsc:                                            # (less the Legacy models' rows whose ids they take: tables())
-        n_t1 -= sum(x.model.pid in sidechain.RECLAIM for x in sidechain.LAYS)
+        n_t1 -= len(sidechain.gone_ids())
     ours = [new_ni] + [x[0] for x in extras]            # NAM A2 Lite's and the extra models' name indexes, in order
     im = Image(e0)
     a1, a2, la, ca, cb, tcode, mirror, meter, fe, ck, ui, filt, hole, kla, ktitle = addrs

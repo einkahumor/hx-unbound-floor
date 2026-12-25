@@ -62,9 +62,10 @@ def test_key_listen_layout():
     assert c.types == [0, 0, it.TAP_ID, sc.BIQUAD, sc.BIQUAD, sc.CORE, sc.LEVEL, kl.LW_ID, 0]
     assert c.n_par == 9 and c.cost == 205 and c.lw_member == 7 and c.slot_move == {3: 6, 4: 7, 5: 9}
     assert (kl.SLOT, kl.PORT, kl.LBUS, kl.HBUS) == (9, 0, 11, 10) and kl.LABELS == ("Off", "On")
-    assert (kl.LW_ID, kl.LR_ID) == (0x20f, 0x105) and kl.DEAD_LO < kl.KEEP_104 < kl.DEAD_HI
-    s, _ = kl.assemble()                                   # stops before 0x104's code (kept stock)
-    assert s.addr == kl.DEAD_LO and s.addr + len(s.words) <= kl.KEEP_104
+    assert (kl.LW_ID, kl.LR_ID, kl.OLD_ID) == (0x838, 0x105, 0x449)
+    code, syms = kl.assemble()                             # in two dead areas, clear of the stock code kept beside them
+    assert all(any(lo <= a < hi for lo, hi in kl.AREA_CRC) and not any(lo <= a < hi for lo, hi in kl.KEEP) for a in code)
+    assert syms["LW"] == kl.AREA_W[0] and syms["LR"] == kl.AREA_R[0] and kl.WAH_REC not in kl.rows(syms)
 
 
 def test_key_listen_model_table():
@@ -285,9 +286,9 @@ def test_key_listen_simulator_catches(stock, monkeypatch, old, new):
     pm, dm = gl.ldr_view(gl.e2_words(data[e['payload_off']: e['payload_off'] + e['payload_len']]))
     assert kl.SRC.count(old) == 1
     monkeypatch.setattr(kl, "SRC", kl.SRC.replace(old, new))
-    s, syms = kl.assemble()
+    code, syms = kl.assemble()
     with pytest.raises(AssertionError):
-        kl.simulate({**pm, **{s.addr + k: w for k, w in enumerate(s.words)}}, dm, syms)
+        kl.simulate({**pm, **code}, dm, syms)
 
 
 @pytest.mark.parametrize("script", __import__("key_listen_arm").TESTS)
@@ -315,8 +316,9 @@ def test_key_listen_out_layout():
     assert lo.NAMES == ("Phones", 'Phones + 1/4"', "Phones + XLR", "Phones + Digital")
     assert klo.OUT_BUSES == (2, 3, 4, 5) and klo.BUS_OUT == {2: 2, 3: 3, 4: 4, 5: 4} and klo.SLOT == 55
     assert (klo.MIN, klo.MAX, klo.DEFAULT, klo.LO_ID) == (1, 4, 1, kl.LR_ID)
-    s, syms = klo.assemble()                               # ListenWrite as Key Listen's; stops before 0x104's code
-    assert s.addr == kl.DEAD_LO and s.addr + len(s.words) <= kl.KEEP_104 and syms["LW"] == kl.assemble()[1]["LW"]
+    code, syms = klo.assemble()                            # ListenWrite as Key Listen's; in the same two areas
+    assert all(any(lo <= a < hi for lo, hi in kl.AREA_CRC) for a in code) and syms["LW"] == kl.assemble()[1]["LW"]
+    assert set(klo.rows(syms)) == set(kl.rows(kl.assemble()[1])) == {kl.LW_REC, kl.LR_REC, kl.OLD_REC}
 
 
 @pytest.fixture(scope="module")
@@ -403,9 +405,9 @@ def test_key_listen_out_simulator_catches(stock, monkeypatch, old, new):
     pm, dm = gl.ldr_view(gl.e2_words(data[e['payload_off']: e['payload_off'] + e['payload_len']]))
     assert klo.SRC.count(old) == 1
     monkeypatch.setattr(klo, "SRC", klo.SRC.replace(old, new))
-    s, syms = klo.assemble()
+    code, syms = klo.assemble()
     with pytest.raises(AssertionError):
-        klo.simulate({**pm, **{s.addr + k: w for k, w in enumerate(s.words)}}, dm, syms)
+        klo.simulate({**pm, **code}, dm, syms)
 
 
 @pytest.mark.parametrize("script", __import__("key_listen_arm").TESTS_OUT)
@@ -742,7 +744,7 @@ def test_reclaimed_ids_are_safe(stock):
     data, _ = pa.load_l6ia_from_any(stock)
     im, db = sm.Image(pa.get_entry_swapped(data, 0)), pa.parse_entry3_full(pa.get_entry_swapped(data, 4))
     rows = [struct.unpack('<IHHI', im.rd(im.u32(sm.TAB1_BASE_PTRS[0]) + 12 * i, 12)) for i in range(823)]
-    lays = [sc.Layout(True, True, model=m) for m in (sc.MONO, sc.COMP, sc.COMP_ST)]
+    lays = [sc.Layout(True, False, model=m) for m in (sc.MONO, sc.COMP, sc.COMP_ST)]
 
     def menus():
         out = {}
@@ -752,7 +754,9 @@ def test_reclaimed_ids_are_safe(stock):
         return out
     was = menus()
     assert sc.reclaimed(im, sm, db, rows, lays[:1]) == [] and menus() == was
-    assert sc.reclaimed(im, sm, db, rows, lays) == [435, 436]
+    assert sc.reclaimed(im, sm, db, rows, lays) == [435, 436] == sc.gone_ids(lays)
+    heard = [sc.Layout(True, True, model=m) for m in (sc.MONO, sc.COMP, sc.COMP_ST)]
+    assert sc.gone_ids(heard) == [435, 436, 451, 452] and sc.gone_ids(heard[:1]) == [451, 452]  # (their code is ListenOut's)
     now = menus()
     assert [i for i in was if was[i] != now[i]] == [4 * 3 + 2]                                 # Dynamics -> Legacy
     assert was[14] == ["Tube Comp", "Red Comp", "Blue Comp", "Blue Comp Treb", "Vetta Comp", "Vetta Juice", "Boost Comp"]
@@ -791,7 +795,7 @@ def test_deluxe_comp_stage_and_check(built_ck):
     d, log_sc, log_main, log_g = built_ck
     assert "'Deluxe Comp Key' (HD2_CompressorDeluxeCompKeyMono)" in log_sc and "'Deluxe Comp Key Stereo'" in log_sc
     assert "preset id 435, DSP cost 275" in log_main and "preset id 436, DSP cost 397" in log_main and "6 items" in log_main
-    assert "stock Legacy models on preset ids [435, 436] removed" in log_main
+    assert "stock Legacy models on preset ids [435, 436, 451, 452] removed" in log_main
     import patch_amp as pa
     import listen_table_arm as lt
     rows = lt.build([("", 382, 8), ("", 383, 8), ("", 381, 6), ("", 605, 6), ("", 435, 10), ("", 436, 10)])[0]
@@ -1264,3 +1268,97 @@ def test_swell_horizon_knobs(built_ah):
             [(n + 1, sc.BIQUAD, 2)] * (1 + m.folder) + [(n + 2, sc.BIQUAD, 2)] * (1 + m.folder) + [(n + 3, -1, m.ports)], m.name
         names = [p['name'] for p in pa.find_model(db, m.name)['params']]
         assert names[m.n_src:] == ["Key", "KeyLowCut", "KeyHighCut", "KeyListen"] and len(set(names)) == len(names)
+
+
+# ---------------------------------------------------------------- DSP code we take is code nothing uses (2026-12-25)
+def _stock_dsp(stock):
+    import graph_lib as gl
+    import patch_amp as pa
+    data, _ = pa.load_l6ia_from_any(stock)
+    e2 = sc.e2_payload(data)
+    return data, e2, *gl.ldr_view(gl.e2_words(e2))
+
+
+def test_types_we_take_are_unused(stock):
+    """No graph and no model blob uses them. Up to 2026-12-25 only the graphs were asked: 0x20f, the ten wahs' filter
+    (their blobs swap it in), went to ListenWrite, and every wah was broken in every build with Key Listen."""
+    import graph_lib as gl
+    import patch_amp as pa
+    data, *_ = _stock_dsp(stock)
+    sc.check_unused_types(data, True)
+    w = gl.e2_words(pa.get_entry_swapped(data, 5))
+    swaps = sc.swapped_types(w)
+    assert 0x20f in swaps and not gl.users_of(gl.blob(w, 0), (0x20f,))
+    names = {m['blob_index']: m['name'] for m in pa.parse_entry3_full(pa.get_entry_swapped(data, 4))['models']}
+    assert len(swaps[0x20f]) == 20 and all(names[k].startswith("HD2_Wah") for k in swaps[0x20f])
+    assert 0x128 not in swaps                                                                  # (the NAM kernel's)
+
+
+@pytest.mark.parametrize("name, value", [("LW_ID", 0x20f), ("OLD_ID", 0x412)])
+def test_a_used_type_is_refused(stock, monkeypatch, name, value):
+    import key_listen as kl
+    data, *_ = _stock_dsp(stock)
+    monkeypatch.setattr(kl, name, value)
+    with pytest.raises(AssertionError):
+        sc.check_unused_types(data, True)
+
+
+def _run_primitive(pm, dm, row):
+    """The primitive of a registry row on a sine, with non-zero coefficients: its 16 output words."""
+    import math
+    import ssim
+    s = ssim.Sim()
+    s.pm.update(pm)
+    s.dm.update(dm)
+    for k, v in ((5, 0), (6, 1), (7, 0xffffffff), (13, 0), (14, 1), (15, 0xffffffff)):
+        s.set(0x20 + k, v)
+    s.set(0x16, 0x9000)
+    s.set(0x17, 0x9000)
+    for k in range(32):
+        s.dm[0x21000 + k] = ssim.f2b(0.1 * (k + 1)) if k < 9 else 0
+        s.pm[0x22000 + k] = s.dm[0x22000 + k] = ssim.f2b(0.1 * (k + 1)) if k < 6 else 0
+    for k in range(16):
+        s.dm[0x24000 + k], s.dm[0x24010 + k] = ssim.f2b(math.sin(k / 3)), ssim.f2b(777.0)
+    for reg, v in ((0x40, 0x21000), (0x41, 0x24000), (0x42, 0x24010), (0x48, 0x22000)):
+        s.set(reg, v)
+    s.call(dm[row + 5], limit=20000)
+    return [s.dm[0x24010 + k] for k in range(16)]
+
+
+@pytest.mark.parametrize("pairs, out", [(False, False), (False, True), (True, True)])
+def test_only_our_code_changes(stock, pairs, out):
+    """Entry 2 with the taps and Key Listen: the wahs' filter runs as in stock, the instruction after KeyTap's 21 (0x46f's
+    first, which 16 delays run: a zero until 2026-12-25) is stock's, and nothing else than our code and rows changed."""
+    import graph_lib as gl
+    import key_listen as kl
+    _, e2, pm0, dm0 = _stock_dsp(stock)
+    lay = sc.Layout(True, True, out=out, pairs=pairs)
+    new = sc.apply_e2(e2, lay)[0]
+    pm, dm = gl.ldr_view(gl.e2_words(new))
+    assert pm[0x8d3d6] == pm0[0x8d3d6] == 0x0f3100000000
+    assert _run_primitive(pm, dm, kl.WAH_REC) == _run_primitive(pm0, dm0, kl.WAH_REC)
+    import ssim
+    assert ssim.f2b(777.0) not in _run_primitive(pm, dm, kl.WAH_REC)
+    changed = {a for a in pm0 if pm.get(a) != pm0[a]}
+    areas = [*kl.AREA_CRC, (0x8d0a5, 0x8d0cb), (0x8d3c1, 0x8d3d6)]
+    assert changed and set(pm) == set(pm0) and all(any(lo <= a < hi for lo, hi in areas) for a in changed)
+    # what still enters 0x449 returns at once, and writes nothing
+    assert set(_run_primitive(pm, dm, kl.OLD_REC)) == {ssim.f2b(777.0)}
+
+
+def test_a_word_outside_is_refused(stock):
+    _, e2, *_ = _stock_dsp(stock)
+    import graph_lib as gl
+    import patch_amp as pa
+    w = gl.e2_words(e2)
+    _, fin = gl.ldr_blocks(w)
+    words = [0x0f3100000001] * 21
+    for pack, ok in ((sc.pack48, True), (pa.pack_init_l48, False)):
+        w2 = w[:fin] + pack(0x8d3c1, words) + w[fin:]
+        new = struct.pack('<%dI' % len(w2), *w2)
+        code = {0x8d3c1 + k: x for k, x in enumerate(words)}
+        if ok:
+            sc.check_only_ours(e2, new, code, {})
+        else:
+            with pytest.raises(AssertionError):
+                sc.check_only_ours(e2, new, code, {})
