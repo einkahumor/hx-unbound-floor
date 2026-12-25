@@ -75,6 +75,7 @@ KEY_3BAND = os.environ.get("NAM_KEY_3BAND") == "1"     # + 3-Band Comp (docs/TBC
 KEY_OPTO = os.environ.get("NAM_KEY_OPTO") == "1"       # + Ampeg Opto Comp (docs/ODT_TEST1.md)
 KEY_DELAY = os.environ.get("NAM_KEY_DELAY") == "1"     # + Ducked Delay, in Delay -> Sidechain (docs/ODT_TEST1.md)
 KEY_TRANSIENT = os.environ.get("NAM_KEY_TRANSIENT") == "1"     # + Transient Shaper, a hidden stock model (docs/ODT_TEST1.md)
+KEY_FLANGER = os.environ.get("NAM_KEY_FLANGER") == "1"     # + Dynamix Flanger, in Modulation -> Sidechain (docs/DFK_TEST1.md)
 KEY_CUT_OFF = os.environ.get("NAM_KEY_CUT_OFF") == "1"     # the key's cuts leave the graph at Off (docs/KCO_TEST1.md)
 KEY_TITLE = os.environ.get("NAM_KEY_TITLE") == "1"     # picker names Model.picker; title / icon: key_title_arm.py (HGT1)
 FOLDER = (3, "Sidechain" if KEY_TITLE else "Sidechain/Key")   # category 3 = Dynamics (Mono, Stereo, Legacy): its 4th
@@ -92,7 +93,8 @@ RECLAIM = {435: "HD2_DM4VettaComp", 436: "HD2_DM4VettaJuice",
            418: "HD2_DM4BuzzSaw", 419: "HD2_DM4ClassicDistortion", 420: "HD2_DM4ColorDrive", 421: "HD2_DM4FacialFuzz",
            422: "HD2_DM4FuzzPi", 423: "HD2_DM4HeavyDistortion", 424: "HD2_DM4JetFuzz", 425: "HD2_DM4JumboFuzz",
            426: "HD2_DM4Line6Distortion", 427: "HD2_DM4Line6Drive",
-           428: "HD2_DM4OctaveFuzz", 429: "HD2_DM4Overdrive", 431: "HD2_DM4Screamer", 434: "HD2_DM4TubeDrive"}
+           428: "HD2_DM4OctaveFuzz", 429: "HD2_DM4Overdrive", 431: "HD2_DM4Screamer", 434: "HD2_DM4TubeDrive",
+           453: "HD2_M1380AFlanger", 454: "HD2_M13ACFlanger"}
 # Ids of stock models that no menu shows: the Key model takes its own stock model's id (Transient Shaper, never released).
 HIDDEN = {586: "HD2_CompressorTransientShaperMono", 587: "HD2_CompressorTransientShaperStereo"}
 # The two Legacy filters whose DSP code (primitive 0x449) holds ListenRead / ListenOut (key_listen.py): every build with Key
@@ -535,6 +537,29 @@ TRANSIENT_ST = Model("HD2_CompressorTransientShaperStereo", "HD2_CompressorTrans
                      "Transient Shaper Stereo", 6, ENV, title="Transient Shaper Key", src_pid=587, listed=False,
                      pairs=Pairs(stereo_key(5, 6, 7), {1: ([6], [2]), 3: ([6], [3]), 8: ([6], [2]), 10: ([6], [3]), 33: ([5], [1]),
                                                        35: ([5], [2]), 40: ([5], [1]), 42: ([5], [0])}, 8))
+# NAM_KEY_FLANGER=1: Dynamix Flanger. One control signal moves a delay (0x216) on the sound: the LFO (0x256 with Speed), an envelope or the
+# Manual knob, each behind a gate (0x225) that Ctl Select opens. The envelope's chain (a filter, Env Lag, Env Input, CV Decay and Dyn) starts
+# with a copy of the block's input: the key takes that copy's place, before the gate, so the LFO, the Manual knob and the sound never meet
+# it. Stereo: the larger of the two sides works one envelope, and that one control signal both delays, as stock. Its two last knobs,
+# tempo sync, are hidden as Ducked Delay's. Ids: RECLAIM (80A Flanger, AC Flanger).
+SWEEP, GATE_CTL, LFO, SUM3, INVERT = 0x216, 0x225, 0x256, 0x251f, 0x255
+_DF_CTL = lambda e, a, b: [(_BQ, 0, [e], [e]), (ONE, 0, [], [a]), (SWEEP, 0, [e, a], [e]), (SENS, 0, [e], [e]), (ENV, 0, [e], [e]),
+                           (GATE_CTL, 0, [e], [e])] + [x for c in (a, b) for x in (
+                               (ONE, 0, [], [c]), (LFO, 0, [c], [c]), (GATE_CTL, 0, [c], [c]))] + [
+                          (SUM3, 0, [e, a, b], [e]), (LFO, 0, [e], [e]), (INVERT, 0, [e], [e])]
+_DF_WET = lambda i, e, o: [(SWEEP, 0, [i, e], [o]), (GATE_CTL, 0, [o], [o]), (_BQ, 0, [o], [o]), (_BQ, 0, [o], [o])]
+FLANGER = Model("HD2_FlangerDynamixFlangerMono", "HD2_FlangerDynamixFlangerKeyMono", "Dynamix Flanger Key", "Dynamix Flng Key", 453, 390,
+                0x6000ef, 4, [(0, 4, [], [0]), (_BQ, 0, [0], [1])] + _DF_CTL(1, 2, 3)[1:] + _DF_WET(0, 1, 1) + [
+                    (MIX2, 0, [0, 1], [0]), (_BQ, 0, [0], [0]), (0, 8, [0], [])],
+                [4, 5, 6, 7, 9, 10, 12, 13, 15, 17, 18, 21], None, 0, "Dynamix Flanger", 15, ENV, MIX2, title="Dynamix Flanger Key", cat=5,
+                src_pid=304, hidden=2, pairs=Pairs(mono_key(4, 5), {1: ([4], [1])}, 6))
+FLANGER_ST = Model("HD2_FlangerDynamixFlangerStereo", "HD2_FlangerDynamixFlangerKeyStereo", "Dynamix Flanger Key St", "DynaFlang Key St", 454,
+                   530, 0x600046, 6, [(0, 4, [], [0, 1]), (MAX, 0, [0, 1], [2])] + _DF_CTL(2, 3, 4) + _DF_WET(1, 2, 3) + [
+                       (_CP, 1, [1], [4]), (_CP, 1, [3], [5]), (MIX2, 0, [4, 5], [4]), (_BQ, 0, [4], [4]), (_CP, 1, [2], [1])] +
+                   _DF_WET(0, 1, 1) + [(MIX2, 0, [0, 1], [0]), (_BQ, 0, [0], [0]), (_CP, 1, [4], [1]), (0, 8, [0, 1], [])],
+                   [5, 6, 7, 8, 10, 11, 13, 14, 16, 18, 19, 24, 27, 28, 31], None, 1, "Dynamix Flanger Stereo", 15, ENV, MIX2,
+                   title="Dynamix Flanger Key", cat=5, src_pid=305, hidden=2,
+                   pairs=Pairs(stereo_key(6, 7, 8), {1: ([6, 7], [2])}, 9))
 # the mono model's names, as before the per-model refactor (tests, stage_main)
 SRC_MODEL, NAME, DISPLAY, SHORT, MODEL_PID = MONO.src, MONO.name, MONO.display, MONO.short, MONO.pid
 SRC_COST, GATE, GATE_TYPES, GATE_KINDS = MONO.src_cost, MONO.comp, MONO.types, MONO.kinds
@@ -656,7 +681,8 @@ MODELS = [MONO] + [STEREO] * KEY_STEREO + [NOISE] * KEY_NOISE + [NOISE_ST] * (KE
     [BAND3] * KEY_3BAND + [BAND3_ST] * (KEY_3BAND and KEY_STEREO) + \
     [OPTO] * KEY_OPTO + [OPTO_ST] * (KEY_OPTO and KEY_STEREO) + \
     [TRANSIENT] * KEY_TRANSIENT + [TRANSIENT_ST] * (KEY_TRANSIENT and KEY_STEREO) + \
-    [DUCKED] * KEY_DELAY + [DUCKED_ST] * (KEY_DELAY and KEY_STEREO)                              # the folders' order
+    [DUCKED] * KEY_DELAY + [DUCKED_ST] * (KEY_DELAY and KEY_STEREO) + \
+    [FLANGER] * KEY_FLANGER + [FLANGER_ST] * (KEY_FLANGER and KEY_STEREO)                        # the folders' order
 LAYS = [LAY] + [Layout(KEY_FILTERS, KEY_LISTEN, KEY_LISTEN_OUT, m, KEY_PAIRS, KEY_CUT_OFF) for m in MODELS[1:]]
 COST = LAY.cost
 SLOT_MOVE = LAY.slot_move
@@ -1645,7 +1671,12 @@ def verify_e4(old, new, blob_index, lay=LAY):
     if mod.hidden:                                     # (every slot a knob names is the slot of the same knob as in stock)
         nms = lambda x: [(p['name'], a, next(q['name'] for q in x['params'] if q['slot'] == int(p['meta'][a])))
                          for p in x['params'] for a in SLOT_META if a in p['meta']]
-        assert nms(k) == nms(g) and nms(g), "tempo sync"
+        assert nms(k) == nms(g), "tempo sync"
+        # (the Floor finds the two by name, 0x28124218, for the knob with "sync". 70 stock models name the slots too, as Ducked Delay; 84
+        # don't, as Dynamix Flanger)
+        assert mod.hidden == 2 and {q['name'] for q in g['params'][nt:]} == {"TempoSync1", "SyncSelect1"}
+        timed = [[p['name'] for p in x['params'][:nt] if p['meta'].get('sync') == '1'] for x in (k, g)]
+        assert timed[0] == timed[1] != [], "no knob with tempo sync"
     dn = {p['name']: p for p in pa.find_model(b, EQ_DONOR)['params']}
     for j, (q, (path, typ, hz, knob, name, src)) in enumerate(zip(own[1:], lay.filters)):
         d = dn[src]
@@ -2039,8 +2070,8 @@ def main():
     assert KEY_LISTEN or not KEY_PAIRS, "NAM_KEY_PAIRS=1 needs NAM_KEY_LISTEN=1"
     assert KEY_PAIRS or not KEY_CUT_OFF, "NAM_KEY_CUT_OFF=1 needs NAM_KEY_PAIRS=1"
     assert KEY_PAIRS or not (KEY_ENVF or KEY_SWELL or KEY_HORIZON or KEY_ROCHESTER or KEY_KINKY or KEY_STUDIO or
-                         KEY_SQUEEZE or KEY_3BAND or KEY_OPTO or KEY_TRANSIENT or KEY_DELAY), \
-        "NAM_KEY_ENVF, _SWELL, _HORIZON, _ROCHESTER, _KINKY, _STUDIO, _SQUEEZE, _3BAND, _OPTO, _TRANSIENT and _DELAY need NAM_KEY_PAIRS=1"
+                         KEY_SQUEEZE or KEY_3BAND or KEY_OPTO or KEY_TRANSIENT or KEY_DELAY or KEY_FLANGER), \
+        "NAM_KEY_ENVF, _SWELL, _HORIZON, _ROCHESTER, _KINKY, _STUDIO, _SQUEEZE, _3BAND, _OPTO, _TRANSIENT, _DELAY and _FLANGER need NAM_KEY_PAIRS=1"
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if "--check" in sys.argv:
         print(check_image(args[0]))

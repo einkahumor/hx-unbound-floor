@@ -16163,7 +16163,7 @@
     "NAM_555"
    ],
    "group": "experimental",
-   "read_at": "helix-floor/floor/stage_sidechain.py:79",
+   "read_at": "helix-floor/floor/stage_sidechain.py:80",
    "offline_evidence": "helix-floor/floor/test_key_title.py",
    "floor_evidence": ""
   },
@@ -16225,7 +16225,7 @@
     "NAM_555"
    ],
    "group": "experimental",
-   "read_at": "helix-floor/floor/stage_sidechain.py:78",
+   "read_at": "helix-floor/floor/stage_sidechain.py:79",
    "offline_evidence": "tests/test_floor_sidechain.py",
    "floor_evidence": "2026-12-25 passed in the unit session's build KCO1 (KCO_TEST1.md)"
   },
@@ -16413,6 +16413,23 @@
    ],
    "group": "experimental",
    "read_at": "helix-floor/floor/stage_sidechain.py:76",
+   "offline_evidence": "tests/test_floor_sidechain.py",
+   "floor_evidence": ""
+  },
+  {
+   "name": "NAM_KEY_FLANGER",
+   "default": "off",
+   "what": "Dynamix Flanger Key, mono and stereo, in the new folder Modulation -> Sidechain (DFK_TEST1.md): copies of the stock composites (0x6000ef, 0x600046); the key takes the input's place in front of the envelope's chain, so it works with Ctl Select on Envelope; the two hidden tempo sync values stay last and move to slots 18 / 19; preset ids 453 / 454 of the stock Legacy models 80A Flanger / AC Flanger (proposed); DSP costs 535 / 730; Listen = value 16. No DSP code",
+   "needs": [
+    "NAM_SIDECHAIN",
+    "NAM_KEY_PAIRS",
+    "NAM_TABLES_SDRAM"
+   ],
+   "excludes": [
+    "NAM_555"
+   ],
+   "group": "experimental",
+   "read_at": "helix-floor/floor/stage_sidechain.py:78",
    "offline_evidence": "tests/test_floor_sidechain.py",
    "floor_evidence": ""
   },

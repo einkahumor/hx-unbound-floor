@@ -220,7 +220,7 @@ four kinds of broken InputTap code, five of broken Key Listen code and seven of 
     (Colordrive, Facial Fuzz); LA Studio Comp 422 and 423 (Fuzz Pi, Heavy Dist) and Red Squeeze 424 and 425 (Jet
     Fuzz, Jumbo Fuzz), all confirmed by the owner; 3-Band Comp 426 and
     427 (L6 Distortion, L6 Drive), confirmed; Ampeg Opto Comp 428 and 429 (Octave Fuzz, Overdrive) and Ducked Delay 431 and
-    434 (Screamer, Tube Drive), confirmed. The stock model's Table 1 row goes and its item leaves
+    434 (Screamer, Tube Drive), confirmed; Dynamix Flanger 453 and 454 (80A Flanger, AC Flanger), proposed. The stock model's Table 1 row goes and its item leaves
     the Legacy list, edited in place; its database entry, blob and Table 2 row stay. A preset with that model opens with
     the new one. The Legacy folders hold 107 effects (and 41 cabs). In no compare or range test of the code: 399..443,
     445..447, 449..473, 475, 658, 659, 661 (399..413 and 661 are delays). Tested: 444, 448, 474, 660, and 618..653 as a range;
@@ -250,6 +250,7 @@ four kinds of broken InputTap code, five of broken Key Listen code and seven of 
   - `NAM_KEY_3BAND`: 3-Band Comp Key (built: TBC1, TBA1, `TBC_TEST1.md`). Same needs. The key goes through its own copy of the
     crossover filters, on the same knobs. With it `NAM_3BAND_FIX`, a fix of a fault in the stock stereo block;
   - `NAM_KEY_OPTO`, `NAM_KEY_TRANSIENT`, `NAM_KEY_DELAY`: Ampeg Opto Comp, Transient Shaper (a hidden stock block) and Ducked Delay Key,
-    this one in Delay -> Sidechain (built: ODT1, `ODT_TEST1.md`; not on the unit). Same needs;
+    this one in Delay -> Sidechain (built: ODT1, `ODT_TEST1.md`). Same needs;
+  - `NAM_KEY_FLANGER`: Dynamix Flanger Key in Modulation -> Sidechain (built: DFK1, `DFK_TEST1.md`; not on the unit). Same needs;
   - then more keyed blocks (owner's ranking 2026-12-15: last of seven items).
 - **HX Edit:** HX Unbound's editor doesn't list Hard Gate Key yet.
