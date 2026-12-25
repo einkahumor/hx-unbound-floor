@@ -15258,7 +15258,7 @@
    "needs": [],
    "excludes": [],
    "group": "everyday",
-   "read_at": "helix-floor/floor/build_floor2.py:125",
+   "read_at": "helix-floor/floor/build_floor2.py:129",
    "offline_evidence": "test_dsp_opt.py; tests/test_dsp_opt.py (jump_faults)",
    "floor_evidence": "24 groups held up on a Floor, 2 h soak (DSP_OPT.md:7; git b4b3c2a); the Non-Linear pair (nonlin_taps_a/_b) froze a Floor and was dropped 2026-12-08"
   },
@@ -15280,7 +15280,7 @@
    "needs": [],
    "excludes": [],
    "group": "everyday",
-   "read_at": "helix-floor/floor/build_floor2.py:132",
+   "read_at": "helix-floor/floor/build_floor2.py:136",
    "offline_evidence": "test_stage_splash.py",
    "floor_evidence": "boot screen on the owner's Floor 2026-11-27 (git 09c84fe)"
   },
@@ -15435,7 +15435,7 @@
    "needs": [],
    "excludes": [],
    "group": "experimental",
-   "read_at": "helix-floor/floor/build_floor2.py:120",
+   "read_at": "helix-floor/floor/build_floor2.py:124",
    "offline_evidence": "",
    "floor_evidence": "FOCUS6-14 (FINDINGS.md:918-925), FOCUS17 map 44 px (FINDINGS.md:973), FOCUS26/27 (project notes)"
   },
@@ -15448,7 +15448,7 @@
    ],
    "excludes": [],
    "group": "experimental",
-   "read_at": "helix-floor/floor/build_floor2.py:122",
+   "read_at": "helix-floor/floor/build_floor2.py:126",
    "offline_evidence": "",
    "floor_evidence": "44 in FOCUS26/27 (project notes)"
   },
@@ -15664,7 +15664,7 @@
    ],
    "excludes": [],
    "group": "experimental",
-   "read_at": "helix-floor/floor/build_floor2.py:127",
+   "read_at": "helix-floor/floor/build_floor2.py:131",
    "offline_evidence": "",
    "floor_evidence": "",
    "set_by": "read through a loop variable, os.environ.get(name), at build_floor2.py:84-86"
@@ -15678,7 +15678,7 @@
    ],
    "excludes": [],
    "group": "experimental",
-   "read_at": "helix-floor/floor/build_floor2.py:127",
+   "read_at": "helix-floor/floor/build_floor2.py:131",
    "offline_evidence": "",
    "floor_evidence": "",
    "set_by": "read through a loop variable, os.environ.get(name), at build_floor2.py:84-86"
@@ -16443,6 +16443,17 @@
    "read_at": "helix-floor/floor/build_floor2.py:97",
    "offline_evidence": "tests/test_floor_sidechain.py",
    "floor_evidence": "2026-12-25 passed in the unit session's build TBA1: left and right equal (TBC_TEST1.md); the fault itself was not measured without the fix"
+  },
+  {
+   "name": "NAM_HDRIVE_FIX",
+   "default": "off",
+   "what": "A fault of Line 6's in the stock stereo Horizon Drive (HDF_TEST1.md, stage_hdrive_fix.py): Gate Range never reached the left side's gate. One link more in the knob map of blob 474 (four words). Presets with the block on Extended gate harder on the left",
+   "needs": [],
+   "excludes": [],
+   "group": "experimental",
+   "read_at": "helix-floor/floor/build_floor2.py:101",
+   "offline_evidence": "tests/test_floor_sidechain.py",
+   "floor_evidence": ""
   }
  ],
  "stages": [

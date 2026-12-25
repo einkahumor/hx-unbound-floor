@@ -73,16 +73,8 @@ def apply(data):
     return struct.pack(f"<{len(out)}I", *out), k, at
 
 
-def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    if "--check" in sys.argv:
-        db, w = parts(pa.load_l6ia_from_any(args[0])[0])
-        check_blob(gl.blob(w, pa.find_model(db, MODEL)["blob_index"]))
-        print(f"3-band fix check: {os.path.basename(args[0])}: Lo X Freq reaches all eight low-crossover filters of {MODEL}")
-        return
-    src, dst = args
-    data, _ = pa.load_l6ia_from_any(src)
-    new5, k, at = apply(data)
+def write(data, new5, dst):
+    """The image with this Entry 5 and nothing else changed (stage_hdrive_fix.py uses it too)."""
     img, _, _ = l6ia.rebuild_archive(data, {E_GL: new5})
     for j in range(16):
         if j == E_GL:
@@ -93,7 +85,21 @@ def main():
             break
         assert a == b, f"Entry {j} changed"
     assert pa.get_entry_swapped(img, E_GL) == new5
-    open(dst, "wb").write(img)
+    with open(dst, "wb") as f:
+        f.write(img)
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if "--check" in sys.argv:
+        db, w = parts(pa.load_l6ia_from_any(args[0])[0])
+        check_blob(gl.blob(w, pa.find_model(db, MODEL)["blob_index"]))
+        print(f"3-band fix check: {os.path.basename(args[0])}: Lo X Freq reaches all eight low-crossover filters of {MODEL}")
+        return
+    src, dst = args
+    data, _ = pa.load_l6ia_from_any(src)
+    new5, k, at = apply(data)
+    write(data, new5, dst)
     print(f"3-band fix: blob {k} ({MODEL}) word {at}: Lo X Freq's writer {NODE} goes to path {RIGHT} (the left low band's first filter), "
           f"was {WRONG} (the right one's, a second time)\nwrote {dst}")
 

@@ -251,6 +251,8 @@ four kinds of broken InputTap code, five of broken Key Listen code and seven of 
     crossover filters, on the same knobs. With it `NAM_3BAND_FIX`, a fix of a fault in the stock stereo block;
   - `NAM_KEY_OPTO`, `NAM_KEY_TRANSIENT`, `NAM_KEY_DELAY`: Ampeg Opto Comp, Transient Shaper (a hidden stock block) and Ducked Delay Key,
     this one in Delay -> Sidechain (built: ODT1, `ODT_TEST1.md`; on the unit all but Transient Shaper Stereo's right side worked, fixed in DFK2). Same needs;
-  - `NAM_KEY_FLANGER`: Dynamix Flanger Key in Modulation -> Sidechain (built: DFK2, `DFK_TEST1.md`; not on the unit). Same needs;
+  - `NAM_KEY_FLANGER`: Dynamix Flanger Key in Modulation -> Sidechain (built: DFK2, `DFK_TEST1.md`; on the unit, checks running). Same needs;
+  - `NAM_HDRIVE_FIX`: a fix of a fault in the stock stereo Horizon Drive, Gate Range on the left side (built: HDF1, `HDF_TEST1.md`; not
+    on the unit). Needs nothing else;
   - then more keyed blocks (owner's ranking 2026-12-15: last of seven items).
 - **HX Edit:** HX Unbound's editor doesn't list Hard Gate Key yet.

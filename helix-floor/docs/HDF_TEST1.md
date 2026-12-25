@@ -1,0 +1,47 @@
+# HDF1: the fix of the stock Horizon Drive, stereo (`NAM_HDRIVE_FIX=1`)
+
+Status: built and checked offline 2026-12-25, **not on the unit**. The owner asked for the fix in the next build. Not yet confirmed: the flash.
+
+| Tag | Flags | MD5 |
+|---|---|---|
+| **HDF1** | DFK2 + this fix: every block so far (34) | `5a842ad3` |
+
+## How Horizon Drive's gate works
+
+- Its detector hears the block's input: after a fixed low cut and a fixed input stage, before the Drive knob does anything.
+- The gate itself is the block's last part, after the drive, Bright and Level. So the block is its own keyed gate already. A key of its own
+  would add only outside sources, so it isn't on the list of Sidechain blocks.
+- The detector is made of the same parts as Horizon Gate's.
+
+## The fault
+
+- **Gate Range** picks one of two curves for the gate: Authentic (the default) or Extended. In the stereo block the knob is linked to the right
+  side's gate only (path 30). The left one (path 60) has no such link, so the knob can't reach it.
+- The mono block has the link. So do both sides of the stereo Horizon Gate, stock and with a key.
+- Read in the stock file. **Not measured on the unit:** the left side probably stays on Authentic.
+- All else on the two sides is equal, part by part: settings, curves and knobs. Only the gate filter's Q differs (0.1 left, 0.707 right).
+  This type of filter seems to have no use for it: of the 1,522 in stock none has a knob on its Q, and 412 have one on the gain. Left alone.
+
+## The fix
+
+- One link more in the knob map of blob 474 (`stage_hdrive_fix.py`), as on the right side. Four words. HDF1 and DFK2 differ in this only.
+- Numbers, knobs, preset values and DSP cost stay. **A preset with the stereo Horizon Drive on Extended gates harder on the left.** On
+  Authentic nothing changes.
+
+## Offline checks (2026-12-25)
+
+- `test_hdrive_fix`: both sides' gates have the same links, every other link, setting and stock block is as it was, and the stage refuses anything but
+  stock's block.
+- Without the flag DFK2 (`80f301c6`) and TBA1 (`6af197a0`) come out the same.
+- Full suite: 360 passed, none failed, 8 skipped (missing Stomp files and tools). The firmware map: 27 passed.
+
+## Checks on the unit
+
+1. Boots. Horizon Drive, mono and stereo, plays.
+2. **Stereo, Gate Range = Extended,** Gate up, the same signal on both sides, falling below the gate: left and right equal. If there is time, the
+   same on a build without the fix, to see the fault itself.
+3. Stereo, Gate Range = Authentic: left and right equal, and as before the fix.
+4. Switch Gate Range while a quiet signal plays: both sides change.
+5. Save and reload with Extended: still equal.
+
+**Risk: low.** One stock block's knob map; no new code. **Recovery:** DFK2 if it has passed, else TBA1.

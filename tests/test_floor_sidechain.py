@@ -1500,6 +1500,41 @@ def test_3band_filter_knobs(stock):
         assert rd == [lay.slot_move.get(p, p) for p in m.meters] and len(rd) == 3
 
 
+# ---------------------------------------------------------------- NAM_HDRIVE_FIX (docs/HDF_TEST1.md)
+def test_hdrive_fix(stock, tmp_path):
+    """The stock stereo Horizon Drive with one link more in its knob map: Gate Range on the left side's gate too, as on the right one and as
+    in the mono block. Every other blob and Entry is stock's, and the stage takes stock's block only."""
+    import graph_lib as gl
+    import model_blob as mb
+    import patch_amp as pa
+    import stage_hdrive_fix as hf
+    data, _ = pa.load_l6ia_from_any(str(stock))
+    db, w = hf.parts(data)
+    k = pa.find_model(db, hf.MODEL)["blob_index"]
+    old = gl.blob(w, k)
+    with pytest.raises(AssertionError, match="path 60"):
+        hf.check_blob(old)
+    new, node = hf.fix(old)
+    with pytest.raises(AssertionError):
+        hf.fix(new)                                    # (only once)
+    a, b = knobs_of(mb.Blob.load(old)), knobs_of(mb.Blob.load(new))
+    left, right = [next(q for q in a if q[:2] == (p, hf.GAIN)) for p in (60, 30)]
+    assert (a[left][0], a[right][0]) == ([], [hf.SLOT]) and b[left] == b[right] == a[right] and len(new) == len(old) + 4
+    assert {q: v for q, v in a.items() if q != left} == {q: v for q, v in b.items() if q != left}
+    # (the same curves on both sides, and the same settings but for the shelf's Q, which this type of filter has no use for)
+    x = mb.Blob.load(new)
+    pin = lambda p: {r[1]: tuple(x.value(r[2])) for r in x.pins if x.value(r[0]) == [p] and r[1] != 4}
+    assert pin(30) == pin(60) == {1: (6,), 2: (sc.F(35.0),), 3: (sc.F(-30.0),)}
+    a, b = tmp_path / "a.l6ia", tmp_path / "b.l6ia"
+    a.write_bytes(data)
+    assert "node 74 too" in run(FLOOR / "stage_hdrive_fix.py", a, b)
+    assert "both sides" in run(FLOOR / "stage_hdrive_fix.py", "--check", b)
+    img, _ = pa.load_l6ia_from_any(str(b))
+    wb = gl.e2_words(pa.get_entry_swapped(img, 5))
+    assert [j for j in range(len(gl.directory(w))) if gl.blob(w, j) != gl.blob(wb, j)] == [k] and gl.blob(wb, k) == new
+    assert all(pa.get_entry_swapped(img, j) == pa.get_entry_swapped(data, j) for j in range(8) if j != 5)
+
+
 # ---------------------------------------------------------------- NAM_KEY_OPTO, _TRANSIENT, _DELAY (docs/ODT_TEST1.md)
 OD_ENV = {**B3_ENV, "NAM_KEY_OPTO": "1", "NAM_KEY_TRANSIENT": "1", "NAM_KEY_DELAY": "1"}
 OD_MODELS = [sc.OPTO, sc.OPTO_ST, sc.TRANSIENT, sc.TRANSIENT_ST, sc.DUCKED, sc.DUCKED_ST]

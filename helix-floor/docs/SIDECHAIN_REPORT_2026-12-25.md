@@ -1,6 +1,6 @@
 # Sidechain blocks: where we are, 2026-12-25
 
-Branch `claude/pensive-wright-en0ye8`. Covers 2026-12-24 evening to 2026-12-25, about 18:01 UTC.
+Branch `claude/pensive-wright-en0ye8`. Covers 2026-12-24 evening to 2026-12-25, about 21:02 UTC.
 "Offline" = checked on the computer with the stock firmware file. "On the Floor" = checked on the unit by the other session.
 
 ## In short
@@ -8,7 +8,7 @@ Branch `claude/pensive-wright-en0ye8`. Covers 2026-12-24 evening to 2026-12-25, 
 - **17 effects have a sidechain key, each mono and stereo: 34 blocks.** Before this only Hard Gate had one.
 - **15 of them passed on the Floor,** Ampeg Opto Comp and Ducked Delay as the last two, in build ODT1.
 - **Transient Shaper works in mono. The stereo one works on the left side only.** That is a fault in Line 6's hidden block. Fixed
-  in build DFK2, which isn't on the Floor yet.
+  in build DFK2, which has been on the Floor since 20:51 UTC. Its checks are running.
 - **One is new and only checked offline:** Dynamix Flanger, also in DFK2. You confirmed its numbers and the
   flash.
 - Both fixes passed there too: the key's cuts at Off, and Line 6's fault in the stock stereo 3-Band Comp.
@@ -92,7 +92,8 @@ shape it with Low Cut and High Cut.
 | TBA1 | KCA1 + 3-Band Comp + the fix of the stock one | `4295687a` | **passed**, `12b8b4d3` |
 | ODT1 | TBA1 + Ampeg Opto Comp, Transient Shaper, Ducked Delay | `03349ad3` | **passed in part**, `92932b31`: not Transient Shaper Stereo |
 | DFK1 | ODT1 + Dynamix Flanger | `5f724eae` | skipped, DFK2 takes its place |
-| DFK2 | DFK1 + the fix of Transient Shaper Stereo | `80f301c6` | not flashed yet |
+| DFK2 | DFK1 + the fix of Transient Shaper Stereo | `80f301c6` | flashed 20:51 UTC, checks running |
+| HDF1 | DFK2 + the fix of the stock stereo Horizon Drive | `5a842ad3` | not flashed yet |
 
 `TBC1` (`26084ac8`) is a smaller build with 3-Band Comp and SKP1's blocks. It wasn't needed. KCA1 was `24817ef1` before; only four
 folder names changed.
@@ -191,9 +192,14 @@ check. With the key 6 dB up, mono matched stereo within 0.4 dB.
 - So the left low band reached further into the mids than the right one, at every setting below 1000 Hz.
 - The fix is one byte, and passed on the Floor. **Presets with the stereo 3-Band Comp will sound a little different on the left.**
 
+**A fault of Line 6's in the stock stereo Horizon Drive, fixed offline in HDF1**
+
+- Gate Range reaches the right side's gate only. The left one probably stays on Authentic. Found in the stock file, not measured.
+- The fix is one added link (`HDF_TEST1.md`). **Presets with this block on Extended will gate harder on the left.** On Authentic nothing changes.
+
 ## Offline tests
 
-- **Whole test suite with all 34 blocks: 359 passed, none failed, 8 skipped.** The skipped ones need Stomp files or tools that aren't on
+- **Whole test suite with all 34 blocks: 360 passed, none failed, 8 skipped.** The skipped ones need Stomp files or tools that aren't on
   this computer.
 - Builds without the new flags are byte for byte as before.
 - Every block's finished wiring was followed from input to output: the key reaches the detector and nothing else, and with Self and the
@@ -205,7 +211,7 @@ check. With the key 6 dB up, mono matched stereo within 0.4 dB.
 ## What's left
 
 **On the Floor**
-0. DFK2: Dynamix Flanger and the fixed Transient Shaper Stereo (`DFK_TEST1.md`).
+0. DFK2: Dynamix Flanger and the fixed Transient Shaper Stereo (`DFK_TEST1.md`). Then HDF1: the Horizon Drive fix (`HDF_TEST1.md`).
 1. Snapshots, and Ducked Delay's trails.
 2. By ear, for all blocks: Low Cut, High Cut and the feel of the key.
 3. Not tried since the wah and delay fix: wahs on path 2, stereo delays, a delay next to a block with a stereo key.
@@ -222,6 +228,10 @@ check. With the key 6 dB up, mono matched stereo within 0.4 dB.
 
 **Not started, only if you want them later**
 - Feedbacker: not practical. It is the only one left on the list.
+- Never on the list, found later: the delays **Adriatic Swell** and **Vintage Swell** have Autoswell's detector parts in them. A key could trigger
+  their swell. Probably medium; the wiring isn't traced yet.
+- Horizon Drive needs no key: its gate already sits after the drive and listens to the block's input. Horizon Gate with Key = Guitar does the
+  same for any drive or amp.
 
 None of this is merged into main.
 
@@ -248,6 +258,7 @@ None of this is merged into main.
 - 3-Band Comp's key is cut first and then split. Line 6's fault is fixed in both blocks.
 - After a stop at 3-Band Comp: go on with the three blocks of medium difficulty. Done.
 - Dynamix Flanger, and the fix of Transient Shaper Stereo, in one build.
+- Line 6's fault in the stereo Horizon Drive is fixed in the stock block, in the build after DFK2.
 
 Details per build: `NGK_TEST1.md`, `SKP_TEST1.md`, `AHK_TEST1.md`, `EFK_TEST1.md`, `RKK_TEST1.md`, `LRS_TEST1.md`, `KCO_TEST1.md`,
-`TBC_TEST1.md`, `ODT_TEST1.md`. The wah and delay faults: `LISTEN_FIX_2026-12-25.md`.
+`TBC_TEST1.md`, `ODT_TEST1.md`, `DFK_TEST1.md`, `HDF_TEST1.md`. The wah and delay faults: `LISTEN_FIX_2026-12-25.md`.

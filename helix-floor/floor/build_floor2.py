@@ -98,6 +98,10 @@ def main():
     if fix3:                                         # filter too (stage_3band_fix.py, docs/TBC_TEST1.md); before stage_sidechain
         bf.run(os.path.join(HERE, "stage_3band_fix.py"), s3, s3 + ".fix3")
         os.replace(s3 + ".fix3", s3)
+    fixh = os.environ.get("NAM_HDRIVE_FIX") == "1"   # stock Horizon Drive (stereo): Gate Range reaches the left side's gate too
+    if fixh:                                         # (stage_hdrive_fix.py, docs/HDF_TEST1.md)
+        bf.run(os.path.join(HERE, "stage_hdrive_fix.py"), s3, s3 + ".fixh")
+        os.replace(s3 + ".fixh", s3)
     if os.environ.get("NAM_SIDECHAIN") == "1":       # Dynamics -> Sidechain/Key: Hard Gate Key on InputTap (stage_sidechain.py;
         #                                             NAM_KEY_FILTERS=1: + Key Low / High Cut; NAM_KEY_LISTEN=1: + Key Listen;
         #                                             NAM_KEY_STEREO=1: + Hard Gate Key Stereo)
@@ -142,6 +146,8 @@ def main():
         bf.run(os.path.join(HERE, "stage_sidechain.py"), "--check", s4)
     if fix3:
         bf.run(os.path.join(HERE, "stage_3band_fix.py"), "--check", s4)
+    if fixh:
+        bf.run(os.path.join(HERE, "stage_hdrive_fix.py"), "--check", s4)
     # (the partition guard runs inside floor_hxf.pack below and prints its table into this log)
     rep = bf.report(s0, s4)
     print(rep)
