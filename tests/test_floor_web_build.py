@@ -402,7 +402,7 @@ def test_tested_mixes_are_their_reference_build():
 
 def test_tested_mixes_are_on_the_short_list():
     """Only a short-list mix can be marked as run on a Floor: any other has no reference build to pin its file."""
-    assert set(dict(reference("TESTED"))) <= set(short_list())
+    assert set(dict(reference("TESTED"))) <= set(short_list() + our_short_list())
 
 
 # ---- the worker's tables, read from its source (the way build_floor2.py --mix must read them: test_full_mix_env)

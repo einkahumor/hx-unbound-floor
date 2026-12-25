@@ -2951,7 +2951,7 @@ carries a tested mark [code] (the Floor builds table below).
 |---|---|---|
 | (none) | `68b00e2517ac6f0368623ef8b295e0d3` | no |
 | M | `c92e41946783bec290e8049155c73b80` | no |
-| SPMN | `cf799a5236302f7ab000935dc5867dbb` | no |
+| SPMN | `cf799a5236302f7ab000935dc5867dbb` | yes |
 | C | `55108c791b268f3735294df11ff946b0` | no |
 | SPMC | `01c1f6fe66425bd2efc354284707a3b3` | no |
 | F | `3d6f4de9c2acf57463ea969cdf39b9e8` | no |
@@ -2961,8 +2961,8 @@ carries a tested mark [code] (the Floor builds table below).
 | SPMNLV | `4d81837d83d2855a3b99626a88eae26f` | no |
 | PMNLCIV | `cce5b3a3d13ab4a30c57f6eab9c98335` | no |
 | SMNLFIV | `ccabdc3b654422ffba421ed73858fc56` | no |
-| SPMNU | `126cfb4654bdbf0424f987afa77a86f7` | no |
-| SPMNUK | `9b98f21258bd0a9ed252b69d69247831` | no |
+| SPMNU | `126cfb4654bdbf0424f987afa77a86f7` | yes |
+| SPMNUK | `9b98f21258bd0a9ed252b69d69247831` | yes |
 | SPMNUH | `d0fd5d48d611ebf2981f7bca0a61465b` | no |
 | SPMNUKOH | `d2f32c171a6f8b0b9cd863ea0d35813c` | no |
 | SPDNUKOH | `d1e5903ea9f80b1702549f3f363633bb` | no |
