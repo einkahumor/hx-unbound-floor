@@ -767,7 +767,9 @@ def test_reclaimed_ids_are_safe(stock):
     assert sorted(sc.reclaimed(im, sm, db, rows, lays)) == sorted(sc.RECLAIM)
     now = menus()
     assert [i for i in was if was[i] != now[i]] == [4 * 2 + 2, 4 * 3 + 2, 4 * 9 + 2]           # + Distortion, Filter
-    assert sorted(set(was[10]) - set(now[10])) == ["Buzz Saw", "Classic Dist", "Colordrive", "Facial Fuzz"] and len(now[10]) == len(was[10]) - 4
+    assert sorted(set(was[10]) - set(now[10])) == [
+        "Buzz Saw", "Classic Dist", "Colordrive", "Facial Fuzz", "Fuzz Pi", "Heavy Dist", "Jet Fuzz", "Jumbo Fuzz"]
+    assert len(now[10]) == len(was[10]) - 8
     assert now[14] == ["Boost Comp"]                                                           # (Autoswell, Horizon Gate)
     assert set(was[38]) - set(now[38]) == {"Q Filter", "Seeker", "Tron Up", "Tron Down", "Voice Box", "V Tron"}
     assert now[38] == ["Obi Wah", "Throbber", "Slow Filter", "Spin Cycle", "Comet Trails"]
@@ -1271,9 +1273,10 @@ def test_swell_horizon_knobs(built_ah):
         assert names[m.n_src:] == ["Key", "KeyLowCut", "KeyHighCut", "KeyListen"] and len(set(names)) == len(names)
 
 
-# ---------------------------------------------------------------- NAM_KEY_ROCHESTER, NAM_KEY_KINKY (docs/RKK_TEST1.md)
-RK_ENV = {**AH_ENV, "NAM_KEY_ROCHESTER": "1", "NAM_KEY_KINKY": "1"}
-RK_MODELS = [sc.ROCHESTER, sc.ROCHESTER_ST, sc.KINKY, sc.KINKY_ST]
+# ---------------------------------------------------------------- NAM_KEY_ROCHESTER, NAM_KEY_KINKY (docs/RKK_TEST1.md),
+# NAM_KEY_STUDIO, NAM_KEY_SQUEEZE (docs/LRS_TEST1.md): the compressors with tone filters before the detector
+RK_ENV = {**AH_ENV, "NAM_KEY_ROCHESTER": "1", "NAM_KEY_KINKY": "1", "NAM_KEY_STUDIO": "1", "NAM_KEY_SQUEEZE": "1"}
+RK_MODELS = [sc.ROCHESTER, sc.ROCHESTER_ST, sc.KINKY, sc.KINKY_ST, sc.STUDIO, sc.STUDIO_ST, sc.SQUEEZE, sc.SQUEEZE_ST]
 
 
 @pytest.fixture(scope="module")
@@ -1290,10 +1293,13 @@ def test_rk_filter_models():
     lays = [sc.Layout(True, True, True, m, True) for m in RK_MODELS]
     assert [(m.pid, m.src_pid, m.display) for m in RK_MODELS] == [
         (420, 557, "Rochester Comp Key"), (421, 558, "Rochester Comp Key Stereo"),
-        (418, 476, "Kinky Comp Key"), (419, 477, "Kinky Comp Key Stereo")]
-    assert [x.cost for x in lays] == [595, 1100, 680, 1210]
-    assert [(x.key_slot, x.listen_slot, x.n_par, x.port) for x in lays] == [(9, 12, 12, 0)] * 2 + [(6, 9, 9, 0)] * 2
-    assert all(x.model.cat == 3 and x.dropped == set() for x in lays) and sc.extra_table_bytes(lays) == 4 * 92
+        (418, 476, "Kinky Comp Key"), (419, 477, "Kinky Comp Key Stereo"),
+        (422, 120, "LA Studio Comp Key"), (423, 125, "LA Studio Comp Key Stereo"),
+        (424, 121, "Red Squeeze Key"), (425, 126, "Red Squeeze Key Stereo")]
+    assert [x.cost for x in lays] == [595, 1100, 680, 1210, 723, 1280, 1042, 1423]
+    assert [(x.key_slot, x.listen_slot, x.n_par, x.port) for x in lays] == [(9, 12, 12, 0)] * 2 + [(6, 9, 9, 0)] * 2 + \
+        [(7, 10, 10, 0)] * 2 + [(4, 7, 7, 0)] * 2
+    assert all(x.model.cat == 3 and x.dropped == set() for x in lays) and sc.extra_table_bytes(lays) == 8 * 92
     out = run("-c", f"import sys; sys.path.insert(0, {str(FLOOR)!r}); import listen_table_arm as lt; print(lt.MODELS)",
               env=RK_ENV)
     rows = {(n, p): i for n, p, i in eval(out)}
@@ -1303,14 +1309,14 @@ def test_rk_filter_models():
 
 
 def test_rk_stage_and_filter_names(built_rk):
-    """All twenty blocks are in their folders; no DSP code; the blocks of the SKP build as they were."""
+    """All twenty-four blocks are in their folders; no DSP code; the blocks of the SKP build as they were."""
     import graph_lib as gl
     import patch_amp as pa
     d, _, log = built_rk
-    for pid, cost in ((420, 595), (421, 1100), (418, 680), (419, 1210)):
+    for pid, cost in ((420, 595), (421, 1100), (418, 680), (419, 1210), (422, 723), (423, 1280), (424, 1042), (425, 1423)):
         assert f"preset id {pid}, DSP cost {cost}" in log, pid
-    assert "subcategory 3 of category 3, 14 items" in log and "subcategory 3 of category 9, 6 items" in log
-    assert "preset id 419" in run(FLOOR / "stage_sidechain.py", "--check", d / "rk5.l6ia", env=RK_ENV)
+    assert "subcategory 3 of category 3, 18 items" in log and "subcategory 3 of category 9, 6 items" in log
+    assert "preset id 425" in run(FLOOR / "stage_sidechain.py", "--check", d / "rk5.l6ia", env=RK_ENV)
     a, wa, _, da = ef_parts(d / "kp5.l6ia")
     b, wb, _, db_ = ef_parts(d / "rk5.l6ia")
     assert [k for k in range(16) if pa.get_entry_swapped(a, k) != pa.get_entry_swapped(b, k)] == [0, 4, 5]
@@ -1347,14 +1353,14 @@ def test_rk_filter_signal_paths(built_rk):
             assert sc.walk(b0, comp, key, set()) == (want, None)
         hs, hn = gl.header(b0, m.comp)[1], gl.header(b0, comp)[1]
         recs = [b0[h[5]: h[5] + 4 * h[4]] for h in (hs, hn)]
-        assert hs[4] == hn[4] == m.delays == (0 if m in (sc.KINKY, sc.KINKY_ST) else 1 + st)
+        assert hs[4] == hn[4] == m.delays == (1 + st if m in (sc.ROCHESTER, sc.ROCHESTER_ST) else 0)
         assert recs[0] == recs[1] == [x for k in range(m.delays) for x in (k + 1, 1, 0, 0x400)]
         assert not hn[4] or hn[5] != hs[5]
 
 
 def test_rk_filter_knobs(built_rk):
     """Every stock knob and the meter reach the same members as in the stock block; the types Kinky Comp's blob swaps in are
-    on the same members; Key writes both taps; the cuts their filters."""
+    on the same members (LA Studio Comp's and Red Squeeze's too); Key writes both taps; the cuts their filters."""
     import graph_lib as gl
     import model_blob as mb
     import patch_amp as pa
@@ -1375,8 +1381,9 @@ def test_rk_filter_knobs(built_rk):
         assert got[1][:len(got[0])] == got[0] and got[0], m.name
         assert meters[0] == meters[1] == m.meters
         assert swaps[0] == swaps[1] and {k: v[1] for k, v in swaps[0].items()} == m.swaps
-        assert sorted(v for v in swaps[0].values()) == [(0x102, 0x2711)] * (1 + m.folder) + [(0x2719, 0x2710)] * (1 + m.folder) \
-            if m in (sc.KINKY, sc.KINKY_ST) else not swaps[0]
+        want = {sc.KINKY.title: [(0x102, 0x2711), (0x2719, 0x2710)], sc.STUDIO.title: [(0x23f3, 0x239e)],
+                sc.SQUEEZE.title: [(0x102, 0x2711), (0x2719, 0x2710), (0x832, 0x225)]}.get(m.title, [])
+        assert sorted(swaps[0].values()) == sorted(want * (1 + m.folder))
         assert sorted((s[0], t, pid) for s, _, t, pid, _ in got[1][len(got[0]):]) == [(n, it.TAP_ID, 1), (n, it.TAIL_ID, 1)] + \
             [(n + 1, sc.BIQUAD, 2)] * (1 + m.folder) + [(n + 2, sc.BIQUAD, 2)] * (1 + m.folder) + [(n + 3, -1, m.ports)], m.name
         names = [p['name'] for p in pa.find_model(db, m.name)['params']]

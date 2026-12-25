@@ -16145,7 +16145,7 @@
     "NAM_555"
    ],
    "group": "experimental",
-   "read_at": "helix-floor/floor/stage_sidechain.py:72",
+   "read_at": "helix-floor/floor/stage_sidechain.py:74",
    "offline_evidence": "helix-floor/floor/test_key_title.py",
    "floor_evidence": ""
   },
@@ -16277,6 +16277,40 @@
    ],
    "group": "experimental",
    "read_at": "helix-floor/floor/stage_sidechain.py:71",
+   "offline_evidence": "tests/test_floor_sidechain.py",
+   "floor_evidence": ""
+  },
+  {
+   "name": "NAM_KEY_STUDIO",
+   "default": "off",
+   "what": "LA Studio Comp Key, mono and stereo (LRS_TEST1.md): copies of the stock composites it shares with Red Squeeze (0x6000cb, 0x60001e) with the key between the tone filters and the detector (stereo: each side's at its own place); the type its blobs swap in (0x239e) kept; preset ids 422 / 423 of the stock Legacy models Fuzz Pi / Heavy Dist (not confirmed by the owner yet); DSP costs 723 / 1280; Listen = value 9. No DSP code",
+   "needs": [
+    "NAM_SIDECHAIN",
+    "NAM_KEY_PAIRS",
+    "NAM_TABLES_SDRAM"
+   ],
+   "excludes": [
+    "NAM_555"
+   ],
+   "group": "experimental",
+   "read_at": "helix-floor/floor/stage_sidechain.py:72",
+   "offline_evidence": "tests/test_floor_sidechain.py",
+   "floor_evidence": ""
+  },
+  {
+   "name": "NAM_KEY_SQUEEZE",
+   "default": "off",
+   "what": "Red Squeeze Key, mono and stereo (LRS_TEST1.md): as NAM_KEY_STUDIO, its own copies; the types its blobs swap in (0x2710, 0x2711, 0x225) kept; preset ids 424 / 425 of the stock Legacy models Jet Fuzz / Jumbo Fuzz (not confirmed by the owner yet); DSP costs 1042 / 1423; Listen = value 6. No DSP code",
+   "needs": [
+    "NAM_SIDECHAIN",
+    "NAM_KEY_PAIRS",
+    "NAM_TABLES_SDRAM"
+   ],
+   "excludes": [
+    "NAM_555"
+   ],
+   "group": "experimental",
+   "read_at": "helix-floor/floor/stage_sidechain.py:73",
    "offline_evidence": "tests/test_floor_sidechain.py",
    "floor_evidence": ""
   }

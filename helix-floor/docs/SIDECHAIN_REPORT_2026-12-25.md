@@ -16,6 +16,9 @@ V Tron and Voice Box out of every build with Key Listen.
 **Also new since the report:** Rochester Comp and Kinky Comp have a key, mono and stereo, built offline (`RKK_TEST1.md`). They take
 the numbers of the Legacy distortions Colordrive, Facial Fuzz, Buzz Saw and Classic Dist (confirmed).
 
+After those: LA Studio Comp and Red Squeeze, mono and stereo, built offline (`LRS_TEST1.md`). They take the numbers of the Legacy
+distortions Fuzz Pi, Heavy Dist, Jet Fuzz and Jumbo Fuzz, until you say otherwise.
+
 ## In short
 
 - Seven more effects have a sidechain key, each mono and stereo: 14 new blocks. Before this only Hard Gate had one.
@@ -152,10 +155,9 @@ script sent 8 assignments within 30 ms and the last two got lost. An older build
 
 ## What's next
 
-1. Test the wah fix first (SKP1 rebuilt), then ASK1 or HZK1, EFK1, AHK1, RKK1, all rebuilt.
+1. Test the wah fix first (SKP1 rebuilt), then ASK1 or HZK1, EFK1, AHK1, RKK1, LRA1, all rebuilt.
 2. By ear: Low Cut, High Cut, Key Listen. Also saving and reloading, and Key = Self next to the stock block.
-3. More blocks, if you want them (Rochester Comp and Kinky Comp are built now):
-   - medium: LA Studio Comp and Red Squeeze (they share their wiring);
+3. More blocks, if you want them (Rochester Comp, Kinky Comp, LA Studio Comp and Red Squeeze are built now):
    - hard: 3-Band Comp and Dynamix Flanger;
    - not practical: Feedbacker.
 4. Later, as you said: the hidden blocks, Transient Shaper with a key first.

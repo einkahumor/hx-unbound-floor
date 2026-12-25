@@ -69,6 +69,8 @@ KEY_SWELL = os.environ.get("NAM_KEY_SWELL") == "1"     # + Autoswell (docs/AHK_T
 KEY_HORIZON = os.environ.get("NAM_KEY_HORIZON") == "1" # + Horizon Gate (docs/AHK_TEST1.md)
 KEY_ROCHESTER = os.environ.get("NAM_KEY_ROCHESTER") == "1"     # + Rochester Comp (docs/RKK_TEST1.md)
 KEY_KINKY = os.environ.get("NAM_KEY_KINKY") == "1"     # + Kinky Comp (docs/RKK_TEST1.md)
+KEY_STUDIO = os.environ.get("NAM_KEY_STUDIO") == "1"     # + LA Studio Comp (docs/LRS_TEST1.md)
+KEY_SQUEEZE = os.environ.get("NAM_KEY_SQUEEZE") == "1"     # + Red Squeeze (docs/LRS_TEST1.md)
 KEY_TITLE = os.environ.get("NAM_KEY_TITLE") == "1"     # picker names Model.picker; title / icon: key_title_arm.py (HGT1)
 FOLDER = (3, "Sidechain" if KEY_TITLE else "Sidechain/Key")   # category 3 = Dynamics (Mono, Stereo, Legacy): its 4th
 #                                              folder (NAM_KEY_TITLE, HGT1: "Sidechain", owner 2026-12-16)
@@ -82,7 +84,8 @@ RECLAIM = {435: "HD2_DM4VettaComp", 436: "HD2_DM4VettaJuice",
            442: "HD2_FM4QFilter", 443: "HD2_FM4Seeker", 449: "HD2_FM4TronDown", 450: "HD2_FM4TronUp",
            451: "HD2_FM4VoiceBox", 452: "HD2_FM4VTron",
            415: "HD2_DM4BlueComp", 416: "HD2_DM4BlueCompTreb", 430: "HD2_DM4RedComp", 433: "HD2_DM4TubeComp",
-           418: "HD2_DM4BuzzSaw", 419: "HD2_DM4ClassicDistortion", 420: "HD2_DM4ColorDrive", 421: "HD2_DM4FacialFuzz"}
+           418: "HD2_DM4BuzzSaw", 419: "HD2_DM4ClassicDistortion", 420: "HD2_DM4ColorDrive", 421: "HD2_DM4FacialFuzz",
+           422: "HD2_DM4FuzzPi", 423: "HD2_DM4HeavyDistortion", 424: "HD2_DM4JetFuzz", 425: "HD2_DM4JumboFuzz"}
 # The two Legacy filters whose DSP code (primitive 0x449) holds ListenRead / ListenOut (key_listen.py): every build with Key
 # Listen is without them. With NAM_KEY_ENVF=1 their ids are Key blocks'; without it no model has them.
 LISTEN_GONE = {451: "HD2_FM4VoiceBox", 452: "HD2_FM4VTron"}
@@ -145,6 +148,12 @@ def stereo_key(a, b, c, left=0, right=1):
     """The left input (buffer left) into a and the right one into b, a tap and the filters on each: a key per side. Key Listen plays
     their mix (buffer c)."""
     return [cp(left, a), cp(right, b)] + taps(a, b) + filt(a, b) + [Step("lmix", sorted([a, b]), [c]), lw(c)]
+
+
+def side_key(src, b, side):
+    """One side of a stereo_key, for a stock block that has its two sides' signals at different places of its member list:
+    the signal in buffer src into b, that side's tap, the filters."""
+    return [cp(src, b), Step("tap", [], [b], side)] + filt(b)
 
 
 class Pairs:
@@ -347,6 +356,46 @@ ROCHESTER_ST = Model("HD2_CompressorRochesterCompStereo", "HD2_CompressorRochest
                      [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 16, 19, 22, 23, 25, 26, 27, 29, 30, 31, 32], 29, 1,
                      "Rochester Comp Stereo", 8, COMP_CORE, title="Rochester Comp Key", src_pid=558,
                      pairs=Pairs(list(range(1, 11)) + stereo_key(6, 7, 8), {11: ([6], [0]), 14: ([7], [1])}, 9), delays=2)
+# NAM_KEY_STUDIO=1, NAM_KEY_SQUEEZE=1: LA Studio Comp and Red Squeeze, two stock models on one pair of composites (their
+# blobs swap other types in). Each Key model has its own copy. The same places as Kinky Comp: tone filters, whose output
+# the sound (through a clipper) and the detector share; the key goes in where the detector starts. Stereo: stock works
+# the right side's detector through (4..8) before the left side's tone filters (9..11), so each side's key goes in at its
+# own place, the right one first, and the stock members keep their order. Preset ids: RECLAIM (Fuzz Pi .. Jumbo Fuzz).
+CLIP, WAVE = 0x23f3, 0x832
+_LA_DET = lambda i, o: [(SENS, 0, [i], [o])] + [(_BQ, 0, [o], [o])] * 3 + [(ABS, 0, [o], [o])]
+_LA_OUT = lambda b: [(LEVEL, 0, [b], [b]), (WAVE, 0, [b], [b])] + [(_BQ, 0, [b], [b])] * 4
+_LA_MONO = dict(comp=0x6000cb, n_buf=5, io=[
+    (0, 4, [], [0]), (_BQ, 0, [0], [1]), (_BQ, 0, [1], [1]), (_BQ, 0, [1], [1])] + _LA_DET(1, 2) + [
+    (LEVEL, 0, [2], [2]), (_CP, 1, [1], [3]), (_CP, 1, [1], [4]), (CLIP, 0, [3, 4], [3]), (LEVEL, 0, [3], [3]),
+    (_CP, 1, [3], [1]), (KINKY_CORE, 0, [1, 2], [1])] + _LA_OUT(1) + [
+    (_MIX, 0, [0, 1], [0]), (LEVEL, 0, [0], [0]), (0, 8, [0], [])], meter=16, folder=0,
+    pairs=Pairs([1, 2, 3] + mono_key(5, 6, 1), {4: ([5], [2])}, 7))
+_LA_STEREO = dict(comp=0x60001e, n_buf=8, io=[
+    (0, 4, [], [0, 1]), (_BQ, 0, [1], [2]), (_BQ, 0, [2], [2]), (_BQ, 0, [2], [2])] + _LA_DET(2, 3) + [
+    (_BQ, 0, [0], [4]), (_BQ, 0, [4], [4]), (_BQ, 0, [4], [4])] + _LA_DET(4, 5) + [
+    (_CP, 1, [3], [6]), (MAX, 0, [5, 6], [5]), (LEVEL, 0, [5], [3]), (_CP, 1, [2], [6]), (_CP, 1, [2], [7]),
+    (CLIP, 0, [6, 7], [6]), (LEVEL, 0, [6], [6]), (_CP, 1, [6], [2]), (KINKY_CORE, 0, [2, 3], [2])] + _LA_OUT(2) + [
+    (_MIX, 0, [1, 2], [1]), (LEVEL, 0, [1], [1]), (_CP, 1, [4], [3]), (CLIP, 0, [3, 4], [3]), (LEVEL, 0, [3], [3]),
+    (LEVEL, 0, [5], [5]), (_CP, 1, [5], [4]), (KINKY_CORE, 0, [3, 4], [3])] + _LA_OUT(3) + [
+    (_CP, 1, [0], [2]), (_MIX, 0, [2, 3], [2]), (LEVEL, 0, [2], [2]), (_CP, 1, [2], [0]), (0, 8, [0, 1], [])],
+    meter=40, folder=1, pairs=Pairs([1, 2, 3] + side_key(2, 9, "R") + list(range(4, 12)) + side_key(4, 8, "L") +
+                                      [Step("lmix", [8, 9], [10]), lw(10)], {4: ([9], [3]), 12: ([8], [5])}, 11))
+STUDIO = Model("HD2_CompressorLAStudioCompMono", "HD2_CompressorLAStudioCompKeyMono", "LA Studio Comp Key", "LA Studio Key", 422,
+               578, n_src=6, core=KINKY_CORE, title="LA Studio Comp Key", src_pid=120, swaps={13: MAX},
+               tree=[2, 3, 4, 5, 6, 7, 8, 10, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24], **_LA_MONO)
+STUDIO_ST = Model("HD2_CompressorLAStudioCompStereo", "HD2_CompressorLAStudioCompKeyStereo", "LA Studio Comp Key Stereo",
+                  "LA Studio Key St", 423, 1080, n_src=6, core=KINKY_CORE, title="LA Studio Comp Key", src_pid=125,
+                  swaps={23: MAX, 36: MAX},
+                  tree=[2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 20, 23, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34, 36, 37,
+                        38, 40, 41, 42, 43, 44, 45, 46, 48, 49], **_LA_STEREO)
+SQUEEZE = Model("HD2_CompressorRedSqueezeMono", "HD2_CompressorRedSqueezeKeyMono", "Red Squeeze Key", "Red Squeeze Key", 424,
+                897, n_src=3, core=KINKY_CORE, title="Red Squeeze Key", src_pid=121, swaps={6: 0x2711, 16: 0x2710, 18: 0x225},
+                tree=[2, 3, 4, 6, 7, 8, 10, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23], **_LA_MONO)
+SQUEEZE_ST = Model("HD2_CompressorRedSqueezeStereo", "HD2_CompressorRedSqueezeKeyStereo", "Red Squeeze Key Stereo",
+                   "Red Sqz Key St", 425, 1223, n_src=3, core=KINKY_CORE, title="Red Squeeze Key", src_pid=126,
+                   swaps={6: 0x2711, 14: 0x2711, 26: 0x2710, 40: 0x2710, 28: 0x225, 42: 0x225},
+                   tree=[2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15, 16, 20, 23, 24, 26, 27, 28, 29, 30, 31, 32, 33, 36, 37, 38, 40, 41,
+                         42, 43, 44, 45, 46, 48], **_LA_STEREO)
 # the mono model's names, as before the per-model refactor (tests, stage_main)
 SRC_MODEL, NAME, DISPLAY, SHORT, MODEL_PID = MONO.src, MONO.name, MONO.display, MONO.short, MONO.pid
 SRC_COST, GATE, GATE_TYPES, GATE_KINDS = MONO.src_cost, MONO.comp, MONO.types, MONO.kinds
@@ -407,6 +456,8 @@ class Layout:
         what = [getattr(k, "what", k) for k in self.plan]
         self.lw_member = what.index("lw") if listen else None
         self.tap_paths = [k + 1 for k, x in enumerate(what) if x == "tap"]
+        if pairs:                                      # the left tap first, wherever they are
+            self.tap_paths.sort(key=lambda p: self.plan[p - 1].side)
         fp = [k + 1 for k, x in enumerate(what) if x == "filter"]
         self.filter_paths = [fp[j::2] for j in range(n)]
         self.filters = tuple((fp[j],) + fl[1:] for j, fl in enumerate(self.filters))
@@ -424,7 +475,9 @@ MODELS = [MONO] + [STEREO] * KEY_STEREO + [NOISE] * KEY_NOISE + [NOISE_ST] * (KE
     [SWELL] * KEY_SWELL + [SWELL_ST] * (KEY_SWELL and KEY_STEREO) + \
     [HORIZON] * KEY_HORIZON + [HORIZON_ST] * (KEY_HORIZON and KEY_STEREO) + \
     [ROCHESTER] * KEY_ROCHESTER + [ROCHESTER_ST] * (KEY_ROCHESTER and KEY_STEREO) + \
-    [KINKY] * KEY_KINKY + [KINKY_ST] * (KEY_KINKY and KEY_STEREO)                                 # the folders' order
+    [KINKY] * KEY_KINKY + [KINKY_ST] * (KEY_KINKY and KEY_STEREO) + \
+    [STUDIO] * KEY_STUDIO + [STUDIO_ST] * (KEY_STUDIO and KEY_STEREO) + \
+    [SQUEEZE] * KEY_SQUEEZE + [SQUEEZE_ST] * (KEY_SQUEEZE and KEY_STEREO)                         # the folders' order
 LAYS = [LAY] + [Layout(KEY_FILTERS, KEY_LISTEN, KEY_LISTEN_OUT, m, KEY_PAIRS) for m in MODELS[1:]]
 COST = LAY.cost
 SLOT_MOVE = LAY.slot_move
@@ -862,7 +915,7 @@ def verify_composites(b0, nb, comps, cap, lays=LAYS):
     assert nb[0xf] == n + len(lays) and comps == [0x600000 + n + j for j in range(len(lays))]
     for comp, lay in zip(comps, lays):
         (verify_pairs if lay.pairs else verify_one)(b0, nb, comp, lay)
-    assert gl.users_of(nb, (it.TAP_ID, it.TAIL_ID)) == [(c, p - 1) for c, x in zip(comps, lays) for p in x.tap_paths]
+    assert gl.users_of(nb, (it.TAP_ID, it.TAIL_ID)) == [(c, p - 1) for c, x in zip(comps, lays) for p in sorted(x.tap_paths)]
 
 
 def verify_composite(b0, nb, comp, cap, lay=LAY):
@@ -1591,7 +1644,7 @@ def check_image(path, lays=LAYS):
         assert not mb.stock_rules(x) and wr[-len(want):] == want
         ks.append(k)
         comps.append(comp)
-    assert gl.users_of(b0, (it.TAP_ID, it.TAIL_ID)) == [(c, p - 1) for c, x in zip(comps, lays) for p in x.tap_paths]
+    assert gl.users_of(b0, (it.TAP_ID, it.TAIL_ID)) == [(c, p - 1) for c, x in zip(comps, lays) for p in sorted(x.tap_paths)]
     if nl:
         check_listen_users(b0, lays)
         d0 = gl.table(b0, kl.DSP0)[kl.D0_RD]
@@ -1630,8 +1683,8 @@ def main():
     assert KEY_FILTERS or not KEY_LISTEN, "NAM_KEY_LISTEN=1 needs NAM_KEY_FILTERS=1"
     assert KEY_LISTEN or not KEY_LISTEN_OUT, "NAM_KEY_LISTEN_OUT=1 needs NAM_KEY_LISTEN=1"
     assert KEY_LISTEN or not KEY_PAIRS, "NAM_KEY_PAIRS=1 needs NAM_KEY_LISTEN=1"
-    assert KEY_PAIRS or not (KEY_ENVF or KEY_SWELL or KEY_HORIZON or KEY_ROCHESTER or KEY_KINKY), \
-        "NAM_KEY_ENVF, _SWELL, _HORIZON, _ROCHESTER and _KINKY need NAM_KEY_PAIRS=1"
+    assert KEY_PAIRS or not (KEY_ENVF or KEY_SWELL or KEY_HORIZON or KEY_ROCHESTER or KEY_KINKY or KEY_STUDIO or
+                         KEY_SQUEEZE), "NAM_KEY_ENVF, _SWELL, _HORIZON, _ROCHESTER, _KINKY, _STUDIO and _SQUEEZE need NAM_KEY_PAIRS=1"
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if "--check" in sys.argv:
         print(check_image(args[0]))

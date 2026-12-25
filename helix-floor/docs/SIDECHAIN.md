@@ -216,7 +216,8 @@ four kinds of broken InputTap code, five of broken Key Listen code and seven of 
     Deluxe Comp Key takes 435 and 436 (Vetta Comp, Vetta Juice); the envelope filters 442, 443 and 449..452 (Q Filter,
     Seeker, Tron Down, Tron Up, Voice Box, V Tron); Autoswell 415 and 416 (Blue Comp, Blue Comp Treb); Horizon Gate
     430 and 433 (Red Comp, Tube Comp); Kinky Comp 418 and 419 (Buzz Saw, Classic Dist) and Rochester Comp 420 and 421
-    (Colordrive, Facial Fuzz). The stock model's Table 1 row goes and its item leaves
+    (Colordrive, Facial Fuzz); LA Studio Comp 422 and 423 (Fuzz Pi, Heavy Dist) and Red Squeeze 424 and 425 (Jet
+    Fuzz, Jumbo Fuzz), these last four not confirmed by the owner yet. The stock model's Table 1 row goes and its item leaves
     the Legacy list, edited in place; its database entry, blob and Table 2 row stay. A preset with that model opens with
     the new one. The Legacy folders hold 107 effects (and 41 cabs). In no compare or range test of the code: 399..443,
     445..447, 449..473, 475, 658, 659, 661 (399..413 and 661 are delays). Tested: 444, 448, 474, 660, and 618..653 as a range;
@@ -241,5 +242,7 @@ four kinds of broken InputTap code, five of broken Key Listen code and seven of 
   - `NAM_KEY_SWELL`, `NAM_KEY_HORIZON`: Autoswell and Horizon Gate Key (built: AHK1, `AHK_TEST1.md`). Same needs;
   - `NAM_KEY_ROCHESTER`, `NAM_KEY_KINKY`: Rochester Comp and Kinky Comp Key (built: RKS1, RKK1, `RKK_TEST1.md`). Same
     needs. The key goes in after their tone filters, and Rochester's delay line is copied with it;
+  - `NAM_KEY_STUDIO`, `NAM_KEY_SQUEEZE`: LA Studio Comp and Red Squeeze Key (built: LRS1, LRA1, `LRS_TEST1.md`). Same
+    needs. Two stock models on one pair of composites; the stereo key's sides go in at two places (`side_key`);
   - then more keyed blocks (owner's ranking 2026-12-15: last of seven items).
 - **HX Edit:** HX Unbound's editor doesn't list Hard Gate Key yet.
