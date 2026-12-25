@@ -449,12 +449,15 @@ WAH, WAH_PATH = 272, (12, 10)       # stock UK Wah 846 = real name Vox V846 (HD2
 HGK, HGKS = 382, 518                                  # Hard Gate Key, Hard Gate Key Stereo (preset ids); the stereo
 #                                                     block was 383 up to HGT1 / CE1 (--old-keys; NAM Full's now)
 NGK, NGKS = 381, 605                                  # Noise Gate Key, mono and stereo (NAM_KEY_NOISE, builds since NGK1)
+DCK, DCKS = 435, 436                                  # Deluxe Comp Key, mono and stereo (NAM_KEY_COMP, SKP1; stock's Vetta
+#                                                     Comp / Juice elsewhere)
 HGK_KIND = 1
 HGK_PARAMS = [-50.0, -60.0, 0.01, 0.01, 0.0, 0, 19.9, 20100.0, 0]   # the picker's defaults on CE1: Open .. Level,
 #                                                    Key (int, Self), Low Cut, High Cut (Off), Key Listen (int, Off)
 MSG = (0, 352, 400, 394)                              # the line under the paths: block title or a message
 KNOB3 = (270, 394, 400, 424)                          # knob 3's value
 KNOB1 = (0, 394, 130, 424)                            # knob 1's value (Noise Gate Key page 2: Key Listen)
+KNOB5 = (540, 394, 670, 424)                          # knob 5's value (Deluxe Comp Key page 2: Key Listen)
 KNOB6 = (675, 394, 800, 424)                          # knob 6's value (Hard Gate Key: Key)
 LABELS = (0, 428, 400, 478)                           # knob names 1..3 (page 2: Low Cut, High Cut, Key Listen)
 UPPER = (0, 0, 800, 350)                              # the paths / the picker's columns
@@ -468,6 +471,8 @@ METER_Y, METER_X = (25, 33), {1: (601, 649), 2: (687, 735)}   # inside the P1 / 
 METER_EDGES = (600, 649, 686, 735)                  # grey (132) over y 24..33 on CE1 (checks/re13, 2026-12-18)
 FEATURES = {"hgk": "Hard Gate Key and Key Listen (NAM_SIDECHAIN)",
             "ngk": "Noise Gate Key (NAM_KEY_NOISE)",
+            "dck": "Deluxe Comp Key (NAM_KEY_COMP)",
+            "pairs": "the 14-item Key list with stereo keys (NAM_KEY_PAIRS)",
             "exp": "the expression pedal through the input command (NAM_INPUT_EXT)",
             "meter": "the DSP meter (NAM_DSP_METER)"}
 
@@ -979,37 +984,52 @@ def e_ngk(ctx):
     if "ngk" not in ctx.expect:                          # (never send a build a model number it may not have)
         raise Skip("only with --expect ngk")
     got = fresh(ctx, (1, HGK), (2, HGKS), (3, NGK), (4, NGKS))
-    for slot in (3, 4):
+    return other_gate(ctx, got, "ngk", "noise", 3, 4, 7, 3, 1, KNOB1)
+
+
+@check("E", "dck", "Deluxe Comp Key: with --expect dck, on path 1A after the hard gates (command 39), on, 11 parameters, Key Self and "
+                   "Key Listen Off; then as E/ngk")
+def e_dck(ctx):
+    if "dck" not in ctx.expect:                          # (435 / 436 are stock's Vetta Comp / Juice elsewhere)
+        raise Skip("only with --expect dck")
+    got = fresh(ctx, (1, HGK), (2, HGKS), (3, DCK), (4, DCKS))
+    return other_gate(ctx, got, "dck", "comp", 3, 4, 11, 7, 5, KNOB5)
+
+
+def other_gate(ctx, got, tag, word, mono, stereo, count, key, knob, box):
+    """Another key block beside the hard gate in slot 1: its parameters (`count` of them, Key at `key`, then the cuts and
+    Key Listen), the titles (screens), Key Listen (knob `knob` on page 2, value in `box`) exclusive with the hard gate's."""
+    for slot in (mono, stereo):
         mid, on, params = got[slot]
-        if len(params) != 7 or not on or params[3] != 0 or params[6] != 0 or [round(x, 1) for x in params[4:6]] != [19.9, 20100.0]:
+        if len(params) != count or not on or params[key] != 0 or params[-1] != 0 or \
+                [round(x, 1) for x in params[key + 1:key + 3]] != [19.9, 20100.0]:
             raise Fail(f"slot {slot} ({mid}): on={on} params {params}")
-    for slot in (1, 3, 4):
+    for slot in (1, mono, stereo):
         pick(ctx, slot)
-        shot(ctx, f"e_ngk_title_{slot}")
-    pick(ctx, 1)
-    ctx.unit.events(["press:page_right"])
-    h_off = shot(ctx, "e_ngk_0_hard_off")
-    h_on = listen_on(ctx, "e_ngk_1_hard_on")
-    pick(ctx, 3)
-    ctx.unit.events(["press:page_right"])
-    n_off = shot(ctx, "e_ngk_2_noise_off")
-    n_on = listen_on(ctx, "e_ngk_3_noise_on", knob=1, box=KNOB1)
-    pick(ctx, 1)
-    ctx.unit.events(["press:page_right"])
-    h_after = shot(ctx, "e_ngk_4_hard_after")
+        ctx.unit.settle(0.3)                             # (NGK1's title_3 caught the screen on the way)
+        shot(ctx, f"e_{tag}_title_{slot}")
+
+    def page2(slot, name):
+        pick(ctx, slot)
+        ctx.unit.events(["press:page_right"])
+        return shot(ctx, f"e_{tag}_{name}")
+    h_off = page2(1, "0_hard_off")
+    h_on = listen_on(ctx, f"e_{tag}_1_hard_on")
+    n_off = page2(mono, f"2_{word}_off")
+    n_on = listen_on(ctx, f"e_{tag}_3_{word}_on", knob=knob, box=box)
+    h_after = page2(1, "4_hard_after")
     clear_listen(ctx)
-    pick(ctx, 3)
-    ctx.unit.events(["press:page_right"])
-    n_after = shot(ctx, "e_ngk_5_noise_cleared")
+    n_after = page2(mono, f"5_{word}_cleared")
     ctx.unit.events(["press:home"])
-    d = {"hard on": region_diff(h_off, h_on, KNOB3), "noise on": region_diff(n_off, n_on, KNOB1),
-         "hard after": region_diff(h_off, h_after, KNOB3), "noise cleared": region_diff(n_off, n_after, KNOB1)}
+    d = {"hard on": region_diff(h_off, h_on, KNOB3), f"{word} on": region_diff(n_off, n_on, box),
+         "hard after": region_diff(h_off, h_after, KNOB3), f"{word} cleared": region_diff(n_off, n_after, box)}
     detail = ", ".join(f"{k} {100 * v:.1f} %" for k, v in d.items())
-    if d["hard on"] < 0.01 or d["noise on"] < 0.01:
+    if d["hard on"] < 0.01 or d[f"{word} on"] < 0.01:
         raise Fail("Key Listen didn't turn On: " + detail)
-    if d["hard after"] > 0.02 or d["noise cleared"] > 0.02:
+    if d["hard after"] > 0.02 or d[f"{word} cleared"] > 0.02:
         raise Fail("Key Listen stayed On: " + detail)
-    return PASS, f"defaults {got[3][2][:3]} / {got[4][2][:3]}; noise On turned hard Off, Clear Listen cleared it ({detail})"
+    return PASS, (f"defaults {[round(x, 3) for x in got[mono][2][:key]]} / {[round(x, 3) for x in got[stereo][2][:key]]}; "
+                  f"{word} On turned hard Off, Clear Listen cleared it ({detail})")
 
 
 @check("E", "listen_path2", "Hard Gate Key on path 2A too (command 39, wire slot 21): Key Listen On there, then On on "
@@ -1070,8 +1090,9 @@ def e_key_labels(ctx):
     save_png(strip, ctx.path("e_key_labels.png"))
     if values != list(range(len(values))):
         raise Fail(f"Key read back {values}: not one entry per step")
-    if len(values) != KEY_ENTRIES:
-        raise Fail(f"{len(values)} Key entries (0..{values[-1]}), expected {KEY_ENTRIES} (e_key_labels.png)")
+    entries = 14 if "pairs" in ctx.expect else KEY_ENTRIES
+    if len(values) != entries:
+        raise Fail(f"{len(values)} Key entries (0..{values[-1]}), expected {entries} (e_key_labels.png)")
     detail = f"{len(values)} Key entries (0..{values[-1]}), e_key_labels.png"
     ref = os.path.join(ctx.ref or "", "e_key_labels.png")
     if not ctx.ref or not os.path.exists(ref):

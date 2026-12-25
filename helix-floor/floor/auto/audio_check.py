@@ -90,11 +90,15 @@ HGK = 382                                      # Hard Gate Key (preset id); para
 KEY_PARAM = 5                                  # Level, Key (index 5), Key Low Cut, Key High Cut, Key Listen
 if os.environ.get("HX_GATE"):                  # another key gate for the gate cases: "605:3" = preset id : Key's parameter index
     HGK, KEY_PARAM = map(int, os.environ["HX_GATE"].split(":"))
-# The hard gate's Key list, by the index a preset stores (floor/input_tap.py KEYS). The builds up to HGT1 had Digital L and R
-# at 8 and 9, before the USB channels: HX_KEYS=digital for those.
-KEYS = ["Self", "Guitar", "Aux", "Mic", "Return 1", "Return 2", "Return 3", "Return 4"] + \
-    (["Digital L", "Digital R"] if os.environ.get("HX_KEYS") == "digital" else []) + \
-    [f"USB {n}" for n in range(1, 9)] + ["Variax", "Variax Mags"]
+DUCK = HGK in (435, 436)                       # Deluxe Comp Key (mono, stereo; Key is parameter 7): the key turns the sound down
+# The key blocks' Key list, by the index a preset stores (floor/input_tap.py KEYS). The builds up to HGT1 had Digital L and R
+# at 8 and 9, before the USB channels: HX_KEYS=digital for those. HX_KEYS=pairs: the 14-item list with stereo keys (SKP1).
+KEYS = ["Self", "Guitar", "Aux", "Mic", "Return 1", "Return 2", "Return 3", "Return 4"]
+if os.environ.get("HX_KEYS") == "pairs":
+    KEYS += ["Return 1-2", "Return 3-4", "USB 1-2", "USB 3-4", "USB 5-6", "USB 7-8"]
+else:
+    KEYS += (["Digital L", "Digital R"] if os.environ.get("HX_KEYS") == "digital" else []) + \
+        [f"USB {n}" for n in range(1, 9)] + ["Variax", "Variax Mags"]
 
 
 # ------------------------------------------------------------------------------------------------ signals
@@ -376,7 +380,7 @@ class Floor:
         time.sleep(0.3)
 
     def key_gate(self, path, key, open_db=-40.0):
-        """Hard Gate Key in the path's first slot, Key = `key`, Open at open_db (the key tones are at -20 dBFS)."""
+        """The key block in the path's first slot, Key = `key`, Open / Threshold at open_db (the key tones are at -20 dBFS)."""
         import hx_ctl
         import unit_check as uc
         slot = uc.wire_slot(path - 1, 0)
@@ -385,10 +389,12 @@ class Floor:
         body = sec[path - 1][22][uc.PATH_A[0]][20]
         p = body[11][4]
         p[0], p[KEY_PARAM] = open_db, KEYS.index(key)
+        if DUCK:
+            p[1] = type(p[1])(20)                        # Ratio 20:1
         self.u.set_blob(hx_ctl.encode_preset(magic, sec, like=self.u.get_blob()))
         got = uc.path_a(self.u.get_blob(), path - 1)[0]
         if got[0] != HGK or got[2][KEY_PARAM] != KEYS.index(key):
-            raise RuntimeError(f"Hard Gate Key on path {path}: reads {got}")
+            raise RuntimeError(f"model {HGK} on path {path}: reads {got}")
 
 
 # the global settings that can change what is heard or routed (upstream's settings_list.json, main d2aa6b1) + the ids our

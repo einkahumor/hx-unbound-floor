@@ -135,17 +135,23 @@ CASES.append({"name": "volume-knob", "groups": ["volume"], "path1": ("Guitar", "
                          for n, v in (("1/4", 3), ("XLR", 4))],
               "compare": [("knob=1/4", "knob=XLR", "XLR L", "1/4 L", "Guitar", 10.0)]})
 
-# --- Hard Gate Key: Aux (pink noise) on path 1 through the gate to XLR; the key opens it, nothing else does
-GATE_KEYS = ["Guitar", "Mic", "Return 1", "Return 2", "Return 3", "Return 4", "Digital L", "Digital R",
-             "USB 1", "USB 2", "USB 3", "USB 4", "USB 5", "USB 6", "USB 7", "USB 8"]
-GATE_KEYS = [k for k in GATE_KEYS if k in ac.KEYS]        # (Digital: only the builds up to HGT1, HX_KEYS=digital)
-for key in GATE_KEYS:
-    tone = {"Digital L": "USB 3", "Digital R": "USB 4"}.get(key, key)   # Digital: USB 3/4 out Digital on path 2
-    others = [s for s in ac.SOURCES if s != tone]
+# --- the key blocks: Aux (pink noise) on path 1 through the gate to XLR; the key opens it, nothing else does. A stereo key
+# (HX_KEYS=pairs) is tried one side at a time: either opens it. Deluxe Comp Key (HX_GATE=435:7 / 436:7) lets Aux through
+# all the time and turns it down on the key: against Aux on path 2 to 1/4, at least 6 dB.
+NO_CASE = ("Self", "Aux", "Variax", "Variax Mags")          # Aux always plays; the Variax jack has nothing in it
+for key in [k for k in ac.KEYS if k not in NO_CASE]:
+    first, _, second = key.rpartition(" ")[2].partition("-")
+    sides = [f"{key.rpartition(' ')[0]} {n}" for n in (first, second)] if second else [key]
+    tones = [{"Digital L": "USB 3", "Digital R": "USB 4"}.get(s, s) for s in sides]    # Digital: USB 3/4 out Digital on path 2
+    names = ["left", "right"] if second else ["key"]
+    aux = mono("XLR", ["Aux"])
     case = {"name": "gate-" + key.lower().replace(" ", ""), "groups": ["gate"], "path1": ("Aux", "XLR"),
             "gate": (1, key), "ignore": NOT_XLR, "settings": {159: 2},     # USB 1/2 direct to 1/4", not XLR
-            "phases": [{"name": "key", "play": [tone], "expect": mono("XLR", ["Aux"])},
-                       {"name": "no key", "play": others, "expect": {}}]}
+            "phases": [{"name": n, "play": [t], "expect": aux} for n, t in zip(names, tones)]
+            + [{"name": "no key", "play": [s for s in ac.SOURCES if s not in tones], "expect": aux if ac.DUCK else {}}]}
+    if ac.DUCK:
+        case["path2"] = ("Aux", "1/4")
+        case["compare"] = [("no key", n, f"XLR {x}", f"1/4 {x}", "Aux", 6.0) for n in names for x in "LR"]
     if key.startswith("Digital"):
         case["path2"], case["settings"] = ("USB 3/4", "Digital"), {159: 2, 6: 0}
     CASES.append(case)

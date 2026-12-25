@@ -443,7 +443,7 @@ class SimE(FakeUnit):
 
 
 E_NAMES = ["scratch", "bypass", "knob", "path2", "amp", "picker", "dsp_meter", "switches", "mode", "tap", "pedal", "toe",
-           "touch_assign", "hgk_picker", "hgk_load", "listen_clear", "exclusive", "ngk", "listen_path2", "key_labels",
+           "touch_assign", "hgk_picker", "hgk_load", "listen_clear", "exclusive", "ngk", "dck", "listen_path2", "key_labels",
            "restore"]
 HGK_NAMES = ["hgk_load", "listen_clear", "exclusive", "listen_path2", "key_labels"]
 
@@ -465,7 +465,7 @@ def test_suite_e_passes_and_restores(tmp_path):
     u.cur = (0, 2)
     rc, r = run_e(tmp_path, u)
     assert [k for k in r] == E_NAMES
-    assert statuses(r) == {k: "SKIP" if k == "ngk" else "PASS" for k in E_NAMES}, r       # (ngk: only with --expect ngk)
+    assert statuses(r) == {k: "SKIP" if k in ("ngk", "dck") else "PASS" for k in E_NAMES}, r       # (ngk: only with --expect ngk)
     assert rc == 0 and u.cur == (0, 2) and "01C" in r["restore"]["detail"]
     assert u.mode == 1 and u.toe == 1                       # Preset mode and the toe switch as before
     assert "Features: exp found, hgk found, meter found" in (tmp_path / "out" / "report.md").read_text()
@@ -475,7 +475,7 @@ def test_other_build_runs_the_general_checks_and_skips_the_rest(tmp_path):
     u = SimE(has=())
     rc, r = run_e(tmp_path, u)
     want = {k: "PASS" for k in E_NAMES}
-    want.update({k: "SKIP" for k in ["dsp_meter", "pedal", "hgk_picker", "ngk"] + HGK_NAMES})
+    want.update({k: "SKIP" for k in ["dsp_meter", "pedal", "hgk_picker", "ngk", "dck"] + HGK_NAMES})
     assert statuses(r) == want, r
     assert rc == 0 and uc.HGK not in u.added                # never sent a model the build may not have
     assert "the build has no Hard Gate Key" in r["hgk_load"]["detail"]
