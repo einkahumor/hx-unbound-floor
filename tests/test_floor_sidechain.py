@@ -611,7 +611,7 @@ def test_noise_stage_and_check(built_nk):
     assert "Table 2 row (7 parameters) 'NoiseGate Key St', word 20 0x10500" in log_main
     import patch_amp as pa
     import listen_table_arm as lt
-    rows = lt.build([("", 382, 8), ("", 383, 8), ("", 381, 6), ("", 605, 6)])[0]
+    rows = lt.build([("", 382, 8), ("", 518, 8), ("", 381, 6), ("", 605, 6)])[0]
     e0 = pa.get_entry_swapped(pa.load_l6ia_from_any(str(d / "nk5.l6ia"))[0], 0)
     assert e0.count(rows) == 1                                                                 # the guards' table
     out = run(FLOOR / "stage_sidechain.py", "--check", d / "nk5.l6ia", env=NK_ENV)
