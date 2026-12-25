@@ -35,7 +35,7 @@ def test_echo():
     x, d = r.standard_normal(4 * bs.ac.RATE), int(0.375 * bs.ac.RATE)
     dry, wet = bs.echo(x[d:]), bs.echo(x[d:] + 0.4 * x[:-d])
     assert dry[1] < 8 < wet[1] and abs(wet[0] - 375) < 0.1
-    on, off = {o: wet for o in ("XLR L", "Phones R")}, {"XLR L": dry}
+    on, off = {o: wet for o in ("XLR L", "Phones L")}, {"XLR L": dry}
     assert not bs.judge_echo(off, on, [375.0]) and bs.judge_echo(off, on, [500.0])
 
 

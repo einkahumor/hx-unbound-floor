@@ -19,6 +19,8 @@ against stock, and the other sources against silence, five takes of 3 s each, in
 than 1 dB and by more than 3 standard errors.
 --noise found why Mutant and Autofilter Key open less than stock on Aux's noise (EFK2, 2026-12-25): the key's Low Cut runs at
 19.9 Hz when it is Off, stock's cut block switches its filters out there. Without the lows ours is stock to 0.1 dB.
+--split: tbc only: each band of the key works only that band of the sound, one side only its own with Detector at 0, and the
+stock stereo block's left and right have the same low band (Line 6's fault, NAM_3BAND_FIX).
 --moves: the block added, bypassed twice, removed and added again while a steady tone (Guitar) or nothing plays: the loudest
 millisecond above 4 kHz, ours and stock's. A click ours makes and stock doesn't (6 dB over it, above -70 dBFS) fails.
 The scratch preset's edit buffer only; nothing is saved. Exit: 0 all pass, 1 not, 2 stopped."""
@@ -44,7 +46,8 @@ BLOCKS = {   # name: (kind, Key's index, ((preset id, stock twin's id, stereo), 
     "roc": ("comp", 8, ((420, 557, False), (421, 558, True))),
     "kin": ("comp", 5, ((418, 476, False), (419, 477, True))),
     "las": ("comp", 6, ((422, 120, False), (423, 125, True))),
-    "rsq": ("comp", 3, ((424, 121, False), (425, 126, True)))}
+    "rsq": ("comp", 3, ((424, 121, False), (425, 126, True))),
+    "tbc": ("comp", 12, ((426, 367, False), (427, 368, True)))}     # (427: Detector at 12, Key at 13; put() knows)
 PAIR, LEFT, RIGHT = "USB 3-4", "USB 3", "USB 4"
 XLR = ("XLR L", "XLR R")
 
@@ -75,13 +78,14 @@ def judge_filter(with_key, without, silence):
 
 
 def judge_comp(with_key, without, silence):
-    """The key turns the noise down by 2 dB or more, the other sources by nothing (1 dB)."""
+    """The key turns a band of the noise down by 2 dB or more (3-Band Comp: only the key's own), the other sources nothing (1 dB)."""
     bad = []
     for o in XLR:
-        if without[o][-1] - with_key[o][-1] < 2:
-            bad.append(f"{o}: {with_key[o][-1] - without[o][-1]:+.1f} dB with the key, expected -2 or less")
-        if abs(without[o][-1] - silence[o][-1]) > 1:
-            bad.append(f"{o}: other sources move it ({without[o][-1] - silence[o][-1]:+.1f} dB)")
+        down = max(a - b for a, b in zip(without[o][:-1], with_key[o][:-1]))
+        if down < 2:
+            bad.append(f"{o}: {-down:+.1f} dB with the key, expected -2 or less")
+        if moved(without[o], silence[o]) > 1:
+            bad.append(f"{o}: other sources move it ({moved(without[o], silence[o]):.1f} dB)")
     return bad
 
 
@@ -100,6 +104,65 @@ def pink(lo, n, level):
     return x * 10 ** (level / 20) / np.sqrt(np.mean(x ** 2))
 
 
+def split(put, fl):
+    """3-Band Comp Key's own checks (TBA1) -> (failed, checks)."""
+    areas = {"low": (40, 150), "mid": (400, 2500), "high": (6000, 16000)}
+
+    def level(x, lo, hi):
+        p = np.abs(np.fft.rfft(x * np.hanning(len(x)))) ** 2
+        f = np.fft.rfftfreq(len(x), 1 / ac.RATE)
+        return 10 * np.log10(p[(f >= lo) & (f < hi)].sum() + 1e-30)
+
+    def take(hz=None, tone="Guitar"):
+        card, ch, was = ac.SOURCES[tone]
+        ac.SOURCES[tone] = (card, ch, hz)
+        try:
+            return ac.play_and_record([tone] if hz else [], fl.keep)
+        finally:
+            ac.SOURCES[tone] = (card, ch, was)
+
+    results = []
+
+    def say(name, ok, detail):
+        results.append(ok)
+        print(f"{'PASS' if ok else 'FAIL'}  {name}: {detail}", flush=True)
+    ac.REC_N = 3 * ac.RATE
+    try:
+        for pid in (426, 427):
+            for lox, want in ((200.0, {60: "low", 1000: "mid", 8000: "high"}), (100.0, {250: "mid"}), (500.0, {250: "low"})):
+                knobs = [2, 0.035, 0.2, lox, 4000.0]
+                put(pid, params=knobs, key="Guitar", at=12)
+                rest = take()
+                for hz, own in want.items():
+                    rec = take(hz)
+                    down = {b: min(level(rest[o], *r) - level(rec[o], *r) for o in XLR) if b == own else
+                            max(abs(level(rest[o], *r) - level(rec[o], *r)) for o in XLR) for b, r in areas.items()}
+                    say(f"{pid} tbc, Lo X {lox:.0f} Hz, key {hz} Hz", down[own] >= 4 and all(v <= 1.5 for b, v in down.items() if b != own),
+                        ", ".join(f"{b} {-v:+.1f}" for b, v in down.items()) + f" dB (expected: only {own} down)")
+        for det in (0, 1):
+            full = put(427, key=PAIR, at=12)
+            full[3:5], full[12] = [200.0, 4000.0], det
+            put(427, params=full, key=PAIR, at=12)
+            rest = take()
+            for tone, mine in ((LEFT, "XLR L"), (RIGHT, "XLR R")):
+                rec = take(1000, tone)
+                d = {o: level(rest[o], *areas["mid"]) - level(rec[o], *areas["mid"]) for o in XLR}
+                other = d[XLR[1] if mine == XLR[0] else XLR[0]]
+                say(f"427 tbc, Detector {det}, {tone} alone", d[mine] >= 4 and (other >= 4 if det else abs(other) <= 1.5),
+                    ", ".join(f"{o} {-v:+.1f}" for o, v in d.items()) + f" dB (expected: {'both' if det else mine} down)")
+        for pid in (368, 427):
+            for lox in (200.0, 400.0):
+                put(pid, params=[2, 0.035, 0.2, lox, 3000.0, 2.0, 0.0, 3.5, 0.0, -60.0, 0.0, -60.0], key="Self",
+                    at=12 if pid == 427 else None)
+                rec = take()
+                d = [level(rec["XLR L"], lo, hi) - level(rec["XLR R"], lo, hi) for lo, hi in ((50, 200), (200, 400), (400, 1000))]
+                say(f"{pid}, only the low band, Lo X {lox:.0f} Hz, left - right", max(map(abs, d)) <= 0.5,
+                    ", ".join(f"{v:+.1f}" for v in d) + " dB (50-200, 200-400, 400-1000 Hz)")
+    finally:
+        ac.REC_N = ac.RATE
+    return results.count(False), len(results)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("blocks", nargs="+", choices=list(BLOCKS))
@@ -115,8 +178,11 @@ def main(argv=None):
                     "then N times with ours (Key = Guitar), at the same pace; no sound")
     ap.add_argument("--cutknobs", action="store_true", help="hgk only: Low Cut 1 kHz keeps a 311 Hz key from opening the gate, High "
                     "Cut 1 kHz a 2 kHz one on either side; at Off both open it; each from a loaded preset, no knob touched")
+    ap.add_argument("--split", action="store_true", help="tbc only: the key's three bands, its sides, and the stock block's low band")
     ap.add_argument("--moves", action="store_true", help="clicks when the block is added, bypassed and removed, against stock")
     a = ap.parse_args(argv)
+    if a.split and a.blocks != ["tbc"]:
+        ap.error("--split: tbc only")
     if a.cutknobs and a.blocks != ["hgk"]:
         ap.error("--cutknobs: hgk only")
     if PAIR not in ac.KEYS:
@@ -134,6 +200,7 @@ def main(argv=None):
         def put(pid, params=None, key=None, at=None, source="Aux", first=None):
             """The block alone on path 1, its knobs as given, Key = key (parameter `at`). -> its knobs as they read back."""
             fl.paths((source, "XLR"), ("None", "None"))
+            at = 13 if pid == 427 and at is not None else at
             u.add_block(uc.wire_slot(0, 0), pid)
             if first:                                          # another block in front of it (slot 1; ours goes to 2)
                 u.add_block(uc.wire_slot(0, 1), pid)
@@ -228,6 +295,9 @@ def main(argv=None):
                             slow = max(slow, time.monotonic() - t)
                             if k % 10 == 9:
                                 print(f"{time.strftime('%H:%M:%S')} {tag} {name}: {k + 1} loads, the slowest {slow:.1f} s", flush=True)
+                    continue
+                if a.split:
+                    failed, n = split(put, fl)
                     continue
                 if a.moves:
                     ac.REC_N = 4 * ac.RATE
