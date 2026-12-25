@@ -1,7 +1,7 @@
 # HDF1: the fix of the stock Horizon Drive, stereo (`NAM_HDRIVE_FIX=1`)
 
-Status: built and checked offline 2026-12-25, **not on the unit yet**. The owner asked for the fix in the next build, and
-confirmed the flash once DFK2 has passed. It has; handed over, about 21:50 UTC.
+Status: **PASSED on the unit 2026-12-25** (flashed 22:09-22:27 UTC from the Pi, 5806 steps; built on the test branch from f2bbe01, `6a481565`).
+Not run: power cycle.
 
 | Tag | Flags | MD5 |
 |---|---|---|
@@ -54,3 +54,27 @@ confirmed the flash once DFK2 has passed. It has; handed over, about 21:50 UTC.
 5. Save and reload with Extended: still equal.
 
 **Risk: low.** One stock block's knob map; no new code. **Recovery:** DFK2, which passed.
+
+## Result on the unit (2026-12-25)
+
+The same noise on both sides, Gate at maximum, left / right in dBFS (`auto/hdrive_check.py`):
+
+| Noise | Stereo, Authentic | Stereo, Extended | Mono, Extended |
+|---|---|---|---|
+| -45 | -50.0 / -50.1 | -50.0 / -50.1 | -50.0 / -50.1 |
+| -55 | -59.1 / -59.1 | **-68.5 / -68.5** | -68.5 / -68.5 |
+| -65 | -78.1 / -78.2 | **-79.6 / -79.6** | -79.6 / -79.6 |
+| -75 | -87.2 / -87.2 | **-87.9 / -87.9** | -87.9 / -87.9 |
+
+| Check | Result |
+|---|---|
+| 1. Suites R + E, every Key block expected | 41 PASS, 0 FAIL |
+| 2. Stereo, Extended | PASS: the left side gates as the right one |
+| 3. Stereo, Authentic | PASS: as before the fix |
+| 4. Gate Range turned on the panel | PASS: both sides, -59.1 -> -68.7 |
+| 5. Saved on Extended, loaded again | PASS: -68.5 / -68.5 -> -68.6 / -68.6 |
+| Key values of 431, 453, 382 saved and loaded again | PASS |
+
+**Seen on the way, not this fix:** a preset saved with **path 2's output set to None** (over USB, command 42) loads without path 1's blocks. A
+stock Gain block goes too; path 2's input on None does no harm. Whether stock 3.80.0 does it, or the panel can cause it, is not
+known. Check 5's first two runs failed on that: the check itself had set the output to None.
