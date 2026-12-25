@@ -40,24 +40,24 @@ var SPLASH = "helix-floor/floor/splash/unbound_boot.png";
 var REFERENCE = {        // mix -> MD5 of its PC build (build_floor2.py <stock> --mix <mix>): builder_references.py writes it
   "": "68b00e2517ac6f0368623ef8b295e0d3",
   "M": "c92e41946783bec290e8049155c73b80",
-  "SPMN": "cf799a5236302f7ab000935dc5867dbb",
+  "SPMN": "4e1553895744c9c6915db4e842405ef4",
   "C": "55108c791b268f3735294df11ff946b0",
   "SPMC": "01c1f6fe66425bd2efc354284707a3b3",
   "F": "3d6f4de9c2acf57463ea969cdf39b9e8",
-  "SMNLF": "c1e74620e784ae2155a9b86ff97a830e",
+  "SMNLF": "0b937fb0509695b455c9fc06f8bc20f4",
   "SPMLI": "0f721a3afd78e8b89439ec8add97fd5c",
-  "MNLFI": "4a22e9a141b49dc2f1f7fb78267ccdd3",
-  "SPMNLV": "4d81837d83d2855a3b99626a88eae26f",
-  "PMNLCIV": "cce5b3a3d13ab4a30c57f6eab9c98335",
-  "SMNLFIV": "ccabdc3b654422ffba421ed73858fc56",
-  "SPMNU": "126cfb4654bdbf0424f987afa77a86f7",
-  "SPMNUK": "9b98f21258bd0a9ed252b69d69247831",
-  "SPMNUH": "d0fd5d48d611ebf2981f7bca0a61465b",
-  "SPMNUKOH": "d2f32c171a6f8b0b9cd863ea0d35813c",
-  "SPDNUKOH": "d1e5903ea9f80b1702549f3f363633bb",
-  "SPWNUKOH": "fa85db8463375ae51543564e59ad01b3",
-  "SPMNLCIVUKOH": "02ee37064313e10b8dc0905a1061f849",
-  "SMNLFIVU": "a704309e0ec275314ba2cbd79efbce0a",
+  "MNLFI": "6359ce204e4bd1e39686df99ce57fc5c",
+  "SPMNLV": "da9d81fb1969d693aab91350019f0b0d",
+  "PMNLCIV": "06e6fcc145edb7189a55660f5cbea88b",
+  "SMNLFIV": "8b641da8d1bedf04c999bb33a19bca27",
+  "SPMNU": "108bd53f15233260527b908b6deb3dc9",
+  "SPMNUK": "961f0ef66b9c0c30b265f9eae822752e",
+  "SPMNUH": "2202e873eb7a0da37f61686a69f460fd",
+  "SPMNUKOH": "ab7428b1675a588c247828f8ad01e503",
+  "SPDNUKOH": "97e8f701e9b2925dea2db89583458634",
+  "SPWNUKOH": "e47e940a32c5651f5452c35aa1e54c1f",
+  "SPMNLCIVUKOH": "0b1b2addc29e8c01deeb5a83499b417d",
+  "SMNLFIVU": "3f39ea7fe576b7aa19b12f215b4cf9a9",
 };
 var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor (short-list mixes only)
 };
@@ -65,7 +65,7 @@ var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor
 // when REFERENCE was made.
 // tests/test_floor_web_build.py fails when they change: rebuild the table with helix-floor/scripts/builder_references.py
 // <stock .hxf> (the short list: about 5 minutes).
-var INPUTS_SHA256 = "12fea9491629d70cd4f791336de248adce5d891d93e6bca7afac4deb2c5d70a7";
+var INPUTS_SHA256 = "6e62071aa6f5a71bdcfdb346ad39568483e97a10ffdad4e6e91f7c7b1f0921a7";
 
 // Every build: the faster two-NAM kernel layout, the DSP rewrites, the editor's screen mirror, the stopped-clock fix,
 // the model tables in SDRAM, the metronome (helix-floor/floor/stage_metro.py; Off until it is switched on in Global
