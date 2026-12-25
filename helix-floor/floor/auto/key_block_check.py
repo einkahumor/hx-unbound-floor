@@ -23,6 +23,7 @@ than 1 dB and by more than 3 standard errors.
 stock stereo block's left and right have the same low band (Line 6's fault, NAM_3BAND_FIX).
 --shaper: tsh only: hits (4 a second) on the sound itself with Key Self, Attack and Sustain at both ends; then hits on the key
 against Aux's steady noise: the noise must move with the key's hits, each side by itself in stereo, and not with other sources.
+--tempo: ddl only, ours and stock's: a press on knob 1 gives Time a note value, and the echo follows the tempo, set and tapped.
 --moves: the block added, bypassed twice, removed and added again while a steady tone (Guitar) or nothing plays: the loudest
 millisecond above 4 kHz, ours and stock's. A click ours makes and stock doesn't (6 dB over it, above -70 dBFS) fails.
 The scratch preset's edit buffer only; nothing is saved. Exit: 0 all pass, 1 not, 2 stopped."""
@@ -173,6 +174,43 @@ def split(put, fl):
     return results.count(False), len(results)
 
 
+def tempo(put, fl, rig, u, models):
+    """Ducked Delay Key's Time with a note value (ODT1) -> (failed, checks). ("Time" is on knob 1 of page 1.)"""
+    import control_check as cc
+    import unit_check as uc
+    results = []
+    ac.REC_N = 3 * ac.RATE
+    try:
+        for ours, twin, stereo in models:
+            for pid in (ours, twin):
+                knobs = [0.5, 0.0, 19.9, 20100.0, 0.5, 0.0] + [1.0] * stereo + [1.0, 0.0, 0.05, 0.1]
+                was = put(pid, params=knobs, key=PAIR, at=11) if pid == ours else put(pid, params=knobs)
+                name = f"{pid} ddl{' stereo' if stereo else ''}{' (stock)' if pid == twin else ''}"
+                u.select_block(uc.wire_slot(0, 0))
+                rig.send("press:knob1")
+                fl.keep(0.5)
+                now = uc.path_a(u.get_blob(), 0)[0][2]
+                ok = [bool(was[-2]), bool(now[-2]), now[-1]] == [False, True, 6]
+                results.append(ok)
+                print(f"{'PASS' if ok else 'FAIL'}  {name}: knob 1 pressed: tempo sync {was[-2]} -> {now[-2]}, note {now[-1]} (6 = 1/4)", flush=True)
+                for how in ("set", "tapped"):
+                    if how == "set":
+                        fl.setting(cc.TEMPO_ID, 100.0)
+                    else:
+                        cc.emulated_tap(rig)
+                    bpm = rig.setting(cc.TEMPO_ID)
+                    fl.keep(1)
+                    rec = ac.play_and_record([], fl.keep)
+                    at, far = bs.echo(rec["XLR L"])
+                    ok = far >= 8 and abs(at - 60000 / bpm) <= 5
+                    results.append(ok)
+                    print(f"{'PASS' if ok else 'FAIL'}  {name}: {bpm:.1f} BPM, {how}: echo at {at:.1f} ms ({far:.0f}), "
+                          f"a quarter note is {60000 / bpm:.1f} ms", flush=True)
+    finally:
+        ac.REC_N = ac.RATE
+    return results.count(False), len(results)
+
+
 HITS = 4                                       # a second
 
 
@@ -254,12 +292,15 @@ def main(argv=None):
                     "Cut 1 kHz a 2 kHz one on either side; at Off both open it; each from a loaded preset, no knob touched")
     ap.add_argument("--split", action="store_true", help="tbc only: the key's three bands, its sides, and the stock block's low band")
     ap.add_argument("--shaper", action="store_true", help="tsh only: hits on the sound and on the key, Attack and Sustain at both ends")
+    ap.add_argument("--tempo", action="store_true", help="ddl only: Time with a note value follows the tempo, ours and stock's")
     ap.add_argument("--moves", action="store_true", help="clicks when the block is added, bypassed and removed, against stock")
     a = ap.parse_args(argv)
     if a.split and a.blocks != ["tbc"]:
         ap.error("--split: tbc only")
     if a.shaper != (a.blocks == ["tsh"]):
         ap.error("--shaper: tsh, alone, and tsh only so")
+    if a.tempo and a.blocks != ["ddl"]:
+        ap.error("--tempo: ddl only")
     if a.cutknobs and a.blocks != ["hgk"]:
         ap.error("--cutknobs: hgk only")
     if PAIR not in ac.KEYS:
@@ -376,6 +417,9 @@ def main(argv=None):
                     continue
                 if a.split:
                     failed, n = split(put, fl)
+                    continue
+                if a.tempo:
+                    failed, n = tempo(put, fl, rig, u, models)
                     continue
                 if a.shaper:
                     failed, n = shaper(put, fl, models)
