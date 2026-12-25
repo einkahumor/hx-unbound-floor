@@ -1640,6 +1640,11 @@ def test_od_filter_knobs(stock):
         a, b = knobs_of(x), knobs_of(y)
         move = lambda sl: sorted(lay.knob_move.get(k, k) for k in sl)
         want = {(lay.slot_move.get(q, q) if q else 0, pid, kd): (move(sl), ops) for (q, pid, kd), (sl, ops) in a.items()}
+        for slot, q in m.links:                        # Transient Shaper Stereo: Attack and Sustain on the right side too
+            was = want[lay.slot_move[q], 1, 1]
+            assert was[0] == []
+            want[lay.slot_move[q], 1, 1] = ([slot], sorted(was[1] + [sc.FLOAT_INPUT_OP]))
+        assert m.links == (((1, 17), (2, 16)) if m is sc.TRANSIENT_ST else ())
         assert {k: v for k, v in b.items() if k[0] not in ours and not (k[0] == 0 and k[1] >= m.ports)} == want, m.name
         assert len(lay.twins) == (1 + m.folder if m.title == sc.OPTO.title else 0)
         for p, k in lay.twins:                         # Compression, slot 1, through the same curve
@@ -1935,6 +1940,38 @@ def test_cut_ports_hang_on_their_knobs(stock):
     for (tests, join), off, runs in ((sc.CUT_ON[0], 19.9, (20.0, 20.1, 1000.0)), (sc.CUT_ON[1], 20100.0, (20000.0, 19999.0, 1000.0))):
         says = lambda v: on[join](*[on[op](v, c) for op, c in tests])
         assert not says(off) and all(says(v) for v in runs)
+
+
+def test_stereo_blocks_have_the_mono_links(stock, monkeypatch):
+    """A knob that sets a kind of part in a mono block sets one or two such parts in the stereo one (one per side, or one for both), and no
+    part of the stereo block has a knob set the mono one lacks. Two stock blocks break this, which comparing with stock can't show: 3-Band
+    Comp (stage_3band_fix.py) and Transient Shaper, Attack and Sustain on the left side only (found on the unit, 2026-12-25)."""
+    from collections import Counter
+    import graph_lib as gl
+    import model_blob as mb
+    import patch_amp as pa
+    import stage_3band_fix as fx
+    _, w, b0, db = ef_parts(stock)
+
+    def sets_of(m, fix=True):
+        lay = sc.Layout(True, True, True, m, True, True)
+        old = gl.blob(w, pa.find_model(db, m.src)["blob_index"])
+        x = mb.Blob.load(sc.key_blob(fx.fix(old)[0] if m is sc.BAND3_ST and fix else old, m.comp, lay))
+        name = dict(zip(sc.slots_of(lay), [p["name"] for p in pa.find_model(db, m.src)["params"]][:lay.n_top] + ["Key", "Low", "High", "Listen"] +
+                        [p["name"] for p in pa.find_model(db, m.src)["params"]][lay.n_top:]))
+        return Counter((lay.types[p - 1], pid, tuple(name[k] for k in sl)) for (p, pid, _), (sl, _) in knobs_of(x).items() if p)
+
+    def odd(mono, stereo, fix=True):
+        a, b = sets_of(mono), sets_of(stereo, fix)
+        return sorted(k for k in a | b if b[k] not in (a[k], 2 * a[k]) or not a[k])
+    pairs = list(zip(CO_MODELS[::2], CO_MODELS[1::2]))
+    assert len(pairs) == 17 and all(a.title == b.title and (a.folder, b.folder) == (0, 1) for a, b in pairs)
+    for a, b in pairs:                                 # (Scale: a knob only the stereo Ducked Delay has, on the right side's time)
+        left = [k for k in odd(a, b) if not (b is sc.DUCKED_ST and "Scale" in k[2])]
+        assert left == [], (b.name, left)
+    assert odd(sc.BAND3, sc.BAND3_ST, False) == [(sc.BIQUAD, 2, ("Lo X Freq",))]                # (and both faults do show here)
+    monkeypatch.setattr(sc.TRANSIENT_ST, "links", ())
+    assert odd(sc.TRANSIENT, sc.TRANSIENT_ST)[:1] == [(sc.LEVEL, 1, ())]
 
 
 def test_folder_names_have_no_key():

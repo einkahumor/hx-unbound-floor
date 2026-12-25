@@ -200,10 +200,11 @@ class Model:
     swaps = {tree entry: type}: the types the model's own blob puts in place of its composite's (a tree row's word 1);
     slots = the stock knobs' slots, in the order of the knobs (None: 1, 2, ..); hidden = how many of them, the last ones, no page shows
     (a delay's tempo sync): the Key's knobs go before those; cuts = the cuts' (label, short label), for a block that has a Low Cut
-    and a High Cut of its own; listed = False: no menu shows the stock model (its id is in HIDDEN)."""
+    and a High Cut of its own; listed = False: no menu shows the stock model (its id is in HIDDEN); links = links Line 6 left out of the
+    stock model's knob map, {(a knob's slot, a member's path)}: the knob becomes input 0 of the node in front of that member."""
     def __init__(self, src, name, display, short, pid, src_cost, comp, n_buf, io, tree, meter, folder, picker=None,
                  n_src=5, core=CORE, level=LEVEL, title="Hard Gate Key", front=None, ports=0, pairs=None, cat=3, src_pid=None,
-                 delays=0, swaps=None, slots=None, hidden=0, cuts=None, listed=True):
+                 delays=0, swaps=None, slots=None, hidden=0, cuts=None, listed=True, links=()):
         self.n_src, self.core, self.level, self.title = n_src, core, level, title
         self.src, self.name, self.display, self.short = src, name, display, short
         self.picker = picker or display
@@ -216,6 +217,7 @@ class Model:
         self.key = front.key if front else io[1][3]    # the key buffer
         self.delays, self.swaps = delays, swaps or {}
         self.slots, self.hidden, self.cuts, self.listed = list(slots or range(1, n_src + 1)), hidden, cuts, listed
+        self.links = links
         assert len(self.slots) == n_src and self.slots == sorted(self.slots) and listed == (pid not in HIDDEN)
         assert len(short) <= 16 and len(display) <= 25 and len(self.picker) <= 25 and io[0][1] == 4
         assert self.kinds.count(8) == 1 and (io[-1][1] == 8 or not front and pairs)    # (Horizon Gate: detectors after it)
@@ -515,6 +517,8 @@ DUCKED_ST = Model("HD2_DelayDuckedDelayStereo", "HD2_DelayDuckedDelayKeyStereo",
 # NAM_KEY_TRANSIENT=1: Transient Shaper, a finished stock model that no menu shows (DSP cost 2150 / 3950, as Line 6 set it). Per side, four
 # envelopes on the block's input in pairs (a fast one less a slow one), each pair into a level reading; the knob map turns those into the gains of
 # the sound. The key feeds the envelopes. The stereo block's left ones come after the output member. Ids: its own (HIDDEN).
+# A fault of Line 6's in the stereo one, found on the unit 2026-12-25: Attack and Sustain reach the left side's gains only (members 24, 25),
+# so its right side did nothing. links adds the two for the right side (17, 16), as the mono block has them; all else there is complete.
 READING = 0x92
 _TS_DET = lambda i, a, b, c: [(ENV, 0, [i], [a]), (MUTE, 0, [a], [a]), (ENV, 0, [i], [b])] + ([(_CP, 1, [a], [c])] if c is not None else []) + [
     (ADD, 0, [b, c] if c is not None else [b, a], [b]), (METER, 0, [b], [b]), (READING, 0, [b], [])]
@@ -534,7 +538,7 @@ TRANSIENT_ST = Model("HD2_CompressorTransientShaperStereo", "HD2_CompressorTrans
                          (ENV, 0, [0], [1]), (MUTE, 0, [1], [1]), (ENV, 0, [0], [0]), (ADD, 0, [0, 1], [0]), (METER, 0, [0], [0]),
                          (READING, 0, [0], [])],
                      [2, 4, 7, 9, 11, 14, 16, 17, 20, 22, 23, 24, 25, 27, 30, 31, 34, 36, 39, 41, 43, 45], [45, 39, 7, 14], 1,
-                     "Transient Shaper Stereo", 6, ENV, title="Transient Shaper Key", src_pid=587, listed=False,
+                     "Transient Shaper Stereo", 6, ENV, title="Transient Shaper Key", src_pid=587, listed=False, links=((1, 17), (2, 16)),
                      pairs=Pairs(stereo_key(5, 6, 7), {1: ([6], [2]), 3: ([6], [3]), 8: ([6], [2]), 10: ([6], [3]), 33: ([5], [1]),
                                                        35: ([5], [2]), 40: ([5], [1]), 42: ([5], [0])}, 8))
 # NAM_KEY_FLANGER=1: Dynamix Flanger. One control signal moves a delay (0x216) on the sound: the LFO (0x256 with Speed), an envelope or the
@@ -1261,6 +1265,13 @@ def key_blob(words, comp, lay=LAY):
     assert pm[23] == len(x.sub) - len(added) == len(m.tree), "map word 23 is not the gate's sub-list count"
     wtp = next(nodes[k] for k in writers if pm[nodes[k][0] + 2] == 1)
 
+    for slot, path in m.links:                         # a link the stock map lacks: the knob -> input 0 of the member's gain node
+        (src,) = [r[0] for r in dt if r[2] == slot]
+        (wi,) = [i for i in writers if x.value(pm[nodes[i][0]]) == [SLOT_MOVE.get(path, path)]]
+        (to,) = [r[0] for r in ct if r[1] == wi]
+        assert [r[3] for r in ct if r[1] == to] == [1], "the stock map has this link"
+        ct.insert(1 + max(j for j, r in enumerate(ct) if r[0] == src), [src, to, 0, 0])
+
     # a twin has its stock member's knobs: a writer of its own next to each of that member's, on the same source node (an
     # edge goes in after the source's last: the edges stay grouped by source, as in every stock blob)
     twin_pins = []
@@ -1418,6 +1429,21 @@ def slots_of(lay):
     return out
 
 
+def verify_links(old, new, lay):
+    """Between the stock map's nodes: the stock links in their order, and Model.links, each from its knob to a node of the same op
+    as on the other side, nothing else."""
+    (no, eo), (nn, en) = gl.map_tables(old.pm), gl.map_tables(new.pm)
+    assert [n[2:] for n in nn[:len(no)]] == [n[2:] for n in no], "a stock node changed"
+    got = [e for e in en if e[0] < len(no) and e[1] < len(no)]
+    more = [e for e in got if e not in eo]
+    assert [e for e in got if e in eo] == eo and len(more) == len(lay.model.links), "the stock links"
+    slot = {r[0]: r[2] for r in (old.pm[old.pm[6] + 4 * k: old.pm[6] + 4 * k + 4] for k in range(old.pm[21]))}
+    ends = [(slot[a], old.value(old.pm[no[w][0]])[0]) for a, b, i, j in more for e, w in [q[:2] for q in eo if q[0] == b] if (i, j) == (0, 0)]
+    assert sorted(ends) == sorted(lay.model.links), f"links {ends}"
+    for a, b, _, _ in more:                            # (the knob's other link goes to the same kind of node, at the same input)
+        assert [(no[e[1]][3:], e[2:]) for e in eo if e[0] == a] == [(no[b][3:], [0, 0])], "not as on the other side"
+
+
 def verify_key_blob(old_words, new_words, nb0, comp, lay=LAY):
     SLOT_MOVE, m = lay.slot_move, lay.model
     added = added_paths(lay)
@@ -1440,6 +1466,7 @@ def verify_key_blob(old_words, new_words, nb0, comp, lay=LAY):
     assert wn[len(wo):] == added_writers(lay, wo), wn[len(wo):]
     src = [e[0] for e in gl.map_tables(new.pm)[1]]
     assert src == sorted(src), "the map's edges are not grouped by their source"
+    verify_links(old, new, lay)
     for p, k in lay.twins:                             # a twin and its stock member: the same type
         assert types[p - 1] == m.types[k] and types[p - 1] in TWIN_TYPES
     assert [types[p - 1] for p in lay.tap_paths] == [it.TAP_ID, it.TAIL_ID][:len(lay.tap_paths)]

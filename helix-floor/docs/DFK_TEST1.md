@@ -1,12 +1,13 @@
-# DFK1: Dynamix Flanger Key (`NAM_KEY_FLANGER=1`)
+# DFK2: Dynamix Flanger Key (`NAM_KEY_FLANGER=1`), and the fix of Transient Shaper Key Stereo
 
 Status: built and checked offline 2026-12-25, **not on the unit yet**. The owner confirmed the preset ids, and
-the flash once ODT1 has passed. On hold: ODT1 passed only in part (`ODT_TEST1.md`).
+the flash of DFK2 with the fix in it, instead of DFK1. ODT1 had passed only in part (`ODT_TEST1.md`).
 Needs `NAM_KEY_PAIRS=1` and `NAM_TABLES_SDRAM=1`.
 
 | Tag | Flags | MD5 |
 |---|---|---|
-| DFK1 | ODT1 + this one: every block so far (34) | `5f724eae` |
+| **DFK2** | DFK1 + the fix of Transient Shaper Key Stereo | `80f301c6` |
+| DFK1 | ODT1 + the flanger: every block so far (34). Not to be flashed | `5f724eae` |
 
 DSP graph data 0x85e18 of 0x92946 words. Entry 2 has 3,636 bytes left (as ODT1: no new DSP code), Entry 4 6,212.
 
@@ -28,15 +29,27 @@ DSP graph data 0x85e18 of 0x92946 words. Entry 2 has 3,636 bytes left (as ODT1: 
 The report called this block hard because the envelope and the LFO meet in one signal. They meet after the envelope is made, so they are
 no obstacle.
 
+## The fix of Transient Shaper Key Stereo
+
+- In Line 6's hidden stereo block the Attack and Sustain knobs reach the left side's gains only (members 24 and 25). On the Floor the right
+  side of ODT1's block did nothing, with any key and with Self.
+- The right side is complete but for those two links: its parts, constants and level curves are the mono block's, one for one.
+- `Model.links` adds them: Attack to member 17's gain, Sustain to member 16's, as in the mono block. No flag: `NAM_KEY_TRANSIENT` always
+  has it. The hidden stock block itself is left alone, because no menu or preset number leads to it.
+- DFK2 and DFK1 differ in this one block's data (8 words) and the checksum. Same DSP cost.
+
 ## Offline checks (2026-12-25)
 
-- ODT1 without the new flag is byte for byte the same (`03349ad3`).
+- **New: every stereo block against its mono version,** all 17 pairs (`test_stereo_blocks_have_the_mono_links`). It finds both of Line 6's
+  faults, this one and the stock 3-Band Comp's, and no other.
+
+- DFK1 without the new flag was byte for byte ODT1 (`03349ad3`). TBA1 is still the same (`6af197a0`).
 - Followed through the finished graphs: only the envelope's input changes with the key. With Key = Self and both cuts Off, both blocks are
   the stock ones.
 - Every stock knob reaches the same parts through the same steps as in stock, Speed with tempo sync too.
 - The code never tests for the two preset ids, and no other menu item goes.
 - Every other stock block is stock's.
-- Full suite: 358 passed, none failed, 8 skipped (missing Stomp files and tools), four new tests among them. The firmware map: 27 passed.
+- Full suite: 359 passed, none failed, 8 skipped (missing Stomp files and tools), five new tests among them. The firmware map: 27 passed.
 
 ## Checks on the unit
 
@@ -50,5 +63,9 @@ no obstacle.
 6. **Tempo:** set Speed to a note value, tap a new tempo, save and reload: Speed follows. No tempo sync values on any page.
 7. Key Listen (value 16) plays the key and is Off after a reload.
 8. Save, reload and power-cycle with Key and Low Cut set.
+9. **Transient Shaper Key Stereo (587):** Self, hits on the guitar, Attack at both ends, then Sustain at both ends: left and right equal, and
+   as the mono block. Key = USB 3-4, Attack up: hits on USB 3 move the left side only, on USB 4 the right side only. The same with Sustain.
+10. Transient Shaper Key mono, Ampeg Opto Comp and Ducked Delay: a quick look that they are as in ODT1.
 
-**Risk: low to medium.** The same parts as ODT1's blocks; new is only the folder in Modulation. **Recovery:** ODT1.
+**Risk: low to medium.** The same parts as ODT1's blocks; new is only the folder in Modulation. **Recovery:** TBA1, the last
+build that passed completely.
