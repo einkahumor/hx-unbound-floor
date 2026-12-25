@@ -3,6 +3,16 @@
 Branch `claude/pensive-wright-en0ye8`. State at 03:45 UTC on 2026-12-25.
 "Offline" = checked on the computer with the stock firmware file. "On the Floor" = checked on the unit.
 
+## Correction, 04:10 UTC: don't use these builds
+
+After this report I found two faults of mine in the builds below (`LISTEN_FIX_2026-12-25.md`):
+
+- **Ten stock wahs are broken in every build with Key Listen**, SKP1 and NGK1 included. The tests on the Floor didn't cover wahs.
+- **16 delays have one damaged instruction in every build with stereo keys.** It may or may not be audible.
+
+Both are fixed in the code, and new builds are ready. ASK1, HZK1 and EFK1 were not flashed. The fix also takes the Legacy filters
+V Tron and Voice Box out of every build with Key Listen.
+
 ## In short
 
 - Seven more effects have a sidechain key, each mono and stereo: 14 new blocks. Before this only Hard Gate had one.

@@ -74,8 +74,8 @@ SC_ROWS = 12 + 44 + 48                       # a Sidechain/Key model's bytes in 
 
 
 def sc_bytes():
-    """What the Sidechain/Key models add to the tables (less the Table 1 row of each stock model whose id one takes)."""
-    return sum(SC_ROWS - 12 * (x.model.pid in sidechain.RECLAIM) for x in sidechain.LAYS)
+    """What the Sidechain/Key models add to the tables (less the Table 1 row of each stock model the build gives up)."""
+    return SC_ROWS * len(sidechain.LAYS) - 12 * len(sidechain.gone_ids())
 SEG0 = (0x10000000, 0x11870)
 # NAM_TABLES_SDRAM=1: seg2 (SDRAM, loaded with the program) starts with a byte-identical copy of stock Entry 2 that no
 # code reads (FINDINGS.md, "Where the relocated tables go"). The tables go there, clear of its first 4 KB.
@@ -853,7 +853,7 @@ def verify(e0, src_ni, new_ni, addrs, xeno_ni=None, extras=(), sc_ni=None):
     nsc = 0 if sc_ni is None else len(sc_ni)            # NAM_SIDECHAIN: the Sidechain/Key rows after the NAM ones
     n_t1 = (823 if E555 else 824 + nx) + nsc
     if nsc:                                            # (less the Legacy models' rows whose ids they take: tables())
-        n_t1 -= sum(x.model.pid in sidechain.RECLAIM for x in sidechain.LAYS)
+        n_t1 -= len(sidechain.gone_ids())
     ours = [new_ni] + [x[0] for x in extras]            # NAM A2 Lite's and the extra models' name indexes, in order
     im = Image(e0)
     a1, a2, la, ca, cb, tcode = addrs.a1, addrs.a2, addrs.la, addrs.ca, addrs.cb, addrs.tcode
