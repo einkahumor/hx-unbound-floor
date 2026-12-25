@@ -127,6 +127,10 @@ features before that. Start a new code when the work moves to a new feature, and
 | EFK1 | SKP1 + Mutant, Mystery and Autofilter with a key (six ids of stock Legacy filters; SPMNUKGXYEH), `05691141` | built 2026-12-25 on hx-unbound-for-all-ngk (the sidechain session's 98c10e4 merged); not flashed: has the wah fault, needs a rebuild |
 | KLO2 | HPM1 + Key Listen Output on the settings framework (SPMNUKOH), `053d3703` | built 2026-12-24; flashed 2026-12-25 02:02-02:21 UTC from the Pi (recovery NGK1): 5778 steps, back and answering over USB. PASSED for its own feature 2026-12-25 03:07 UTC (listen_out_check.py, checks/klo2-out): with Key Listen on, the key plays on the phones and on exactly the output each of the four values names, the mix on the others; Clear Listen puts the mix back; the page shows the tag and the four names. The basics (suites R+E) were NOT run on this build (a wrong check name in the command) |
 | DSP1 | KLO2 with the DSP meter alone, no Focus View (SPDNUKOH), `0e9ac212` | built 2026-12-24; flashed 2026-12-25 03:43-04:02 UTC from the Pi (recovery SKP1): back and answering over USB, NOT CHECKED yet. **Has the wah fault** (below) |
+| HGK2, KLO3, DSP2, FOC2, ALL2 | HGK1, KLO2, DSP1, FOC1, ALL1 with the wah fix (hx-unbound-for-all 212ae9a; Key Listen's code moved, without the Legacy filters V Tron and Voice Box), `890edf71`, `c4a04c22`, `ba62d301`, `bafb43b2`, `62ab81d8` | built 2026-12-25, not flashed |
+| NGK2 | NGK1 with the wah fix (hx-unbound-for-all-ngk e8cdc83), `e1f1789b` | built 2026-12-25, not flashed |
+| SKP2 | SKP1 with the wah fix and the delay fix (KeyTap no longer zeroes an instruction of 16 delays; e8cdc83), `8a1f0209` | built 2026-12-25; flash started 2026-12-25 04:35 UTC from the Pi (recovery TAG1) |
+| ASK2, HZK2, EFK2 | ASK1, HZK1, EFK1 with both fixes (e8cdc83), `62792291`, `9c53e86f`, `d95fe0b1` | built 2026-12-25, not flashed |
 | FOC1 | KLO2 with Focus View alone, no meter (SPWNUKOH), `725f000f` | built 2026-12-24 |
 | ALL1 | every option without NAM Full (SPMNLCIVUKOH), `0f366c4e` | built 2026-12-24 |
 | NFU1 | every option NAM Full allows (SMNLFIVU), `7b00e517` | built 2026-12-24 |
