@@ -9,8 +9,8 @@ Gate. Two flags, either works alone. Three builds, all on SKP1 (test that first)
 | HZK1 | `NAM_KEY_HORIZON` | `0b71d576` | 0x7ff37 words |
 | AHK1 | both, and the filters (`NAM_KEY_ENVF`) | `7d32b5b4` | 0x8110e words |
 
-The first two stay under 2 MB of graph data (0x80000 words), so they don't have EFK1's open question at boot and can be
-tested before it. AHK1 comes after EFK1.
+The first two stay under 2 MB of graph data (0x80000 words), so they are the smaller steps and can be tested
+before EFK1 (`EFK_TEST1.md` has why its size should be fine). AHK1 comes after EFK1.
 
 ## What changed
 

@@ -9,7 +9,7 @@ Branch `claude/pensive-wright-en0ye8`. State at 03:45 UTC on 2026-12-25.
 - **On the Floor: Noise Gate, Deluxe Comp and the stereo keys passed.** The filters, Autoswell and Horizon Gate are offline only.
 - The Key knob now takes stereo sources. Digital and Variax are out of the list.
 - 12 Legacy effects gave up their numbers. 65 more could.
-- **The Floor was last flashed with SKP1.** ASK1 (Autoswell) or HZK1 (Horizon Gate) comes next.
+- **The other session is now flashing its own builds** (DSP1, FOC1, ALL1). The next sidechain builds wait for your word.
 
 ## The blocks
 
@@ -46,7 +46,7 @@ Each has the stock knobs plus Key, Low Cut, High Cut and Key Listen. In the othe
 | SKP1 | Deluxe Comp, stereo keys, new Key list | `2a595f7a` | **passed**, as the other session's build `f5856d01` |
 | ASK1 | SKP1 + Autoswell | `20db29ba` | not flashed |
 | HZK1 | SKP1 + Horizon Gate | `0b71d576` | not flashed |
-| EFK1 | SKP1 + the three filters | `ee7c79e2` | not flashed; do it when you're at the unit |
+| EFK1 | SKP1 + the three filters | `ee7c79e2` | not flashed |
 | AHK1 | all of it | `7d32b5b4` | not flashed; after EFK1 |
 
 What to check on the unit: `NGK_TEST1.md`, `SKP_TEST1.md`, `EFK_TEST1.md`, `AHK_TEST1.md`.
@@ -110,9 +110,8 @@ script sent 8 assignments within 30 ms and the last two got lost. An older build
 
 **Room**
 - Numbers are no longer the tight spot. The DSP program file is: about 3.6 KB left. None of the seven later effects needed any.
-- The wiring data passes 2 MB for the first time in EFK1. The buffer is large enough on paper, but nobody has seen a Floor start
-  with that much. If it fails, the unit stops at the start-up screen and someone has to be there to recover it.
-- Autoswell alone or Horizon Gate alone stays just under 2 MB, so those can be tested without that risk.
+- The wiring data passes 2 MB in EFK1. I first called that untried on a Floor, which was wrong: the NAM Full image that passed on
+  2026-12-09 must have had more, going by its code. So this is no longer a special risk.
 
 **Stock blocks**
 - Most detectors can take a key with wiring alone, no new DSP code. That includes Horizon Gate, which I first said needed code.
@@ -134,7 +133,8 @@ script sent 8 assignments within 30 ms and the last two got lost. An older build
 
 1. **Autoswell and Horizon Gate took Blue Comp, Blue Comp Treb, Red Comp and Tube Comp.** Is that fine? You hadn't confirmed these
    four. They are easy to change until you save presets with the new blocks. Dynamics > Legacy is then left with Boost Comp only.
-2. **EFK1:** flash it when you're at the unit, because of the 2 MB question.
+2. **ASK1, HZK1 and EFK1:** may the other session flash them? They aren't in the queue you agreed to, so it waits for your word.
+   It first has to merge them into its own branch, where the table layout differs, and scan all presets for the numbers.
 
 ## What's next
 

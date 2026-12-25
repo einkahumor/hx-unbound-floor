@@ -35,9 +35,11 @@ Test NGK1 and SKP1 first: this build has everything in them.
 - Every stock knob reaches the same parts as in the stock block; the guards know each block's Listen value (Autofilter: 14).
 - The six ids are in no compare or range test of the main program's code.
 - No limit on the number of models was found in the main program (879 now, 863 in stock).
-- **New territory:** the DSP graph data (Blob 0) is 0x80963 words, past 2 MB (0x80000) for the first time on a Floor
-  (SKP1: 0x7fb41). The buffer
-  holds 0x92946, and the main program sends it with a 24-bit length in 512-byte pieces. The DSP's side was not read.
+- **DSP graph data (Blob 0):** 0x80963 words, past 2 MB (0x80000; SKP1: 0x7fb41). The buffer holds 0x92946, and the main
+  program sends it with a 24-bit length in 512-byte pieces. A Floor has started with more: upstream's NAM Full image, passed
+  2026-12-09 (FN6c, `firmware_map.json` on main), appends the Full's table (13,495 words), the Lite tables (2,812), two code
+  images (4,475 and 4,855) and their chains (102) to stock's 0x7a612, so at least 0x80a9d. Worked out from its code
+  (`fn6_relink.py`, `fn6a_images.py`); its size was not written down.
 
 ## Checks on the unit
 
@@ -53,7 +55,6 @@ Test NGK1 and SKP1 first: this build has everything in them.
    footswitch or snapshot can't turn it on.
 8. Save, reload, power-cycle. Stock blocks and NAM blocks load and play as before; the DSP meter shows sane values.
 
-**Risk: medium.** The bigger graph data is read at boot: a fault there would stop at the splash, and getting out of that takes
-someone at the unit. So flash it only when the owner is there. If it stops, flash `ad523aa8` next (the same build without
-`NAM_KEY_ENVF`): it has the moved tables but smaller graph data (0x7fb41 words, as SKP1), so it shows which one it was.
+**Risk: medium-low**, the same recipe as SKP1 and a graph size that has started on a Floor before. If it does stop at the splash,
+flash `ad523aa8` next (the same build without `NAM_KEY_ENVF`, graph data as SKP1's): that shows whether the size was it.
 **Recovery:** the last build that passed (footswitches 6 + 12 at power-on, Line 6 Updater in Offline Mode).
