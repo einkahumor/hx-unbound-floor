@@ -61,8 +61,8 @@ def judge_echo(off, on, times):
         bad.append(f"no echo stands out on XLR L ({z:.1f} deviations at {t:.1f} ms)")
     if off["XLR L"][1] >= 8:
         bad.append(f"an echo with the block bypassed too ({off['XLR L'][0]:.1f} ms)")
-    if abs(on["Phones R"][0] - t) > 2:
-        bad.append(f"the phones have it at {on['Phones R'][0]:.1f} ms, XLR L at {t:.1f} ms")
+    if abs(on["Phones L"][0] - t) > 2:
+        bad.append(f"the phones have it at {on['Phones L'][0]:.1f} ms, XLR L at {t:.1f} ms")
     return bad
 
 
@@ -74,7 +74,7 @@ def judge(off, on):
             bad.append(f"{o} is silent with the block on ({off[o][-1]:.0f} -> {on[o][-1]:.0f} dBFS)")
         elif max(abs(a - b) for a, b in zip(on[o][:-1], off[o][:-1])) < 1.5:
             bad.append(f"{o}: the block changes nothing")
-        ph = "Phones " + ("R" if o.endswith("L") else "L")                 # (the rig's phones arrive swapped)
+        ph = "Phones " + o[-1]                     # (audio_check's map already undoes the rig's swapped phones pair)
         gap = [on[ph][k] - on[o][k] - (off[ph][k] - off[o][k]) for k in range(len(BANDS))]
         if max(map(abs, gap)) > 3:
             bad.append(f"{ph} and {o} part when the block goes on: " + ", ".join(f"{g:+.0f}" for g in gap) + " dB")
@@ -123,14 +123,14 @@ def main(argv=None):
                 failed += [pid] if bad else []
                 if late:
                     print(f"{'FAIL' if bad else 'PASS'}  {pid} {DELAYS[pid][0]}: echo at " + ", ".join(
-                        f"{on[o][0]:.1f} ms ({on[o][1]:.0f}) on {o}" for o in ("XLR L", "XLR R", "Phones R"))
+                        f"{on[o][0]:.1f} ms ({on[o][1]:.0f}) on {o}" for o in ("XLR L", "XLR R", "Phones L"))
                         + f"; bypassed {off['XLR L'][1]:.0f}; Time {1000 * float(got[2][0]):.0f} ms", flush=True)
                     for b in bad:
                         print("    PROBLEM", b, flush=True)
                     continue
                 print(f"{'FAIL' if bad else 'PASS'}  {pid} {WAHS.get(pid, '')}: " + "; ".join(
                     f"{o} " + " ".join(f"{off[o][k]:.0f}>{on[o][k]:.0f}" for k in range(len(BANDS)))
-                    for o in ("XLR L", "Phones R")), flush=True)
+                    for o in ("XLR L", "Phones L")), flush=True)
                 for b in bad:
                     print("    PROBLEM", b, flush=True)
         except uc.Fail as e:

@@ -19,6 +19,8 @@ against stock, and the other sources against silence, five takes of 3 s each, in
 than 1 dB and by more than 3 standard errors.
 --noise found why Mutant and Autofilter Key open less than stock on Aux's noise (EFK2, 2026-12-25): the key's Low Cut runs at
 19.9 Hz when it is Off, stock's cut block switches its filters out there. Without the lows ours is stock to 0.1 dB.
+--moves: the block added, bypassed twice, removed and added again while a steady tone (Guitar) or nothing plays: the loudest
+millisecond above 4 kHz, ours and stock's. A click ours makes and stock doesn't (6 dB over it, above -70 dBFS) fails.
 The scratch preset's edit buffer only; nothing is saved. Exit: 0 all pass, 1 not, 2 stopped."""
 import argparse
 import os
@@ -113,6 +115,7 @@ def main(argv=None):
                     "then N times with ours (Key = Guitar), at the same pace; no sound")
     ap.add_argument("--cutknobs", action="store_true", help="hgk only: Low Cut 1 kHz keeps a 311 Hz key from opening the gate, High "
                     "Cut 1 kHz a 2 kHz one on either side; at Off both open it; each from a loaded preset, no knob touched")
+    ap.add_argument("--moves", action="store_true", help="clicks when the block is added, bypassed and removed, against stock")
     a = ap.parse_args(argv)
     if a.cutknobs and a.blocks != ["hgk"]:
         ap.error("--cutknobs: hgk only")
@@ -149,6 +152,34 @@ def main(argv=None):
             if got[0] != pid or (at is not None and got[2][at] != ac.KEYS.index(key)):
                 raise uc.Fail(f"block {pid}: reads {got}")
             return got[2]
+
+        def moves(pid, play):
+            """The loudest millisecond above 4 kHz (dBFS) on XLR while the block comes, is bypassed twice, goes and comes."""
+            fl.paths(("Guitar", "XLR"), ("None", "None"))
+            did = []
+
+            def wait(seconds):
+                if seconds != 0.3 or did:                      # (play_and_record's 0.3 s wait: the recording has just started)
+                    return fl.keep(seconds)
+                did.append(1)
+                u.add_block(uc.wire_slot(0, 0), pid)
+                u.select_block(uc.wire_slot(0, 0))
+                for _ in range(2):
+                    rig.send("press:bypass")
+                    fl.keep(0.3)
+                rig.clear()
+                fl.keep(0.3)
+                u.add_block(uc.wire_slot(0, 0), pid)
+            rec = ac.play_and_record(play, wait)
+            if uc.path_a(u.get_blob(), 0).get(0, (None,))[0] != pid:
+                raise uc.Fail(f"block {pid} is not there after the moves")
+            ms, best = ac.RATE // 1000, -200.0
+            for o in XLR:
+                f = np.fft.rfft(rec[o])
+                f[:4000 * len(rec[o]) // ac.RATE] = 0
+                x = np.fft.irfft(f, len(rec[o]))[ms * 20: -ms * 20]       # (without the edges of the whole-take transform)
+                best = max(best, 20 * np.log10(np.abs(x).max() + 1e-10))
+            return best
 
         def heard(play):
             rec = ac.play_and_record(play, fl.keep)
@@ -197,6 +228,21 @@ def main(argv=None):
                             slow = max(slow, time.monotonic() - t)
                             if k % 10 == 9:
                                 print(f"{time.strftime('%H:%M:%S')} {tag} {name}: {k + 1} loads, the slowest {slow:.1f} s", flush=True)
+                    continue
+                if a.moves:
+                    ac.REC_N = 4 * ac.RATE
+                    for pid, twin, stereo in models:
+                        for play in ([], ["Guitar"]):
+                            top = {}
+                            for model in (twin, pid, twin, pid):
+                                top.setdefault(model, []).append(moves(model, play))
+                            ours, stock = max(top[pid]), max(top[twin])
+                            bad = ours > -70 and ours > stock + 6
+                            n, failed = n + 1, failed + bad
+                            print(f"{'FAIL' if bad else 'PASS'}  {pid} {tag}{' stereo' if stereo else ''}, moves, "
+                                  f"{'a tone' if play else 'no sound'}: loudest ms above 4 kHz, ours "
+                                  + ", ".join(f"{v:.0f}" for v in top[pid]) + ", stock " + ", ".join(f"{v:.0f}" for v in top[twin])
+                                  + " dBFS", flush=True)
                     continue
                 if a.cutknobs:
                     for pid, twin, stereo in models:
@@ -289,10 +335,11 @@ def main(argv=None):
                     usual, got = ac.LEVEL, {}
                     try:
                         for pid, _, stereo in models:
-                            put(pid, key=PAIR, at=at)
                             for by in (1.0, 0.5 if stereo else 2.0):
                                 ac.LEVEL = usual * by
                                 for tone, o in ((LEFT, XLR[0]), (RIGHT, XLR[1])):
+                                    put(pid, key=PAIR, at=at)      # fresh each time: LA Studio Comp lets go slowly (KCA1)
+                                    fl.keep(3)
                                     got[stereo, by, tone] = heard([tone])[o][-1]
                     finally:
                         ac.LEVEL = usual
