@@ -1,6 +1,7 @@
 # RKK1: Rochester Comp and Kinky Comp Key (`NAM_KEY_ROCHESTER=1`, `NAM_KEY_KINKY=1`)
 
-Status: **built offline, not flashed.** The owner's order 2026-12-25. Two flags, either works alone. Both builds include the wah
+Status: **Rochester and Kinky Comp passed on the unit 2026-12-25**, in the other session's KCA1 (`a6fa1c3e`), see
+`SIDECHAIN_REPORT_2026-12-25.md`. The builds below were not flashed. Not run: a power cycle with saved values. The owner's order 2026-12-25. Two flags, either works alone. Both builds include the wah
 fix (`LISTEN_FIX_2026-12-25.md`) and need `NAM_KEY_PAIRS=1` and `NAM_TABLES_SDRAM=1`.
 
 | Tag | Flags | MD5 | DSP graph data (buffer 0x92946) |

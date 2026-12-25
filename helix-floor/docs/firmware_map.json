@@ -14524,6 +14524,24 @@
    ],
    "source": "helix-floor/floor/tuner_trails.py:39",
    "evidence": "STOCK"
+  },
+  {
+   "addr": "0x28116780",
+   "name": "model_db_entry_get",
+   "kind": "function",
+   "what": "(db, record, key, out): an entry of a model or knob of the model database by the string number of its key (0x20 displayName, 0x1e displayType, 0x3d valueMinString, 0x42 valueMaxString, 0x84 sync, 0xe1 units); 1 = a string, its number at out + 4",
+   "used_by": [],
+   "source": "helix-floor/docs/ODT_TEST1.md",
+   "evidence": "STOCK"
+  },
+  {
+   "addr": "0x28124218",
+   "name": "param_sync_partners",
+   "kind": "function",
+   "what": "A knob's tempo sync partners: reads its model database entry 'sync' (string number 0x84); '1' gives the names TempoSync1 (0xc3) and SyncSelect1 (0xa0), '2' TempoSync2 (0x22c) and SyncSelect2 (0x22b). The partners are found by name, not by slot or place",
+   "used_by": [],
+   "source": "helix-floor/docs/ODT_TEST1.md",
+   "evidence": "STOCK"
   }
  ],
  "display": {
@@ -19383,7 +19401,7 @@
    "needs": [],
    "excludes": [],
    "group": "everyday",
-   "read_at": "helix-floor/floor/build_floor2.py:1215",
+   "read_at": "helix-floor/floor/build_floor2.py:1220",
    "offline_evidence": "test_dsp_opt.py; tests/test_dsp_opt.py (jump_faults)",
    "floor_evidence": "24 groups held up on a Floor, 2 h soak (DSP_OPT.md:7; git b4b3c2a); the Non-Linear pair (nonlin_taps_a/_b) froze a Floor and was dropped 2026-12-08"
   },
@@ -19405,7 +19423,7 @@
    "needs": [],
    "excludes": [],
    "group": "everyday",
-   "read_at": "helix-floor/floor/build_floor2.py:1226",
+   "read_at": "helix-floor/floor/build_floor2.py:1231",
    "offline_evidence": "test_stage_splash.py",
    "floor_evidence": "boot screen on the test Floor 2026-11-27 (git 09c84fe)"
   },
@@ -19560,7 +19578,7 @@
    "needs": [],
    "excludes": [],
    "group": "experimental",
-   "read_at": "helix-floor/floor/build_floor2.py:1204",
+   "read_at": "helix-floor/floor/build_floor2.py:1209",
    "offline_evidence": "",
    "floor_evidence": "FOCUS6-14 (FINDINGS.md:924-931), FOCUS17 map 44 px (FINDINGS.md:979), FOCUS26/27"
   },
@@ -19573,7 +19591,7 @@
    ],
    "excludes": [],
    "group": "experimental",
-   "read_at": "helix-floor/floor/build_floor2.py:1217",
+   "read_at": "helix-floor/floor/build_floor2.py:1222",
    "offline_evidence": "",
    "floor_evidence": "44 in FOCUS26/27"
   },
@@ -19789,10 +19807,10 @@
    ],
    "excludes": [],
    "group": "experimental",
-   "read_at": "helix-floor/floor/build_floor2.py:1217-1219",
+   "read_at": "helix-floor/floor/build_floor2.py:1222-1224",
    "offline_evidence": "",
    "floor_evidence": "",
-   "set_by": "read through a loop variable, os.environ.get(name), at build_floor2.py:1217-1219"
+   "set_by": "read through a loop variable, os.environ.get(name), at build_floor2.py:1222-1224"
   },
   {
    "name": "NAM_DSP_OPT_WITHOUT",
@@ -19803,10 +19821,10 @@
    ],
    "excludes": [],
    "group": "experimental",
-   "read_at": "helix-floor/floor/build_floor2.py:1217-1219",
+   "read_at": "helix-floor/floor/build_floor2.py:1222-1224",
    "offline_evidence": "",
    "floor_evidence": "",
-   "set_by": "read through a loop variable, os.environ.get(name), at build_floor2.py:1217-1219"
+   "set_by": "read through a loop variable, os.environ.get(name), at build_floor2.py:1222-1224"
   },
   {
    "name": "NAM_MAX_STEADY",
@@ -19884,7 +19902,7 @@
    "needs": [],
    "excludes": [],
    "group": "test-image",
-   "read_at": "helix-floor/floor/build_floor2.py:1088",
+   "read_at": "helix-floor/floor/build_floor2.py:1093",
    "offline_evidence": "",
    "floor_evidence": "meter images 2026-11-06/07 (FINDINGS.md:632,705); 88762000 on the test Floor 2026-11-29",
    "set_by": "CLI argument of build_floor2.py (argv), not an environment variable"
@@ -19896,7 +19914,7 @@
    "needs": [],
    "excludes": [],
    "group": "test-image",
-   "read_at": "helix-floor/floor/build_floor2.py:1005",
+   "read_at": "helix-floor/floor/build_floor2.py:1010",
    "offline_evidence": "fn_meter_proof.py (simulator: same work, exact frames, window = release + 4)",
    "floor_evidence": "",
    "set_by": "build_floor2.py --meter with F sets it for the images stages (images_stage_env); read in fn6_relink.py and fn6b_f0l.py"
@@ -19908,7 +19926,7 @@
    "needs": [],
    "excludes": [],
    "group": "test-image",
-   "read_at": "helix-floor/floor/build_floor2.py:1087",
+   "read_at": "helix-floor/floor/build_floor2.py:1092",
    "offline_evidence": "",
    "floor_evidence": "diag v1-v4 2026-11-02/03 (FINDINGS.md:571-586)",
    "set_by": "CLI argument of build_floor2.py (argv), not an environment variable"
@@ -19920,7 +19938,7 @@
    "needs": [],
    "excludes": [],
    "group": "test-image",
-   "read_at": "helix-floor/floor/build_floor2.py:1089",
+   "read_at": "helix-floor/floor/build_floor2.py:1094",
    "offline_evidence": "",
    "floor_evidence": "",
    "set_by": "CLI argument of build_floor2.py (argv), not an environment variable"
@@ -19932,7 +19950,7 @@
    "needs": [],
    "excludes": [],
    "group": "test-image",
-   "read_at": "helix-floor/floor/build_floor2.py:1090",
+   "read_at": "helix-floor/floor/build_floor2.py:1095",
    "offline_evidence": "",
    "floor_evidence": "PROFILE PAIR 2026-11-11 (FINDINGS.md:826)",
    "set_by": "CLI argument of build_floor2.py (argv), not an environment variable"
@@ -19944,7 +19962,7 @@
    "needs": [],
    "excludes": [],
    "group": "test-image",
-   "read_at": "helix-floor/floor/build_floor2.py:1091",
+   "read_at": "helix-floor/floor/build_floor2.py:1096",
    "offline_evidence": "",
    "floor_evidence": "PROFILE 2 2026-11-08 c1fb07a6 (FINDINGS.md:757)",
    "set_by": "CLI argument of build_floor2.py (argv), not an environment variable"
@@ -19956,7 +19974,7 @@
    "needs": [],
    "excludes": [],
    "group": "test-image",
-   "read_at": "helix-floor/floor/build_floor2.py:1092",
+   "read_at": "helix-floor/floor/build_floor2.py:1097",
    "offline_evidence": "",
    "floor_evidence": "2026-11-10 (FINDINGS.md:801)",
    "set_by": "CLI argument of build_floor2.py (argv), not an environment variable"
@@ -19968,7 +19986,7 @@
    "needs": [],
    "excludes": [],
    "group": "test-image",
-   "read_at": "helix-floor/floor/build_floor2.py:1093",
+   "read_at": "helix-floor/floor/build_floor2.py:1098",
    "offline_evidence": "",
    "floor_evidence": "CH1_METER hangs the Floor 2026-11-06 (FINDINGS.md:687)",
    "set_by": "CLI argument of build_floor2.py (argv), not an environment variable"
@@ -19980,7 +19998,7 @@
    "needs": [],
    "excludes": [],
    "group": "test-image",
-   "read_at": "helix-floor/floor/build_floor2.py:1073",
+   "read_at": "helix-floor/floor/build_floor2.py:1078",
    "offline_evidence": "",
    "floor_evidence": "hybrid failed 2026-11-07 (stage_main.py:129-130)",
    "set_by": "CLI argument of build_floor2.py (argv), not an environment variable"
@@ -19994,7 +20012,7 @@
    ],
    "excludes": [],
    "group": "tool",
-   "read_at": "helix-floor/floor/build_floor2.py:1222",
+   "read_at": "helix-floor/floor/build_floor2.py:1227",
    "offline_evidence": "test_fn_release.py (test_store_dsp_opt)",
    "floor_evidence": "",
    "set_by": "CLI argument of build_floor2.py (argv), not an environment variable"
@@ -20782,7 +20800,7 @@
    "needs": [],
    "excludes": [],
    "group": "tool",
-   "read_at": "helix-floor/floor/build_floor2.py:1082",
+   "read_at": "helix-floor/floor/build_floor2.py:1087",
    "offline_evidence": "test_fn_release.py",
    "floor_evidence": ""
   },
@@ -20793,7 +20811,7 @@
    "needs": [],
    "excludes": [],
    "group": "everyday",
-   "read_at": "helix-floor/floor/build_floor2.py:982",
+   "read_at": "helix-floor/floor/build_floor2.py:987",
    "offline_evidence": "test_stage_metro.py, test_metro_core.py, test_metro_boot.py",
    "floor_evidence": "ran on one Helix Floor (2026-12-18, MNLFI and the mix with no options: the click, the mode, the buttons, again after a restart; on MNLFI also every sound, setting and Click To, a power cut, HX Edit backup and restore, and Restore Global Settings)",
    "set_by": "build_floor2.py --mix (MIX_BASE_ENV) and the web builder's worker (BASE_ENV); METRONOME=0 in the shell builds a --mix without it, to compare with; read as os.environ.get(\"METRONOME\") in build_floor2.py, stage_full.py, stage_main.py and metro_settings.py"
@@ -20833,7 +20851,7 @@
    "needs": [],
    "excludes": [],
    "group": "everyday",
-   "read_at": "helix-floor/floor/build_floor2.py:958",
+   "read_at": "helix-floor/floor/build_floor2.py:963",
    "offline_evidence": "test_stage_browse.py, test_browse_boot.py, test_browse_core.py, test_browse_presets.py, test_browse_draw.py, tests/test_floor_settings_browse.py",
    "floor_evidence": "none",
    "set_by": "build_floor2.py --mix (MIX_BASE_ENV) and the web builder's worker (BASE_ENV); BROWSE=0 in the shell builds a --mix without it, to compare with; read as os.environ.get(\"BROWSE\") in build_floor2.py, browse_settings.py (wanted, which the stages ask)"
@@ -20891,7 +20909,7 @@
    "needs": [],
    "excludes": [],
    "group": "experimental",
-   "read_at": "helix-floor/floor/build_floor2.py:1236",
+   "read_at": "helix-floor/floor/build_floor2.py:1241",
    "offline_evidence": "test_amp_list.py, test_amp_list_live.py, test_nam_rail.py",
    "floor_evidence": "the kinds, tab filter and same-type pick on a Floor with NAM_VIOLET (2026-12-17/18, image c2eff10d)",
    "set_by": "build_floor2.py --mix (mix_env, NAM_FEATURES) and the web builder's worker (NAM_FEATURES) for a mix with F and L; =0 in the shell builds such a mix without it and what needs it (nam_features_off), to compare with; =1 on another mix or without --mix is refused up front (NAM_FEATURES_NEED)"
@@ -20914,7 +20932,7 @@
    "needs": [],
    "excludes": [],
    "group": "experimental",
-   "read_at": "helix-floor/floor/build_floor2.py:1252",
+   "read_at": "helix-floor/floor/build_floor2.py:1257",
    "offline_evidence": "test_full_note.py",
    "floor_evidence": "none yet",
    "set_by": "build_floor2.py --mix (mix_env, NAM_FEATURES) and the web builder's worker (NAM_FEATURES) for a mix with F and L; =0 in the shell builds such a mix without it and what needs it (nam_features_off), to compare with; =1 on another mix or without --mix is refused up front (NAM_FEATURES_NEED)"
@@ -20926,7 +20944,7 @@
    "needs": [],
    "excludes": [],
    "group": "experimental",
-   "read_at": "helix-floor/floor/build_floor2.py:1263",
+   "read_at": "helix-floor/floor/build_floor2.py:1268",
    "offline_evidence": "test_path_note.py",
    "floor_evidence": "none yet",
    "set_by": "read from the shell by build_floor2.py --mix (MIX_KEEP)"
@@ -20938,7 +20956,7 @@
    "needs": [],
    "excludes": [],
    "group": "experimental",
-   "read_at": "helix-floor/floor/build_floor2.py:1235",
+   "read_at": "helix-floor/floor/build_floor2.py:1240",
    "offline_evidence": "test_nam_violet.py, test_nam_rail.py",
    "floor_evidence": "on a Floor 2026-12-17 (image eb75e2d1) and with the tab filter 2026-12-18 (c2eff10d)",
    "set_by": "build_floor2.py --mix (mix_env, NAM_FEATURES) and the web builder's worker (NAM_FEATURES) for a mix with F and L; =0 in the shell builds such a mix without it and what needs it (nam_features_off), to compare with; =1 on another mix or without --mix is refused up front (NAM_FEATURES_NEED)"
@@ -20950,7 +20968,7 @@
    "needs": [],
    "excludes": [],
    "group": "experimental",
-   "read_at": "helix-floor/floor/build_floor2.py:1260",
+   "read_at": "helix-floor/floor/build_floor2.py:1265",
    "offline_evidence": "test_version_knob.py, test_version_knob_knob3.py",
    "floor_evidence": "none yet",
    "set_by": "build_floor2.py --mix (mix_env, NAM_FEATURES) and the web builder's worker (NAM_FEATURES) for a mix with F and L; =0 in the shell builds such a mix without it and what needs it (nam_features_off), to compare with; =1 on another mix or without --mix is refused up front (NAM_FEATURES_NEED)"
@@ -21198,7 +21216,7 @@
    "group": "experimental",
    "read_at": "helix-floor/floor/stage_sidechain.py:75",
    "offline_evidence": "tests/test_floor_sidechain.py",
-   "floor_evidence": ""
+   "floor_evidence": "2026-12-25 passed in the unit session's build KCO1 (KCO_TEST1.md)"
   },
   {
    "name": "NAM_KEY_ENVF",
@@ -21215,7 +21233,7 @@
    "group": "experimental",
    "read_at": "helix-floor/floor/stage_sidechain.py:67",
    "offline_evidence": "tests/test_floor_sidechain.py",
-   "floor_evidence": "2026-12-25 the keys work in the unit session's build EFK2; Key = Self differs from stock on very low lows (KCO_TEST1.md); the unit hung once with it, cause unknown (LISTEN_FIX_2026-12-25.md)"
+   "floor_evidence": "2026-12-25 passed in the unit session's builds EFK2 (the keys) and KCO1 (Key = Self against stock, with NAM_KEY_CUT_OFF; KCO_TEST1.md); the unit hung once with EFK2, cause unknown (LISTEN_FIX_2026-12-25.md)"
   },
   {
    "name": "NAM_KEY_SWELL",
@@ -21266,7 +21284,7 @@
    "group": "experimental",
    "read_at": "helix-floor/floor/stage_sidechain.py:70",
    "offline_evidence": "tests/test_floor_sidechain.py",
-   "floor_evidence": ""
+   "floor_evidence": "2026-12-25 passed in the unit session's build KCA1 (RKK_TEST1.md)"
   },
   {
    "name": "NAM_KEY_KINKY",
@@ -21283,7 +21301,7 @@
    "group": "experimental",
    "read_at": "helix-floor/floor/stage_sidechain.py:71",
    "offline_evidence": "tests/test_floor_sidechain.py",
-   "floor_evidence": ""
+   "floor_evidence": "2026-12-25 passed in the unit session's build KCA1 (RKK_TEST1.md)"
   },
   {
    "name": "NAM_KEY_STUDIO",
@@ -21300,7 +21318,7 @@
    "group": "experimental",
    "read_at": "helix-floor/floor/stage_sidechain.py:72",
    "offline_evidence": "tests/test_floor_sidechain.py",
-   "floor_evidence": ""
+   "floor_evidence": "2026-12-25 passed in the unit session's build KCA1 (LRS_TEST1.md)"
   },
   {
    "name": "NAM_KEY_SQUEEZE",
@@ -21317,7 +21335,7 @@
    "group": "experimental",
    "read_at": "helix-floor/floor/stage_sidechain.py:73",
    "offline_evidence": "tests/test_floor_sidechain.py",
-   "floor_evidence": ""
+   "floor_evidence": "2026-12-25 passed in the unit session's build KCA1 (LRS_TEST1.md)"
   },
   {
    "name": "NAM_KEY_3BAND",
@@ -21334,6 +21352,57 @@
    "group": "experimental",
    "read_at": "helix-floor/floor/stage_sidechain.py:74",
    "offline_evidence": "tests/test_floor_sidechain.py",
+   "floor_evidence": "2026-12-25 passed in the unit session's build TBA1 (TBC_TEST1.md)"
+  },
+  {
+   "name": "NAM_KEY_DELAY",
+   "default": "off",
+   "what": "Ducked Delay Key, mono and stereo, in the new folder Delay -> Sidechain (ODT_TEST1.md): copies of the stock composites (0x6000e5, 0x600039); the key turns the repeats down; its cuts are called Key Low Cut and Key High Cut; the two hidden tempo sync values stay last and move to slots 17 / 18; preset ids 431 / 434 of the stock Legacy models Screamer / Tube Drive (confirmed by the owner); DSP costs 431 / 648; Listen = value 14 / 15. No DSP code",
+   "needs": [
+    "NAM_SIDECHAIN",
+    "NAM_KEY_PAIRS",
+    "NAM_TABLES_SDRAM"
+   ],
+   "excludes": [
+    "NAM_555"
+   ],
+   "group": "experimental",
+   "read_at": "helix-floor/floor/stage_sidechain.py:76",
+   "offline_evidence": "tests/test_floor_sidechain.py",
+   "floor_evidence": ""
+  },
+  {
+   "name": "NAM_KEY_TRANSIENT",
+   "default": "off",
+   "what": "Transient Shaper Key, mono and stereo (ODT_TEST1.md): a finished stock model that no menu shows (composites 0x600139, 0x60009b); the key feeds its envelopes; it takes the hidden model's own preset ids 586 / 587 (confirmed by the owner); DSP costs 2295 / 4150; Listen = value 9. No DSP code",
+   "needs": [
+    "NAM_SIDECHAIN",
+    "NAM_KEY_PAIRS",
+    "NAM_TABLES_SDRAM"
+   ],
+   "excludes": [
+    "NAM_555"
+   ],
+   "group": "experimental",
+   "read_at": "helix-floor/floor/stage_sidechain.py:77",
+   "offline_evidence": "tests/test_floor_sidechain.py",
+   "floor_evidence": ""
+  },
+  {
+   "name": "NAM_KEY_OPTO",
+   "default": "off",
+   "what": "Ampeg Opto Comp Key, mono and stereo (ODT_TEST1.md): copies of the stock composites (0x60014d, 0x6000ae); the key goes in at the block's input with its own copy of the Compression gain on the same knob; a detector per side in stereo, as stock; preset ids 428 / 429 of the stock Legacy models Octave Fuzz / Overdrive (confirmed by the owner); DSP costs 755 / 1170; Listen = value 7. No DSP code",
+   "needs": [
+    "NAM_SIDECHAIN",
+    "NAM_KEY_PAIRS",
+    "NAM_TABLES_SDRAM"
+   ],
+   "excludes": [
+    "NAM_555"
+   ],
+   "group": "experimental",
+   "read_at": "helix-floor/floor/stage_sidechain.py:75",
+   "offline_evidence": "tests/test_floor_sidechain.py",
    "floor_evidence": ""
   },
   {
@@ -21345,7 +21414,7 @@
    "group": "experimental",
    "read_at": "helix-floor/floor/build_floor2.py:96",
    "offline_evidence": "tests/test_floor_sidechain.py",
-   "floor_evidence": ""
+   "floor_evidence": "2026-12-25 passed in the unit session's build TBA1: left and right equal (TBC_TEST1.md); the fault itself was not measured without the fix"
   }
  ],
  "stages": [
@@ -21361,7 +21430,7 @@
    "order": 1,
    "script": "build_floor2.py flag gates",
    "entry_changed": [],
-   "what": "NAM_PEDAL needs PAIR+NOSENT; NAM_LAYERS needs PEDAL (build_floor2.py:988-993)",
+   "what": "NAM_PEDAL needs PAIR+NOSENT; NAM_LAYERS needs PEDAL (build_floor2.py:993-998)",
    "self_checks": "sys.exit",
    "in_builder": false
   },

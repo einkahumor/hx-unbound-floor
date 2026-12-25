@@ -101,12 +101,14 @@ def main():
     #    NAM_KEY_COMP: Deluxe Comp Key, Listen = 10; NAM_KEY_ENVF: Mutant / Mystery Filter Key 10, Autofilter Key 14;
     #    NAM_KEY_SWELL: Autoswell Key 9; NAM_KEY_HORIZON: Horizon Gate Key 7; NAM_KEY_ROCHESTER:
     #    Rochester Comp Key 11; NAM_KEY_KINKY: Kinky Comp Key 8; NAM_KEY_STUDIO: LA Studio
-    #    Comp Key 9; NAM_KEY_SQUEEZE: Red Squeeze Key 6; NAM_KEY_3BAND: 3-Band Comp Key 15, Stereo 16)
+    #    Comp Key 9; NAM_KEY_SQUEEZE: Red Squeeze Key 6; NAM_KEY_3BAND: 3-Band Comp Key 15, Stereo 16; NAM_KEY_OPTO:
+    #    Ampeg Opto Comp Key 7; NAM_KEY_TRANSIENT: Transient Shaper Key 9; NAM_KEY_DELAY: Ducked Delay Key 14, Stereo 15)
     hg = lt.MODELS
     HG = hg[0][1]                                      # Hard Gate Key's preset id (382)
     listen = {"HardGate": 8, "NoiseGate": 6, "DeluxeComp": 10, "MutantFilter": 10, "MysterFilter": 10, "AutoFilter": 14,
               "AutoSwell": 9, "HorizonGate": 7, "RochesterComp": 11, "KinkyComp": 8,
-              "LAStudioComp": 9, "RedSqueeze": 6, "3BandCompKeyMono": 15, "3BandCompKeyStereo": 16}
+              "LAStudioComp": 9, "RedSqueeze": 6, "3BandCompKeyMono": 15, "3BandCompKeyStereo": 16, "OptoComp": 7,
+              "TransientShaper": 9, "DuckedDelayKeyMono": 14, "DuckedDelayKeyStereo": 15}
     assert hg[0][1:] == (HG, 8) and all([i] == [v for k, v in listen.items() if k in n] for n, _, i in hg)
     OTHER = next(p for p in range(HG + 1, 0x10000) if p not in [r[1] for r in hg])   # a model not in the table
     blocks = {0: model_item(HG, 9, 8, 0), 3: model_item(HG, 9, 8, 1), 4: model_item(OTHER, 9),
@@ -198,6 +200,17 @@ def main():
     for blk, b, hit in ((0, 15, True), (0, 14, False), (1, 16, True), (1, 15, False), (2, 16, False)):
         for val in (on_i, on_f):
             got, _ = run(sbs, blk, param(b=b), val, sb, result=blk)
+            assert got == (val[:1] + bytes(4) if hit else val), (blk, b, val, got)
+            ok += 1
+    # 1j. a NAM_KEY_OPTO + NAM_KEY_TRANSIENT + NAM_KEY_DELAY build. Ducked Delay Key's Listen has two values after it (tempo sync)
+    sos = sbs + [("HD2_CompressorOptoCompKeyMono", 428, 7), ("HD2_CompressorTransientShaperKeyStereo", 587, 9),
+                 ("HD2_DelayDuckedDelayKeyMono", 431, 14), ("HD2_DelayDuckedDelayKeyStereo", 434, 15)]
+    so = {0: model_item(428, 8, 7, 1), 1: model_item(587, 10, 9, 1), 2: model_item(431, 17, 14, 1), 3: model_item(434, 18, 15, 1),
+          4: model_item(77, 17, 14, 1)}
+    for blk, b, hit in ((0, 7, True), (0, 6, False), (1, 9, True), (1, 8, False), (2, 14, True), (2, 15, False), (2, 16, False),
+                        (3, 15, True), (3, 14, False), (3, 17, False), (4, 14, False)):
+        for val in (on_i, on_f):
+            got, _ = run(sos, blk, param(b=b), val, so, result=blk)
             assert got == (val[:1] + bytes(4) if hit else val), (blk, b, val, got)
             ok += 1
     # 2. several models: each block's own Listen index only

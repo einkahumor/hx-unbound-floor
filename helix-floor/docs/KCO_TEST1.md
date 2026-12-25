@@ -1,7 +1,8 @@
 # KCO1: the key's Low Cut and High Cut really off at Off (`NAM_KEY_CUT_OFF=1`)
 
-Status: **built offline, not flashed.** Needs `NAM_KEY_PAIRS=1`. The owner's OK 2026-12-25: KCO1 may be flashed after the hang test
-(`LISTEN_FIX_2026-12-25.md`). If the hang comes from the filter blocks, that is fixed first. KCA1 may follow once KCO1 has passed (the owner, 2026-12-25).
+Status: **KCO1 and KCA1 passed on the unit 2026-12-25**, in the other session's builds (`eaa5b452`, `a6fa1c3e`): Mutant and Autofilter Key with
+Self equal stock to 0.0 dB on noise from 5 Hz. Results: `SIDECHAIN_REPORT_2026-12-25.md`. Not run: Mystery Filter and Hard Gate in the
+noise comparison, saved cuts after a power cycle. Needs `NAM_KEY_PAIRS=1`.
 
 | Tag | Flags | MD5 |
 |---|---|---|

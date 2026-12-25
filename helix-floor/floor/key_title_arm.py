@@ -20,7 +20,7 @@ C. ICON_SITE 0x280ac1f0: `ldr r2, [pc, #0x160] ('Ster'); ldr r3, [sp, #0x64]; cm
    icon: picture 0x200 / 0x201, then the function's end); any other block -> the stock 4 instructions: r2 = 'Ster',
    r3 = [sp+0x64], then 0x280ac52e if equal, else 0x280ac1fa (which compares r3 with the next name).
 
-Registers: T changes r0, r2, r3 and ip, which the stock call there loses too. C changes r1..r3 and the flags; on the stock paths
+Registers: T changes r0, r2, r3 and ip (with more than MAX_COMPARES blocks r1 too), which the stock call there loses too. C changes r1..r3 and the flags; on the stock paths
 it leaves r2 and r3 as stock does (r1 was lost to the call before the site; r0, that call's result, is kept). No
 stack. Both caves are position independent (stage_main.key_modules: seg2's Entry 2 copy, in reach of the bl).
 """
@@ -57,12 +57,37 @@ def groups(titles):
     return list(out.items())
 
 
+def ldr(rt, rn, off): assert off % 4 == 0 and off < 128; return sg._t16(0x6800 | off << 4 | rn << 3 | rt)      # ldr rt, [rn, #off]
+
+
+# Up to 26 blocks (TBA1): a compare per preset id, as passed on the unit. More: their texts and branches are out of reach
+# (1020 and 256 bytes), so the id is searched in a table of rows (preset id, the way from the row to its title).
+MAX_COMPARES, ROW = 26, 8
+
+
+def _find_title(a, grp):
+    """r3 = the preset id -> r0 = its title, or the stock name (sb). Flags and r1, r2 lost."""
+    n = sum(len(pids) for _, pids in grp)
+    a.adr(1, "row0_0")
+    a.raw(sg.movs(2, n))
+    a.label("t_loop")
+    a.raw(ldr(0, 1, 0)); a.raw(eg.cmp_reg(0, 3)); a.bcc(EQ, "t_found")
+    a.raw(sg.addsi(1, ROW)); a.raw(lt.subsi(2, 1)); a.bcc(sg.Asm.NE, "t_loop")
+    a.raw(sg.mov(0, SB)); a.bcc(EQ, "t_call")                            # (r2 = 0, and mov keeps the flags)
+    a.label("t_found")
+    a.raw(ldr(0, 1, 4)); a.raw(lt.add_reg(0, 1))
+
+
 def _program(titles, icon_pids):
     a = lt.Asm()
     a.label("T")
     a.raw(ldrw_pid(3))
     grp = groups(titles)
-    if len(grp) == 1:
+    table = len(titles) > MAX_COMPARES
+    if table:
+        _find_title(a, grp)
+        a.label("t_call")
+    elif len(grp) == 1:
         for p in grp[0][1]:
             a.raw(sg.movw(2, p)); a.raw(eg.cmp_reg(3, 2)); a.bcc(EQ, "t_ours")
         a.ldr_lit(PC, "set_text")                                        # the stock name (r0), the stock return (lr)
@@ -92,6 +117,11 @@ def _program(titles, icon_pids):
         for name, va in (("not_ster", NOT_STER), ("ster_path", STER_PATH), ("stereo_icon", STEREO_ICON)):
             a.word(name, va | 1)
         a.word("ster", STER)
+    if table:                                                            # (the texts follow the rows: words, no gaps)
+        rows = [(p, j) for j, (_, pids) in enumerate(grp) for p in pids]
+        for k, (p, j) in enumerate(rows):
+            a.word(f"row{k}_0", p)
+            a.word(f"row{k}_1", ROW * (len(rows) - k) + TEXT_LEN * j)
     for j, (s, _) in enumerate(grp):
         text = s.encode("latin1").ljust(TEXT_LEN, b"\0")
         for k in range(0, TEXT_LEN, 4):
