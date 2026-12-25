@@ -46,15 +46,18 @@ if os.environ.get("NAM_KEY_ENVF") == "1":
 # NAM_KEY_SWELL=1: Autoswell Key, 6 stock values -> Listen = value 9. NAM_KEY_HORIZON=1: Horizon Gate Key, 4 -> 7.
 # NAM_KEY_ROCHESTER=1: Rochester Comp Key, 8 -> 11. NAM_KEY_KINKY=1: Kinky Comp Key, 5 -> 8.
 # NAM_KEY_STUDIO=1: LA Studio Comp Key, 6 -> 9. NAM_KEY_SQUEEZE=1: Red Squeeze Key, 3 -> 6.
+# NAM_KEY_3BAND=1: 3-Band Comp Key, 12 -> 15; the stereo one has a Detector knob more, 13 -> 16.
 for _flag, _name, _idx, _pids in (("NAM_KEY_SWELL", "HD2_CompressorAutoSwellKey", 9, (415, 416)),
                                   ("NAM_KEY_HORIZON", "HD2_GateHorizonGateKey", 7, (430, 433)),
                                   ("NAM_KEY_ROCHESTER", "HD2_CompressorRochesterCompKey", 11, (420, 421)),
                                   ("NAM_KEY_KINKY", "HD2_CompressorKinkyCompKey", 8, (418, 419)),
                                   ("NAM_KEY_STUDIO", "HD2_CompressorLAStudioCompKey", 9, (422, 423)),
-                                  ("NAM_KEY_SQUEEZE", "HD2_CompressorRedSqueezeKey", 6, (424, 425))):
+                                  ("NAM_KEY_SQUEEZE", "HD2_CompressorRedSqueezeKey", 6, (424, 425)),
+                                  ("NAM_KEY_3BAND", "HD2_Compressor3BandCompKey", (15, 16), (426, 427))):
     if os.environ.get(_flag) == "1":
-        MODELS += [(_name + "Mono", _pids[0], _idx)] + \
-            ([(_name + "Stereo", _pids[1], _idx)] if os.environ.get("NAM_KEY_STEREO") == "1" else [])
+        _i = _idx if isinstance(_idx, tuple) else (_idx, _idx)
+        MODELS += [(_name + "Mono", _pids[0], _i[0])] + \
+            ([(_name + "Stereo", _pids[1], _i[1])] if os.environ.get("NAM_KEY_STEREO") == "1" else [])
 
 
 def body_off(idx):

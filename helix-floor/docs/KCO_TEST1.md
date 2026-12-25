@@ -6,7 +6,7 @@ Status: **built offline, not flashed.** Needs `NAM_KEY_PAIRS=1`. The owner's OK 
 | Tag | Flags | MD5 |
 |---|---|---|
 | KCO1 | EFK1 + this flag | `9e34477d` |
-| KCA1 | LRA1 (every block) + this flag | `24817ef1` |
+| KCA1 | LRA1 (every block) + this flag | `dfdd760d` (was `24817ef1`: four folder names, see `LRS_TEST1.md`) |
 
 ## The fault
 

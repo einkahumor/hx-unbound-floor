@@ -101,12 +101,12 @@ def main():
     #    NAM_KEY_COMP: Deluxe Comp Key, Listen = 10; NAM_KEY_ENVF: Mutant / Mystery Filter Key 10, Autofilter Key 14;
     #    NAM_KEY_SWELL: Autoswell Key 9; NAM_KEY_HORIZON: Horizon Gate Key 7; NAM_KEY_ROCHESTER:
     #    Rochester Comp Key 11; NAM_KEY_KINKY: Kinky Comp Key 8; NAM_KEY_STUDIO: LA Studio
-    #    Comp Key 9; NAM_KEY_SQUEEZE: Red Squeeze Key 6)
+    #    Comp Key 9; NAM_KEY_SQUEEZE: Red Squeeze Key 6; NAM_KEY_3BAND: 3-Band Comp Key 15, Stereo 16)
     hg = lt.MODELS
     HG = hg[0][1]                                      # Hard Gate Key's preset id (382)
     listen = {"HardGate": 8, "NoiseGate": 6, "DeluxeComp": 10, "MutantFilter": 10, "MysterFilter": 10, "AutoFilter": 14,
               "AutoSwell": 9, "HorizonGate": 7, "RochesterComp": 11, "KinkyComp": 8,
-              "LAStudioComp": 9, "RedSqueeze": 6}
+              "LAStudioComp": 9, "RedSqueeze": 6, "3BandCompKeyMono": 15, "3BandCompKeyStereo": 16}
     assert hg[0][1:] == (HG, 8) and all([i] == [v for k, v in listen.items() if k in n] for n, _, i in hg)
     OTHER = next(p for p in range(HG + 1, 0x10000) if p not in [r[1] for r in hg])   # a model not in the table
     blocks = {0: model_item(HG, 9, 8, 0), 3: model_item(HG, 9, 8, 1), 4: model_item(OTHER, 9),
@@ -190,6 +190,14 @@ def main():
     for blk, b, hit in ((0, 9, True), (0, 6, False), (1, 6, True), (1, 5, False), (2, 6, False)):
         for val in (on_i, on_f):
             got, _ = run(sls, blk, param(b=b), val, sl, result=blk)
+            assert got == (val[:1] + bytes(4) if hit else val), (blk, b, val, got)
+            ok += 1
+    # 1i. a NAM_KEY_3BAND build: Listen is value 15 on 3-Band Comp Key and 16 on the stereo one, whose 15 (High Cut) can be set
+    sbs = sls + [("HD2_Compressor3BandCompKeyMono", 426, 15), ("HD2_Compressor3BandCompKeyStereo", 427, 16)]
+    sb = {0: model_item(426, 16, 15, 1), 1: model_item(427, 17, 16, 1), 2: model_item(368, 17, 16, 1)}
+    for blk, b, hit in ((0, 15, True), (0, 14, False), (1, 16, True), (1, 15, False), (2, 16, False)):
+        for val in (on_i, on_f):
+            got, _ = run(sbs, blk, param(b=b), val, sb, result=blk)
             assert got == (val[:1] + bytes(4) if hit else val), (blk, b, val, got)
             ok += 1
     # 2. several models: each block's own Listen index only

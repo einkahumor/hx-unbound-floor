@@ -217,7 +217,7 @@ if __name__ == "__main__" and sys.argv[1:2] == ["--store-env"]:     # (the Full-
 # test_full_mix_env holds them equal), the letters in mixOf's order. The options STORE_MIX also has (the screen mirror, the
 # clock-stop fix, the tuner trails fix, the DSP meter and Focus View, the pictures, the names, the faster DSP code) take their values from it:
 # STORE_MIX is the one definition: the Full-only mix is the page's MNLFI (test_full_mix_is_the_store_mix).
-MIX_LETTERS = "SPMDWNLCFIVUKGXYABERJTQZOH"
+MIX_LETTERS = "SPMDWNLCFIVUKGXYABERJTQ3Z4OH"
 # Letters beside upstream's SPMNLCFIV (hx-unbound-for-all): D the DSP meter alone, W Focus View alone (M is both, as upstream
 # has it), U the USB fixes (models/usb_fix.py), K Hard Gate with a key (stage_sidechain.py), O Key Listen Output (needs K),
 # H Headphones Monitor + Return 3/4 (stage_phones_menu.py). A mix without them builds upstream's bytes.
@@ -250,6 +250,8 @@ MIX_TOGGLE_ENV = {"P": {"NAM_PEDAL": "1", "NAM_LAYERS": "1"},
                   "J": {"NAM_KEY_KINKY": "1"},     # + Kinky Comp Key (needs Y; docs/RKK_TEST1.md)
                   "T": {"NAM_KEY_STUDIO": "1"},    # + LA Studio Comp Key (needs Y; docs/LRS_TEST1.md)
                   "Q": {"NAM_KEY_SQUEEZE": "1"},   # + Red Squeeze Key (needs Y; docs/LRS_TEST1.md)
+                  "3": {"NAM_KEY_3BAND": "1"},     # + 3-Band Comp Key (needs Y; docs/TBC_TEST1.md)
+                  "4": {"NAM_3BAND_FIX": "1"},     # Line 6's fault in the stock stereo 3-Band Comp (docs/TBC_TEST1.md)
                   "Z": {"NAM_KEY_CUT_OFF": "1"},   # the key's cuts out of the graph at Off (needs Y; docs/KCO_TEST1.md)
                   "O": {"NAM_KEY_LISTEN_OUT": "1"},
                   "H": {"NAM_PHONES_MENU": "1"},
@@ -337,7 +339,7 @@ def mix_check(mix):
         sys.exit(NOT_WITH_FULL)
     if "G" in mix and "K" not in mix:
         sys.exit("The Noise Gate with a key needs the hard gate's key: switch both on.")
-    if set("ABERJTQZ") & set(mix) and "Y" not in mix:
+    if set("ABERJTQ3Z") & set(mix) and "Y" not in mix:
         sys.exit("Autoswell, Horizon Gate and the filters with a key need the stereo keys: switch them on too.")
     if set("XY") & set(mix) and "K" not in mix:
         sys.exit("Deluxe Comp with a key and the stereo keys need the hard gate's key: switch it on too.")
@@ -924,12 +926,12 @@ def key_flags():
     on = {k: os.environ.get("NAM_" + k) == "1" for k in ("SIDECHAIN", "KEY_FILTERS", "KEY_LISTEN", "KEY_LISTEN_OUT",
                                                          "KEY_STEREO", "KEY_TITLE", "KEY_NOISE", "KEY_COMP", "KEY_PAIRS",
                                                          "KEY_SWELL", "KEY_HORIZON", "KEY_ENVF", "KEY_ROCHESTER",
-                                                         "KEY_KINKY", "KEY_STUDIO", "KEY_SQUEEZE", "KEY_CUT_OFF")}
+                                                         "KEY_KINKY", "KEY_STUDIO", "KEY_SQUEEZE", "KEY_3BAND", "KEY_CUT_OFF")}
     for k, needs in (("KEY_FILTERS", "SIDECHAIN"), ("KEY_STEREO", "SIDECHAIN"), ("KEY_TITLE", "SIDECHAIN"),
                      ("KEY_NOISE", "SIDECHAIN"), ("KEY_COMP", "SIDECHAIN"), ("KEY_PAIRS", "KEY_LISTEN"),
                      ("KEY_SWELL", "KEY_PAIRS"), ("KEY_HORIZON", "KEY_PAIRS"), ("KEY_ENVF", "KEY_PAIRS"),
                      ("KEY_ROCHESTER", "KEY_PAIRS"), ("KEY_KINKY", "KEY_PAIRS"), ("KEY_STUDIO", "KEY_PAIRS"),
-                     ("KEY_SQUEEZE", "KEY_PAIRS"), ("KEY_CUT_OFF", "KEY_PAIRS"),
+                     ("KEY_SQUEEZE", "KEY_PAIRS"), ("KEY_3BAND", "KEY_PAIRS"), ("KEY_CUT_OFF", "KEY_PAIRS"),
                      ("KEY_LISTEN", "KEY_FILTERS"), ("KEY_LISTEN_OUT", "KEY_LISTEN")):
         assert not on[k] or on[needs], f"NAM_{k}=1 needs NAM_{needs}=1"
     return on["SIDECHAIN"], on["KEY_LISTEN"], on["KEY_LISTEN_OUT"]
@@ -1137,6 +1139,10 @@ def _main():
         fn6a_res = _fn6a_images_step(s3, b, sim)   # B3 / B4 on the staged Entry 2 (clean stage), then FN6c I1..I4
         fn6b_res = _fn6c_images_step(s3, b, fn6c_on)   # in place of FN6b's step (clean stage): image F's segment
         fn6a_models = _fn6a_models_step(s2)
+    fix3 = os.environ.get("NAM_3BAND_FIX") == "1"    # stock 3-Band Comp (stereo): Lo X Freq reaches the left low band's first
+    if fix3:                                         # filter too (stage_3band_fix.py, docs/TBC_TEST1.md); before stage_sidechain
+        bf.run(os.path.join(HERE, "stage_3band_fix.py"), s3, s3 + ".fix3")
+        os.replace(s3 + ".fix3", s3)
     if key:                                  # Dynamics -> Sidechain: Hard Gate Key, mono and stereo (stage_sidechain.py)
         bf.run(os.path.join(HERE, "stage_sidechain.py"), s3, s3 + ".sc")
         os.replace(s3 + ".sc", s3)
@@ -1306,6 +1312,8 @@ def _main():
         assert "ALL OK" in bf.run(os.path.join(TOOLS, "l6ia_verify.py"), s4)
     if key:                                  # InputTap and the Sidechain models as built, on the finished image
         bf.run(os.path.join(HERE, "stage_sidechain.py"), "--check", s4)
+    if fix3:
+        bf.run(os.path.join(HERE, "stage_3band_fix.py"), "--check", s4)
     if os.environ.get("NAM_USB_FIX") == "1":     # the USB stall and click fixes (docs/USB_FIX_MODELS.md): audio core only,
         import usb_fix_stage                 # after the metronome, which appends to that core's segment
         print(usb_fix_stage.apply_l6ia(s4, s4))
