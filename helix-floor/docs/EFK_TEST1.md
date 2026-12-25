@@ -22,7 +22,8 @@ Test NGK1 and SKP1 first: this build has everything in them.
 - **Wiring:** the taps and key filters come first, then the whole stock block. Mono: the pair's mix drives the
   envelope. Stereo: the larger of the two sides, as stock; one envelope moves both sides. No new DSP code.
 - **Needs `NAM_TABLES_SDRAM=1`:** the seg0 cave had 8 bytes left, and six models take 552 more. The model tables then live
-  in SDRAM (headnoodle's option, run on a Floor 2026-12-03, never yet with the Sidechain blocks). The code after them
+  in SDRAM (headnoodle's option, run on a Floor 2026-12-03, and with the Sidechain blocks in the NGK1 that passed
+  2026-12-25). The code after them
   keeps its addresses; Key Title's code (616 bytes) goes to the end of the tables' old place.
 
 ## Offline checks (2026-12-25, on branch `claude/pensive-wright-en0ye8`, SKP1's flags + `NAM_TABLES_SDRAM=1 NAM_KEY_ENVF=1`)
@@ -34,12 +35,13 @@ Test NGK1 and SKP1 first: this build has everything in them.
 - Every stock knob reaches the same parts as in the stock block; the guards know each block's Listen value (Autofilter: 14).
 - The six ids are in no compare or range test of the main program's code.
 - No limit on the number of models was found in the main program (879 now, 863 in stock).
-- **New territory:** the DSP graph data (Blob 0) is 0x80963 words, past 2 MB for the first time on a Floor. The buffer
+- **New territory:** the DSP graph data (Blob 0) is 0x80963 words, past 2 MB (0x80000) for the first time on a Floor
+  (SKP1: 0x7fb41). The buffer
   holds 0x92946, and the main program sends it with a 24-bit length in 512-byte pieces. The DSP's side was not read.
 
 ## Checks on the unit
 
-1. Boots (the graph data and the moved tables are read then). Filter lists a 4th folder, Sidechain, with six items; Dynamics ->
+1. Boots (the graph data is read then). Filter lists a 4th folder, Sidechain, with six items; Dynamics ->
    Sidechain still has its six. Filter -> Legacy lists five; the last one can be picked and plays.
 2. Knobs: the stock ones, then Key, Low Cut, High Cut, Key Listen: 11 on Mutant and Mystery Filter, 15 (three pages) on
    Autofilter. Titles end in "Key"; the stereo ones have the stereo icon.
@@ -51,7 +53,7 @@ Test NGK1 and SKP1 first: this build has everything in them.
    footswitch or snapshot can't turn it on.
 8. Save, reload, power-cycle. Stock blocks and NAM blocks load and play as before; the DSP meter shows sane values.
 
-**Risk: medium-high.** Bigger graph data and moved tables are both read at boot: a fault there would stop at the splash.
-If it does, flash `ad523aa8`
-next (the same build without `NAM_KEY_ENVF`): it has the moved tables but not the bigger graph data, so it shows which one.
+**Risk: medium.** The bigger graph data is read at boot: a fault there would stop at the splash, and getting out of that takes
+someone at the unit. So flash it only when the owner is there. If it stops, flash `ad523aa8` next (the same build without
+`NAM_KEY_ENVF`): it has the moved tables but smaller graph data (0x7fb41 words, as SKP1), so it shows which one it was.
 **Recovery:** the last build that passed (footswitches 6 + 12 at power-on, Line 6 Updater in Offline Mode).

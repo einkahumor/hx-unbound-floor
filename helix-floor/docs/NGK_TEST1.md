@@ -1,6 +1,8 @@
 # NGK1: Noise Gate Key, mono and stereo (`NAM_KEY_NOISE=1`)
 
-Status: **built offline, not flashed.** Tag code NGK. Owner's request 2026-12-24: more dynamics blocks with a
+Status: **passed on the unit 2026-12-25** in the other session's build (MD5 `0da8e75d`: this branch at aa201c0 merged on
+`hx-unbound-for-all-ngk`, with Headphones Monitor and `NAM_TABLES_SDRAM=1`; there Hard Gate Stereo has preset id 518, not
+383). My own build `85427284` was not flashed. Tag code NGK. Owner's request 2026-12-24: more dynamics blocks with a
 sidechain, Noise Gate first.
 
 ## What changed
@@ -19,6 +21,13 @@ sidechain, Noise Gate first.
   room for them (`add_model_with_room`).
 - The whole test suite passes with the stock file, the two slow tests included. Skipped: tests that need tools or
   files not in that container (the Stomp files, `ziglang`, `arm-none-eabi-gcc`).
+
+## Result (2026-12-25, flashed 01:31 to 01:50 UTC; reported by the session that runs the unit)
+
+- Unit checks: 25 pass, 2 skipped. Noise Gate mono and stereo: default values, titles, stereo icon, Key Listen on one block at
+  a time (with Hard Gate), Clear Listen.
+- Audio checks: 15 of 15. Noise Gate mono and stereo and Hard Gate Stereo, each keyed from Guitar, Mic, Return 1, USB 1, USB 5.
+- Not checked: Low Cut / High Cut and Key Listen by ear, save and reload, snapshots.
 
 ## Checks on the unit
 

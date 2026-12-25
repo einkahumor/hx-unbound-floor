@@ -43,6 +43,12 @@ if os.environ.get("NAM_KEY_ENVF") == "1":
     MODELS += [(f"HD2_Filter{n}Key{w}", pid, idx) for n, idx, pids in
                (("MutantFilter", 10, (449, 450)), ("MysterFilter", 10, (442, 443)), ("AutoFilter", 14, (451, 452)))
                for w, pid in zip(("Mono", "Stereo"), pids) if w == "Mono" or os.environ.get("NAM_KEY_STEREO") == "1"]
+# NAM_KEY_SWELL=1: Autoswell Key, 6 stock values -> Listen = value 9. NAM_KEY_HORIZON=1: Horizon Gate Key, 4 -> 7.
+for _flag, _name, _idx, _pids in (("NAM_KEY_SWELL", "HD2_CompressorAutoSwellKey", 9, (415, 416)),
+                                  ("NAM_KEY_HORIZON", "HD2_GateHorizonGateKey", 7, (430, 433))):
+    if os.environ.get(_flag) == "1":
+        MODELS += [(_name + "Mono", _pids[0], _idx)] + \
+            ([(_name + "Stereo", _pids[1], _idx)] if os.environ.get("NAM_KEY_STEREO") == "1" else [])
 
 
 def body_off(idx):

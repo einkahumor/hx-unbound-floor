@@ -214,7 +214,8 @@ four kinds of broken InputTap code, five of broken Key Listen code and seven of 
     0x122 bytes per id have 833 entries.
   - **Instead, ids of stock Legacy models** (`RECLAIM`; the owner 2026-12-25: legacy effects may go, the delays last).
     Deluxe Comp Key takes 435 and 436 (Vetta Comp, Vetta Juice); the envelope filters 442, 443 and 449..452 (Q Filter,
-    Seeker, Tron Down, Tron Up, Voice Box, V Tron). The stock model's Table 1 row goes and its item leaves
+    Seeker, Tron Down, Tron Up, Voice Box, V Tron); Autoswell 415 and 416 (Blue Comp, Blue Comp Treb); Horizon Gate
+    430 and 433 (Red Comp, Tube Comp). The stock model's Table 1 row goes and its item leaves
     the Legacy list, edited in place; its database entry, blob and Table 2 row stay. A preset with that model opens with
     the new one. The Legacy folders hold 107 effects (and 41 cabs). In no compare or range test of the code: 399..443,
     445..447, 449..473, 475, 658, 659, 661 (399..413 and 661 are delays). Tested: 444, 448, 474, 660, and 618..653 as a range;
@@ -236,6 +237,6 @@ four kinds of broken InputTap code, five of broken Key Listen code and seven of 
     `SKP_TEST1.md`). Needs Key Listen. New blocks are made for this one only: a `Pairs` instead of a `Front`;
   - `NAM_KEY_ENVF`: Mutant Filter, Mystery Filter and Autofilter Key in Filter -> Sidechain (built: EFK1,
     `EFK_TEST1.md`). Needs `NAM_KEY_PAIRS` and `NAM_TABLES_SDRAM`;
-  - next (the owner, 2026-12-25): Autoswell, then Horizon Gate;
+  - `NAM_KEY_SWELL`, `NAM_KEY_HORIZON`: Autoswell and Horizon Gate Key (built: AHK1, `AHK_TEST1.md`). Same needs;
   - then more keyed blocks (owner's ranking 2026-12-15: last of seven items).
 - **HX Edit:** HX Unbound's editor doesn't list Hard Gate Key yet.

@@ -757,12 +757,13 @@ def test_reclaimed_ids_are_safe(stock):
     assert [i for i in was if was[i] != now[i]] == [4 * 3 + 2]                                 # Dynamics -> Legacy
     assert was[14] == ["Tube Comp", "Red Comp", "Blue Comp", "Blue Comp Treb", "Vetta Comp", "Vetta Juice", "Boost Comp"]
     assert now[14] == [x for x in was[14] if not x.startswith("Vetta")]
-    im = sm.Image(pa.get_entry_swapped(data, 0))                                               # and the filters' six
+    im = sm.Image(pa.get_entry_swapped(data, 0))                                               # and the later models' ten
     rows = [struct.unpack('<IHHI', im.rd(im.u32(sm.TAB1_BASE_PTRS[0]) + 12 * i, 12)) for i in range(823)]
-    lays += [sc.Layout(True, True, model=m, pairs=True) for m in sc.ENVF]
+    lays += [sc.Layout(True, True, model=m, pairs=True) for m in sc.ENVF + AH_MODELS]
     assert sorted(sc.reclaimed(im, sm, db, rows, lays)) == sorted(sc.RECLAIM)
     now = menus()
     assert [i for i in was if was[i] != now[i]] == [4 * 3 + 2, 4 * 9 + 2]                      # + Filter -> Legacy
+    assert now[14] == ["Boost Comp"]                                                           # (Autoswell, Horizon Gate)
     assert set(was[38]) - set(now[38]) == {"Q Filter", "Seeker", "Tron Up", "Tron Down", "Voice Box", "V Tron"}
     assert now[38] == ["Obi Wah", "Throbber", "Slow Filter", "Spin Cycle", "Comet Trails"]
     md = capstone.Cs(capstone.CS_ARCH_ARM, capstone.CS_MODE_THUMB | capstone.CS_MODE_MCLASS)
@@ -1148,5 +1149,118 @@ def test_filter_knobs(built_ef):
         assert [g for g in got[1] if g[0] < n] == got[0] and got[0], m.name
         assert [g for g in got[1] if g[0] >= n] == [(n, it.TAP_ID, 1), (n, it.TAIL_ID, 1)] + \
             [(n + 1, sc.BIQUAD, 2)] * (1 + m.folder) + [(n + 2, sc.BIQUAD, 2)] * (1 + m.folder) + [(n + 3, -1, 0)], m.name
+        names = [p['name'] for p in pa.find_model(db, m.name)['params']]
+        assert names[m.n_src:] == ["Key", "KeyLowCut", "KeyHighCut", "KeyListen"] and len(set(names)) == len(names)
+
+
+# ---- NAM_KEY_SWELL=1 and NAM_KEY_HORIZON=1: Autoswell and Horizon Gate Key (docs/AHK_TEST1.md)
+AH_ENV = {**EF_ENV, "NAM_KEY_SWELL": "1", "NAM_KEY_HORIZON": "1"}
+AH_MODELS = [sc.SWELL, sc.SWELL_ST, sc.HORIZON, sc.HORIZON_ST]
+
+
+@pytest.fixture(scope="module")
+def built_ah(built_kp):
+    d = built_kp[0]
+    log_sc = run(FLOOR / "stage_sidechain.py", d / "s2.l6ia", d / "ah3.l6ia", env=AH_ENV)
+    log_main = run(FLOOR / "stage_main.py", d / "ah3.l6ia", d / "ah4.l6ia", env=AH_ENV)
+    run(FLOOR / "stage_sidechain.py", "--graphs", d / "ah4.l6ia", d / "ah5.l6ia", env=AH_ENV)
+    return d, log_sc, log_main
+
+
+def test_swell_horizon_models():
+    """Preset ids are fixed: presets name them."""
+    lays = [sc.Layout(True, True, True, m, True) for m in AH_MODELS]
+    assert [(m.pid, m.src_pid, m.display) for m in AH_MODELS] == [
+        (415, 361, "Autoswell Key"), (416, 362, "Autoswell Key Stereo"),
+        (430, 597, "Horizon Gate Key"), (433, 598, "Horizon Gate Key Stereo")]
+    assert [x.cost for x in lays] == [325, 415, 445, 700]
+    assert [(x.key_slot, x.listen_slot, x.n_par, x.port) for x in lays] == [(7, 10, 10, 4), (7, 10, 10, 0), (5, 8, 8, 0), (5, 8, 8, 0)]
+    assert all(x.model.cat == 3 and x.dropped == set() for x in lays) and sc.extra_table_bytes(lays) == 4 * 92
+    with pytest.raises(AssertionError):
+        sc.Layout(True, True, model=sc.SWELL)                          # the two-sided key only
+
+
+def test_swell_horizon_listen_rows():
+    out = run("-c", f"import sys; sys.path.insert(0, {str(FLOOR)!r}); import listen_table_arm as lt; print(lt.MODELS)",
+              env=AH_ENV)
+    rows = {(n, p): i for n, p, i in eval(out)}
+    for m in KP_MODELS + sc.ENVF + AH_MODELS:
+        assert rows.pop((m.name, m.pid)) == sc.Layout(True, True, model=m, pairs=True).listen_slot - 1, m.name
+    assert not rows
+
+
+def test_swell_horizon_stage_and_check(built_ah):
+    """All sixteen blocks are in their folders; no DSP code; the blocks of the SKP build as they were."""
+    import graph_lib as gl
+    import patch_amp as pa
+    d, _, log = built_ah
+    for pid, cost in ((415, 325), (416, 415), (430, 445), (433, 700)):
+        assert f"preset id {pid}, DSP cost {cost}" in log, pid
+    assert "subcategory 3 of category 3, 10 items" in log and "subcategory 3 of category 9, 6 items" in log
+    assert "preset id 433" in run(FLOOR / "stage_sidechain.py", "--check", d / "ah5.l6ia", env=AH_ENV)
+    a, wa, _, da = ef_parts(d / "kp5.l6ia")
+    b, wb, _, db_ = ef_parts(d / "ah5.l6ia")
+    assert [k for k in range(16) if pa.get_entry_swapped(a, k) != pa.get_entry_swapped(b, k)] == [0, 4, 5]
+    for m in KP_MODELS:
+        ka, kb = pa.find_model(da, m.name), pa.find_model(db_, m.name)
+        assert ka['blob_index'] == kb['blob_index'] and gl.blob(wa, ka['blob_index']) == gl.blob(wb, kb['blob_index'])
+
+
+def test_swell_horizon_signal_paths(built_ah):
+    """Autoswell's gain and Horizon Gate's level meters follow the filtered key; the audio is the block's own. Mono:
+    the sides' mix. Autoswell Stereo: L + R as stock. Horizon Gate Stereo: a chain per side, left key -> left chain."""
+    import graph_lib as gl
+    import patch_amp as pa
+    _, w, b0, db = ef_parts(built_ah[0] / "ah5.l6ia")
+    eq = lambda x: f"eq(eq({x}))"
+    meter = lambda x: f"0x23a4(eq(eq(level({x}))))"
+    for m in AH_MODELS:
+        blob = gl.blob(w, pa.find_model(db, m.name)['blob_index'])
+        comp, st, hz = blob[blob[2] + 1], m.folder, m in (sc.HORIZON, sc.HORIZON_ST)
+        on = {0, 1, 2, 3} if m is sc.SWELL else set()                  # (its stock root ports, 1 by default)
+        stock = sc.walk(b0, m.comp, ports=on)[0]
+        for key in ({"L": "kL", "R": "kR"}, "K", None):
+            a, b = (key["L"], key["R"]) if isinstance(key, dict) else (key, key) if key else ("L", "R")
+            if st:
+                hear = eq(a) if a == b else f"mix({eq(a)},{eq(b)})"
+            else:
+                hear = eq(f"mix({a},{b})" if isinstance(key, dict) else key or "L")
+            if hz:
+                own = [f"level(eq({x}))" for x in "LR"[:1 + st]]
+                want, base = own + ([meter(eq(b)), meter(eq(a))] if st else [meter(hear)]), \
+                    own + ([meter("R"), meter("L")] if st else [meter("L")])
+            else:
+                gain = lambda x: f"0x2717(eq({x}))"
+                det = f"0x2391({eq(a)},{eq(b)})" if st else hear
+                want = [f"level(0x233({x},{gain(det)}))" for x in "LR"[:1 + st]]
+                base = [f"level(0x233({x},{gain('0x2391(L,R)' if st else 'L')}))" for x in "LR"[:1 + st]]
+            assert stock == base, (m.name, stock)
+            assert sc.walk(b0, comp, key, on | {m.ports}) == (want, hear), (m.name, key)
+            assert sc.walk(b0, comp, key, on) == (want, None)
+
+
+def test_swell_horizon_knobs(built_ah):
+    """Every stock knob and meter reaches the same members as in the stock block (by type and by side); Key both taps;
+    the cuts their filters."""
+    import graph_lib as gl
+    import model_blob as mb
+    import patch_amp as pa
+    _, w, b0, db = ef_parts(built_ah[0] / "ah5.l6ia")
+    for m in AH_MODELS:
+        got, meters, n = [], [], m.n_src + 1
+        lay = sc.Layout(True, True, True, m, True)
+        back = {j + 1: k + 1 for k, j in enumerate(lay.member_move)}   # new path -> the stock one
+        for name in (m.src, m.name):
+            blob = gl.blob(w, pa.find_model(db, name)['blob_index'])
+            t, x = gl.table(b0, blob[blob[2] + 1]), mb.Blob.load(blob)
+            assert not mb.stock_rules(x)
+            old = (lambda p: p) if name == m.src else (lambda p: back.get(p, p))
+            got.append([(tuple(ss), old(p[0]) if p[0] else 0, t[p[0] - 1][6] if p[0] else -1, pid, ops)
+                        for p, pid, _, ops, ss in sc.writers_of(x)])
+            meters.append([old(x.value(x.pm[nd[0] + 1])[0]) for nd in gl.map_tables(x.pm)[0] if nd[3] == sc.READ_OP])
+        assert got[1][:len(got[0])] == got[0] and got[0], m.name
+        assert meters[0] == meters[1] == m.meters
+        assert sorted((s[0], t, pid) for s, _, t, pid, _ in got[1][len(got[0]):]) == [(n, it.TAP_ID, 1), (n, it.TAIL_ID, 1)] + \
+            [(n + 1, sc.BIQUAD, 2)] * (1 + m.folder) + [(n + 2, sc.BIQUAD, 2)] * (1 + m.folder) + [(n + 3, -1, m.ports)], m.name
         names = [p['name'] for p in pa.find_model(db, m.name)['params']]
         assert names[m.n_src:] == ["Key", "KeyLowCut", "KeyHighCut", "KeyListen"] and len(set(names)) == len(names)
