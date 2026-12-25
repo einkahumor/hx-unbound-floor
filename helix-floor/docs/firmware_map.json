@@ -16145,7 +16145,7 @@
     "NAM_555"
    ],
    "group": "experimental",
-   "read_at": "helix-floor/floor/stage_sidechain.py:75",
+   "read_at": "helix-floor/floor/stage_sidechain.py:76",
    "offline_evidence": "helix-floor/floor/test_key_title.py",
    "floor_evidence": ""
   },
@@ -16207,7 +16207,7 @@
     "NAM_555"
    ],
    "group": "experimental",
-   "read_at": "helix-floor/floor/stage_sidechain.py:74",
+   "read_at": "helix-floor/floor/stage_sidechain.py:75",
    "offline_evidence": "tests/test_floor_sidechain.py",
    "floor_evidence": ""
   },
@@ -16327,6 +16327,34 @@
    ],
    "group": "experimental",
    "read_at": "helix-floor/floor/stage_sidechain.py:73",
+   "offline_evidence": "tests/test_floor_sidechain.py",
+   "floor_evidence": ""
+  },
+  {
+   "name": "NAM_KEY_3BAND",
+   "default": "off",
+   "what": "3-Band Comp Key, mono and stereo (TBC_TEST1.md): copies of the stock composites (0x6000fe, 0x600056); the key goes through Low Cut and High Cut, then through its own copy of the crossover filters (stage_sidechain twins: same settings, same knobs), and each band feeds that band's detector; preset ids 426 / 427 of the stock Legacy models L6 Distortion / L6 Drive (confirmed by the owner); DSP costs 765 / 1440; Listen = value 15 / 16. No DSP code",
+   "needs": [
+    "NAM_SIDECHAIN",
+    "NAM_KEY_PAIRS",
+    "NAM_TABLES_SDRAM"
+   ],
+   "excludes": [
+    "NAM_555"
+   ],
+   "group": "experimental",
+   "read_at": "helix-floor/floor/stage_sidechain.py:74",
+   "offline_evidence": "tests/test_floor_sidechain.py",
+   "floor_evidence": ""
+  },
+  {
+   "name": "NAM_3BAND_FIX",
+   "default": "off",
+   "what": "A fault of Line 6's in the stock stereo 3-Band Comp (TBC_TEST1.md, stage_3band_fix.py): Lo X Freq never reached the left low band's first filter, which stayed at 1000 Hz, and reached the right one's twice. One word of blob 393. Presets with the block sound a little different on the left",
+   "needs": [],
+   "excludes": [],
+   "group": "experimental",
+   "read_at": "helix-floor/floor/build_floor2.py:96",
    "offline_evidence": "tests/test_floor_sidechain.py",
    "floor_evidence": ""
   }
