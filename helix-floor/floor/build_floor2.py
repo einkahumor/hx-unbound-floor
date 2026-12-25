@@ -217,7 +217,7 @@ if __name__ == "__main__" and sys.argv[1:2] == ["--store-env"]:     # (the Full-
 # test_full_mix_env holds them equal), the letters in mixOf's order. The options STORE_MIX also has (the screen mirror, the
 # clock-stop fix, the tuner trails fix, the DSP meter and Focus View, the pictures, the names, the faster DSP code) take their values from it:
 # STORE_MIX is the one definition: the Full-only mix is the page's MNLFI (test_full_mix_is_the_store_mix).
-MIX_LETTERS = "SPMDWNLCFIVUKGOH"
+MIX_LETTERS = "SPMDWNLCFIVUKGXYOH"
 # Letters beside upstream's SPMNLCFIV (hx-unbound-for-all): D the DSP meter alone, W Focus View alone (M is both, as upstream
 # has it), U the USB fixes (models/usb_fix.py), K Hard Gate with a key (stage_sidechain.py), O Key Listen Output (needs K),
 # H Headphones Monitor + Return 3/4 (stage_phones_menu.py). A mix without them builds upstream's bytes.
@@ -241,6 +241,8 @@ MIX_TOGGLE_ENV = {"P": {"NAM_PEDAL": "1", "NAM_LAYERS": "1"},
                   "U": {"NAM_USB_FIX": "1"},
                   "K": {k: "1" for k in ("NAM_SIDECHAIN", "NAM_KEY_FILTERS", "NAM_KEY_LISTEN", "NAM_KEY_STEREO", "NAM_KEY_TITLE")},
                   "G": {"NAM_KEY_NOISE": "1"},     # + Noise Gate Key, mono and stereo (needs K; docs/NGK_TEST1.md)
+                  "X": {"NAM_KEY_COMP": "1"},      # + Deluxe Comp Key, mono and stereo (needs K; docs/DCK_TEST1.md)
+                  "Y": {"NAM_KEY_PAIRS": "1"},     # stereo keys, the 14-item Key list (needs K; docs/SKP_TEST1.md)
                   "O": {"NAM_KEY_LISTEN_OUT": "1"},
                   "H": {"NAM_PHONES_MENU": "1"},
                   "N": {"NAM_NAMES": _STORE_ENV["NAM_NAMES"]},
@@ -327,6 +329,8 @@ def mix_check(mix):
         sys.exit(NOT_WITH_FULL)
     if "G" in mix and "K" not in mix:
         sys.exit("The Noise Gate with a key needs the hard gate's key: switch both on.")
+    if set("XY") & set(mix) and "K" not in mix:
+        sys.exit("Deluxe Comp with a key and the stereo keys need the hard gate's key: switch it on too.")
     if "O" in mix and "K" not in mix:
         sys.exit("Key Listen Output needs the hard gate with a key: switch it on too.")
     if needs_store(mix):
@@ -908,9 +912,9 @@ def main():
 def key_flags():
     """The Hard Gate Key switches, checked: (NAM_SIDECHAIN, NAM_KEY_LISTEN, NAM_KEY_LISTEN_OUT)."""
     on = {k: os.environ.get("NAM_" + k) == "1" for k in ("SIDECHAIN", "KEY_FILTERS", "KEY_LISTEN", "KEY_LISTEN_OUT",
-                                                         "KEY_STEREO", "KEY_TITLE", "KEY_NOISE")}
+                                                         "KEY_STEREO", "KEY_TITLE", "KEY_NOISE", "KEY_COMP", "KEY_PAIRS")}
     for k, needs in (("KEY_FILTERS", "SIDECHAIN"), ("KEY_STEREO", "SIDECHAIN"), ("KEY_TITLE", "SIDECHAIN"),
-                     ("KEY_NOISE", "SIDECHAIN"),
+                     ("KEY_NOISE", "SIDECHAIN"), ("KEY_COMP", "SIDECHAIN"), ("KEY_PAIRS", "KEY_LISTEN"),
                      ("KEY_LISTEN", "KEY_FILTERS"), ("KEY_LISTEN_OUT", "KEY_LISTEN")):
         assert not on[k] or on[needs], f"NAM_{k}=1 needs NAM_{needs}=1"
     return on["SIDECHAIN"], on["KEY_LISTEN"], on["KEY_LISTEN_OUT"]

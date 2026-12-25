@@ -2877,6 +2877,8 @@ Memory section's table of measured sizes. Groups:
 | `NAM_METER_HIDDEN` | everyday | off (builder W) | Focus View without the DSP meter: the meter's module is in (Focus View's code is part of it) but its bars and its settings page stay off | NAM_DSP_METER, NAM_FOCUS_VIEW | helix-floor/floor/dsp_meter.py | tests/test_floor_web_build.py (the mixes with W) |  |
 | `NAM_USB_FIX` | everyday | off (builder U) | The USB stall and click fixes in the audio core (models/usb_fix.py), on the finished image |  | helix-floor/floor/build_floor2.py | docs/USB_FIX_MODELS.md | UCF1 (stock + fixes) and USB1 (mix SPMNU), 2026-12-24: 0 stalls, 0 clicks |
 | `NAM_KEY_NOISE` | experimental | off | Noise Gate Key (NGK_TEST1.md): Noise Gate's composite (mono 0x6000ed; stereo 0x600042 with NAM_KEY_STEREO=1) with InputTap and the build's key filters / Key Listen, as … | NAM_SIDECHAIN | helix-floor/floor/stage_sidechain.py | tests/test_floor_sidechain.py |  |
+| `NAM_KEY_COMP` | experimental | off | Deluxe Comp Key (DCK_TEST1.md): Deluxe Comp's composite (mono 0x6000ca; stereo 0x60001f with NAM_KEY_STEREO=1) with a new member 1 that copies (stereo: sums) the input … | NAM_SIDECHAIN | helix-floor/floor/stage_sidechain.py | tests/test_floor_sidechain.py |  |
+| `NAM_KEY_PAIRS` | experimental | off | Stereo keys and the owner's 14-item Key list (SKP_TEST1.md): KeyTap (key_tap.py) instead of InputTap: a left tap 0x100 and a right tap 0x209 in the same dead code (57 of … | NAM_SIDECHAIN, NAM_KEY_LISTEN | helix-floor/floor/stage_sidechain.py | tests/test_floor_sidechain.py |  |
 <!-- END TABLE -->
 
 Everyday flags. "Default" is the stage's own default; the builder's value follows in brackets.
