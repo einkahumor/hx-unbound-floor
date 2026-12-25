@@ -17,7 +17,7 @@ fix (`LISTEN_FIX_2026-12-25.md`) and need `NAM_KEY_PAIRS=1` and `NAM_TABLES_SDRA
   | LA Studio Comp, Stereo | 422, 423 | Fuzz Pi, Heavy Dist | 723 (578), 1280 (1080) |
   | Red Squeeze, Stereo | 424, 425 | Jet Fuzz, Jumbo Fuzz | 1042 (897), 1423 (1223) |
 
-  (9,000 = one path.) **The owner has not confirmed these four ids yet.** They can change until presets are saved with them.
+  (9,000 = one path.) The owner confirmed these four ids on 2026-12-25.
   None of the 10 named presets on the unit uses one of them (scanned 2026-12-25; presets called "New Preset" were not opened).
 - **Distortion -> Legacy** loses those four. A preset that uses one opens with the new block in its place.
 - **The key goes in where the compressor's detector starts,** after the block's own tone filters, as in Kinky Comp Key. Key = Self is

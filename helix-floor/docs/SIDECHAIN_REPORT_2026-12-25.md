@@ -20,7 +20,7 @@ V Tron and Voice Box out of every build with Key Listen.
 the numbers of the Legacy distortions Colordrive, Facial Fuzz, Buzz Saw and Classic Dist (confirmed).
 
 After those: LA Studio Comp and Red Squeeze, mono and stereo, built offline (`LRS_TEST1.md`). They take the numbers of the Legacy
-distortions Fuzz Pi, Heavy Dist, Jet Fuzz and Jumbo Fuzz, until you say otherwise.
+distortions Fuzz Pi, Heavy Dist, Jet Fuzz and Jumbo Fuzz (confirmed).
 
 **Later the same day:** the fixed Autoswell and Horizon Gate builds passed on the Floor. The filter build's keys work, but "Off" on the
 key's Low Cut was still a 19.9 Hz filter, in every key block since KF1; fixed offline (`KCO_TEST1.md`). The Floor also hung once
@@ -159,13 +159,15 @@ script sent 8 assignments within 30 ms and the last two got lost. An older build
 - Autoswell and Horizon Gate keep the numbers of Blue Comp, Blue Comp Treb, Red Comp and Tube Comp. Dynamics > Legacy is left with
   Boost Comp only.
 - Kinky Comp and Rochester Comp keep the numbers of Buzz Saw, Classic Dist, Colordrive and Facial Fuzz.
+- LA Studio Comp and Red Squeeze keep the numbers of Fuzz Pi, Heavy Dist, Jet Fuzz and Jumbo Fuzz.
+- KCO1 (the filters with the Low Cut fix) may be flashed after the hang test. If the hang is the filters', that is fixed first.
 - The other session may flash the fixed builds: SKP1 first, then ASK1, HZK1 and EFK1. It first merges them into its own branch, where the table layout differs, and
   scans all presets for the numbers they take.
 
 ## What's next
 
 1. Find out if the hang is the filter build's (`LISTEN_FIX_2026-12-25.md`). Then KCO1 (`KCO_TEST1.md`), and KCA1 with every block.
-   Both need your OK first. Still open by sound: wahs on path 2, stereo delays, a delay next to a stereo-keyed block.
+   KCO1 has your OK, after the hang test; KCA1 needs it. Still open by sound: wahs on path 2, stereo delays, a delay next to a stereo-keyed block.
 2. By ear: Low Cut, High Cut, Key Listen. Also saving and reloading, and Key = Self next to the stock block.
 3. More blocks, if you want them (Rochester Comp, Kinky Comp, LA Studio Comp and Red Squeeze are built now):
    - hard: 3-Band Comp and Dynamix Flanger;

@@ -218,7 +218,7 @@ four kinds of broken InputTap code, five of broken Key Listen code and seven of 
     Seeker, Tron Down, Tron Up, Voice Box, V Tron); Autoswell 415 and 416 (Blue Comp, Blue Comp Treb); Horizon Gate
     430 and 433 (Red Comp, Tube Comp); Kinky Comp 418 and 419 (Buzz Saw, Classic Dist) and Rochester Comp 420 and 421
     (Colordrive, Facial Fuzz); LA Studio Comp 422 and 423 (Fuzz Pi, Heavy Dist) and Red Squeeze 424 and 425 (Jet
-    Fuzz, Jumbo Fuzz), these last four not confirmed by the owner yet. The stock model's Table 1 row goes and its item leaves
+    Fuzz, Jumbo Fuzz), all confirmed by the owner. The stock model's Table 1 row goes and its item leaves
     the Legacy list, edited in place; its database entry, blob and Table 2 row stay. A preset with that model opens with
     the new one. The Legacy folders hold 107 effects (and 41 cabs). In no compare or range test of the code: 399..443,
     445..447, 449..473, 475, 658, 659, 661 (399..413 and 661 are delays). Tested: 444, 448, 474, 660, and 618..653 as a range;

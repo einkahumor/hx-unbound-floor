@@ -1,6 +1,7 @@
 # KCO1: the key's Low Cut and High Cut really off at Off (`NAM_KEY_CUT_OFF=1`)
 
-Status: **built offline, not flashed.** Needs `NAM_KEY_PAIRS=1`.
+Status: **built offline, not flashed.** Needs `NAM_KEY_PAIRS=1`. The owner's OK 2026-12-25: KCO1 may be flashed after the hang test
+(`LISTEN_FIX_2026-12-25.md`). If the hang comes from the filter blocks, that is fixed first. KCA1 has no OK yet.
 
 | Tag | Flags | MD5 |
 |---|---|---|
