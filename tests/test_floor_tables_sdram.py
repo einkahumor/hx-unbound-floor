@@ -76,6 +76,10 @@ def test_sdram_tables_layout(monkeypatch):
     assert im.rd(HOME, 160) == t1 + t2 + lst
     built = im.rd(sm.E2_COPY[0], len(copy))
     assert hashlib.md5(built).hexdigest() == hole[2]
+    cut = bytearray(hook + t1 + t2 + lst)              # `cut` bytes fewer stay behind (NAM_KEY_ENVF's rows); same tables
+    c1, c2, cl, chole = sm.sdram_tables(sm.Image(fake_e0(copy)), cut, a1, a2, la, 100)
+    assert (c1, c2, cl) == (n1, n2, nl) and chole == (sm.CAVE + 12, sm.CAVE + 72, hole[2], 160) and hole[3] == 160
+    assert cut == bytearray(hook + bytes(60))
     assert built[:HOME - sm.E2_COPY[0]] == copy[:HOME - sm.E2_COPY[0]]
     assert built[HOME - sm.E2_COPY[0] + 160:] == copy[HOME - sm.E2_COPY[0] + 160:]
     bad = bytearray(copy)

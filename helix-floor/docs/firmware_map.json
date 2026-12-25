@@ -16145,7 +16145,7 @@
     "NAM_555"
    ],
    "group": "experimental",
-   "read_at": "helix-floor/floor/stage_sidechain.py:67",
+   "read_at": "helix-floor/floor/stage_sidechain.py:68",
    "offline_evidence": "helix-floor/floor/test_key_title.py",
    "floor_evidence": ""
   },
@@ -16192,6 +16192,23 @@
    ],
    "group": "experimental",
    "read_at": "helix-floor/floor/stage_sidechain.py:66",
+   "offline_evidence": "tests/test_floor_sidechain.py",
+   "floor_evidence": ""
+  },
+  {
+   "name": "NAM_KEY_ENVF",
+   "default": "off",
+   "what": "Mutant Filter, Mystery Filter and Autofilter Key, mono and stereo (EFK_TEST1.md): the stock envelope filters' composites (mono 0x6000dc, stereo 0x60002e) with the two KeyTaps, key filters and ListenWrite before their first member; a new folder Filter -> Sidechain; preset ids 449 / 450, 442 / 443, 451 / 452 of the stock Legacy models Tron Down / Tron Up, Q Filter / Seeker, Voice Box / V Tron (their Table 1 rows and browser items go); DSP costs 324 / 463, 326 / 461, 425 / 625; Listen = value 10, 10, 14. The tables' hole in the cave is 552 B smaller, and Key Title's code goes to its end. No DSP code",
+   "needs": [
+    "NAM_SIDECHAIN",
+    "NAM_KEY_PAIRS",
+    "NAM_TABLES_SDRAM"
+   ],
+   "excludes": [
+    "NAM_555"
+   ],
+   "group": "experimental",
+   "read_at": "helix-floor/floor/stage_sidechain.py:67",
    "offline_evidence": "tests/test_floor_sidechain.py",
    "floor_evidence": ""
   }

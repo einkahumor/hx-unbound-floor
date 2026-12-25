@@ -757,6 +757,14 @@ def test_reclaimed_ids_are_safe(stock):
     assert [i for i in was if was[i] != now[i]] == [4 * 3 + 2]                                 # Dynamics -> Legacy
     assert was[14] == ["Tube Comp", "Red Comp", "Blue Comp", "Blue Comp Treb", "Vetta Comp", "Vetta Juice", "Boost Comp"]
     assert now[14] == [x for x in was[14] if not x.startswith("Vetta")]
+    im = sm.Image(pa.get_entry_swapped(data, 0))                                               # and the filters' six
+    rows = [struct.unpack('<IHHI', im.rd(im.u32(sm.TAB1_BASE_PTRS[0]) + 12 * i, 12)) for i in range(823)]
+    lays += [sc.Layout(True, True, model=m, pairs=True) for m in sc.ENVF]
+    assert sorted(sc.reclaimed(im, sm, db, rows, lays)) == sorted(sc.RECLAIM)
+    now = menus()
+    assert [i for i in was if was[i] != now[i]] == [4 * 3 + 2, 4 * 9 + 2]                      # + Filter -> Legacy
+    assert set(was[38]) - set(now[38]) == {"Q Filter", "Seeker", "Tron Up", "Tron Down", "Voice Box", "V Tron"}
+    assert now[38] == ["Obi Wah", "Throbber", "Slow Filter", "Spin Cycle", "Comet Trails"]
     md = capstone.Cs(capstone.CS_ARCH_ARM, capstone.CS_MODE_THUMB | capstone.CS_MODE_MCLASS)
     md.skipdata = True
     for _, p, n, va, _ in im.segs:
@@ -1007,3 +1015,138 @@ def test_stock_mix_over_its_first_input(stock):
     a, b = [(k + 1) / 20 for k in range(16)], [(-1) ** k * k / 7 for k in range(16)]
     got = ns.member(pm, dm, sc.SUM, a + b, words=[0.5] * 4)
     assert got == pytest.approx([(x + y) / 2 for x, y in zip(a, b)] + b, abs=1e-6)
+
+
+# ---- NAM_KEY_ENVF=1: Mutant Filter, Mystery Filter and Autofilter Key (docs/EFK_TEST1.md)
+EF_ENV = {**KP_ENV, "NAM_KEY_ENVF": "1", "NAM_TABLES_SDRAM": "1"}
+
+
+@pytest.fixture(scope="module")
+def built_ef(built_kp):
+    d = built_kp[0]
+    log_sc = run(FLOOR / "stage_sidechain.py", d / "s2.l6ia", d / "ef3.l6ia", env=EF_ENV)
+    log_main = run(FLOOR / "stage_main.py", d / "ef3.l6ia", d / "ef4.l6ia", env=EF_ENV)
+    log_g = run(FLOOR / "stage_sidechain.py", "--graphs", d / "ef4.l6ia", d / "ef5.l6ia", env=EF_ENV)
+    return d, log_sc, log_main, log_g
+
+
+def ef_parts(path):
+    import graph_lib as gl
+    import patch_amp as pa
+    data, _ = pa.load_l6ia_from_any(str(path))
+    w = gl.e2_words(pa.get_entry_swapped(data, 5))
+    return data, w, gl.blob(w, 0), pa.parse_entry3_full(pa.get_entry_swapped(data, 4))
+
+
+def test_filter_models():
+    """Preset ids are fixed: presets name them. Key, the cuts and Listen follow the 7 or 11 stock knobs."""
+    lays = [sc.Layout(True, True, True, m, True) for m in sc.ENVF]
+    assert [(m.pid, m.src_pid, m.display) for m in sc.ENVF] == [
+        (449, 137, "Mutant Filter Key"), (450, 139, "Mutant Filter Key Stereo"), (442, 138, "Mystery Filter Key"),
+        (443, 140, "Mystery Filter Key Stereo"), (451, 300, "Autofilter Key"), (452, 301, "Autofilter Key Stereo")]
+    assert [x.cost for x in lays] == [324, 463, 326, 461, 425, 625]
+    assert [(x.key_slot, x.listen_slot, x.n_par) for x in lays] == [(8, 11, 11)] * 4 + [(12, 15, 15)] * 2
+    assert all(x.model.cat == 9 and x.dropped == set() and x.port == 0 for x in lays) and sc.MONO.cat == 3
+    assert [(c, len(x)) for c, x in sc.folders([sc.Layout(True, True, model=sc.MONO)] + lays)] == [(3, 1), (9, 6)]
+    assert sc.extra_table_bytes(lays) == 6 * 92 and sc.extra_table_bytes([sc.Layout(True, True, model=sc.COMP)]) == 0
+    with pytest.raises(AssertionError):
+        sc.Layout(True, True, model=sc.ENVF[0])                        # the two-sided key only
+
+
+def test_filter_listen_rows():
+    """The guards' table names each filter's Listen value (slot - 1)."""
+    out = run("-c", f"import sys; sys.path.insert(0, {str(FLOOR)!r}); import listen_table_arm as lt; print(lt.MODELS)",
+              env=EF_ENV)
+    rows = {(n, p): i for n, p, i in eval(out)}
+    for m in KP_MODELS + sc.ENVF:
+        assert rows.pop((m.name, m.pid)) == sc.Layout(True, True, model=m, pairs=True).listen_slot - 1, m.name
+    assert not rows
+
+
+def test_filter_stage_and_check(built_ef):
+    d, log_sc, log_main, _ = built_ef
+    for pid, cost in ((449, 324), (450, 463), (442, 326), (443, 461), (451, 425), (452, 625)):
+        assert f"preset id {pid}, DSP cost {cost}" in log_main, pid
+    assert "subcategory 3 of category 3, 6 items" in log_main and "subcategory 3 of category 9, 6 items" in log_main
+    assert "'Autofilter Key' for preset ids" not in log_main                                    # (no NAM_KEY_TITLE here)
+    assert "preset id 452" in run(FLOOR / "stage_sidechain.py", "--check", d / "ef5.l6ia", env=EF_ENV)
+
+
+def test_filter_names_follow_the_real_ones(built_ef):
+    """NAM_NAMES=real_names.csv: the stock Mutant Filter reads "Mu-Tron III", so the Sidechain one does too; the
+    Autofilter has no real name."""
+    import patch_amp as pa
+    import stage_main as sm
+    d = built_ef[0]
+    env = {**EF_ENV, "NAM_KEY_TITLE": "1", "NAM_NAMES": str(ROOT / "helix-floor" / "names" / "real_names.csv")}
+    log = run(FLOOR / "stage_main.py", d / "ef3.l6ia", d / "ef6.l6ia", env=env)
+    for text in ("'Mu-Tron III Key' for preset ids [449, 450]", "'Korg A3 Key' for preset ids [442, 443]",
+                 "'Autofilter Key' for preset ids [451, 452]"):
+        assert text in log, text
+    for path, want in (("ef4.l6ia", ["Mutant Filter Key", "Mutant Filter Key Stereo", "Mystery Filter Key",
+                                     "Mystery Filter Key Stereo", "Autofilter Key", "Autofilter Key Stereo"]),
+                       ("ef6.l6ia", ["Mu-Tron III", "Mu-Tron III Stereo", "Korg A3", "Korg A3 Stereo", "Autofilter",
+                                     "Autofilter Stereo"])):
+        im = sm.Image(pa.get_entry_swapped(pa.load_l6ia_from_any(str(d / path))[0], 0))
+        lp, lc = im.u32(sm.BLIST_PTR_TAB + 4 * 39), im.u32(sm.BLIST_CNT_TAB + 4 * 39)
+        assert [im.rd(lp + 48 * k + 14, 26).split(b"\0")[0].decode() for k in range(lc)] == want
+        assert sm.TABLES_HOME <= lp < sm.E2_COPY[1]
+
+
+def test_filters_only_add(built_ef):
+    """Against the SKP build: no DSP code; the six blocks before them as they were."""
+    import graph_lib as gl
+    import patch_amp as pa
+    d = built_ef[0]
+    a, wa, _, da = ef_parts(d / "kp5.l6ia")
+    b, wb, _, db_ = ef_parts(d / "ef5.l6ia")
+    assert [k for k in range(16) if pa.get_entry_swapped(a, k) != pa.get_entry_swapped(b, k)] == [0, 4, 5]
+    for m in KP_MODELS:
+        ka, kb = pa.find_model(da, m.name), pa.find_model(db_, m.name)
+        assert ka['blob_index'] == kb['blob_index'] and gl.blob(wa, ka['blob_index']) == gl.blob(wb, kb['blob_index'])
+
+
+def test_filter_signal_paths(built_ef):
+    """The envelope follows the filtered key (mono: the sides' mix; stereo: the larger of the two, as stock); the
+    filter works on the block's own signal; with Self all is stock but for the key filters."""
+    import graph_lib as gl
+    import patch_amp as pa
+    _, w, b0, db = ef_parts(built_ef[0] / "ef5.l6ia")
+    eq = lambda x: f"eq(eq({x}))"
+    for m in sc.ENVF:
+        blob = gl.blob(w, pa.find_model(db, m.name)['blob_index'])
+        comp, st = blob[blob[2] + 1], m.folder
+        stock = sc.walk(b0, m.comp)[0]
+        env = lambda x: f"0x40d(0x81c({x}))"
+        own = env("max(L,R)") if st else env("L")
+        assert len(stock) == 1 + st and all(own in x for x in stock)
+        for key in ({"L": "kL", "R": "kR"}, "K", None):
+            a, b = (key["L"], key["R"]) if isinstance(key, dict) else (key, key) if key else ("L", "R")
+            if st:
+                det, hear = f"max({eq(a)},{eq(b)})", eq(a) if a == b else f"mix({eq(a)},{eq(b)})"
+            else:
+                det = hear = eq(f"mix({a},{b})" if isinstance(key, dict) else key or "L")
+            want = [x.replace(own, env(det)) for x in stock]
+            assert sc.walk(b0, comp, key, {0}) == (want, hear), (m.name, key)
+            assert sc.walk(b0, comp, key) == (want, None)
+            assert all(x.count("k") + x.count("K") == 0 for x in [y.replace(env(det), "") for y in want]), m.name
+
+
+def test_filter_knobs(built_ef):
+    """Every stock knob reaches the same member types as in the stock block; Key both taps; the cuts their filters."""
+    import graph_lib as gl
+    import model_blob as mb
+    import patch_amp as pa
+    _, w, b0, db = ef_parts(built_ef[0] / "ef5.l6ia")
+    for m in sc.ENVF:
+        got, n = [], m.n_src + 1
+        for name in (m.src, m.name):
+            blob = gl.blob(w, pa.find_model(db, name)['blob_index'])
+            t, x = gl.table(b0, blob[blob[2] + 1]), mb.Blob.load(blob)
+            assert not mb.stock_rules(x)
+            got.append(sorted((s, t[p[0] - 1][6] if p[0] else -1, pid) for p, pid, _, _, ss in sc.writers_of(x) for s in ss))
+        assert [g for g in got[1] if g[0] < n] == got[0] and got[0], m.name
+        assert [g for g in got[1] if g[0] >= n] == [(n, it.TAP_ID, 1), (n, it.TAIL_ID, 1)] + \
+            [(n + 1, sc.BIQUAD, 2)] * (1 + m.folder) + [(n + 2, sc.BIQUAD, 2)] * (1 + m.folder) + [(n + 3, -1, 0)], m.name
+        names = [p['name'] for p in pa.find_model(db, m.name)['params']]
+        assert names[m.n_src:] == ["Key", "KeyLowCut", "KeyHighCut", "KeyListen"] and len(set(names)) == len(names)

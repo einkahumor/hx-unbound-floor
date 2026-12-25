@@ -239,14 +239,14 @@ def tables(im, src_ni, new_ni, n_params, xeno_ni=None, extras=(), sc_db=None):
     log.append(f"new folder '{fname}' = subcategory {nsub} of category {cat}, {len(folder_item) // 48} item(s)")
     sc_folder = None
     if sc_db is not None:                     # NAM_SIDECHAIN=1: the Sidechain/Key rows after the NAM ones, their folder
-        r1, r2, slist, sc_folder, slog = sidechain.e0_rows(im, sys.modules[__name__], sc_db, free, pids)
+        r1, r2, slists, sc_folder, slog = sidechain.e0_rows(im, sys.modules[__name__], sc_db, free, pids)
         nsc = len(sidechain.LAYS)
         assert len(r1) == 12 * nsc and len(r2) == 44 * nsc
         t1 += r1
         n1 += nsc
         t2 += r2
         n2x += nsc
-        lists.append(slist)
+        lists += slists
         log += slog
     return pids, (rd_cnt, n1 + 1, bytes(t1)), (rd2, n2 + n2x, bytes(t2)), lists, (cat, nsub, fb), log, sc_folder
 
@@ -320,19 +320,21 @@ def cost_labels(im, t1, t2, lists):
     return f"cost labels: {n} browser items, {n2} Table 2 rows"
 
 
-def sdram_tables(im, cave, a1, a2, la):
+def sdram_tables(im, cave, a1, a2, la, cut=0):
     """Move the tables just laid out in the cave (from a1 to the cave's end) to TABLES_HOME, in the same layout, and
-    leave zeros in their place. Returns the new a1, a2, la and the hole (start, end, MD5 of the Entry 2 copy as built)."""
+    leave zeros in their place, `cut` bytes fewer (what the tables hold more than the cave has room for: the modules
+    after them then sit where a build without those rows has them). Returns the new a1, a2, la and the hole (start, end,
+    MD5 of the Entry 2 copy as built, the tables' bytes)."""
     copy = im.rd(E2_COPY[0], E2_COPY[1] - E2_COPY[0])
     assert hashlib.md5(copy).hexdigest() == E2_COPY_MD5, "seg2 does not start with 3.80.0's unused copy of Entry 2"
     lo, hi = a1, CAVE + len(cave)
     blob = bytes(cave[lo - CAVE:hi - CAVE])
     assert TABLES_HOME + len(blob) <= E2_COPY[1]
     im.wr(TABLES_HOME, blob)
-    cave[lo - CAVE:hi - CAVE] = bytes(hi - lo)
+    cave[lo - CAVE:] = bytes(hi - lo - cut)
     at = TABLES_HOME - E2_COPY[0]
     built = hashlib.md5(copy[:at] + blob + copy[at + len(blob):]).hexdigest()
-    return (TABLES_HOME, TABLES_HOME + a2 - lo, [(i, c, TABLES_HOME + va - lo) for i, c, va in la], (lo, hi, built))
+    return (TABLES_HOME, TABLES_HOME + a2 - lo, [(i, c, TABLES_HOME + va - lo) for i, c, va in la], (lo, hi - cut, built, len(blob)))
 
 
 def build_e0(e0, src_ni, new_ni, n_params, xeno_ni=None, names=None, extras=(), sc_db=None):
@@ -360,11 +362,23 @@ def build_e0(e0, src_ni, new_ni, n_params, xeno_ni=None, names=None, extras=(), 
         cave += bytes((-len(cave)) & 3)
         return va
 
+    def place(data):
+        """put(), or the end of the tables' hole when the cave is full behind it (NAM_TABLES_SDRAM=1)."""
+        nonlocal hole
+        n = (len(data) + 3) & ~3
+        if not hole or CAVE + len(cave) + n <= CAVE_END:
+            return put(data)
+        lo, hi = hole[0], hole[1] - n
+        assert lo <= hi, f"the cave and its hole are full: {n} bytes for {hole[1] - lo}"
+        cave[hi - CAVE:hi - CAVE + len(data)] = data
+        hole = (lo, hi) + hole[2:]
+        return hi
+
     a1, a2 = put(t1), put(t2)
     la = [(idx, cnt, put(raw)) for idx, cnt, raw in lists]
     hole = None
     if TABLES_SDRAM:                                   # NAM_TABLES_SDRAM=1: the tables in SDRAM, a hole of zeros here
-        a1, a2, la, hole = sdram_tables(im, cave, a1, a2, la)
+        a1, a2, la, hole = sdram_tables(im, cave, a1, a2, la, sidechain.extra_table_bytes() if sc_folder else 0)
     title_base = CAVE + len(cave)
     # 555 amp: Model is knob 6, a float (ir_title knob_pids); hybrid/fx: the item is an effect, not CAT_AMP: no title
     tcode, ca, cb = (ir_title.build(title_base, [], [pid], 6) if E555 and V555 == "amp" else
@@ -422,7 +436,8 @@ def build_e0(e0, src_ni, new_ni, n_params, xeno_ni=None, names=None, extras=(), 
     if sidechain.KEY_TITLE:                            # NAM_KEY_TITLE=1 (HGT1): Sidechain/Key's title and stereo icon
         import key_title_arm                           # (key_title_arm.py; the picker names: stage_sidechain.item_name)
         assert sc_folder, "NAM_KEY_TITLE=1 needs NAM_SIDECHAIN=1"
-        ktitle = key_title_arm.apply(im, put, log, [(x.model.pid, x.model.title) for x in sidechain.LAYS],
+        ktitle = key_title_arm.apply(im, place, log, [(x.model.pid, sidechain.names_in(im, sys.modules[__name__], x.model)[2])
+                                                    for x in sidechain.LAYS],
                                      [x.model.pid for x in sidechain.LAYS if x.model.folder == 1])
     assert CAVE + len(cave) <= CAVE_END, f"cave {len(cave)} bytes, room {CAVE_END - CAVE}"
     kla = None
@@ -470,8 +485,7 @@ def build_e0(e0, src_ni, new_ni, n_params, xeno_ni=None, names=None, extras=(), 
         im.wr(BLIST_CNT_TAB + 4 * idx, struct.pack('<I', cnt))
     im.wr(SUBCAT_CNT + 4 * cat, struct.pack('<I', nsub + 1))
     im.wr(SUBCAT_NAMES + 104 * cat + 26 * nsub, fb)
-    if sc_folder:                                      # NAM_SIDECHAIN=1: Dynamics' "Sidechain/Key"
-        scat, ssub, sfb = sc_folder
+    for scat, ssub, sfb in sc_folder or ():            # NAM_SIDECHAIN=1: Dynamics' "Sidechain/Key" (NAM_KEY_ENVF: Filter's too)
         assert scat != cat
         im.wr(SUBCAT_CNT + 4 * scat, struct.pack('<I', ssub + 1))
         im.wr(SUBCAT_NAMES + 104 * scat + 26 * ssub, sfb)
@@ -575,7 +589,7 @@ def verify(e0, src_ni, new_ni, addrs, xeno_ni=None, extras=(), sc_ni=None):
         assert os.environ.get("NAM_KEY_LISTEN") != "1"
     if hole:                                           # NAM_TABLES_SDRAM: the tables inside the Entry 2 copy, zeros in the cave
         n = hole[1] - hole[0]
-        assert all(TABLES_HOME <= va < TABLES_HOME + n for va in [a1, a2] + [va for _, _, va in la])
+        assert all(TABLES_HOME <= va < TABLES_HOME + hole[3] for va in [a1, a2] + [va for _, _, va in la])
         assert not any(im.rd(hole[0], n)), "the cave hole is not zeros"
         assert hashlib.md5(im.rd(E2_COPY[0], E2_COPY[1] - E2_COPY[0])).hexdigest() == hole[2], "the Entry 2 copy"
     if filt:
@@ -614,7 +628,7 @@ def verify(e0, src_ni, new_ni, addrs, xeno_ni=None, extras=(), sc_ni=None):
     for idx, cnt, va in la:
         assert im.u32(BLIST_PTR_TAB + 4 * idx) == va and im.u32(BLIST_CNT_TAB + 4 * idx) == cnt
         mis = [struct.unpack_from('<I', im.rd(va + 48 * k, 48), 4)[0] for k in range(cnt)]
-        if nsc and idx == 4 * sidechain.FOLDER[0] + 3:  # (the Sidechain/Key folder: sidechain.check_e0 below)
+        if nsc and idx in [4 * c + 3 for c, _ in sidechain.folders()]:  # (the Sidechain/Key folder: sidechain.check_e0 below)
             continue
         if E555:                                       # (the Distortion list lost Xenomorph; NAM is in the folder)
             assert xeno_ni not in mis and (new_ni in mis or idx // 4 == 2)

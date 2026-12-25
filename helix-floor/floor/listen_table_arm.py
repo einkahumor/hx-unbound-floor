@@ -38,6 +38,11 @@ if os.environ.get("NAM_KEY_NOISE") == "1":
 if os.environ.get("NAM_KEY_COMP") == "1":
     MODELS += [("HD2_CompressorDeluxeCompKeyMono", 435, 10)] + \
         ([("HD2_CompressorDeluxeCompKeyStereo", 436, 10)] if os.environ.get("NAM_KEY_STEREO") == "1" else [])
+# NAM_KEY_ENVF=1: Mutant and Mystery Filter Key, 7 stock values -> Listen = value 10; Autofilter Key, 11 -> 14.
+if os.environ.get("NAM_KEY_ENVF") == "1":
+    MODELS += [(f"HD2_Filter{n}Key{w}", pid, idx) for n, idx, pids in
+               (("MutantFilter", 10, (449, 450)), ("MysterFilter", 10, (442, 443)), ("AutoFilter", 14, (451, 452)))
+               for w, pid in zip(("Mono", "Stereo"), pids) if w == "Mono" or os.environ.get("NAM_KEY_STEREO") == "1"]
 
 
 def body_off(idx):
