@@ -1,12 +1,14 @@
 """Does Gate Range reach both sides of the stock stereo Horizon Drive? Preset id 583 (blob 474), the mono one 582 (blob 184).
 
-  hdrive_check.py [--gate G] [--switch]
+  hdrive_check.py [--gate G] [--switch] [--reload]
 
 In Line 6's file the knob is linked to the right side's gate only (docs/HDF_TEST1.md of the sidechain work, NAM_HDRIVE_FIX). Path 1:
 USB 3/4 -> the block -> XLR, the same pink noise on USB 3 and USB 4, at levels falling into the gate; Gate Range Authentic, then
 Extended. Prints the level on XLR left and right for each, and how far Extended is below Authentic. PASS: left and right within 1 dB on both
 settings, and Extended at least 6 dB lower on both sides at some level (else the knob did nothing here). --switch: also turns Gate
-Range on the panel (knob 5) while the noise plays. The scratch preset's edit buffer only. Exit: 0 pass, 1 not, 2 stopped."""
+Range on the panel (knob 5) while the noise plays. The scratch preset's edit buffer only; --reload SAVES the stereo block on Extended
+to it (32D, which must be the empty "New Preset"), loads another preset and it again, listens, and saves it empty again.
+Exit: 0 pass, 1 not, 2 stopped."""
 import argparse
 import os
 import signal
@@ -41,9 +43,11 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--gate", type=float, default=1.0, help="the Gate knob, 0 to 1 (stock starts at 0.5, the mono block at 1)")
     ap.add_argument("--switch", action="store_true")
+    ap.add_argument("--reload", action="store_true")
     a = ap.parse_args(argv)
     import control_check as cc
     import hx_ctl
+    import saved_key_check as sk
     import unit_check as uc
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(2))
     level, made, failed = [-20.0], ac.tones, 0
@@ -100,6 +104,24 @@ def main(argv=None):
                 on = uc.path_a(u.get_blob(), 0)[0][2][4]
                 y = heard(-55)
                 print(f"583, Gate Range turned on the panel (reads {on}): {x[0]:.1f} / {x[1]:.1f} -> {y[0]:.1f} / {y[1]:.1f}", flush=True)
+            if a.reload:
+                if sk.load(u) != sk.EMPTY or sk.blocks(u):
+                    raise uc.Fail("the scratch preset is not the empty one: nothing saved")
+                empty = u.get_blob()
+                put(583, EXTENDED)
+                x = heard(-55)
+                sk.save(u, sk.NAME)
+                try:
+                    name, got = sk.load(u), sk.blocks(u)
+                    y = heard(-55)
+                finally:
+                    u.set_blob(empty)
+                    sk.save(u, sk.EMPTY)
+                    print(f"the scratch preset again: {sk.load(u)!r}, {sk.blocks(u) or 'empty'}", flush=True)
+                    u.select(sk.SETLIST, sk.PRESET)
+                ok = name == sk.NAME and got[0][0] == 583 and got[0][2][4] == EXTENDED and abs(y[0] - y[1]) <= SAME and abs(x[0] - y[0]) <= SAME
+                failed += not ok
+                print(f"{'PASS' if ok else 'FAIL'}  583 saved on Extended and loaded again: {x[0]:.1f} / {x[1]:.1f} -> {y[0]:.1f} / {y[1]:.1f}", flush=True)
         except uc.Fail as e:
             print("STOPPED:", e)
             return 2

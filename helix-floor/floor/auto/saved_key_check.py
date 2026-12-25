@@ -8,7 +8,7 @@
   saved_key_check.py restore DIR    writes the empty preset back under its old name, and compares
 
 The save is HX Edit's own (editor command 71). Key Listen is turned On on the screen before the save: it must read Off
-after a reload. Made for ODT1 (2026-12-25); HX_SAVED=dfk: DFK2's blocks instead. Exit: 0 as saved, 1 not, 2 stopped."""
+after a reload. Made for ODT1 (2026-12-25); HX_SAVED=dfk / hdf: DFK2's / HDF1's blocks instead. Exit: 0 as saved, 1 not, 2 stopped."""
 import os
 import sys
 
@@ -26,6 +26,8 @@ if os.environ.get("HX_SAVED") == "dfk":                                         
     BLOCKS = {1: (453, {1: 1, 13: 11, 14: 200.0, 15: 5000.0, 17: 9, 18: True}),   # Dynamix Flanger Key, Envelope, Speed = 1/8
               2: (587, {0: 12.0, 6: 6, 7: 100.0, 8: 8000.0}),                    # Transient Shaper Key Stereo
               4: BLOCKS[4]}
+if os.environ.get("HX_SAVED") == "hdf":                                          # HDF1's: Gate Range on Extended, stock block
+    BLOCKS = {1: (583, {3: 1.0, 4: True}), 2: (431, {0: 0.25, 11: 11, 12: 200.0}), 3: (453, {1: 1, 13: 11, 14: 200.0}), 4: BLOCKS[4]}
 
 
 def blocks(u):
