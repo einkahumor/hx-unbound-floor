@@ -451,6 +451,12 @@ HGK, HGKS = 382, 518                                  # Hard Gate Key, Hard Gate
 NGK, NGKS = 381, 605                                  # Noise Gate Key, mono and stereo (NAM_KEY_NOISE, builds since NGK1)
 DCK, DCKS = 435, 436                                  # Deluxe Comp Key, mono and stereo (NAM_KEY_COMP, SKP1; stock's Vetta
 #                                                     Comp / Juice elsewhere)
+OTHERS = {   # the later key blocks (2026-12-25): --expect name: (what, mono, stereo, parameters, Key's index, Key Listen's page, knob)
+    "swl": ("Autoswell Key (NAM_KEY_SWELL)", 415, 416, 10, 6, 2, 4),
+    "hzn": ("Horizon Gate Key (NAM_KEY_HORIZON)", 430, 433, 8, 4, 2, 2),
+    "mut": ("Mutant Filter Key (NAM_KEY_ENVF)", 449, 450, 11, 7, 2, 5),
+    "mys": ("Mystery Filter Key (NAM_KEY_ENVF)", 442, 443, 11, 7, 2, 5),
+    "aft": ("Autofilter Key (NAM_KEY_ENVF)", 451, 452, 15, 11, 3, 3)}      # (stock Legacy models have these ids elsewhere)
 HGK_KIND = 1
 HGK_PARAMS = [-50.0, -60.0, 0.01, 0.01, 0.0, 0, 19.9, 20100.0, 0]   # the picker's defaults on CE1: Open .. Level,
 #                                                    Key (int, Self), Low Cut, High Cut (Off), Key Listen (int, Off)
@@ -473,6 +479,7 @@ FEATURES = {"hgk": "Hard Gate Key and Key Listen (NAM_SIDECHAIN)",
             "ngk": "Noise Gate Key (NAM_KEY_NOISE)",
             "dck": "Deluxe Comp Key (NAM_KEY_COMP)",
             "pairs": "the 14-item Key list with stereo keys (NAM_KEY_PAIRS)",
+            **{k: v[0] for k, v in OTHERS.items()},
             "exp": "the expression pedal through the input command (NAM_INPUT_EXT)",
             "meter": "the DSP meter (NAM_DSP_METER)"}
 
@@ -924,9 +931,10 @@ def e_legacy_filters(ctx):
         shot(ctx, "e_legacy_" + ("last" if got else "first"))
         ctx.unit.events(["press:joy_press", "press:home"])
         got.append([m[0] for m in blocks(ctx).values()])
-    if got != [[442], [438]]:
-        raise Fail(f"Filter -> Legacy: first {got[0]}, last {got[1]}, expected 442 and 438 (e_legacy_*.png)")
-    return PASS, "Filter -> Legacy: first Q Filter (442), last Comet Trails (438)"
+    first = 440 if "mut" in ctx.expect else 442          # (the filters with a key take Q Filter's number and five more)
+    if got != [[first], [438]]:
+        raise Fail(f"Filter -> Legacy: first {got[0]}, last {got[1]}, expected {first} and 438 (e_legacy_*.png)")
+    return PASS, f"Filter -> Legacy: first {'Obi Wah' if first == 440 else 'Q Filter'} ({first}), last Comet Trails (438)"
 
 
 @check("E", "hgk_load", "HX Edit's add-block (command 39) puts Hard Gate Key + Hard Gate Key Stereo on path 1A; they read "
@@ -1014,9 +1022,9 @@ def e_dck(ctx):
     return other_gate(ctx, got, "dck", "comp", 3, 4, 11, 7, 5, KNOB5)
 
 
-def other_gate(ctx, got, tag, word, mono, stereo, count, key, knob, box):
+def other_gate(ctx, got, tag, word, mono, stereo, count, key, knob, box, page=2):
     """Another key block beside the hard gate in slot 1: its parameters (`count` of them, Key at `key`, then the cuts and
-    Key Listen), the titles (screens), Key Listen (knob `knob` on page 2, value in `box`) exclusive with the hard gate's."""
+    Key Listen), the titles (screens), Key Listen (knob `knob` on page `page`, value in `box`) exclusive with the hard gate's."""
     for slot in (mono, stereo):
         mid, on, params = got[slot]
         if len(params) != count or not on or params[key] != 0 or params[-1] != 0 or \
@@ -1027,9 +1035,9 @@ def other_gate(ctx, got, tag, word, mono, stereo, count, key, knob, box):
         ctx.unit.settle(0.3)                             # (NGK1's title_3 caught the screen on the way)
         shot(ctx, f"e_{tag}_title_{slot}")
 
-    def page2(slot, name):
+    def page2(slot, name):                               # (the page with Key Listen: the hard gate's is 2)
         pick(ctx, slot)
-        ctx.unit.events(["press:page_right"])
+        ctx.unit.events(["press:page_right"] * (page - 1 if slot == mono else 1))
         return shot(ctx, f"e_{tag}_{name}")
     h_off = page2(1, "0_hard_off")
     h_on = listen_on(ctx, f"e_{tag}_1_hard_on")
@@ -1048,6 +1056,23 @@ def other_gate(ctx, got, tag, word, mono, stereo, count, key, knob, box):
         raise Fail("Key Listen stayed On: " + detail)
     return PASS, (f"defaults {[round(x, 3) for x in got[mono][2][:key]]} / {[round(x, 3) for x in got[stereo][2][:key]]}; "
                   f"{word} On turned hard Off, Clear Listen cleared it ({detail})")
+
+
+def _other(tag):
+    what, mono, stereo, count, key, page, knob = OTHERS[tag]
+
+    @check("E", tag, f"{what.split(' (')[0]}: with --expect {tag}, on path 1A after the hard gates (command 39), on, {count} parameters, "
+                     "Key Self and Key Listen Off; then as E/ngk")
+    def run(ctx):
+        if tag not in ctx.expect:
+            raise Skip(f"only with --expect {tag}")
+        got = fresh(ctx, (1, HGK), (2, HGKS), (3, mono), (4, stereo))
+        return other_gate(ctx, got, tag, tag, 3, 4, count, key, knob, (135 * (knob - 1), 394, 135 * (knob - 1) + 130, 424), page)
+    return run
+
+
+for _t in OTHERS:
+    _other(_t)
 
 
 @check("E", "listen_path2", "Hard Gate Key on path 2A too (command 39, wire slot 21): Key Listen On there, then On on "
