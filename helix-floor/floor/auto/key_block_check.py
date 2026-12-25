@@ -1,18 +1,24 @@
 """The later key blocks by sound (audio_check.py's rig): does the block answer its key, only its key, and is it the stock block
 otherwise?
 
-  HX_KEYS=pairs key_block_check.py swl|hzn|mut|mys|aft ...
+  HX_KEYS=pairs key_block_check.py swl|hzn|mut|mys|aft ... [--sides]
+
+--sides: only this: one side of USB 3-4 alone on the mono block against the stereo one, at the tones' usual level and 6 dB up
+(mono) or down (stereo). The mono block hears the mean of the two sides, so one side alone counts 6 dB less.
 
 Path 1: Aux (pink noise) -> the block -> XLR. For the mono and the stereo model:
   key      Key = Guitar, then USB 3-4 one side at a time, against "no key" (every other source plays).
            Gates (Autoswell, Horizon Gate): the noise comes through with the key, 15 dB down without. Horizon Gate stereo has
-           a detector per side: USB 3 opens the left, USB 4 the right only.
+           a detector per side: USB 3 opens the left, USB 4 the right only; the mono one hears their mean and opens gradually, so
+           one side alone opens it part of the way (6 dB asked; --sides shows why, HZK2 2026-12-25).
            Filters: a band moves by 3 dB or more with the key; the other sources move nothing (1.5 dB) against silence.
   twin     Key = Self against the stock block at the same knobs: each band within 2 dB.
 The scratch preset's edit buffer only; nothing is saved. Exit: 0 all pass, 1 not, 2 stopped."""
 import argparse
 import os
 import sys
+
+import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "hx")]
@@ -34,13 +40,13 @@ def moved(a, b):
     return max(abs(x - y) for x, y in zip(a[:-1], b[:-1]))
 
 
-def judge_gate(with_key, without, sides=XLR):
+def judge_gate(with_key, without, sides=XLR, least=15):
     """sides: the outputs this key opens; the others stay as closed as without it."""
     bad = []
     for o in XLR:
         up = with_key[o][-1] - without[o][-1]
-        if (o in sides) != (up >= 15):
-            bad.append(f"{o} {up:+.0f} dB with the key, expected {'15 or more' if o in sides else 'no change'}")
+        if (o in sides) != (up >= least):
+            bad.append(f"{o} {up:+.0f} dB with the key, expected {f'{least} or more' if o in sides else 'no change'}")
     return bad
 
 
@@ -57,6 +63,7 @@ def judge_filter(with_key, without, silence):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("blocks", nargs="+", choices=list(BLOCKS))
+    ap.add_argument("--sides", action="store_true")
     a = ap.parse_args(argv)
     if PAIR not in ac.KEYS:
         ap.error("set HX_KEYS=pairs: these blocks have the 14-item Key list")
@@ -103,6 +110,25 @@ def main(argv=None):
             fl.setting(159, 2)                                 # USB 1/2 direct to 1/4", not XLR
             for tag in a.blocks:
                 kind, at, models = BLOCKS[tag]
+                if a.sides:
+                    usual, got = ac.LEVEL, {}
+                    try:
+                        for pid, _, stereo in models:
+                            put(pid, key=PAIR, at=at)
+                            for by in (1.0, 0.5 if stereo else 2.0):
+                                ac.LEVEL = usual * by
+                                for tone, o in ((LEFT, XLR[0]), (RIGHT, XLR[1])):
+                                    got[stereo, by, tone] = heard([tone])[o][-1]
+                    finally:
+                        ac.LEVEL = usual
+                    for tone in (LEFT, RIGHT):
+                        for by, half in ((1.0, 0.5), (2.0, 1.0)):
+                            m, st = got[False, by, tone], got[True, half, tone]
+                            n, bad = n + 1, abs(m - st) > 1.5
+                            failed += bad
+                            print(f"{'FAIL' if bad else 'PASS'}  {tag} {tone}: mono with the key at {20 * np.log10(by):+.0f} dB "
+                                  f"{m:.1f}, stereo at {20 * np.log10(half):+.0f} dB {st:.1f} dBFS", flush=True)
+                    continue
                 for pid, twin, stereo in models:
                     for key, sides in (("Guitar", {"Guitar": XLR}), (PAIR, {LEFT: XLR, RIGHT: XLR})):
                         if pid == 433 and key == PAIR:
@@ -112,7 +138,7 @@ def main(argv=None):
                         silence = heard([]) if kind == "filter" else None
                         for tone, outs in sides.items():
                             x = heard([tone])
-                            bad = judge_gate(x, without, outs) if kind == "gate" else judge_filter(x, without, silence)
+                            bad = judge_gate(x, without, outs, 6 if pid == 430 and key == PAIR else 15) if kind == "gate" else judge_filter(x, without, silence)
                             say(f"{pid} {tag}{' stereo' if stereo else ''}, Key {key}, {tone}", bad, ("key", x), ("no key", without))
                     ours = put(pid, key="Self", at=at)
                     x = heard([])
