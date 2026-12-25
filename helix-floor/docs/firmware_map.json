@@ -18583,7 +18583,7 @@
   "limits": "an editor request is at most 512 bytes; longer ones are cut with no error (FINDINGS.md:955; floor_poke.py:35 BULK_CHUNK = 496); hx_ctl.Channel splits to (peer_mtu or 512) - 16 (hx_ctl.py:548)",
   "firmware_side": "editor command table 0x281c927c, 20 B a command {cmd, handler, params check, 0}, filled by REGISTER 0x280ee19c (commands 0..0x7b) from the registrations 0x280ee594 (called once at boot from 0x28093404). Reply helpers: writer 0x280ed570, prefix length 0x280ed594, prefix 0x280ed5b8, prefix reset 0x280ed5dc, map head 0x280ed620; stream lock / unlock 0x10089148 / 0x10089168; no-params check 0x280f77fc",
   "stock_free_commands": "112 bl 0x280ee19c sites, 111 resolved; free in stock: 0x00(?), 0x13, 0x1d, 0x1f, 0x20, 0x26, 0x2c, 0x36, 0x37, 0x4f, 0x50, 0x51, 0x52; 0x53 is stock (cmdscan.py, STOCK)",
-  "our_registration": "only via the trampoline at 0x280ee594: the mirror's fm_regall (0x52, 0x51, 0x50) or unbound_info's ui_regall (fm_regall or its own ui_stock copy, then 0x4f); order with both: 0x52, 0x51, 0x50, 0x4f (test_unbound_info.py:209-216, EMU). 0x50 / 0x51 carry data in the seq: host sets ed.seq = wanted - 1, sends, restores (floor_input.py:46-53, floor_peek.py:38-45)",
+  "our_registration": "only via the trampoline at 0x280ee594: the mirror's fm_regall (0x52, 0x51, 0x50) or unbound_info's ui_regall (fm_regall or its own ui_stock copy, then 0x4f); order with both: 0x52, 0x51, 0x50, 0x4f (test_unbound_info.py:209-216, EMU). 0x50 / 0x51 carry data in the seq: host sets ed.seq = wanted - 1, sends, restores (floor_input.py:95-107, floor_peek.py:38-45)",
   "midi": "not a command channel of ours: auto/midi.py (winmm) CC / PC, clock 0xF8, universal identity request; no custom sysex",
   "dfu_ramboot": "Stomp only: vendor control requests 0x20..0x26 plus usb_mon 1 / 2 on device 1209:0001; not reachable on the Floor (FINDINGS.md:498, FLOOR)",
   "source": "helix-floor/floor/auto/hx/hx_dfu_reboot.py:12-29; helix-floor/floor/auto/hx/hx_ctl.py:8-16,548; helix-floor/floor/auto/hx/README.md; helix-floor/docs/FINDINGS.md:871-872,955; helix-floor/floor/screen_mirror.py:40-57",
@@ -18641,7 +18641,7 @@
    "used_by": [
     "auto/floor_input.py (tap / hold / turn / raw / scan / do)"
    ],
-   "source": "helix-floor/floor/m4/floor_mirror.s:20,120-216; helix-floor/floor/auto/floor_input.py:1-14,46-55",
+   "source": "helix-floor/floor/m4/floor_mirror.s:20,120-216; helix-floor/floor/auto/floor_input.py:1-34,71-111",
    "evidence": "FLOOR",
    "evidence_note": "2026-11-13 v5/v6: key codes mapped, remote navigation to Preferences (FINDINGS.md:905-906); EMU test_screen_mirror.py"
   },

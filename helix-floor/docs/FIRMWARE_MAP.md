@@ -2155,7 +2155,7 @@ commands; free in stock are `0x13`, `0x1d`, `0x1f`, `0x20`, `0x26`, `0x2c`, `0x3
 
 Requests 0x51 and 0x50 pass through the stock "no parameters" check, so their data rides in the request's sequence
 number: the tools set the sequence to the wanted value minus one, send, then restore it
-(`auto/floor_input.py:46-53`) [code]. eMMC reads and writes use no new command: the tools upload a stub, call the
+(`auto/floor_input.py:95-107`) [code]. eMMC reads and writes use no new command: the tools upload a stub, call the
 firmware's read `0x1000504d` or write `0x10005195` through the poke, and fetch the data by peek; the host only writes
 sectors `0x400000`..`0x760000`, and the buffer `0x29f20000`..`0x29f60000` ends below Look A, whose code an older,
 larger buffer overwrote and froze a Floor [Floor, 2026-12-02].
