@@ -279,7 +279,7 @@ def swell(put, fl, tag, at, models):
 
 def tempo(put, fl, rig, u, models, tag="ddl"):
     """Time with a note value, Ducked Delay Key's (ODT1) or a swell delay's (SDK1) -> (failed, checks). ("Time" is on knob 1 of page 1.)"""
-    sync, note = (-3, -2) if tag == "ddl" else (-1, -2)               # their places among the hidden values
+    sync, note = (-3, -2) if tag == "ddl" else (-2, -3)               # their places among the hidden values
     import control_check as cc
     import unit_check as uc
     results = []

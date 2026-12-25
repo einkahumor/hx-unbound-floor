@@ -470,7 +470,8 @@ OTHERS = {   # the later key blocks (2026-12-25): --expect name: (what, mono, st
     "vin": ("Vintage Swell Key (NAM_KEY_SWELL_DELAY)", 457, 458, 15, 11, 3, 3)}
 MORE = {"tbc": 1, "ddl": 1, "adr": 2, "vin": 1}       # knobs the stereo block has more before Key (Detector; Scale; Scale, Spread; Scale)
 HIDDEN = {"ddl": [False, 6, False],                   # values after Key Listen that no knob shows: tempo sync off, 1/4; Trails off
-          "dfk": [6, False], "adr": [6, False], "vin": [6, False]}   # 1/4, tempo sync off (stock's order here)
+          "dfk": [6, False],                          # 1/4, tempo sync off (stock's order here); a delay's last one is Trails
+          "adr": [6, False, False], "vin": [6, False, False]}
 HGK_KIND = 1
 HGK_PARAMS = [-50.0, -60.0, 0.01, 0.01, 0.0, 0, 19.9, 20100.0, 0]   # the picker's defaults on CE1: Open .. Level,
 #                                                    Key (int, Self), Low Cut, High Cut (Off), Key Listen (int, Off)

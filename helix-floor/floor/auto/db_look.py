@@ -1,5 +1,6 @@
 """Does the Floor read the model database as the firmware file has it? Each block is added on path 1 of the scratch preset (edit buffer
-only, nothing is saved): the unit fills in the values itself, from the database, and they must be the file's defaults.
+only, nothing is saved): the unit fills in the values itself, from the database, and they must be the file's defaults. One value more at the
+end is the unit's own (Trails, a cab's microphone); a block that can't stand alone (a dual cab's part) is refused and not counted.
 
   db_look.py EXPECTED.json      {"preset id": [name, [default, ..]]}, made on the Mac by `db_look.py --make FILE.hxf OUT.json [STEP]`: every
                                 model past stock's 863 and every STEP-th (12) of the menus' stock ones. It holds Line 6 data: never commit it.
@@ -26,14 +27,16 @@ def make(image, out, step=12):
     def whole(p):                                      # (types 1 and 2, switches and lists, hold a whole number; the reader gives a float)
         return struct.unpack("<i", struct.pack("<f", p["default"]))[0] if p["type"] in (1, 2) else p["default"]
     models = {m["words"][2]: (k, m) for k, m in enumerate(pa.parse_entry3_full(pa.get_entry_swapped(data, 4))["models"])}
+    rows = im.u32(sm.TAB2_BASE_PTR)
+    count = {im.u32(rows + 44 * i): im.u32(rows + 44 * i + 28) for i in range(pa._decode_thumb_movw(im.rd(sm.TAB2_CNT_INSN, 4))[1])}
     stock, ours = {}, {}
     for i in range(pa.E0_BLIST_SLOTS):
         lp, lc = im.u32(sm.BLIST_PTR_TAB + 4 * i), im.u32(sm.BLIST_CNT_TAB + 4 * i)
-        for j in range(lc if lp else 0):
+        for j in range(lc if lp and i // 4 != 11 else 0):          # (11, Amp+Cab: the amp's name record under its cab's number)
             ni, _, pid = struct.unpack_from("<IiH", im.rd(lp + 48 * j, 48), 4)
-            if ni in models:
+            if ni in models:                          # (count: how many of its values a block has; the rest no block shows)
                 k, m = models[ni]
-                (ours if k >= 863 else stock)[pid] = [m["name"], [whole(p) for p in m["params"]]]
+                (ours if k >= 863 else stock)[pid] = [m["name"], [whole(p) for p in m["params"]][:count[ni]]]
     pick = {**ours, **{p: stock[p] for p in sorted(stock)[::step]}}
     json.dump({str(p): v for p, v in pick.items()}, open(out, "w"))
     print(f"{len(ours)} added models, {len(pick) - len(ours)} of {len(stock)} stock ones -> {out}")
@@ -44,7 +47,8 @@ def main(argv):
         return make(argv[1], argv[2], *map(int, argv[3:4]))
     import control_check as cc
     import unit_check as uc
-    want, bad, read = json.load(open(argv[0])), 0, 0
+    import hx_ctl
+    want, bad, read, refused = json.load(open(argv[0])), 0, 0, []
     with uc.Services(uc.DEFAULT_SERVICES.split()):
         u = uc.Unit()
         rig = cc.Rig(u)
@@ -52,10 +56,14 @@ def main(argv):
             rig.start()
             for pid, (name, values) in want.items():
                 rig.clear()
-                u.add_block(uc.wire_slot(0, 0), int(pid))
+                try:
+                    u.add_block(uc.wire_slot(0, 0), int(pid))
+                except hx_ctl.HxError as e:
+                    refused.append(f"{pid} {name} ({str(e).split(',')[-1].strip()})")
+                    continue
                 got = uc.path_a(u.get_blob(), 0).get(0)
                 read += 1
-                if got is None or got[0] != int(pid) or len(got[2]) != len(values) or any(
+                if got is None or got[0] != int(pid) or len(got[2]) - len(values) not in (0, 1) or any(
                         abs(float(x) - float(y)) > 1e-3 * max(1, abs(float(y))) for x, y in zip(got[2], values)):
                     bad += 1
                     print(f"DIFFERS  {pid} {name}: reads {got}, the file has {len(values)}: {values}", flush=True)
@@ -67,8 +75,8 @@ def main(argv):
                 print("back on the preset from before" if rig.back() else "NOT back on the preset: check")
             finally:
                 u.close()
-    print(f"{read - bad}/{len(want)} blocks have the file's knobs and defaults")
-    return 1 if bad or read < len(want) else 0
+    print(f"{read - bad}/{read} blocks have the file's knobs and defaults; refused: {', '.join(refused) or 'none'}")
+    return 1 if bad or read + len(refused) < len(want) else 0
 
 
 if __name__ == "__main__":
