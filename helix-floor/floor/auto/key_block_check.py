@@ -13,9 +13,15 @@ Path 1: Aux (pink noise) -> the block -> XLR. For the mono and the stereo model:
            one side alone opens it part of the way (6 dB asked; --sides shows why, HZK2 2026-12-25).
            Filters: a band moves by 3 dB or more with the key; the other sources move nothing (1.5 dB) against silence.
   twin     Key = Self against the stock block at the same knobs: each band within 2 dB.
+--twins: only the filters' comparisons that one second of noise is too short for (noise moves an envelope filter about): Key Self
+against stock, and the other sources against silence, five takes of 3 s each, in turn. A band fails if the means differ by more
+than 1 dB and by more than 3 standard errors.
+--noise found why Mutant and Autofilter Key open less than stock on Aux's noise (EFK2, 2026-12-25): the key's Low Cut runs at
+19.9 Hz when it is Off, stock's cut block switches its filters out there. Without the lows ours is stock to 0.1 dB.
 The scratch preset's edit buffer only; nothing is saved. Exit: 0 all pass, 1 not, 2 stopped."""
 import argparse
 import os
+import signal
 import sys
 
 import numpy as np
@@ -60,36 +66,63 @@ def judge_filter(with_key, without, silence):
     return bad
 
 
+def compare(a, b):
+    """Two lists of takes (one output's bands()) -> [(difference of the means, standard error)] per band."""
+    a, b = np.array(a)[:, :-1], np.array(b)[:, :-1]
+    se = np.sqrt(a.var(0, ddof=1) / len(a) + b.var(0, ddof=1) / len(b))
+    return list(zip(a.mean(0) - b.mean(0), se))
+
+
+def pink(lo, n, level):
+    """n samples of pink noise from lo Hz to 18 kHz, always the same, at `level` dBFS RMS."""
+    f = np.fft.rfftfreq(n, 1 / ac.RATE)
+    s = np.exp(2j * np.pi * np.random.default_rng(1).random(len(f))) * ((f >= lo) & (f <= 18000)) / np.sqrt(np.maximum(f, 1))
+    x = np.fft.irfft(s, n)
+    return x * 10 ** (level / 20) / np.sqrt(np.mean(x ** 2))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("blocks", nargs="+", choices=list(BLOCKS))
     ap.add_argument("--sides", action="store_true")
+    ap.add_argument("--twins", action="store_true")
+    ap.add_argument("--tones", action="store_true", help="what a steady tone on Guitar comes out at, by pitch: Key Self, Key Guitar, stock")
+    ap.add_argument("--cuts", type=int, metavar="ID", help="Key Self against stock's with stock's Low and High Cut block (this preset id) "
+                    "at Off in front: are the key's own cuts, at Off, what differs?")
+    ap.add_argument("--level", type=float, default=-20.0, help="the tones' level for --tones, dBFS (a loud one opens the filter fully)")
+    ap.add_argument("--noise", action="store_true", help="the same made noise on Guitar, whole and without the lows: Key Self, Key Guitar, "
+                    "stock; and Aux dry, left against right")
     a = ap.parse_args(argv)
     if PAIR not in ac.KEYS:
         ap.error("set HX_KEYS=pairs: these blocks have the 14-item Key list")
     import control_check as cc
     import hx_ctl
     import unit_check as uc
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(2))        # (stopped by `timeout`: still put everything back)
     failed = n = 0
     with uc.Services(uc.DEFAULT_SERVICES.split()):
         u = uc.Unit()
         rig = cc.Rig(u)
         fl = ac.Floor(rig)
 
-        def put(pid, params=None, key=None, at=None):
+        def put(pid, params=None, key=None, at=None, source="Aux", first=None):
             """The block alone on path 1, its knobs as given, Key = key (parameter `at`). -> its knobs as they read back."""
-            fl.paths(("Aux", "XLR"), ("None", "None"))
+            fl.paths((source, "XLR"), ("None", "None"))
             u.add_block(uc.wire_slot(0, 0), pid)
+            if first:                                          # another block in front of it (slot 1; ours goes to 2)
+                u.add_block(uc.wire_slot(0, 1), pid)
+                u.add_block(uc.wire_slot(0, 0), first)
+            slot = 1 if first else 0
             blob = u.get_blob()
             magic, sec = hx_ctl.decode_preset(blob)
-            p = sec[0][22][uc.PATH_A[0]][20][11][4]
+            p = sec[0][22][uc.PATH_A[slot]][20][11][4]
             for k, v in enumerate(params or []):
                 p[k] = v
             if at is not None:
                 p[at] = ac.KEYS.index(key)
             u.set_blob(hx_ctl.encode_preset(magic, sec, like=blob))
             fl.keep(0.5)
-            got = uc.path_a(u.get_blob(), 0)[0]
+            got = uc.path_a(u.get_blob(), 0)[slot]
             if got[0] != pid or (at is not None and got[2][at] != ac.KEYS.index(key)):
                 raise uc.Fail(f"block {pid}: reads {got}")
             return got[2]
@@ -110,6 +143,93 @@ def main(argv=None):
             fl.setting(159, 2)                                 # USB 1/2 direct to 1/4", not XLR
             for tag in a.blocks:
                 kind, at, models = BLOCKS[tag]
+                if a.cuts:
+                    ac.REC_N = 3 * ac.RATE
+                    pid, twin, _ = models[0]
+                    takes = {"ours": [], "stock": [], "cuts + stock": []}
+                    for _ in range(5):
+                        ours = put(pid, key="Self", at=at)
+                        takes["ours"].append(heard([])["XLR L"])
+                        put(twin, params=ours[:at])
+                        takes["stock"].append(heard([])["XLR L"])
+                        put(twin, params=ours[:at], first=a.cuts)
+                        takes["cuts + stock"].append(heard([])["XLR L"])
+                    for x, y in (("ours", "stock"), ("ours", "cuts + stock"), ("cuts + stock", "stock")):
+                        print(f"{pid} {tag}, {x} - {y}: " + ", ".join(f"{m:+.1f} +- {e:.1f}" for m, e in compare(takes[x], takes[y]))
+                              + " dB", flush=True)
+                    continue
+                if a.noise:
+                    ac.REC_N = 3 * ac.RATE
+                    fl.paths(("Aux", "XLR"), ("None", "None"))
+                    r = ac.play_and_record([], fl.keep)
+                    x, y = r["XLR L"], r["XLR R"]
+                    print(f"Aux dry: left {10 * np.log10(np.mean(x ** 2)):.1f}, right {10 * np.log10(np.mean(y ** 2)):.1f} dBFS RMS, "
+                          f"peak {20 * np.log10(np.abs(x).max()):.1f}, correlation {np.corrcoef(x, y)[0, 1]:.3f}, DC {np.mean(x):.1e}; "
+                          "bands " + " ".join(f"{v:.0f}" for v in bs.bands(x)), flush=True)
+                    pid, twin, _ = models[0]
+                    made, (_, ch, _) = ac.tones, ac.SOURCES["Guitar"]
+                    try:
+                        for lo in (5, 100):
+                            def tones(play, seconds=ac.PLAY_S, cards=None):
+                                out = made(play, seconds, cards)
+                                if "WING" in out:
+                                    out["WING"][:, ch] = pink(lo, len(out["WING"]), a.level)
+                                return out
+                            ac.tones, takes = tones, {k: [] for k in ("Self", "Guitar", "stock")}
+                            for _ in range(3):
+                                for name in takes:
+                                    if name == "stock":
+                                        put(twin, params=ours[:at], source="Guitar")
+                                    else:
+                                        ours = put(pid, key=name, at=at, source="Guitar")
+                                    takes[name].append(heard(["Guitar"])["XLR L"])
+                            for x, y in (("Self", "stock"), ("Guitar", "stock")):
+                                print(f"{pid} {tag}, noise from {lo} Hz on Guitar, {x} - {y}: "
+                                      + ", ".join(f"{m:+.1f} +- {e:.1f}" for m, e in compare(takes[x], takes[y])) + " dB", flush=True)
+                    finally:
+                        ac.tones = made
+                    continue
+                if a.tones:
+                    card, ch, usual = ac.SOURCES["Guitar"]
+                    ac.LEVEL = 10 ** (a.level / 20)
+                    pid, twin, _ = models[0]
+                    pitches, out = (100, 311, 1000, 3000, 6000, 10000, 15000), {}
+                    try:
+                        for name in ("Self", "Guitar", "stock"):
+                            if name == "stock":
+                                put(twin, params=ours[:at], source="Guitar")
+                            else:
+                                ours = put(pid, key=name, at=at, source="Guitar")
+                            for hz in pitches:
+                                ac.SOURCES["Guitar"] = (card, ch, hz)
+                                x = ac.play_and_record(["Guitar"], fl.keep)["XLR L"]
+                                k = np.arange(len(x)) / ac.RATE
+                                out[name, hz] = 20 * np.log10(2 * abs(np.mean(x * np.hanning(len(x)) * 2 * np.exp(-2j * np.pi * hz * k))) + 1e-9)
+                    finally:
+                        ac.SOURCES["Guitar"] = (card, ch, usual)
+                    for hz in pitches:
+                        print(f"{pid} {tag} {hz} Hz: " + ", ".join(f"{m} {out[m, hz]:.2f}" for m in ("Self", "Guitar", "stock")) + " dBFS", flush=True)
+                    continue
+                if a.twins:
+                    ac.REC_N = 3 * ac.RATE
+                    for pid, twin, stereo in models:
+                        takes = {k: [] for k in ("ours", "stock", "other sources", "silence")}
+                        for _ in range(5):
+                            ours = put(pid, key="Self", at=at)
+                            takes["ours"].append(heard([])["XLR L"])
+                            put(twin, params=ours[:at])
+                            takes["stock"].append(heard([])["XLR L"])
+                        put(pid, key="Guitar", at=at)
+                        for _ in range(5):
+                            takes["other sources"].append(heard([x for x in ac.SOURCES if x != "Guitar"])["XLR L"])
+                            takes["silence"].append(heard([])["XLR L"])
+                        for x, y in (("ours", "stock"), ("other sources", "silence")):
+                            d = compare(takes[x], takes[y])
+                            bad = any(abs(m) > 1 and abs(m) > 3 * e for m, e in d)
+                            n, failed = n + 1, failed + bad
+                            print(f"{'FAIL' if bad else 'PASS'}  {pid} {tag}{' stereo' if stereo else ''}, {x} - {y}: "
+                                  + ", ".join(f"{m:+.1f} +- {e:.1f}" for m, e in d) + " dB", flush=True)
+                    continue
                 if a.sides:
                     usual, got = ac.LEVEL, {}
                     try:
