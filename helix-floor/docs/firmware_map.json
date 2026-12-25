@@ -16162,7 +16162,7 @@
    "group": "experimental",
    "read_at": "helix-floor/floor/stage_sidechain.py:64",
    "offline_evidence": "tests/test_floor_sidechain.py",
-   "floor_evidence": ""
+   "floor_evidence": "2026-12-25 passed in the unit session's build (NGK_TEST1.md, SKP_TEST1.md)"
   },
   {
    "name": "NAM_KEY_COMP",
@@ -16177,7 +16177,7 @@
    "group": "experimental",
    "read_at": "helix-floor/floor/stage_sidechain.py:65",
    "offline_evidence": "tests/test_floor_sidechain.py",
-   "floor_evidence": ""
+   "floor_evidence": "2026-12-25 passed in the unit session's build (SKP_TEST1.md)"
   },
   {
    "name": "NAM_KEY_PAIRS",
@@ -16193,7 +16193,7 @@
    "group": "experimental",
    "read_at": "helix-floor/floor/stage_sidechain.py:66",
    "offline_evidence": "tests/test_floor_sidechain.py",
-   "floor_evidence": ""
+   "floor_evidence": "2026-12-25 passed in the unit session's build (SKP_TEST1.md)"
   },
   {
    "name": "NAM_KEY_ENVF",

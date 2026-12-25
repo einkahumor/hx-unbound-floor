@@ -1,16 +1,15 @@
 # Sidechain work, 2026-12-24 to 25: tests, fixes, what we learned
 
-Branch `claude/pensive-wright-en0ye8`. State when the test queue was paused, 02:22 UTC on 2026-12-25.
+Branch `claude/pensive-wright-en0ye8`. State at 03:45 UTC on 2026-12-25.
 "Offline" = checked on the computer with the stock firmware file. "On the Floor" = checked on the unit.
 
 ## In short
 
 - Seven more effects have a sidechain key, each mono and stereo: 14 new blocks. Before this only Hard Gate had one.
-- **On the Floor: only Noise Gate has been tested, and it passed.** Everything after it is offline only.
+- **On the Floor: Noise Gate, Deluxe Comp and the stereo keys passed.** The filters, Autoswell and Horizon Gate are offline only.
 - The Key knob now takes stereo sources. Digital and Variax are out of the list.
 - 12 Legacy effects gave up their numbers. 65 more could.
-- **The queue is paused.** The Floor now runs KLO2, a build of the other session that is not checked yet. SKP1 is next, when
-  you are back.
+- **The Floor was last flashed with SKP1.** ASK1 (Autoswell) or HZK1 (Horizon Gate) comes next.
 
 ## The blocks
 
@@ -18,9 +17,9 @@ Branch `claude/pensive-wright-en0ye8`. State when the test queue was paused, 02:
 
 | Block | Where | Numbers (mono, stereo) | Taken from | DSP units with key (stock) | Status |
 |---|---|---|---|---|---|
-| Hard Gate | Dynamics > Sidechain | 382, 383 | free | 250 (115), 353 (218) | passed earlier; the stereo key is offline only |
-| Noise Gate | same | 381, 605 | free | 285 (150), 325 (190) | **passed on the Floor**; the stereo key is offline only |
-| Deluxe Comp | same | 435, 436 | Vetta Comp, Vetta Juice | 320 (175), 497 (297) | offline |
+| Hard Gate | Dynamics > Sidechain | 382, 383 | free | 250 (115), 353 (218) | **passed**, with stereo keys |
+| Noise Gate | same | 381, 605 | free | 285 (150), 325 (190) | **passed**, with stereo keys |
+| Deluxe Comp | same | 435, 436 | Vetta Comp, Vetta Juice | 320 (175), 497 (297) | **passed**, with stereo keys |
 | Mutant Filter | Filter > Sidechain | 449, 450 | Tron Down, Tron Up | 324 (179), 463 (263) | offline |
 | Mystery Filter | same | 442, 443 | Q Filter, Seeker | 326 (181), 461 (261) | offline |
 | Autofilter | same | 451, 452 | Voice Box, V Tron | 425 (280), 625 (425) | offline |
@@ -44,7 +43,7 @@ Each has the stock knobs plus Key, Low Cut, High Cut and Key Listen. In the othe
 |---|---|---|---|
 | NGK1 | Noise Gate | `85427284` | **passed**, as the other session's build `0da8e75d` |
 | DCK1 | Deluxe Comp, old Key list | `f3ae80bc` | never flashed; SKP1 replaces it |
-| SKP1 | Deluxe Comp, stereo keys, new Key list | `2a595f7a` | not flashed; ready as the other session's build `f5856d01` |
+| SKP1 | Deluxe Comp, stereo keys, new Key list | `2a595f7a` | **passed**, as the other session's build `f5856d01` |
 | ASK1 | SKP1 + Autoswell | `20db29ba` | not flashed |
 | HZK1 | SKP1 + Horizon Gate | `0b71d576` | not flashed |
 | EFK1 | SKP1 + the three filters | `ee7c79e2` | not flashed; do it when you're at the unit |
@@ -61,9 +60,18 @@ The other session flashes and tests; these are its results.
   Listen on one block at a time.
   Not checked: Low Cut, High Cut and Key Listen by ear; saving and reloading; snapshots.
 - **KLO2** (02:02 to 02:21 UTC, `053d3703`): the other session's own build, which adds Key Listen Output. It starts and answers
-  over USB. Its checks have not run, so whether the output setting works there is not known yet.
-- **SKP1: not flashed.** It is built and its checks are ready. No named preset on the unit uses Vetta Comp or Vetta Juice.
-  Presets still called "New Preset" were not opened, so look there if you ever used either.
+  over USB, and it passed: the key plays on exactly the outputs that each of the four settings names.
+- **SKP1** (03:09 to 03:28 UTC). Unit checks: 26 passed, 2 skipped. Sound checks: 15 of 15.
+  - All 14 Key names are on the screen. Hard Gate opens on either half of all six pairs, and on nothing else.
+  - Deluxe Comp: Guitar turns Aux down by 22 dB. One half of USB 3-4 alone gives 10.3 dB mono and 15.3 dB stereo, the same for
+    either half, as designed.
+  - **Not explained:** on Return 1-2 the right half turns the sound down 3 dB more than the left. USB halves are equal, and in the
+    simulator both Returns are read exactly as by Line 6's own code, so the test setup's levels are the likely cause. Swapping
+    the two cables would settle it.
+  - Not checked: Key = Self against the stock blocks, Low Cut and High Cut, both halves at once, how Key Listen sounds with a pair,
+    saving and reloading, snapshots, the Legacy list, path 2.
+  - No named preset on the unit uses Vetta Comp or Vetta Juice. Presets still called "New Preset" were not opened, so look there
+    if you ever used either.
 
 ## Offline tests
 
@@ -85,7 +93,7 @@ The other session flashes and tests; these are its results.
 | NGK1 didn't build: two Key Listen Output texts had no room left in the model database | The sidechain step now leaves room for them |
 | Deluxe Comp Stereo's Key Listen mix read its two sides in an order stock never uses | Order corrected, and every build now checks for it |
 | No numbers left after Noise Gate | Blocks take the numbers of Legacy effects, whose menu items go |
-| The table memory was full: 8 bytes left, the filters need 552 | They need the option that moves the tables to the big memory (`NAM_TABLES_SDRAM`). It ran in the NGK1 that passed |
+| The table memory was full: 8 bytes left, the filters need 552 | They need the option that moves the tables to the big memory (`NAM_TABLES_SDRAM`). It ran in the NGK1 and SKP1 that passed |
 | Mystery Filter has no gain meter, and the build stopped on that | Blocks may now have none, one or two |
 | The web builder's file list lacked the new key code | Added |
 
@@ -130,9 +138,8 @@ script sent 8 assignments within 30 ms and the last two got lost. An older build
 
 ## What's next
 
-1. Check KLO2, then test SKP1, then ASK1 or HZK1, then EFK1, then AHK1. The other session knows about SKP1, but not yet about the
-   later builds: my message to it did not go out.
-2. By ear: Low Cut, High Cut, Key Listen, and saving and reloading.
+1. Test ASK1 or HZK1, then EFK1, then AHK1.
+2. By ear: Low Cut, High Cut, Key Listen. Also saving and reloading, and Key = Self next to the stock block.
 3. More blocks, if you want them:
    - fairly easy: Rochester Comp and Kinky Comp (the key goes in after their tone filters);
    - medium: LA Studio Comp and Red Squeeze (they share their wiring);
