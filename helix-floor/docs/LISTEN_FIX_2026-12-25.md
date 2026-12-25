@@ -44,6 +44,45 @@ MD5s of my builds; the other session's mixes have their own.
 | EFK1 | `ee7c79e2` | `fc1c5a87` |
 | AHK1 | `7d32b5b4` | `339e9228` |
 
+The other session's builds with this fix (its own mix, merged from 2e5daf9): NGK2 `e1f1789b`, SKP2 `8a1f0209`, ASK2 `62792291`,
+HZK2 `9c53e86f`, EFK2 `d95fe0b1`.
+
+## On the unit so far: SKP2 (2026-12-25, flashed 04:35 to 04:54 UTC)
+
+The other session's results. **The wahs and the delays it tried work, measured by sound.**
+
+- Passed: 26 unit checks, 2 skipped (tag, titles, the 14 Key names, Key Listen on one block at a time, Clear Listen).
+- Passed: 16 of 16 sound checks (Headphones Monitor 1..7; Hard Gate mono and stereo, Deluxe Comp Stereo and Noise Gate Stereo
+  on several keys).
+- Wahs, pink noise on path 1, bypassed against on: 13 of 13. The ten mono wahs, Fassel and Weeper in stereo, and Teardrop Bass Q
+  all filter, and the phones carry the same as the XLR outputs.
+- Delays that run 0x46f, modulation off: 7 of 7, each within 0.4 ms of its knob, and the same on the phones. Adriatic 400.2 ms
+  (knob 400), Bucket Brigade 238.3 (238), Elephant Man 375.1 (375), Vintage Digital V2 500.2 (500), Swell Adriatic 400.2 (400),
+  Swell Vintage Digital 500.0 (500), Criss Cross 337.2 (Time B 337).
+- **Not done:** wahs on path 2, the other stereo wahs, the stereo delays, a delay next to a block with a stereo key, and Key Listen
+  by sound on the phones.
+- Filter > Legacy starts with Q Filter and ends with Comet Trails; both load.
+- The other session found the delay fault in the old files with its own script (`primitive_audit.py`, in its branch): one word at
+  0x8d3d6 differs from the base build in SKP1 and EFK1, and no longer in the fixed files.
+- Key Listen by sound: passed, by the other session's own notes.
+
+## ASK2, HZK2, EFK2 (2026-12-25, the other session's results)
+
+- **ASK2 passed:** 28 unit checks, 6 skipped; Autoswell Key 8 of 8 by sound.
+- **HZK2 passed:** 28 unit checks, 6 skipped; Horizon Gate Key by sound. One side of USB 3-4 alone opens the mono one 6 dB less,
+  as designed.
+- **EFK2: the keys work, with two findings.** 30 unit checks passed, 4 skipped; the key moves all six filters; Mystery with Key = Self
+  matched stock.
+  1. Mutant and Autofilter Key with Key = Self differ from stock on noise with very low lows. Cause found and fixed: `KCO_TEST1.md`.
+  2. **The Floor hung at about 08:20 UTC.** USB control stopped answering and all outputs went silent while a check loaded an empty
+     path; minutes earlier the USB session had dropped once and come back. The cause is not known. `FINDINGS.md` has the
+     same signs twice, 2026-11-09 and 2026-11-11: both while presets were changed over USB, on builds without any sidechain block,
+     never explained, and not seen again in a 2-hour soak.
+     - **Hang test after a power cycle, still on EFK2: no hang.** 50 loads and clears with the stock Mutant Filter and 50 with Mutant Filter
+       Key (Key = Guitar), slowest load 9.9 and 10.0 s. The check that ran just before the hang was repeated twice, also fine.
+     - It hung while an empty edit buffer was written, with no block added in that run and no sound playing.
+     - So nothing points at the filter blocks, but the cause is still unknown.
+
 ## Check on the unit
 
 1. Each of two wahs (Fassel, Weeper) on path 1 and on path 2: sounds like stock, and the headphones play the normal mix.

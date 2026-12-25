@@ -10,8 +10,24 @@ After this report I found two faults of mine in the builds below (`LISTEN_FIX_20
 - **Ten stock wahs are broken in every build with Key Listen**, SKP1 and NGK1 included. The tests on the Floor didn't cover wahs.
 - **16 delays have one damaged instruction in every build with stereo keys.** It may or may not be audible.
 
-Both are fixed in the code, and new builds are ready. ASK1, HZK1 and EFK1 were not flashed. The fix also takes the Legacy filters
+Both are fixed in the code. The fixed SKP1 is on the Floor since 04:54 UTC, as the other session's SKP2 (`8a1f0209`): 26 unit checks
+and 16 of 16 sound checks passed. **By sound, 13 of 13 wahs filter and 7 of 7 delays have the right time.** Still open: wahs on path 2, the stereo
+delays, a delay next to a stereo-keyed block, and Key Listen by sound on the phones.
+The other builds were not flashed; the queue is halted for the night. The fix also takes the Legacy filters
 V Tron and Voice Box out of every build with Key Listen.
+
+**Also new since the report:** Rochester Comp and Kinky Comp have a key, mono and stereo, built offline (`RKK_TEST1.md`). They take
+the numbers of the Legacy distortions Colordrive, Facial Fuzz, Buzz Saw and Classic Dist (confirmed).
+
+After those: LA Studio Comp and Red Squeeze, mono and stereo, built offline (`LRS_TEST1.md`). They take the numbers of the Legacy
+distortions Fuzz Pi, Heavy Dist, Jet Fuzz and Jumbo Fuzz (confirmed).
+
+**Later the same day:** the fixed Autoswell and Horizon Gate builds passed on the Floor. The filter build's keys work, but "Off" on the
+key's Low Cut was still a 19.9 Hz filter, in every key block since KF1; fixed offline (`KCO_TEST1.md`). The Floor also hung once
+while that build was on it. A hang test (50 loads with the stock filter, 50 with the key one) went fine, so nothing points at the
+filters, but the cause is unknown (`LISTEN_FIX_2026-12-25.md`).
+
+**Your presets:** none of the 10 named ones uses a number that any of these blocks takes. Presets still called "New Preset" were not opened.
 
 ## In short
 
@@ -143,16 +159,19 @@ script sent 8 assignments within 30 ms and the last two got lost. An older build
 
 - Autoswell and Horizon Gate keep the numbers of Blue Comp, Blue Comp Treb, Red Comp and Tube Comp. Dynamics > Legacy is left with
   Boost Comp only.
-- The other session may flash ASK1, HZK1 and EFK1. It first merges them into its own branch, where the table layout differs, and
+- Kinky Comp and Rochester Comp keep the numbers of Buzz Saw, Classic Dist, Colordrive and Facial Fuzz.
+- LA Studio Comp and Red Squeeze keep the numbers of Fuzz Pi, Heavy Dist, Jet Fuzz and Jumbo Fuzz.
+- KCO1 (the filters with the Low Cut fix) may be flashed after the hang test. If the hang is the filters', that is fixed first.
+- KCA1 (every block) may be flashed once KCO1 has passed.
+- The other session may flash the fixed builds: SKP1 first, then ASK1, HZK1 and EFK1. It first merges them into its own branch, where the table layout differs, and
   scans all presets for the numbers they take.
 
 ## What's next
 
-1. Test ASK1 or HZK1, then EFK1, then AHK1.
+1. The hang test on the filter build is done: no hang (`LISTEN_FIX_2026-12-25.md`). Next KCO1 (`KCO_TEST1.md`), and KCA1 with every block.
+   Both have your OK: KCO1 after the hang test, KCA1 once KCO1 has passed. Still open by sound: wahs on path 2, stereo delays, a delay next to a stereo-keyed block.
 2. By ear: Low Cut, High Cut, Key Listen. Also saving and reloading, and Key = Self next to the stock block.
-3. More blocks, if you want them:
-   - fairly easy: Rochester Comp and Kinky Comp (the key goes in after their tone filters);
-   - medium: LA Studio Comp and Red Squeeze (they share their wiring);
+3. More blocks, if you want them (Rochester Comp, Kinky Comp, LA Studio Comp and Red Squeeze are built now):
    - hard: 3-Band Comp and Dynamix Flanger;
    - not practical: Feedbacker.
 4. Later, as you said: the hidden blocks, Transient Shaper with a key first.

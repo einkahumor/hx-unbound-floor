@@ -767,10 +767,13 @@ def test_reclaimed_ids_are_safe(stock):
     assert now[14] == [x for x in was[14] if not x.startswith("Vetta")]
     im = sm.Image(pa.get_entry_swapped(data, 0))                                               # and the later models' ten
     rows = [struct.unpack('<IHHI', im.rd(im.u32(sm.TAB1_BASE_PTRS[0]) + 12 * i, 12)) for i in range(823)]
-    lays += [sc.Layout(True, True, model=m, pairs=True) for m in sc.ENVF + AH_MODELS]
+    lays += [sc.Layout(True, True, model=m, pairs=True) for m in sc.ENVF + AH_MODELS + RK_MODELS]
     assert sorted(sc.reclaimed(im, sm, db, rows, lays)) == sorted(sc.RECLAIM)
     now = menus()
-    assert [i for i in was if was[i] != now[i]] == [4 * 3 + 2, 4 * 9 + 2]                      # + Filter -> Legacy
+    assert [i for i in was if was[i] != now[i]] == [4 * 2 + 2, 4 * 3 + 2, 4 * 9 + 2]           # + Distortion, Filter
+    assert sorted(set(was[10]) - set(now[10])) == [
+        "Buzz Saw", "Classic Dist", "Colordrive", "Facial Fuzz", "Fuzz Pi", "Heavy Dist", "Jet Fuzz", "Jumbo Fuzz"]
+    assert len(now[10]) == len(was[10]) - 8
     assert now[14] == ["Boost Comp"]                                                           # (Autoswell, Horizon Gate)
     assert set(was[38]) - set(now[38]) == {"Q Filter", "Seeker", "Tron Up", "Tron Down", "Voice Box", "V Tron"}
     assert now[38] == ["Obi Wah", "Throbber", "Slow Filter", "Spin Cycle", "Comet Trails"]
@@ -1274,6 +1277,123 @@ def test_swell_horizon_knobs(built_ah):
         assert names[m.n_src:] == ["Key", "KeyLowCut", "KeyHighCut", "KeyListen"] and len(set(names)) == len(names)
 
 
+# ---------------------------------------------------------------- NAM_KEY_ROCHESTER, NAM_KEY_KINKY (docs/RKK_TEST1.md),
+# NAM_KEY_STUDIO, NAM_KEY_SQUEEZE (docs/LRS_TEST1.md): the compressors with tone filters before the detector
+RK_ENV = {**AH_ENV, "NAM_KEY_ROCHESTER": "1", "NAM_KEY_KINKY": "1", "NAM_KEY_STUDIO": "1", "NAM_KEY_SQUEEZE": "1"}
+RK_MODELS = [sc.ROCHESTER, sc.ROCHESTER_ST, sc.KINKY, sc.KINKY_ST, sc.STUDIO, sc.STUDIO_ST, sc.SQUEEZE, sc.SQUEEZE_ST]
+
+
+@pytest.fixture(scope="module")
+def built_rk(built_kp):
+    d = built_kp[0]
+    log_sc = run(FLOOR / "stage_sidechain.py", d / "s2.l6ia", d / "rk3.l6ia", env=RK_ENV)
+    log_main = run(FLOOR / "stage_main.py", d / "rk3.l6ia", d / "rk4.l6ia", env=RK_ENV)
+    run(FLOOR / "stage_sidechain.py", "--graphs", d / "rk4.l6ia", d / "rk5.l6ia", env=RK_ENV)
+    return d, log_sc, log_main
+
+
+def test_rk_filter_models():
+    """Preset ids are fixed: presets name them."""
+    lays = [sc.Layout(True, True, True, m, True) for m in RK_MODELS]
+    assert [(m.pid, m.src_pid, m.display) for m in RK_MODELS] == [
+        (420, 557, "Rochester Comp Key"), (421, 558, "Rochester Comp Key Stereo"),
+        (418, 476, "Kinky Comp Key"), (419, 477, "Kinky Comp Key Stereo"),
+        (422, 120, "LA Studio Comp Key"), (423, 125, "LA Studio Comp Key Stereo"),
+        (424, 121, "Red Squeeze Key"), (425, 126, "Red Squeeze Key Stereo")]
+    assert [x.cost for x in lays] == [595, 1100, 680, 1210, 723, 1280, 1042, 1423]
+    assert [(x.key_slot, x.listen_slot, x.n_par, x.port) for x in lays] == [(9, 12, 12, 0)] * 2 + [(6, 9, 9, 0)] * 2 + \
+        [(7, 10, 10, 0)] * 2 + [(4, 7, 7, 0)] * 2
+    assert all(x.model.cat == 3 and x.dropped == set() for x in lays) and sc.extra_table_bytes(lays) == 8 * 92
+    out = run("-c", f"import sys; sys.path.insert(0, {str(FLOOR)!r}); import listen_table_arm as lt; print(lt.MODELS)",
+              env=RK_ENV)
+    rows = {(n, p): i for n, p, i in eval(out)}
+    for m in KP_MODELS + sc.ENVF + AH_MODELS + RK_MODELS:
+        assert rows.pop((m.name, m.pid)) == sc.Layout(True, True, model=m, pairs=True).listen_slot - 1, m.name
+    assert not rows
+
+
+def test_rk_stage_and_filter_names(built_rk):
+    """All twenty-four blocks are in their folders; no DSP code; the blocks of the SKP build as they were."""
+    import graph_lib as gl
+    import patch_amp as pa
+    d, _, log = built_rk
+    for pid, cost in ((420, 595), (421, 1100), (418, 680), (419, 1210), (422, 723), (423, 1280), (424, 1042), (425, 1423)):
+        assert f"preset id {pid}, DSP cost {cost}" in log, pid
+    assert "subcategory 3 of category 3, 18 items" in log and "subcategory 3 of category 9, 6 items" in log
+    assert "preset id 425" in run(FLOOR / "stage_sidechain.py", "--check", d / "rk5.l6ia", env=RK_ENV)
+    a, wa, _, da = ef_parts(d / "kp5.l6ia")
+    b, wb, _, db_ = ef_parts(d / "rk5.l6ia")
+    assert [k for k in range(16) if pa.get_entry_swapped(a, k) != pa.get_entry_swapped(b, k)] == [0, 4, 5]
+    for m in KP_MODELS:
+        ka, kb = pa.find_model(da, m.name), pa.find_model(db_, m.name)
+        assert ka['blob_index'] == kb['blob_index'] and gl.blob(wa, ka['blob_index']) == gl.blob(wb, kb['blob_index'])
+
+
+def test_rk_filter_signal_paths(built_rk):
+    """The key takes the place of the tone filters' output at the detector's start and is nowhere else: the wet and dry
+    paths are stock's. Self hears the tone filters, as stock. Stereo: a detector per side, the larger works both. And
+    Rochester's 2 ms delays are stock's records, one per side."""
+    import graph_lib as gl
+    import patch_amp as pa
+    _, w, b0, db = ef_parts(built_rk[0] / "rk5.l6ia")
+    eq = lambda x: f"eq(eq({x}))"
+    for m in RK_MODELS:
+        blob = gl.blob(w, pa.find_model(db, m.name)['blob_index'])
+        comp, st = blob[blob[2] + 1], m.folder
+        stock = sc.walk(b0, m.comp)[0]
+        assert len(stock) == 1 + st and stock[0].count("0x81c(eq(eq(eq(L))))") == 1 and stock[0].count("0x81c(") == 1 + st
+        for key in ({"L": "kL", "R": "kR"}, "K", None):
+            a, b = (key["L"], key["R"]) if isinstance(key, dict) else (key, key) if key else ("eq(eq(eq(L)))", "eq(eq(eq(R)))")
+            if st:
+                hear = eq(a) if a == b else f"mix({eq(a)},{eq(b)})"
+                chain = {"L": eq(a), "R": eq(b)}
+            else:
+                hear = eq(f"mix({a},{b})" if isinstance(key, dict) else a)
+                chain = {"L": hear}
+            want = stock
+            for s, x in chain.items():
+                want = [y.replace(f"0x81c(eq(eq(eq({s}))))", f"0x81c({x})") for y in want]
+            assert sc.walk(b0, comp, key, {m.ports}) == (want, hear), (m.name, key)
+            assert sc.walk(b0, comp, key, set()) == (want, None)
+        hs, hn = gl.header(b0, m.comp)[1], gl.header(b0, comp)[1]
+        recs = [b0[h[5]: h[5] + 4 * h[4]] for h in (hs, hn)]
+        assert hs[4] == hn[4] == m.delays == (1 + st if m in (sc.ROCHESTER, sc.ROCHESTER_ST) else 0)
+        assert recs[0] == recs[1] == [x for k in range(m.delays) for x in (k + 1, 1, 0, 0x400)]
+        assert not hn[4] or hn[5] != hs[5]
+
+
+def test_rk_filter_knobs(built_rk):
+    """Every stock knob and the meter reach the same members as in the stock block; the types Kinky Comp's blob swaps in are
+    on the same members (LA Studio Comp's and Red Squeeze's too); Key writes both taps; the cuts their filters."""
+    import graph_lib as gl
+    import model_blob as mb
+    import patch_amp as pa
+    _, w, b0, db = ef_parts(built_rk[0] / "rk5.l6ia")
+    for m in RK_MODELS:
+        got, meters, swaps, n = [], [], [], m.n_src + 1
+        lay = sc.Layout(True, True, True, m, True)
+        back = {j + 1: k + 1 for k, j in enumerate(lay.member_move)}   # new path -> the stock one
+        for name in (m.src, m.name):
+            blob = gl.blob(w, pa.find_model(db, name)['blob_index'])
+            t, x = gl.table(b0, blob[blob[2] + 1]), mb.Blob.load(blob)
+            assert not mb.stock_rules(x)
+            old = (lambda p: p) if name == m.src else (lambda p: back.get(p, p))
+            got.append([(tuple(ss), old(p[0]) if p[0] else 0, t[p[0] - 1][6] if p[0] else -1, pid, ops)
+                        for p, pid, _, ops, ss in sc.writers_of(x)])
+            meters.append([old(x.value(x.pm[nd[0] + 1])[0]) for nd in gl.map_tables(x.pm)[0] if nd[3] == sc.READ_OP])
+            swaps.append({old(r[0]): (t[r[0] - 1][6], r[1]) for r in x.tree[1:] if r[1] != 0xffffffff})
+        assert got[1][:len(got[0])] == got[0] and got[0], m.name
+        assert meters[0] == meters[1] == m.meters
+        assert swaps[0] == swaps[1] and {k: v[1] for k, v in swaps[0].items()} == m.swaps
+        want = {sc.KINKY.title: [(0x102, 0x2711), (0x2719, 0x2710)], sc.STUDIO.title: [(0x23f3, 0x239e)],
+                sc.SQUEEZE.title: [(0x102, 0x2711), (0x2719, 0x2710), (0x832, 0x225)]}.get(m.title, [])
+        assert sorted(swaps[0].values()) == sorted(want * (1 + m.folder))
+        assert sorted((s[0], t, pid) for s, _, t, pid, _ in got[1][len(got[0]):]) == [(n, it.TAP_ID, 1), (n, it.TAIL_ID, 1)] + \
+            [(n + 1, sc.BIQUAD, 2)] * (1 + m.folder) + [(n + 2, sc.BIQUAD, 2)] * (1 + m.folder) + [(n + 3, -1, m.ports)], m.name
+        names = [p['name'] for p in pa.find_model(db, m.name)['params']]
+        assert names[m.n_src:] == ["Key", "KeyLowCut", "KeyHighCut", "KeyListen"] and len(set(names)) == len(names)
+
+
 # ---------------------------------------------------------------- DSP code we take is code nothing uses (2026-12-25)
 def _stock_dsp(stock):
     import graph_lib as gl
@@ -1366,3 +1486,77 @@ def test_a_word_outside_is_refused(stock):
         else:
             with pytest.raises(AssertionError):
                 sc.check_only_ours(e2, new, code, {})
+
+
+# ---------------------------------------------------------------- NAM_KEY_CUT_OFF (docs/KCO_TEST1.md)
+CO_MODELS = [sc.MONO, sc.STEREO, sc.NOISE, sc.NOISE_ST, sc.COMP, sc.COMP_ST] + sc.ENVF + AH_MODELS + RK_MODELS
+
+
+def test_cuts_leave_the_graph_at_off(stock):
+    """All 24 key blocks: with both cuts Off and Key = Self the graph computes exactly the stock block's sound; a cut's port
+    turns on its own filters, on every side, and nothing else. Without the flag the graphs are the old ones."""
+    import graph_lib as gl
+    import patch_amp as pa
+    _, w, b0, db = ef_parts(stock)
+    assert len(CO_MODELS) == 24
+    sc.verify_donor_off(gl.blob(w, pa.find_model(db, sc.EQ_DONOR)['blob_index']))
+    lays = [sc.Layout(True, True, True, m, True, True) for m in CO_MODELS]
+    nb, comps = sc.add_composites(b0, lays)
+    old_lays = [sc.Layout(True, True, True, m, True) for m in CO_MODELS]
+    ob, old_comps = sc.add_composites(b0, old_lays)
+    for lay, comp, before, old_comp in zip(lays, comps, old_lays, old_comps):
+        m, (low, high) = lay.model, lay.cut_ports
+        sc.verify_pairs(b0, nb, comp, lay)
+        assert (lay.port, low, high) == (m.ports, m.ports + 1, m.ports + 2) and before.cut_ports == []
+        assert (lay.cost, lay.types, lay.n_par) == (before.cost, before.types, before.n_par)
+        own = set(range(m.ports))                                  # (the stock block's own ports: Autoswell's switch it out)
+        for on in (set(), own):
+            assert sc.walk(nb, comp, None, on)[0] == sc.walk(b0, m.comp, None, on)[0], m.name    # Off: no filter more
+        key = {"L": "kL", "R": "kR"}
+        both = sc.walk(nb, comp, key, own | {low, high})
+        assert both == sc.walk(ob, old_comp, key, own), m.name                     # both on: as it was
+        none, one = sc.walk(nb, comp, key, own), sc.walk(nb, comp, key, own | {low})
+        added = [sum(s.count("eq(") for s in x) - sum(s.count("eq(") for s in none[0]) for x in (one[0], both[0])]
+        assert 0 < added[0] * 2 == added[1], m.name
+        r = [x for x in gl.table(nb, comp) if x[1] and sc.port_of(nb, x) >> 1 in (low, high)]
+        assert [(x[0] + 1, sc.port_of(nb, x)) for x in r] == sorted(
+            (p, 2 * port) for ps, port in zip(lay.filter_paths, (low, high)) for p in ps)
+        assert {x[6] for x in r} == {sc.BIQUAD}
+
+
+def test_cut_ports_hang_on_their_knobs(stock):
+    """Each model blob's new nodes: the cut's knob -> the donor's comparisons -> the cut's root port, Off by default, and
+    otherwise the old blob's writers. A wrong number, op or knob is refused."""
+    import graph_lib as gl
+    import model_blob as mb
+    import patch_amp as pa
+    _, w, b0, db = ef_parts(stock)
+    on = {64: lambda a, b: a > b, 68: lambda a, b: a == b, 88: lambda a, b: a or b, 78: lambda a: not a}
+    for m in CO_MODELS:
+        old = gl.blob(w, pa.find_model(db, m.src)['blob_index'])
+        lay = sc.Layout(True, True, True, m, True, True)
+        x = mb.Blob.load(sc.key_blob(old, m.comp, lay))
+        assert not mb.stock_rules(x)
+        sc.verify_cut_off(x, lay)
+        got = sc.writers_of(x)
+        cut = [g for g in got if g[0] == [0] and g[1] in lay.cut_ports and g[2] == 0]
+        assert [(g[1], g[3]) for g in cut] == [(lay.cut_ports[0], [88]), (lay.cut_ports[1], [78])], m.name
+        plain = sc.writers_of(mb.Blob.load(sc.key_blob(old, m.comp, sc.Layout(True, True, True, m, True))))
+        assert [g for g in got if g not in cut] == plain, m.name
+        assert [(x.value(r[2]), r[3]) for r in x.pins if x.value(r[0]) == [0] and r[3] == 2 and r[1] in lay.cut_ports] == [([0], 2)] * 2
+        nodes, _ = gl.map_tables(x.pm)
+        k = next(nd for nd in nodes if nd[3] == 64 and x.pm[nd[0]] == sc.F(20.0) and nd[2] >= len(nodes) - 14)
+        keep, x.pm[k[0]] = x.pm[k[0]], sc.F(25.0)
+        with pytest.raises(AssertionError):
+            sc.verify_cut_off(x, lay)
+        x.pm[k[0]] = keep
+        sc.verify_cut_off(x, lay)
+    # what the nodes say (64 >, 68 =, 88 or, 78 not: read from the donor, whose cuts are Off at 19.9 and 20100)
+    for (tests, join), off, runs in ((sc.CUT_ON[0], 19.9, (20.0, 20.1, 1000.0)), (sc.CUT_ON[1], 20100.0, (20000.0, 19999.0, 1000.0))):
+        says = lambda v: on[join](*[on[op](v, c) for op, c in tests])
+        assert not says(off) and all(says(v) for v in runs)
+
+
+def test_cut_off_needs_pairs():
+    with pytest.raises(AssertionError):
+        sc.Layout(True, True, True, sc.MONO, False, True)
