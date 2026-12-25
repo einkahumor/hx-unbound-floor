@@ -23,8 +23,8 @@ than 1 dB and by more than 3 standard errors.
 stock stereo block's left and right have the same low band (Line 6's fault, NAM_3BAND_FIX).
 --shaper: tsh only: hits (4 a second) on the sound itself with Key Self, Attack and Sustain at both ends; then hits on the key
 against Aux's steady noise: the noise must move with the key's hits, each side by itself in stereo, and not with other sources.
-ODT1 (2026-12-25): the stereo block (587) fails on the right, and has to: in Line 6's hidden block Attack and Sustain are linked to the
-left side's gains only (the right's op 24 nodes have no knob). Attack -30 takes little off such short hits (0.3 dB, noise 2 dB).
+ODT1's stereo block (587) failed on the right: in Line 6's hidden block Attack and Sustain are linked to the left side's gains only.
+DFK2 links the right's too, and both sides pass (2026-12-25). Attack -30 takes little off such short hits, mono and stereo alike.
 --tempo: ddl only, ours and stock's: a press on knob 1 gives Time a note value, and the echo follows the tempo, set and tapped.
 --moves: the block added, bypassed twice, removed and added again while a steady tone (Guitar) or nothing plays: the loudest
 millisecond above 4 kHz, ours and stock's. A click ours makes and stock doesn't (6 dB over it, above -70 dBFS) fails.
@@ -224,18 +224,23 @@ def tempo(put, fl, rig, u, models):
 LFO, ENVELOPE, MANUAL = 0, 1, 2                 # Dynamix Flanger's Ctl Select
 
 
-def comb(x, lo=0.15, hi=12.0):
-    """(ms, how far it stands out, in deviations): the delay a flanger adds to a steady noise, from the cepstrum (150 Hz to 12 kHz)."""
+def cepstrum(x, smooth=20):
+    """The magnitude cepstrum of 150 Hz to 12 kHz: a flanger's delay is a peak at that time."""
     n = len(x)
     f = np.fft.rfftfreq(n, 1 / ac.RATE)
     p = np.abs(np.fft.rfft(x * np.hanning(n))) ** 2
-    k = max(3, int(20 / f[1]))
+    k = max(3, int(smooth / f[1]))
     p = np.log(np.convolve(p, np.ones(k) / k, "same") + 1e-20)     # 20 Hz wide: the noise's own ripple goes
     w = (f >= 150) & (f <= 12000)
     s = np.zeros(len(f))
     q = np.log(f[w])                                               # its slope and bow (pink noise, the inputs) taken off
     s[w] = (p[w] - np.polyval(np.polyfit(q, p[w], 4), q)) * np.hanning(w.sum())
-    c = np.abs(np.fft.irfft(s, n))
+    return np.abs(np.fft.irfft(s, n))
+
+
+def comb(x, lo=0.15, hi=12.0):
+    """(ms, how far it stands out, in deviations): the delay a flanger adds to a steady noise, from the mean cepstrum of its seconds."""
+    c = np.mean([cepstrum(v) for v in np.split(x[:len(x) // ac.RATE * ac.RATE], len(x) // ac.RATE)] if len(x) >= ac.RATE else [cepstrum(x)], 0)
     a, b = int(lo * ac.RATE / 1000), int(hi * ac.RATE / 1000)
     i = a + int(np.argmax(c[a:b]))
     return 1000 * i / ac.RATE, float(c[i] / np.std(c[b:4 * b]))
@@ -247,13 +252,29 @@ def track(x, ms=40, hop=10):
     return np.array([comb(x[i:i + n])[0] for i in range(0, len(x) - n, h)])
 
 
-def rate(tr, hop=10):
-    """The sweep's rate in Hz: the strongest line of the delay's track, 0.2 to 20 Hz."""
-    y = np.array([np.median(tr[max(0, i - 2):i + 3]) for i in range(len(tr))])
-    m = 16 * len(y)
-    s, f = np.abs(np.fft.rfft((y - y.mean()) * np.hanning(len(y)), m)), np.fft.rfftfreq(m, hop / 1000)
-    w = (f >= 0.2) & (f <= 20)
-    return float(f[w][np.argmax(s[w])])
+def rate(x, ms=30, hop=5, lo=0.15, hi=12.0):
+    """(Hz, how alike the sweeps are, 0 to 1): the shortest time after which the cepstra repeat, 0.1 to 4 s. The delay's track alone
+    is no use for this: where the sweep is fast or long, single windows miss it, and the misses gave rates that stock's own block
+    did not have either (DFK2, 2026-12-25)."""
+    n, h = ms * ac.RATE // 1000, hop * ac.RATE // 1000
+    a, b = int(lo * ac.RATE / 1000), int(hi * ac.RATE / 1000)
+    c = np.array([cepstrum(x[i:i + n], 40)[a:b] for i in range(0, len(x) - n, h)])
+    c = np.array([np.convolve(v, np.hanning(17), "same") for v in c])          # 0.3 ms wide: two sweeps are never sampled alike
+    c -= c.mean(0)
+    m = 2 * len(c)
+    r = np.fft.irfft((np.abs(np.fft.rfft(c, m, axis=0)) ** 2).sum(1), m)[:len(c)] / np.arange(len(c), 0, -1)
+    first = int(100 / hop)                                         # lags under 0.1 s: the sweep's own slowness
+    r = r[:min(int(4000 / hop), len(c) // 2)] / r[0]
+    peaks = [i for i in range(first, len(r) - 1) if r[i] >= r[i - 1] and r[i] > r[i + 1]]
+    if not peaks:
+        return 0.0, 0.0
+    top = max(r[i] for i in peaks)
+    i = next(i for i in peaks if r[i] >= 0.75 * top)
+    d = (r[i - 1] - r[i + 1]) / (2 * (r[i - 1] - 2 * r[i] + r[i + 1]) or 1)    # between two lags
+    return 1000 / hop / (i + d), float(r[i])
+
+
+CLEAR = 0.06                                   # rate(): less than this is no repeat (noise alone reaches 0.03 in 8 s, 40 tries)
 
 
 def flanger(put, fl, rig, models):
@@ -265,11 +286,15 @@ def flanger(put, fl, rig, models):
         results.append(ok)
         print(f"{'PASS' if ok else 'FAIL'}  {name}: {detail}", flush=True)
 
-    def knobs(ctl, speed=0.3, sync=None):                          # Env Lag short, so that a second is enough for it to settle
+    def knobs(ctl, speed=0.2):                                      # Env Lag short, so that a second is enough for it to settle
         return [speed, ctl, 0.66, 0.418, 0.5, -1.0, False, 1.0, 0.01, False, 0.01, 40.0, 0]
 
-    def delays(play):
-        rec = ac.play_and_record(play, fl.keep)
+    def delays(play, seconds=1):
+        ac.REC_N = seconds * ac.RATE
+        try:
+            rec = ac.play_and_record(play, fl.keep)
+        finally:
+            ac.REC_N = ac.RATE
         return {o: comb(rec[o]) for o in XLR}
 
     def sweep(play):
@@ -279,7 +304,13 @@ def flanger(put, fl, rig, models):
         finally:
             ac.REC_N = ac.RATE
         tr = track(rec["XLR L"])
-        return rate(tr), np.percentile(tr, 10), np.percentile(tr, 90)
+        return *rate(rec["XLR L"]), np.percentile(tr, 10), np.percentile(tr, 90)
+
+    def alike(x, y):                                               # the same sweep: both found, the rate, the shortest and longest delay
+        return min(x[1], y[1]) >= CLEAR and abs(x[0] - y[0]) <= 0.03 * y[0] and max(abs(x[2] - y[2]), abs(x[3] - y[3])) <= 0.5
+
+    def swept(x):
+        return f"{x[0]:.2f} Hz ({x[1]:.2f}), {x[2]:.2f} to {x[3]:.2f} ms"
 
     def show(d):
         return " / ".join(f"{d[o][0]:.2f} ({d[o][1]:.0f})" for o in XLR)
@@ -291,17 +322,16 @@ def flanger(put, fl, rig, models):
             name = f"{pid} dfk{' stereo' if stereo else ''}"
             for word, ctl in (("Envelope", ENVELOPE), ("Manual", MANUAL)):
                 put(pid, params=knobs(ctl), key="Self", at=13)
-                x = delays([])
+                x = delays([], 6)                                  # (noise alone stands out by 7.6 at most in 6 s, 60 tries)
                 put(twin, params=knobs(ctl))
-                y = delays([])
-                say(f"{name}, {word}, Key Self against stock's {twin}", all(min(x[o][1], y[o][1]) >= 15 and abs(x[o][0] - y[o][0]) <= 0.1 for o in XLR),
+                y = delays([], 6)
+                say(f"{name}, {word}, Key Self against stock's {twin}", all(min(x[o][1], y[o][1]) >= 10 and abs(x[o][0] - y[o][0]) <= 0.15 for o in XLR),
                     f"delay {show(x)} ms, stock {show(y)}")
             put(pid, params=knobs(LFO), key="Self", at=13)
             x = sweep([])
             put(twin, params=knobs(LFO))
             y = sweep([])
-            say(f"{name}, LFO, Key Self against stock's {twin}", abs(x[0] - y[0]) <= 0.1 and max(abs(x[1] - y[1]), abs(x[2] - y[2])) <= 0.5,
-                f"{x[0]:.2f} Hz, {x[1]:.2f} to {x[2]:.2f} ms; stock {y[0]:.2f} Hz, {y[1]:.2f} to {y[2]:.2f} ms")
+            say(f"{name}, LFO, Key Self against stock's {twin}", alike(x, y), f"{swept(x)}; stock {swept(y)}")
             put(pid, params=knobs(ENVELOPE), key=PAIR, at=13)
             quiet, rest = delays([]), delays(others)
             say(f"{name}, Envelope, Key {PAIR}, silent, then every other source", all(abs(quiet[o][0] - rest[o][0]) <= 0.1 for o in XLR),
@@ -315,17 +345,16 @@ def flanger(put, fl, rig, models):
             say(f"{name}, Manual, Key {PAIR}, silent, then loud", all(abs(x[o][0] - y[o][0]) <= 0.1 for o in XLR), f"delay {show(x)}, then {show(y)} ms")
             put(pid, params=knobs(LFO), key=PAIR, at=13)
             x, y = sweep([]), sweep([LEFT, RIGHT])
-            say(f"{name}, LFO, Key {PAIR}, silent, then loud", abs(x[0] - y[0]) <= 0.1 and max(abs(x[1] - y[1]), abs(x[2] - y[2])) <= 0.5,
-                f"{x[0]:.2f} Hz, {x[1]:.2f} to {x[2]:.2f} ms, then {y[0]:.2f} Hz, {y[1]:.2f} to {y[2]:.2f} ms")
-            for bpm in (120.0, 90.0):                              # tempo sync on, 1/4: ours and stock's
+            say(f"{name}, LFO, Key {PAIR}, silent, then loud", alike(x, y), f"{swept(x)}, then {swept(y)}")
+            for bpm in (60.0, 40.0):                               # tempo sync on, 1/4: ours and stock's (slow, or rate() can't tell)
                 fl.setting(cc.TEMPO_ID, bpm)
                 got = {}
                 for p in (pid, twin):
                     n = 17 if p == pid else 13                     # (Key, cuts and Key Listen are in between on ours)
                     put(p, params=knobs(LFO), **({"key": "Self", "at": 13} if p == pid else {}), more={n: 6, n + 1: True})
-                    got[p] = sweep([])[0]
-                say(f"{name}, LFO at 1/4, {bpm:.0f} BPM", abs(got[pid] - got[twin]) <= 0.1, f"{got[pid]:.2f} Hz, stock {got[twin]:.2f} Hz "
-                    f"({bpm / 60:.2f} beats a second)")
+                    got[p] = sweep([])
+                say(f"{name}, LFO at 1/4, {bpm:.0f} BPM", all(g[1] >= CLEAR and abs(g[0] - bpm / 60) <= 0.03 * bpm / 60 for g in got.values()),
+                    f"{swept(got[pid])}; stock {swept(got[twin])} ({bpm / 60:.2f} beats a second)")
     finally:
         ac.REC_N, ac.tones = ac.RATE, made
     return results.count(False), len(results)

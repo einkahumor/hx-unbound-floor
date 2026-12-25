@@ -59,4 +59,7 @@ def test_flanger_delay_and_rate():
         assert abs(at - ms) < 0.05 and far > 30
     assert kb.comb(flanged(0.0, rate) + r.standard_normal(rate))[1] < 15             # no flanger: nothing stands out
     n = 8 * rate
-    assert abs(kb.rate(kb.track(flanged(3 + 2 * np.sin(2 * np.pi * 1.5 * np.arange(n) / rate), n))) - 1.5) < 0.1
+    for hz in (0.67, 1.0, 1.5):
+        got, clear = kb.rate(flanged(2.1 + 1.7 * np.sin(2 * np.pi * hz * np.arange(n) / rate), n))
+        assert abs(got - hz) < 0.03 * hz and clear > 2 * kb.CLEAR
+    assert kb.rate(flanged(3.0, n))[1] < kb.CLEAR                                    # no sweep: nothing repeats
