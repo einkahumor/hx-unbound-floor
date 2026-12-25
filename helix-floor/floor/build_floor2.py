@@ -217,7 +217,7 @@ if __name__ == "__main__" and sys.argv[1:2] == ["--store-env"]:     # (the Full-
 # test_full_mix_env holds them equal), the letters in mixOf's order. The options STORE_MIX also has (the screen mirror, the
 # clock-stop fix, the tuner trails fix, the DSP meter and Focus View, the pictures, the names, the faster DSP code) take their values from it:
 # STORE_MIX is the one definition: the Full-only mix is the page's MNLFI (test_full_mix_is_the_store_mix).
-MIX_LETTERS = "SPMDWNLCFIVUKGXYABERJTQ36789Z4OH"
+MIX_LETTERS = "SPMDWNLCFIVUKGXYABERJTQ36789Z42OH"
 # Letters beside upstream's SPMNLCFIV (hx-unbound-for-all): D the DSP meter alone, W Focus View alone (M is both, as upstream
 # has it), U the USB fixes (models/usb_fix.py), K Hard Gate with a key (stage_sidechain.py), O Key Listen Output (needs K),
 # H Headphones Monitor + Return 3/4 (stage_phones_menu.py). A mix without them builds upstream's bytes.
@@ -256,6 +256,7 @@ MIX_TOGGLE_ENV = {"P": {"NAM_PEDAL": "1", "NAM_LAYERS": "1"},
                   "8": {"NAM_KEY_DELAY": "1"},     # + Ducked Delay Key (needs Y; docs/ODT_TEST1.md)
                   "9": {"NAM_KEY_FLANGER": "1"},   # + Dynamix Flanger Key (needs Y; docs/DFK_TEST1.md)
                   "4": {"NAM_3BAND_FIX": "1"},     # Line 6's fault in the stock stereo 3-Band Comp (docs/TBC_TEST1.md)
+                  "2": {"NAM_HDRIVE_FIX": "1"},    # Line 6's fault in the stock stereo Horizon Drive (docs/HDF_TEST1.md)
                   "Z": {"NAM_KEY_CUT_OFF": "1"},   # the key's cuts out of the graph at Off (needs Y; docs/KCO_TEST1.md)
                   "O": {"NAM_KEY_LISTEN_OUT": "1"},
                   "H": {"NAM_PHONES_MENU": "1"},
@@ -1150,6 +1151,10 @@ def _main():
     if fix3:                                         # filter too (stage_3band_fix.py, docs/TBC_TEST1.md); before stage_sidechain
         bf.run(os.path.join(HERE, "stage_3band_fix.py"), s3, s3 + ".fix3")
         os.replace(s3 + ".fix3", s3)
+    fixh = os.environ.get("NAM_HDRIVE_FIX") == "1"   # stock Horizon Drive (stereo): Gate Range reaches the left side's gate too
+    if fixh:                                         # (stage_hdrive_fix.py, docs/HDF_TEST1.md)
+        bf.run(os.path.join(HERE, "stage_hdrive_fix.py"), s3, s3 + ".fixh")
+        os.replace(s3 + ".fixh", s3)
     if key:                                  # Dynamics -> Sidechain: Hard Gate Key, mono and stereo (stage_sidechain.py)
         bf.run(os.path.join(HERE, "stage_sidechain.py"), s3, s3 + ".sc")
         os.replace(s3 + ".sc", s3)
@@ -1321,6 +1326,8 @@ def _main():
         bf.run(os.path.join(HERE, "stage_sidechain.py"), "--check", s4)
     if fix3:
         bf.run(os.path.join(HERE, "stage_3band_fix.py"), "--check", s4)
+    if fixh:
+        bf.run(os.path.join(HERE, "stage_hdrive_fix.py"), "--check", s4)
     if os.environ.get("NAM_USB_FIX") == "1":     # the USB stall and click fixes (docs/USB_FIX_MODELS.md): audio core only,
         import usb_fix_stage                 # after the metronome, which appends to that core's segment
         print(usb_fix_stage.apply_l6ia(s4, s4))
