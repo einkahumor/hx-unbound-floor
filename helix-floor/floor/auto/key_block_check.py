@@ -11,6 +11,7 @@ Path 1: Aux (pink noise) -> the block -> XLR. For the mono and the stereo model:
            Gates (Autoswell, Horizon Gate): the noise comes through with the key, 15 dB down without. Horizon Gate stereo has
            a detector per side: USB 3 opens the left, USB 4 the right only; the mono one hears their mean and opens gradually, so
            one side alone opens it part of the way (6 dB asked; --sides shows why, HZK2 2026-12-25).
+           Compressors: the noise goes down by 2 dB or more with the key, not (1 dB) with the other sources.
            Filters: a band moves by 3 dB or more with the key; the other sources move nothing (1.5 dB) against silence.
   twin     Key = Self against the stock block at the same knobs: each band within 2 dB.
 --twins: only the filters' comparisons that one second of noise is too short for (noise moves an envelope filter about): Key Self
@@ -32,11 +33,16 @@ import audio_check as ac  # noqa: E402
 import block_sound_check as bs  # noqa: E402
 
 BLOCKS = {   # name: (kind, Key's index, ((preset id, stock twin's id, stereo), ...)); the twins: stage_sidechain's src_pid
+    "hgk": ("gate", 5, ((382, 122, False), (518, 127, True))),
     "swl": ("gate", 6, ((415, 361, False), (416, 362, True))),
     "hzn": ("gate", 4, ((430, 597, False), (433, 598, True))),
     "mut": ("filter", 7, ((449, 137, False), (450, 139, True))),
     "mys": ("filter", 7, ((442, 138, False), (443, 140, True))),
-    "aft": ("filter", 11, ((451, 300, False), (452, 301, True)))}
+    "aft": ("filter", 11, ((451, 300, False), (452, 301, True))),
+    "roc": ("comp", 8, ((420, 557, False), (421, 558, True))),
+    "kin": ("comp", 5, ((418, 476, False), (419, 477, True))),
+    "las": ("comp", 6, ((422, 120, False), (423, 125, True))),
+    "rsq": ("comp", 3, ((424, 121, False), (425, 126, True)))}
 PAIR, LEFT, RIGHT = "USB 3-4", "USB 3", "USB 4"
 XLR = ("XLR L", "XLR R")
 
@@ -63,6 +69,17 @@ def judge_filter(with_key, without, silence):
             bad.append(f"{o}: the key moves nothing ({moved(with_key[o], without[o]):.1f} dB)")
         if moved(without[o], silence[o]) > 1.5:
             bad.append(f"{o}: other sources move it ({moved(without[o], silence[o]):.1f} dB)")
+    return bad
+
+
+def judge_comp(with_key, without, silence):
+    """The key turns the noise down by 2 dB or more, the other sources by nothing (1 dB)."""
+    bad = []
+    for o in XLR:
+        if without[o][-1] - with_key[o][-1] < 2:
+            bad.append(f"{o}: {with_key[o][-1] - without[o][-1]:+.1f} dB with the key, expected -2 or less")
+        if abs(without[o][-1] - silence[o][-1]) > 1:
+            bad.append(f"{o}: other sources move it ({without[o][-1] - silence[o][-1]:+.1f} dB)")
     return bad
 
 
@@ -94,7 +111,11 @@ def main(argv=None):
                     "stock; and Aux dry, left against right")
     ap.add_argument("--loads", type=int, metavar="N", help="does it hang: an empty path, then the block, N times with the stock model, "
                     "then N times with ours (Key = Guitar), at the same pace; no sound")
+    ap.add_argument("--cutknobs", action="store_true", help="hgk only: Low Cut 1 kHz keeps a 311 Hz key from opening the gate, High "
+                    "Cut 1 kHz a 2 kHz one on either side; at Off both open it; each from a loaded preset, no knob touched")
     a = ap.parse_args(argv)
+    if a.cutknobs and a.blocks != ["hgk"]:
+        ap.error("--cutknobs: hgk only")
     if PAIR not in ac.KEYS:
         ap.error("set HX_KEYS=pairs: these blocks have the 14-item Key list")
     import control_check as cc
@@ -176,6 +197,21 @@ def main(argv=None):
                             slow = max(slow, time.monotonic() - t)
                             if k % 10 == 9:
                                 print(f"{time.strftime('%H:%M:%S')} {tag} {name}: {k + 1} loads, the slowest {slow:.1f} s", flush=True)
+                    continue
+                if a.cutknobs:
+                    for pid, twin, stereo in models:
+                        knobs = put(pid, key="Guitar", at=at)[:8]
+                        for key, tone, k, off in (("Guitar", "Guitar", 6, 19.9), (PAIR, LEFT, 7, 20100.0), (PAIR, RIGHT, 7, 20100.0)):
+                            got = {}
+                            for cut in (off, 1000.0, off):
+                                # Open at -29 dB: one side alone on the mono gate comes at -26, through the cut at -39 (stereo -20, -33)
+                                put(pid, params=[-29.0, -35.0, *knobs[2:k], cut, *knobs[k + 1:]], key=key, at=at)
+                                got.setdefault(cut, []).append(heard([tone]))
+                            up = [x["XLR L"][-1] - got[1000.0][0]["XLR L"][-1] for x in got[off]]
+                            n, bad = n + 1, min(up) < 15
+                            failed += bad
+                            print(f"{'FAIL' if bad else 'PASS'}  {pid} hgk{' stereo' if stereo else ''}, Key {key}, {tone}, "
+                                  f"{('Low', 'High')[k - 6]} Cut Off / 1 kHz / Off: the gate is {up[0]:.0f} and {up[1]:.0f} dB more open at Off", flush=True)
                     continue
                 if a.noise:
                     ac.REC_N = 3 * ac.RATE
@@ -274,10 +310,11 @@ def main(argv=None):
                             sides = {LEFT: XLR[:1], RIGHT: XLR[1:]}
                         put(pid, key=key, at=at)
                         without = heard([s for s in ac.SOURCES if s not in sides and s != "Aux"])
-                        silence = heard([]) if kind == "filter" else None
+                        silence = heard([]) if kind != "gate" else None
                         for tone, outs in sides.items():
                             x = heard([tone])
-                            bad = judge_gate(x, without, outs, 6 if pid == 430 and key == PAIR else 15) if kind == "gate" else judge_filter(x, without, silence)
+                            bad = judge_gate(x, without, outs, 6 if pid == 430 and key == PAIR else 15) if kind == "gate" else \
+                                (judge_filter if kind == "filter" else judge_comp)(x, without, silence)
                             say(f"{pid} {tag}{' stereo' if stereo else ''}, Key {key}, {tone}", bad, ("key", x), ("no key", without))
                     ours = put(pid, key="Self", at=at)
                     x = heard([])

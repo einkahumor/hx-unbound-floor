@@ -456,7 +456,11 @@ OTHERS = {   # the later key blocks (2026-12-25): --expect name: (what, mono, st
     "hzn": ("Horizon Gate Key (NAM_KEY_HORIZON)", 430, 433, 8, 4, 2, 2),
     "mut": ("Mutant Filter Key (NAM_KEY_ENVF)", 449, 450, 11, 7, 2, 5),
     "mys": ("Mystery Filter Key (NAM_KEY_ENVF)", 442, 443, 11, 7, 2, 5),
-    "aft": ("Autofilter Key (NAM_KEY_ENVF)", 451, 452, 15, 11, 3, 3)}      # (stock Legacy models have these ids elsewhere)
+    "aft": ("Autofilter Key (NAM_KEY_ENVF)", 451, 452, 15, 11, 3, 3),
+    "roc": ("Rochester Comp Key (NAM_KEY_ROCHESTER)", 420, 421, 12, 8, 2, 6),
+    "kin": ("Kinky Comp Key (NAM_KEY_KINKY)", 418, 419, 9, 5, 2, 3),
+    "las": ("LA Studio Comp Key (NAM_KEY_STUDIO)", 422, 423, 10, 6, 2, 4),
+    "rsq": ("Red Squeeze Key (NAM_KEY_SQUEEZE)", 424, 425, 7, 3, 2, 1)}      # (stock Legacy models have these ids elsewhere)
 HGK_KIND = 1
 HGK_PARAMS = [-50.0, -60.0, 0.01, 0.01, 0.0, 0, 19.9, 20100.0, 0]   # the picker's defaults on CE1: Open .. Level,
 #                                                    Key (int, Self), Low Cut, High Cut (Off), Key Listen (int, Off)

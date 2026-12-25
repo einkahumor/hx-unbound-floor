@@ -37,3 +37,10 @@ def test_echo():
     assert dry[1] < 8 < wet[1] and abs(wet[0] - 375) < 0.1
     on, off = {o: wet for o in ("XLR L", "Phones R")}, {"XLR L": dry}
     assert not bs.judge_echo(off, on, [375.0]) and bs.judge_echo(off, on, [500.0])
+
+
+def test_comp():
+    down = [v - 6 for v in OPEN]
+    assert not kb.judge_comp(both(down), both(OPEN), both(OPEN))
+    assert "expected -2" in kb.judge_comp(both(OPEN), both(OPEN), both(OPEN))[0]
+    assert "other sources" in kb.judge_comp(both(down), both([v - 3 for v in OPEN]), both(OPEN))[0]
