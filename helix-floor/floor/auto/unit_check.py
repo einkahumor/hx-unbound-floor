@@ -448,11 +448,13 @@ WAH, WAH_PATH = 272, (12, 10)       # stock UK Wah 846 = real name Vox V846 (HD2
 #                                     Checks go by model number, never by name
 HGK, HGKS = 382, 518                                  # Hard Gate Key, Hard Gate Key Stereo (preset ids); the stereo
 #                                                     block was 383 up to HGT1 / CE1 (--old-keys; NAM Full's now)
+NGK, NGKS = 381, 605                                  # Noise Gate Key, mono and stereo (NAM_KEY_NOISE, builds since NGK1)
 HGK_KIND = 1
 HGK_PARAMS = [-50.0, -60.0, 0.01, 0.01, 0.0, 0, 19.9, 20100.0, 0]   # the picker's defaults on CE1: Open .. Level,
 #                                                    Key (int, Self), Low Cut, High Cut (Off), Key Listen (int, Off)
 MSG = (0, 352, 400, 394)                              # the line under the paths: block title or a message
 KNOB3 = (270, 394, 400, 424)                          # knob 3's value
+KNOB1 = (0, 394, 130, 424)                            # knob 1's value (Noise Gate Key page 2: Key Listen)
 KNOB6 = (675, 394, 800, 424)                          # knob 6's value (Hard Gate Key: Key)
 LABELS = (0, 428, 400, 478)                           # knob names 1..3 (page 2: Low Cut, High Cut, Key Listen)
 UPPER = (0, 0, 800, 350)                              # the paths / the picker's columns
@@ -465,6 +467,7 @@ METER_Y, METER_X = (25, 33), {1: (601, 649), 2: (687, 735)}   # inside the P1 / 
 #                                                             borders at x 600 / 649 and 686 / 735)
 METER_EDGES = (600, 649, 686, 735)                  # grey (132) over y 24..33 on CE1 (checks/re13, 2026-12-18)
 FEATURES = {"hgk": "Hard Gate Key and Key Listen (NAM_SIDECHAIN)",
+            "ngk": "Noise Gate Key (NAM_KEY_NOISE)",
             "exp": "the expression pedal through the input command (NAM_INPUT_EXT)",
             "meter": "the DSP meter (NAM_DSP_METER)"}
 
@@ -612,16 +615,16 @@ def flips(ctx, steps, want):
     return changed
 
 
-def listen_on(ctx, name, tries=8):
+def listen_on(ctx, name, tries=8, knob=3, box=None):
     """Key Listen On on the selected block (knob page 2 showing): knob 3 in steps of 2 counts until its value changes on
     screen (CE1 2026-12-18, checks/e8: a fixed +4 was once lost: the encoder keeps part-steps between turns, the Key
     knob's first step took 2 counts, later ones 4). Counts past On do nothing on the two-value list. -> the frame."""
     before = ctx.unit.frame()
     a = before
     for _ in range(tries):
-        ctx.unit.events(["turn:knob3:2"])
+        ctx.unit.events([f"turn:knob{knob}:2"])
         a = ctx.unit.frame()
-        if region_diff(before, a, KNOB3) > 0.01:
+        if region_diff(before, a, box or KNOB3) > 0.01:
             break
     save_png(a, ctx.path(name + ".png"))
     return a
@@ -968,6 +971,45 @@ def e_exclusive(ctx):
     if d["s1 after"] > 0.02:
         raise Fail("slot 1 still On after slot 2 turned On (not exclusive): " + detail)
     return PASS, "slot 2 On turned slot 1 Off (knob 3 vs slot 1's Off: " + detail + ")"
+
+
+@check("E", "ngk", "Noise Gate Key: with --expect ngk, all four key gates on path 1A (command 39), on, 7 parameters, Key Self and "
+                  "Listen Off; Key Listen On on the hard gate, then on the noise gate: the hard gate reads Off; Clear Listen (screen)")
+def e_ngk(ctx):
+    if "ngk" not in ctx.expect:                          # (never send a build a model number it may not have)
+        raise Skip("only with --expect ngk")
+    got = fresh(ctx, (1, HGK), (2, HGKS), (3, NGK), (4, NGKS))
+    for slot in (3, 4):
+        mid, on, params = got[slot]
+        if len(params) != 7 or not on or params[3] != 0 or params[6] != 0 or [round(x, 1) for x in params[4:6]] != [19.9, 20100.0]:
+            raise Fail(f"slot {slot} ({mid}): on={on} params {params}")
+    for slot in (1, 3, 4):
+        pick(ctx, slot)
+        shot(ctx, f"e_ngk_title_{slot}")
+    pick(ctx, 1)
+    ctx.unit.events(["press:page_right"])
+    h_off = shot(ctx, "e_ngk_0_hard_off")
+    h_on = listen_on(ctx, "e_ngk_1_hard_on")
+    pick(ctx, 3)
+    ctx.unit.events(["press:page_right"])
+    n_off = shot(ctx, "e_ngk_2_noise_off")
+    n_on = listen_on(ctx, "e_ngk_3_noise_on", knob=1, box=KNOB1)
+    pick(ctx, 1)
+    ctx.unit.events(["press:page_right"])
+    h_after = shot(ctx, "e_ngk_4_hard_after")
+    clear_listen(ctx)
+    pick(ctx, 3)
+    ctx.unit.events(["press:page_right"])
+    n_after = shot(ctx, "e_ngk_5_noise_cleared")
+    ctx.unit.events(["press:home"])
+    d = {"hard on": region_diff(h_off, h_on, KNOB3), "noise on": region_diff(n_off, n_on, KNOB1),
+         "hard after": region_diff(h_off, h_after, KNOB3), "noise cleared": region_diff(n_off, n_after, KNOB1)}
+    detail = ", ".join(f"{k} {100 * v:.1f} %" for k, v in d.items())
+    if d["hard on"] < 0.01 or d["noise on"] < 0.01:
+        raise Fail("Key Listen didn't turn On: " + detail)
+    if d["hard after"] > 0.02 or d["noise cleared"] > 0.02:
+        raise Fail("Key Listen stayed On: " + detail)
+    return PASS, f"defaults {got[3][2][:3]} / {got[4][2][:3]}; noise On turned hard Off, Clear Listen cleared it ({detail})"
 
 
 @check("E", "listen_path2", "Hard Gate Key on path 2A too (command 39, wire slot 21): Key Listen On there, then On on "
