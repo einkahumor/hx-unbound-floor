@@ -71,6 +71,13 @@ LOOK_A, RESERVE = 0x1008CD00, 0x10091000
 # docs/FIRMWARE_MAP.md; the seg0 cave and segment 1's tail have no room left), so no other module's address changes
 KEY_HOME, KEY_END, KEY_MD5 = 0x28070000, 0x28074000, "790408af1b6a8144ecc01c1f3d95e299"
 SC_ROWS = 12 + 44 + 48                       # a Sidechain/Key model's bytes in the tables: Table 1, Table 2, its folder's item
+
+
+def sc_bytes():
+    """What the Sidechain/Key models add to the tables (less the Table 1 row of each stock model the build gives up)."""
+    return SC_ROWS * len(sidechain.LAYS) - 12 * len(sidechain.gone_ids())
+
+
 SEG0 = (0x10000000, 0x11870)
 # NAM_TABLES_SDRAM=1: seg2 (SDRAM, loaded with the program) starts with a byte-identical copy of stock Entry 2 that no
 # code reads (FINDINGS.md, "Where the relocated tables go"). The tables go there, clear of its first 4 KB.
@@ -209,6 +216,12 @@ def tables(im, src_ni, new_ni, n_params, xeno_ni=None, extras=(), sc_db=None):
     rows = [struct.unpack_from('<IHHI', t1, 12 * i) for i in range(n1)]
     assert new_ni not in [r[0] for r in rows]
     src = next(r for r in rows if r[0] == src_ni)
+    gone = sidechain.reclaimed(im, sys.modules[__name__], sc_db, rows) if sc_db is not None else []
+    if gone:                                  # the stock Legacy models whose DSP code Key Listen takes
+        rows = [r for r in rows if r[1] not in gone]
+        t1 = bytearray(b"".join(struct.pack('<IHHI', *r) for r in rows))
+        n1 -= len(gone)
+        log.append(f"Table 1: rows of the stock Legacy models on preset ids {gone} removed, and their browser items (stage_sidechain.LISTEN_GONE)")
     free = sorted(set(range(1, 833)) - {r[1] for r in rows})
     pid = free[0]
     if E555:                                  # Xenomorph Fuzz Mono's row leaves Table 1 (its code stays)
@@ -391,7 +404,7 @@ def cost_labels(im, t1, t2, lists):
     return f"cost labels: {n} browser items, {n2} Table 2 rows"
 
 
-def sdram_tables(im, cave, a1, a2, la, nsc=0):
+def sdram_tables(im, cave, a1, a2, la, cut=0):
     """Move the tables just laid out in the cave (from a1 to the cave's end) to TABLES_HOME, in the same layout, and
     leave zeros in their place. Returns the new a1, a2, la and the hole (start, end, MD5 of the Entry 2 copy as built,
     the tables' bytes: the hole's size, but with NAM Full and every NAM block, whose hole is cut at stage_full.HOLE_END)."""
@@ -403,10 +416,10 @@ def sdram_tables(im, cave, a1, a2, la, nsc=0):
     im.wr(TABLES_HOME, blob)
     cave[lo - CAVE:hi - CAVE] = bytes(hi - lo)
     if sf and FN6A:                                    # NAM Full: the hole's end is stage_full's (every NAM block: the
-        hi = sf.hole_end(hi - SC_ROWS * nsc)                           # three-model end, so the title and the meter stay where they were)
+        hi = sf.hole_end(hi - cut)                     # three-model end, so the title and the meter stay where they were)
         del cave[hi - CAVE:]
-    elif nsc:                                          # NAM_SIDECHAIN: its rows are in SDRAM only; the hole's end, and so
-        hi -= SC_ROWS * nsc                            # every module after it, stays where it is without them
+    elif cut:                                          # NAM_SIDECHAIN: its rows are in SDRAM only; the hole's end, and so
+        hi -= cut                                      # every module after it, stays where it is without them
         del cave[hi - CAVE:]
     at = TABLES_HOME - E2_COPY[0]
     built = hashlib.md5(copy[:at] + blob + copy[at + len(blob):]).hexdigest()
@@ -501,7 +514,7 @@ def build_e0(e0, src_ni, new_ni, n_params, xeno_ni=None, names=None, extras=(), 
     la = [(idx, cnt, put(raw)) for idx, cnt, raw in lists]
     hole = None
     if TABLES_SDRAM:                                   # NAM_TABLES_SDRAM=1: the tables in SDRAM, a hole of zeros here
-        a1, a2, la, hole = sdram_tables(im, cave, a1, a2, la, len(sidechain.LAYS) if sc_folder else 0)
+        a1, a2, la, hole = sdram_tables(im, cave, a1, a2, la, sc_bytes() if sc_folder else 0)
     ublocks = [(pids[0], DSP_COST)] + [(pids[1 + j], x[3]) for j, x in enumerate(extras)]   # the info module's blocks
     sh = st = None
     if ss:                                             # the store (no NAM Full): its hole's rooms, its modules from the start
@@ -841,6 +854,8 @@ def verify(e0, src_ni, new_ni, addrs, xeno_ni=None, extras=(), sc_ni=None):
     nx = len(extras)
     nsc = 0 if sc_ni is None else len(sc_ni)            # NAM_SIDECHAIN: the Sidechain/Key rows after the NAM ones
     n_t1 = (823 if E555 else 824 + nx) + nsc
+    if nsc:                                            # (less the rows of the stock models the build gives up: tables())
+        n_t1 -= len(sidechain.gone_ids())
     ours = [new_ni] + [x[0] for x in extras]            # NAM A2 Lite's and the extra models' name indexes, in order
     im = Image(e0)
     a1, a2, la, ca, cb, tcode = addrs.a1, addrs.a2, addrs.la, addrs.ca, addrs.cb, addrs.tcode
@@ -858,7 +873,7 @@ def verify(e0, src_ni, new_ni, addrs, xeno_ni=None, extras=(), sc_ni=None):
     if hole:                                           # NAM_TABLES_SDRAM: the tables inside the Entry 2 copy, zeros in the cave
         n = hole[1] - hole[0]
         cut = bool(sf and FN6A and sf.fn_all_blocks())     # NAM Full with every NAM block: the hole ends at HOLE_END
-        span = hole[3] - SC_ROWS * nsc                      # (the Sidechain/Key rows are in SDRAM only)
+        span = hole[3] - (sc_bytes() if nsc else 0)         # (the Sidechain/Key rows are in SDRAM only)
         assert (n < span and hole[1] == sf.HOLE_END) if cut and n != span else n == span, \
             f"the hole ({n} B) is not the tables' span ({hole[3]} B)"
         assert all(TABLES_HOME <= va < TABLES_HOME + hole[3] for va in [a1, a2] + [va for _, _, va in la])
