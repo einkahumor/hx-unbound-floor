@@ -137,7 +137,7 @@ CASES.append({"name": "volume-knob", "groups": ["volume"], "path1": ("Guitar", "
 
 # --- the key blocks: Aux (pink noise) on path 1 through the gate to XLR; the key opens it, nothing else does. A stereo key
 # (HX_KEYS=pairs) is tried one side at a time: either opens it. Deluxe Comp Key (HX_GATE=435:7 / 436:7) lets Aux through
-# all the time and turns it down on the key: against Aux on path 2 to 1/4, at least 6 dB.
+# all the time and turns it down on the key (Threshold -40 dB, Ratio at its 6:1): against Aux on path 2 to 1/4, at least 6 dB.
 NO_CASE = ("Self", "Aux", "Variax", "Variax Mags")          # Aux always plays; the Variax jack has nothing in it
 for key in [k for k in ac.KEYS if k not in NO_CASE]:
     first, _, second = key.rpartition(" ")[2].partition("-")

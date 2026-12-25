@@ -389,8 +389,6 @@ class Floor:
         body = sec[path - 1][22][uc.PATH_A[0]][20]
         p = body[11][4]
         p[0], p[KEY_PARAM] = open_db, KEYS.index(key)
-        if DUCK:
-            p[1] = type(p[1])(20)                        # Ratio 20:1
         self.u.set_blob(hx_ctl.encode_preset(magic, sec, like=self.u.get_blob()))
         got = uc.path_a(self.u.get_blob(), path - 1)[0]
         if got[0] != HGK or got[2][KEY_PARAM] != KEYS.index(key):
