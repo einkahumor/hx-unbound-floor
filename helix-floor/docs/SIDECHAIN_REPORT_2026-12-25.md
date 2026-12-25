@@ -14,7 +14,7 @@ Both are fixed in the code, and new builds are ready. ASK1, HZK1 and EFK1 were n
 V Tron and Voice Box out of every build with Key Listen.
 
 **Also new since the report:** Rochester Comp and Kinky Comp have a key, mono and stereo, built offline (`RKK_TEST1.md`). They take
-the numbers of the Legacy distortions Colordrive, Facial Fuzz, Buzz Saw and Classic Dist, until you say otherwise.
+the numbers of the Legacy distortions Colordrive, Facial Fuzz, Buzz Saw and Classic Dist (confirmed).
 
 ## In short
 
@@ -146,7 +146,8 @@ script sent 8 assignments within 30 ms and the last two got lost. An older build
 
 - Autoswell and Horizon Gate keep the numbers of Blue Comp, Blue Comp Treb, Red Comp and Tube Comp. Dynamics > Legacy is left with
   Boost Comp only.
-- The other session may flash ASK1, HZK1 and EFK1. It first merges them into its own branch, where the table layout differs, and
+- Kinky Comp and Rochester Comp keep the numbers of Buzz Saw, Classic Dist, Colordrive and Facial Fuzz.
+- The other session may flash the fixed builds: SKP1 first, then ASK1, HZK1 and EFK1. It first merges them into its own branch, where the table layout differs, and
   scans all presets for the numbers they take.
 
 ## What's next

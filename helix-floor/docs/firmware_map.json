@@ -16249,7 +16249,7 @@
   {
    "name": "NAM_KEY_ROCHESTER",
    "default": "off",
-   "what": "Rochester Comp Key, mono and stereo (RKK_TEST1.md): the stock composites (0x600128, 0x600093, with their 2 ms delay-line records) with the two KeyTaps, key filters and ListenWrite between the tone filters and the detector; preset ids 420 / 421 of the stock Legacy models Colordrive / Facial Fuzz (not confirmed by the owner yet); DSP costs 595 / 1100; Listen = value 11. No DSP code",
+   "what": "Rochester Comp Key, mono and stereo (RKK_TEST1.md): the stock composites (0x600128, 0x600093, with their 2 ms delay-line records) with the two KeyTaps, key filters and ListenWrite between the tone filters and the detector; preset ids 420 / 421 of the stock Legacy models Colordrive / Facial Fuzz; DSP costs 595 / 1100; Listen = value 11. No DSP code",
    "needs": [
     "NAM_SIDECHAIN",
     "NAM_KEY_PAIRS",
@@ -16266,7 +16266,7 @@
   {
    "name": "NAM_KEY_KINKY",
    "default": "off",
-   "what": "Kinky Comp Key, mono and stereo (RKK_TEST1.md): the stock composites (0x600118, 0x600080) with the key between the tone filters and the detector; the types the stock model blobs swap in (0x2710, 0x2711) kept; preset ids 418 / 419 of the stock Legacy models Buzz Saw / Classic Dist (not confirmed by the owner yet); DSP costs 680 / 1210; Listen = value 8. No DSP code",
+   "what": "Kinky Comp Key, mono and stereo (RKK_TEST1.md): the stock composites (0x600118, 0x600080) with the key between the tone filters and the detector; the types the stock model blobs swap in (0x2710, 0x2711) kept; preset ids 418 / 419 of the stock Legacy models Buzz Saw / Classic Dist; DSP costs 680 / 1210; Listen = value 8. No DSP code",
    "needs": [
     "NAM_SIDECHAIN",
     "NAM_KEY_PAIRS",

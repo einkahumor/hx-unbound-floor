@@ -17,7 +17,7 @@ fix (`LISTEN_FIX_2026-12-25.md`) and need `NAM_KEY_PAIRS=1` and `NAM_TABLES_SDRA
   | Kinky Comp, Stereo | 418, 419 | Buzz Saw, Classic Dist | 680 (535), 1210 (1010) |
   | Rochester Comp, Stereo | 420, 421 | Colordrive, Facial Fuzz | 595 (450), 1100 (900) |
 
-  (9,000 = one path.) **The owner has not confirmed these four ids yet.** They can change until presets are saved with them.
+  (9,000 = one path.) The owner confirmed these four ids 2026-12-25: they are fixed now, presets name them.
 - **Distortion -> Legacy** loses those four. A preset that uses one opens with the new block in its place.
 - **The key goes in where the compressor's detector starts,** after the block's own tone filters. Key = Self is heard through
   those filters, as stock. Another key skips them: use Low Cut and High Cut.
