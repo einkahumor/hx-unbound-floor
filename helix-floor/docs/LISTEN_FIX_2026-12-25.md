@@ -77,8 +77,10 @@ The other session's results. **The wahs and the delays it tried work, measured b
   2. **The Floor hung at about 08:20 UTC.** USB control stopped answering and all outputs went silent while a check loaded an empty
      path; minutes earlier the USB session had dropped once and come back. The cause is not known. `FINDINGS.md` has the
      same signs twice, 2026-11-09 and 2026-11-11: both while presets were changed over USB, on builds without any sidechain block,
-     never explained, and not seen again in a 2-hour soak. So EFK2 is neither cleared nor shown guilty.
-     To find out: after a power cycle, load and clear a path many times with the stock Mutant Filter, then with Mutant Filter Key.
+     never explained, and not seen again in a 2-hour soak.      - **Hang test after a power cycle, still on EFK2: no hang.** 50 loads and clears with the stock Mutant Filter and 50 with Mutant Filter
+       Key (Key = Guitar), slowest load 9.9 and 10.0 s. The check that ran just before the hang was repeated twice, also fine.
+     - It hung while an empty edit buffer was written, with no block added in that run and no sound playing.
+     - So nothing points at the filter blocks, but the cause is still unknown.
 
 ## Check on the unit
 

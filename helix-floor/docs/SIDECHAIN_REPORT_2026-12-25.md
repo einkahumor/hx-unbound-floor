@@ -24,7 +24,8 @@ distortions Fuzz Pi, Heavy Dist, Jet Fuzz and Jumbo Fuzz (confirmed).
 
 **Later the same day:** the fixed Autoswell and Horizon Gate builds passed on the Floor. The filter build's keys work, but "Off" on the
 key's Low Cut was still a 19.9 Hz filter, in every key block since KF1; fixed offline (`KCO_TEST1.md`). The Floor also hung once
-while that build was on it, cause unknown (`LISTEN_FIX_2026-12-25.md`).
+while that build was on it. A hang test (50 loads with the stock filter, 50 with the key one) went fine, so nothing points at the
+filters, but the cause is unknown (`LISTEN_FIX_2026-12-25.md`).
 
 **Your presets:** none of the 10 named ones uses a number that any of these blocks takes. Presets still called "New Preset" were not opened.
 
@@ -167,7 +168,7 @@ script sent 8 assignments within 30 ms and the last two got lost. An older build
 
 ## What's next
 
-1. Find out if the hang is the filter build's (`LISTEN_FIX_2026-12-25.md`). Then KCO1 (`KCO_TEST1.md`), and KCA1 with every block.
+1. The hang test on the filter build is done: no hang (`LISTEN_FIX_2026-12-25.md`). Next KCO1 (`KCO_TEST1.md`), and KCA1 with every block.
    Both have your OK: KCO1 after the hang test, KCA1 once KCO1 has passed. Still open by sound: wahs on path 2, stereo delays, a delay next to a stereo-keyed block.
 2. By ear: Low Cut, High Cut, Key Listen. Also saving and reloading, and Key = Self next to the stock block.
 3. More blocks, if you want them (Rochester Comp, Kinky Comp, LA Studio Comp and Red Squeeze are built now):
