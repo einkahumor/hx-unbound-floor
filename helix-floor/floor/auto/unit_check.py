@@ -825,6 +825,9 @@ def controls(fn_name, feature=None):
             if feature:
                 missing(ctx, feature, str(e))
             raise
+        except Fail:
+            shot(ctx, f"e_fail_{fn_name}")            # what the screen showed when the control went unheard
+            raise
         if feature:
             found(ctx, feature)
         return PASS, text
