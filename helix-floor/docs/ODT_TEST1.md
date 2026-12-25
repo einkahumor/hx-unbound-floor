@@ -1,7 +1,9 @@
 # ODT1: Ampeg Opto Comp, Transient Shaper and Ducked Delay Key (`NAM_KEY_OPTO=1`, `NAM_KEY_TRANSIENT=1`, `NAM_KEY_DELAY=1`)
 
-Status: **PARTLY PASSED on the unit 2026-12-25** (unit session's build `92932b31`; results at the end). The owner confirmed the preset ids and the flash of ODT1. The flags
-work alone too. All need `NAM_KEY_PAIRS=1` and `NAM_TABLES_SDRAM=1`.
+Status: **passed in part on the unit 2026-12-25**, in the other session's ODT1 (`92932b31`): Ampeg Opto Comp, Ducked Delay and the mono
+Transient Shaper. **Transient Shaper Key Stereo works on the left side only:** in the stock blob slots 1 and 2 (Attack, Sustain) reach the op
+24 nodes of members 24 and 25, but not those of 17 and 16 (paths in the stock composite; the mono blob has both edges). Fixed in
+DFK2 (`DFK_TEST1.md`). The numbers: `SIDECHAIN_REPORT_2026-12-25.md`. The owner confirmed the preset ids. The flags work alone too. All need `NAM_KEY_PAIRS=1` and `NAM_TABLES_SDRAM=1`.
 
 | Tag | Flags | MD5 |
 |---|---|---|
@@ -97,4 +99,4 @@ TBA1 (footswitches 6 + 12 at power-on, Line 6 Updater in Offline Mode).
 
 **The right side is Line 6's own fault, not the port's** (`scripts/blob_links.py`): in the stock hidden block Attack (slot 1) and Sustain
 (slot 2) reach the op 24 nodes of members 24 and 25 (left) only. Those of members 16 and 17 (right) read their envelopes (members 7, 14)
-but have no knob. A fix would be two more edges: slot 1's and slot 2's nodes to the right's op 24 nodes.
+but have no knob. Fixed in DFK2 (`DFK_TEST1.md`): two more edges, slot 1's and slot 2's nodes to the right's op 24 nodes.
