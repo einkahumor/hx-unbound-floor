@@ -88,8 +88,11 @@ STANDS_OUT, BURIED = 20.0, 15.0                # ... and over the noise in the b
 AUX_PRESENT, AUX_ABSENT = -80.0, -95.0         # the pink noise's 6..12 kHz band level (dBFS)
 HGK = 382                                      # Hard Gate Key (preset id); parameters: Open, Close, Hold, Decay,
 KEY_PARAM = 5                                  # Level, Key (index 5), Key Low Cut, Key High Cut, Key Listen
-KEYS = ["Self", "Guitar", "Aux", "Mic", "Return 1", "Return 2", "Return 3", "Return 4", "Digital L", "Digital R",
-        "USB 1", "USB 2", "USB 3", "USB 4", "USB 5", "USB 6", "USB 7", "USB 8", "Variax", "Variax Mags"]
+# The hard gate's Key list, by the index a preset stores (floor/input_tap.py KEYS). The builds up to HGT1 had Digital L and R
+# at 8 and 9, before the USB channels: HX_KEYS=digital for those.
+KEYS = ["Self", "Guitar", "Aux", "Mic", "Return 1", "Return 2", "Return 3", "Return 4"] + \
+    (["Digital L", "Digital R"] if os.environ.get("HX_KEYS") == "digital" else []) + \
+    [f"USB {n}" for n in range(1, 9)] + ["Variax", "Variax Mags"]
 
 
 # ------------------------------------------------------------------------------------------------ signals

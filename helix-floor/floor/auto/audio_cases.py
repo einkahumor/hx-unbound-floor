@@ -138,6 +138,7 @@ CASES.append({"name": "volume-knob", "groups": ["volume"], "path1": ("Guitar", "
 # --- Hard Gate Key: Aux (pink noise) on path 1 through the gate to XLR; the key opens it, nothing else does
 GATE_KEYS = ["Guitar", "Mic", "Return 1", "Return 2", "Return 3", "Return 4", "Digital L", "Digital R",
              "USB 1", "USB 2", "USB 3", "USB 4", "USB 5", "USB 6", "USB 7", "USB 8"]
+GATE_KEYS = [k for k in GATE_KEYS if k in ac.KEYS]        # (Digital: only the builds up to HGT1, HX_KEYS=digital)
 for key in GATE_KEYS:
     tone = {"Digital L": "USB 3", "Digital R": "USB 4"}.get(key, key)   # Digital: USB 3/4 out Digital on path 2
     others = [s for s in ac.SOURCES if s != tone]
