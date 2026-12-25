@@ -49,15 +49,22 @@ HZK2 `9c53e86f`, EFK2 `d95fe0b1`.
 
 ## On the unit so far: SKP2 (2026-12-25, flashed 04:35 to 04:54 UTC)
 
-The other session's results. **The fix itself is not confirmed yet: no wah, no delay and no Key Listen was checked by sound.**
+The other session's results. **The wahs and the delays it tried work, measured by sound.**
 
 - Passed: 26 unit checks, 2 skipped (tag, titles, the 14 Key names, Key Listen on one block at a time, Clear Listen).
 - Passed: 16 of 16 sound checks (Headphones Monitor 1..7; Hard Gate mono and stereo, Deluxe Comp Stereo and Noise Gate Stereo
   on several keys).
+- Wahs, pink noise on path 1, bypassed against on: 13 of 13. The ten mono wahs, Fassel and Weeper in stereo, and Teardrop Bass Q
+  all filter, and the phones carry the same as the XLR outputs.
+- Delays that run 0x46f, modulation off: 7 of 7, each within 0.4 ms of its knob, and the same on the phones. Adriatic 400.2 ms
+  (knob 400), Bucket Brigade 238.3 (238), Elephant Man 375.1 (375), Vintage Digital V2 500.2 (500), Swell Adriatic 400.2 (400),
+  Swell Vintage Digital 500.0 (500), Criss Cross 337.2 (Time B 337).
+- **Not done:** wahs on path 2, the other stereo wahs, the stereo delays, a delay next to a block with a stereo key, and Key Listen
+  by sound on the phones.
 - Filter > Legacy starts with Q Filter and ends with Comet Trails; both load.
 - The other session found the delay fault in the old files with its own script (`primitive_audit.py`, in its branch): one word at
   0x8d3d6 differs from the base build in SKP1 and EFK1, and no longer in the fixed files.
-- ASK2, HZK2 and EFK2 wait for checks 1 and 2 below.
+- The queue is halted. Next when it resumes: Key Listen by sound on SKP2, then ASK2, HZK2 and EFK2.
 
 ## Check on the unit
 

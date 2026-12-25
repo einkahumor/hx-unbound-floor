@@ -1,7 +1,7 @@
 # SKP1: stereo keys and the new Key list (`NAM_KEY_PAIRS=1`)
 
 **The MD5s below are from before the wah fix; don't use those builds.** New ones: `LISTEN_FIX_2026-12-25.md`. The fixed build has
-run on the unit as SKP2 (`8a1f0209`): the same checks passed; wahs, delays and Key Listen not checked by sound yet.
+run on the unit as SKP2 (`8a1f0209`): the same checks passed, and by sound 13 wahs and 7 delays. Key Listen by sound is still open.
 
 Status: **passed on the unit 2026-12-25** in the other session's build (MD5 `f5856d01`: this branch at 15b5c22 merged as
 6f41a12, with Headphones Monitor, Key Listen Output and `NAM_TABLES_SDRAM=1`). My own build `2a595f7a` was not flashed. Tag code SKP. Replaces DCK1 in the queue (Deluxe Comp Key is in this build). Test NGK1 first.

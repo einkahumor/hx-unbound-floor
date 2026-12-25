@@ -11,7 +11,8 @@ After this report I found two faults of mine in the builds below (`LISTEN_FIX_20
 - **16 delays have one damaged instruction in every build with stereo keys.** It may or may not be audible.
 
 Both are fixed in the code. The fixed SKP1 is on the Floor since 04:54 UTC, as the other session's SKP2 (`8a1f0209`): 26 unit checks
-and 16 of 16 sound checks passed. **Wahs, delays and Key Listen were not checked by sound yet**, so the fix itself is not confirmed.
+and 16 of 16 sound checks passed. **By sound, 13 of 13 wahs filter and 7 of 7 delays have the right time.** Still open: wahs on path 2, the stereo
+delays, a delay next to a stereo-keyed block, and Key Listen by sound on the phones.
 The other builds were not flashed; the queue is halted for the night. The fix also takes the Legacy filters
 V Tron and Voice Box out of every build with Key Listen.
 
@@ -159,8 +160,8 @@ script sent 8 assignments within 30 ms and the last two got lost. An older build
 
 ## What's next
 
-1. On the SKP2 that is on the Floor now: two wahs on each path, Vintage Digital and Bucket Brigade next to a stereo-keyed block, and Key
-   Listen, by sound (`LISTEN_FIX_2026-12-25.md`). Then ASK2, HZK2 and EFK2. AHK1, RKK1 and LRA1 need your OK first.
+1. On the SKP2 that is on the Floor now, by sound: Key Listen, wahs on path 2, stereo delays, and a delay next to a stereo-keyed
+   block (`LISTEN_FIX_2026-12-25.md`). Then ASK2, HZK2 and EFK2. AHK1, RKK1 and LRA1 need your OK first.
 2. By ear: Low Cut, High Cut, Key Listen. Also saving and reloading, and Key = Self next to the stock block.
 3. More blocks, if you want them (Rochester Comp, Kinky Comp, LA Studio Comp and Red Squeeze are built now):
    - hard: 3-Band Comp and Dynamix Flanger;
