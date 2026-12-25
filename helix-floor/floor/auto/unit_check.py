@@ -911,6 +911,24 @@ def e_hgk_picker(ctx):
     return PASS, f"Hard Gate Key on path {s // 20 + 1}A slot {s % 20}, defaults {params}{note}"
 
 
+@check("E", "legacy_filters", "a build with Key Listen: Filter -> Legacy starts with Q Filter (442: V Tron 452 and Voice Box "
+                              "451 are gone, Key Listen has their DSP room) and ends with Comet Trails (438); both load")
+def e_legacy_filters(ctx):
+    need_feature(ctx, "hgk", "E/hgk_picker")
+    got = []
+    for turns in (["turn:joy:-1"] * 14, ["turn:joy:1"] * 14):           # the list's first item, then its last
+        fresh(ctx)
+        ctx.unit.select_block(1)
+        ctx.unit.events(["press:home", "press:joy_up", "press:joy_press"] + ["turn:joy:-1"] * 12 + ["turn:joy:1"] * 9
+                        + ["press:joy_right"] + ["turn:joy:-1"] * 6 + ["turn:joy:1"] * 2 + ["press:joy_right"] + turns)
+        shot(ctx, "e_legacy_" + ("last" if got else "first"))
+        ctx.unit.events(["press:joy_press", "press:home"])
+        got.append([m[0] for m in blocks(ctx).values()])
+    if got != [[442], [438]]:
+        raise Fail(f"Filter -> Legacy: first {got[0]}, last {got[1]}, expected 442 and 438 (e_legacy_*.png)")
+    return PASS, "Filter -> Legacy: first Q Filter (442), last Comet Trails (438)"
+
+
 @check("E", "hgk_load", "HX Edit's add-block (command 39) puts Hard Gate Key + Hard Gate Key Stereo on path 1A; they read "
                         "back with the picker's defaults")
 def e_hgk_load(ctx):

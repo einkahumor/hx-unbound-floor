@@ -190,7 +190,8 @@ def test_list_names_floor_and_stomp_forms():
 
 EMPTY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "floor_ce1_empty_editbuf.bin")
 DEFAULTS = {uc.GAIN: [0.0], uc.WAH: [0.0, 1.0, 4.0], uc.HGK: uc.HGK_PARAMS, uc.HGKS: uc.HGK_PARAMS,
-            uc.AMPS[0]: [5.0, 5.0], uc.AMPS[1]: [5.0, 5.0], 99: [0.5]}       # 99: a stock compressor (no Sidechain)
+            uc.AMPS[0]: [5.0, 5.0], uc.AMPS[1]: [5.0, 5.0], 99: [0.5],        # 99: a stock compressor (no Sidechain)
+            438: [0.5], 442: [0.5], 451: [0.5]}                                 # Legacy filters
 LOW, HIGH = -120.0, 12.0                                                       # Gain's ends (control_check)
 
 
@@ -323,13 +324,15 @@ class SimE(FakeUnit):
         elif verb == "press" and k == "home":
             self.view = "home"
         elif verb == "press" and k == "joy_press" and home:
-            self.view, self.row, self.col = "picker", 0, 1
+            self.view, self.row, self.item, self.col = "picker", 0, 0, 1
         elif verb == "turn" and k == "joy" and self.view == "picker":
             self.row = max(0, self.row + int(w[2])) if self.col == 1 else self.row
+            self.item = max(0, self.item + int(w[2])) if self.col == 3 else self.item
         elif verb == "press" and k == "joy_right" and self.view == "picker":
             self.col += 1
         elif verb == "press" and k == "joy_press" and self.view == "picker":
-            model = {3: uc.HGK if "hgk" in self.has else 99, 10: uc.WAH}.get(self.row)
+            model = {3: uc.HGK if "hgk" in self.has else 99, 10: uc.WAH,
+                     9: 438 if self.item else 451 if self.broken == "legacy" else 442}.get(self.row)
             if model and self.broken != "picker":
                 self.add_block(self.sel, model)
             self.view = "home"
@@ -443,9 +446,10 @@ class SimE(FakeUnit):
 
 
 E_NAMES = ["scratch", "bypass", "knob", "path2", "amp", "picker", "dsp_meter", "switches", "mode", "tap", "pedal", "toe",
-           "touch_assign", "hgk_picker", "hgk_load", "listen_clear", "exclusive", "ngk", "dck", "listen_path2", "key_labels",
+           "touch_assign", "hgk_picker", "legacy_filters", "hgk_load", "listen_clear", "exclusive", "ngk",
+           "dck", "listen_path2", "key_labels",
            "restore"]
-HGK_NAMES = ["hgk_load", "listen_clear", "exclusive", "listen_path2", "key_labels"]
+HGK_NAMES = ["legacy_filters", "hgk_load", "listen_clear", "exclusive", "listen_path2", "key_labels"]
 
 
 def run_e(tmp_path, unit, *args):
@@ -498,7 +502,7 @@ def test_expect_refuses_unknown_features(tmp_path):
     ("bypass", "bypass"), ("knob", "knob"), ("path2", "path2"), ("stuck_p2", "path2"), ("amp", "amp"),
     ("picker", "picker"), ("meter", "dsp_meter"), ("dead fs2", "switches"), ("toe", "toe"), ("toe_once", "toe"),
     ("touch", "touch_assign"), ("clear", "listen_clear"), ("exclusive", "exclusive"), ("excl_dsp", "listen_path2"),
-    ("key", "key_labels")])
+    ("key", "key_labels"), ("legacy", "legacy_filters")])
 def test_suite_e_catches(tmp_path, broken, check):
     u = SimE(broken=broken)
     rc, r = run_e(tmp_path, u)
