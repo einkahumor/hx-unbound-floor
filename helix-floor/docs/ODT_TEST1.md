@@ -82,7 +82,7 @@ TBA1 (footswitches 6 + 12 at power-on, Line 6 Updater in Offline Mode).
 
 | Check | Result |
 |---|---|
-| Standard checks, all 16 key block pairs | no FAIL (Ducked Delay's stopped on a wrong expectation of the check: a delay's last value is Trails; corrected, not run again) |
+| Standard checks, all 16 key block pairs | no FAIL (Ducked Delay's stopped on a wrong expectation of the check: a delay's last value is Trails; corrected, run again: PASS) |
 | Titles and stereo icon, 32 blocks (new title code) | right |
 | Ampeg Opto Comp Key | works, mono and stereo (each side by itself); Key = Self = stock within 1 dB |
 | Ducked Delay Key | works, mono and stereo (each side by itself, repeats -30 dB with Ducking at 100 %); Key = Self = stock within 1 dB |
@@ -91,8 +91,9 @@ TBA1 (footswitches 6 + 12 at power-on, Line 6 Updater in Offline Mode).
 | **Transient Shaper Key, stereo** | **only the left side**: Attack and Sustain do nothing on the right, with any key and with Self |
 | Distortion -> Legacy: Sub Oct Fuzz, Bronze Master, Killer Z; Dynamics -> Legacy: Boost Comp | let sound through |
 | Save and reload with Key, cuts and a note value (four blocks) | read as saved |
-| Power cycle with saved values | not done yet |
-| Not done | Transient Shaper Stereo beside other blocks, Ducked Delay's trails, Key Listen on Ducked Delay, snapshots, Delay -> Sidechain by hand |
+| Power cycle with saved values (17:40 UTC) | read as saved; the scratch preset 32D is empty again |
+| Key Listen on Opto Comp and Ducked Delay, Clear Listen; Key Listen Off after save and reload | right |
+| Not done | Transient Shaper Stereo beside other blocks, Ducked Delay's trails, snapshots, Delay -> Sidechain by hand |
 
 **The right side is Line 6's own fault, not the port's** (`scripts/blob_links.py`): in the stock hidden block Attack (slot 1) and Sustain
 (slot 2) reach the op 24 nodes of members 24 and 25 (left) only. Those of members 16 and 17 (right) read their envelopes (members 7, 14)
