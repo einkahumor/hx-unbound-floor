@@ -129,15 +129,17 @@ features before that. Start a new code when the work moves to a new feature, and
 | DSP1 | KLO2 with the DSP meter alone, no Focus View (SPDNUKOH), `0e9ac212` | built 2026-12-24; flashed 2026-12-25 03:43-04:02 UTC from the Pi (recovery SKP1): back and answering over USB, NOT CHECKED yet. **Has the wah fault** (below) |
 | HGK2, KLO3, DSP2, FOC2, ALL2 | HGK1, KLO2, DSP1, FOC1, ALL1 with the wah fix (hx-unbound-for-all 212ae9a; Key Listen's code moved, without the Legacy filters V Tron and Voice Box), `890edf71`, `c4a04c22`, `ba62d301`, `bafb43b2`, `62ab81d8` | built 2026-12-25, not flashed |
 | NGK2 | NGK1 with the wah fix (hx-unbound-for-all-ngk e8cdc83), `e1f1789b` | built 2026-12-25, not flashed |
-| SKP2 | SKP1 with the wah fix and the delay fix (KeyTap no longer zeroes an instruction of 16 delays; e8cdc83), `8a1f0209` | built 2026-12-25; flash started 2026-12-25 04:35 UTC from the Pi (recovery TAG1) |
+| SKP2 | SKP1 with the wah fix and the delay fix (KeyTap no longer zeroes an instruction of 16 delays; e8cdc83), `8a1f0209` | flashed 2026-12-25 04:35-04:54 UTC from the Pi (recovery TAG1); PASSED for what was checked: suites R+E 26 PASS / 2 SKIP (checks/skp2), Filter > Legacy without V Tron and Voice Box, its first and last item load (checks/skp2-legacy); audio 16/16 (Headphones Monitor 1..7, whose DSP read has moved; hard gate on Guitar, Return 1-2, USB 3-4, USB 7-8, its stereo version on Guitar and USB 3-4, Deluxe Comp Key Stereo on both, Noise Gate Key Stereo on USB 3-4). NOT checked: the wahs and the 16 delays by sound (the point of the fix), Key Listen by sound |
 | ASK2, HZK2, EFK2 | ASK1, HZK1, EFK1 with both fixes (e8cdc83), `62792291`, `9c53e86f`, `d95fe0b1` | built 2026-12-25, not flashed |
 | FOC1 | KLO2 with Focus View alone, no meter (SPWNUKOH), `725f000f` | built 2026-12-24 |
 | ALL1 | every option without NAM Full (SPMNLCIVUKOH), `0f366c4e` | built 2026-12-24 |
 | NFU1 | every option NAM Full allows (SMNLFIVU), `7b00e517` | built 2026-12-24 |
 
-**The wah fault (found 2026-12-25 by the sidechain session, confirmed here in the stock file, not yet heard on a unit):** Key
+**The wah fault (found 2026-12-25 by the sidechain session, confirmed here in the stock file, not heard on a unit):** Key
 Listen's ListenWrite took the place of DSP type `0x20f`, which no graph uses. But a model can swap a member's type, and the ten
 wahs (mono and stereo, preset ids 265..284) swap `0x20f` in as their filter; Teardrop Bass Q (813 / 814) doesn't. Every build
 with Key Listen has it: KL1, KLO1, HPD1, SCL1, HGS1, HGS1D, HGT1, CE1, HGK1, HPM1, NGK1, KLO2, SKP1, DSP1, and FOC1, ALL1, ASK1,
-HZK1, EFK1 (not flashed). SC1 and KF1 (no Key Listen), BASE1, USB1, TAG1, NFU1 don't. Fix in the works: another type for
-ListenWrite, stock code back in `0x20f`.
+HZK1, EFK1 (not flashed). SC1 and KF1 (no Key Listen), BASE1, USB1, TAG1, NFU1 don't. **Fixed 2026-12-25** (`docs/LISTEN_FIX_2026-12-25.md`
+on hx-unbound-for-all): ListenWrite is type `0x838`, its code and ListenOut's are where `0x105` and `0x449` had theirs, so V Tron and
+Voice Box leave those builds. Second fault, fixed with it: in builds with stereo keys (SKP1, ASK1, HZK1, EFK1) a zero lay on the
+first instruction of `0x46f`, which 16 delays run. `helix-floor/scripts/primitive_audit.py` finds both in a finished file.
