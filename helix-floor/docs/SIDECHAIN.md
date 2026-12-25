@@ -210,11 +210,17 @@ four kinds of broken InputTap code, five of broken Key Listen code and seven of 
   - **A larger range is not worth it:** 833 is also the firmware's "no model" value (`movw #0x341` in about 20 places), some
     30 compares test 832, and the per-model tables (`0x284c8758`, `0x284e575c`, `0x283c6ae8`) and a stored record of
     0x122 bytes per id have 833 entries.
-  - **Instead, ids of hidden stock models** (`RECLAIM`): 21 stock models are in no browser list. Eight are the DSP
+  - **Instead, ids of stock Legacy models** (`RECLAIM`; the owner 2026-12-25: legacy effects may go, the delays last).
+    Deluxe Comp Key takes 435 and 436 (Vetta Comp, Vetta Juice). The stock model's Table 1 row goes and its item leaves
+    the Legacy list, edited in place; its database entry, blob and Table 2 row stay. A preset with that model opens with
+    the new one. The Legacy folders hold 107 effects (and 41 cabs). In no compare or range test of the code: 399..443,
+    445..447, 449..473, 475, 658, 659, 661 (399..413 and 661 are delays). Tested: 444, 448, 474, 660, and 618..653 as a range;
+    the reverbs 238..249 are too small to tell.
+  - **Hidden stock models** are kept for now: 21 stock models are in no browser list. Eight are the DSP
     flow's own, and three are old versions that old presets may name (325..327). Of the other ten, 570 / 571 are tested
-    as loopers and 577..579 as poly pitch models. **568, 569, 586, 587 and 606 are in no compare.** Deluxe Comp Key takes 586
-    and 587 (Transient Shaper Mono / Stereo); 568, 569 (Shuffling Delay) and 606 (Dlx Room, stereo) are left. The
-    hidden model's Table 1 row goes; its database entry, blob and Table 2 row stay.
+    as loopers and 577..579 as poly pitch models. **568, 569, 586, 587 and 606 are in no compare.** 586 / 587 are Transient
+    Shaper Mono / Stereo (DSP cost 2150 / 3950), never released: the owner may want to try it. 578, 579, 568 / 569 look
+    like early versions of 12-String (620), Poly Sustain (613) and Glitch Delay (614 / 615).
 - **Planned steps** (each its own flag and build):
   - `NAM_KEY_FILTERS`: Key Low/High Cut (built: KF1);
   - `NAM_KEY_LISTEN`: Key Listen with all its guards, headphones only (built: KL1);

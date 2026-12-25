@@ -67,11 +67,11 @@ FOLDER = (3, "Sidechain" if KEY_TITLE else "Sidechain/Key")   # category 3 = Dyn
 #                                              folder (NAM_KEY_TITLE, HGT1: "Sidechain", owner 2026-12-16)
 # Preset id: fixed (saved presets name it). Ids must be <= 832 (a reverse map of 833 entries, FINDINGS.md); stock
 # leaves 380..383, 516..518, 572, 605, 768 free; NAM takes 380 (A2 Lite), 516, 572 (Lite 16 / 14), 768 (Pedal).
-# With those gone, a model takes the id of a stock model that no menu shows (RECLAIM): its Table 1 row goes, so its
-# name has no preset id; its database entry, blob and Table 2 row stay. Checked in 3.80.0 (docs/SIDECHAIN.md): of the
-# hidden models only 568, 569, 586, 587 and 606 are never tested by the code (570 / 571 count as loopers, 577..579 as
-# poly pitch models).
-RECLAIM = {586: "HD2_CompressorTransientShaperMono", 587: "HD2_CompressorTransientShaperStereo"}
+# With those gone, a model takes the id of a stock Legacy model (RECLAIM; the owner 2026-12-25: legacy effects may go,
+# the delays last): the stock model's Table 1 row goes, so its name has no preset id, and its item leaves the browser
+# list; its database entry, blob and Table 2 row stay. An id may be here only if the code never tests it (the test
+# test_reclaimed_ids_are_safe; docs/SIDECHAIN.md has the others that qualify).
+RECLAIM = {435: "HD2_DM4VettaComp", 436: "HD2_DM4VettaJuice"}
 COST_PRE = 10                                 # Front's added copy or sum (one 16-sample loop)
 COST_TAP, COST_FILT = 25, 55                  # InputTap at most 315 instructions a call (~0.2% of a DSP, ~19 units
 #                                                of 9,000), rounded up with a margin; the two biquads + 55 (GK11:
@@ -145,13 +145,13 @@ NOISE_ST = Model("HD2_GateNoiseGateStereo", "HD2_GateNoiseGateKeyStereo", "Noise
 # in the stock block (the same when L = R). Preset ids: RECLAIM.
 _CP, _BQ, _MIX = 0x0, 0x102, 0x89
 COMP = Model("HD2_CompressorDeluxeCompMono", "HD2_CompressorDeluxeCompKeyMono", "Deluxe Comp Key", "Deluxe Comp Key",
-             586, 175, 0x6000ca, 2,
+             435, 175, 0x6000ca, 2,
              [(0, 4, [], [0]), (ABS, 0, [0], [1]), (_BQ, 0, [1], [1]), (_BQ, 0, [1], [1]), (COMP_CORE, 0, [0, 1], [1]),
               (_MIX, 0, [0, 1], [0]), (LEVEL, 0, [0], [0]), (0, 8, [0], [])],
              [3, 4, 5, 6, 7], 5, 0, "Deluxe Comp", 7, COMP_CORE, title="Deluxe Comp Key",
              front=Front(MONO, 1, (), {1: ([1], [1])}), ports=2)
 COMP_ST = Model("HD2_CompressorDeluxeCompStereo", "HD2_CompressorDeluxeCompKeyStereo", "Deluxe Comp Key Stereo",
-                "DeluxeCmp Key St", 587, 297, 0x60001f, 6,
+                "DeluxeCmp Key St", 436, 297, 0x60001f, 6,
                 [(0, 4, [], [0, 1]), (ABS, 0, [1], [2]), (ABS, 0, [0], [3]), (_CP, 1, [2], [4]), (MAX, 0, [3, 4], [3]),
                  (_BQ, 0, [3], [3]), (_BQ, 0, [3], [2]), (_CP, 1, [2], [3]), (_CP, 1, [3], [2]), (_CP, 1, [1], [4]),
                  (_CP, 1, [3], [5]), (COMP_CORE, 0, [4, 5], [4]), (_CP, 1, [1], [3]), (_MIX, 0, [3, 4], [3]),
@@ -846,18 +846,30 @@ def item_name(mod):
 
 
 def reclaimed(im, smain, db, rows, lays=LAYS):
-    """The preset ids of RECLAIM that these layouts use, each checked: stock 3.80.0's Table 1 gives it to the hidden
-    model RECLAIM names, and no browser list shows that model."""
+    """The preset ids of RECLAIM that these layouts use, each checked: stock 3.80.0's Table 1 gives it to the model
+    RECLAIM names, and only a Legacy folder shows that model. Their items leave those browser lists, in place (the
+    list keeps its address: no room is needed), before stage_main.tables() copies any list."""
     use = [lay.model.pid for lay in lays if lay.model.pid in RECLAIM]
     if not use:
         return []
-    shown = set()
-    for idx in range(pa.E0_BLIST_SLOTS):
-        lp, lc = im.u32(smain.BLIST_PTR_TAB + 4 * idx), im.u32(smain.BLIST_CNT_TAB + 4 * idx)
-        shown |= {im.u32(lp + 48 * k + 4) for k in range(lc if lp else 0)}
+    nis = set()
     for pid in use:
         ni = pa.find_model(db, RECLAIM[pid])['words'][2]
-        assert [r[0] for r in rows if r[1] == pid] == [ni] and ni not in shown, f"preset id {pid} is not {RECLAIM[pid]}'s, hidden"
+        assert [r[0] for r in rows if r[1] == pid] == [ni], f"preset id {pid} is not {RECLAIM[pid]}'s"
+        nis.add(ni)
+    found = set()
+    for idx in range(pa.E0_BLIST_SLOTS):
+        lp, lc = im.u32(smain.BLIST_PTR_TAB + 4 * idx), im.u32(smain.BLIST_CNT_TAB + 4 * idx)
+        items = [im.rd(lp + 48 * k, 48) for k in range(lc if lp else 0)]
+        keep = [x for x in items if struct.unpack_from('<I', x, 4)[0] not in nis]
+        if len(keep) == len(items):
+            continue
+        name = im.rd(smain.SUBCAT_NAMES + 104 * (idx // 4) + 26 * (idx % 4), 26).split(b'\0')[0]
+        assert name == b"Legacy" and keep, f"list ({idx // 4},{idx % 4}) {name} shows a model of RECLAIM"
+        found |= {struct.unpack_from('<I', x, 4)[0] for x in items if x not in keep}
+        im.wr(lp, b"".join(keep).ljust(48 * lc, b'\0'))
+        im.wr(smain.BLIST_CNT_TAB + 4 * idx, struct.pack('<I', len(keep)))
+    assert found == nis, "a model of RECLAIM is in no Legacy folder"
     return use
 
 
@@ -928,6 +940,12 @@ def check_e0(im, smain, nis, lays=LAYS):
         assert t2.count(ni) == 1
         row = im.rd(tab2 + 44 * t2.index(ni), 44)
         assert row[4:20].split(b'\0')[0] == lay.model.short.encode()
+    pid_of = {r[0]: r[1] for r in rows}
+    for idx in range(pa.E0_BLIST_SLOTS):               # every menu item's model has its Table 1 row (RECLAIM's have none)
+        lp, lc = im.u32(smain.BLIST_PTR_TAB + 4 * idx), im.u32(smain.BLIST_CNT_TAB + 4 * idx)
+        for k in range(lc if lp else 0):
+            _, ni, ci, u12 = struct.unpack_from('<IIiH', im.rd(lp + 48 * k, 48))
+            assert ni in pid_of and (ci != -1 or pid_of[ni] == u12), f"list ({idx // 4},{idx % 4}) item {k}: model {ni:#x}"
     assert im.u32(smain.SUBCAT_CNT + 4 * cat) == 4
     assert im.rd(smain.SUBCAT_NAMES + 104 * cat + 26 * 3, 26).split(b'\0')[0] == fname.encode()
     lp, lc = im.u32(smain.BLIST_PTR_TAB + 4 * (4 * cat + 3)), im.u32(smain.BLIST_CNT_TAB + 4 * (4 * cat + 3))

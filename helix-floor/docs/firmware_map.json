@@ -16167,7 +16167,7 @@
   {
    "name": "NAM_KEY_COMP",
    "default": "off",
-   "what": "Deluxe Comp Key (DCK_TEST1.md): Deluxe Comp's composite (mono 0x6000ca; stereo 0x60001f with NAM_KEY_STEREO=1) with a new member 1 that copies (stereo: sums) the input to the key buffer, InputTap, the build's key filters / Key Listen, then the stock rectifier in place; preset ids 586 (cost 275) and 587 (cost 397), taken from the hidden stock models Transient Shaper Mono / Stereo (their Table 1 rows go), Listen-table rows (586, 10) and (587, 10), title 'Deluxe Comp Key' with NAM_KEY_TITLE. No DSP code",
+   "what": "Deluxe Comp Key (DCK_TEST1.md): Deluxe Comp's composite (mono 0x6000ca; stereo 0x60001f with NAM_KEY_STEREO=1) with a new member 1 that copies (stereo: sums) the input to the key buffer, InputTap, the build's key filters / Key Listen, then the stock rectifier in place; preset ids 435 (cost 275) and 436 (cost 397), taken from the stock Legacy models Vetta Comp / Vetta Juice (their Table 1 rows and browser items go), Listen-table rows (435, 10) and (436, 10), title 'Deluxe Comp Key' with NAM_KEY_TITLE. No DSP code",
    "needs": [
     "NAM_SIDECHAIN"
    ],

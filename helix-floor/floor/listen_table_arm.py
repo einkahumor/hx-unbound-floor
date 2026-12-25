@@ -36,8 +36,8 @@ if os.environ.get("NAM_KEY_NOISE") == "1":
         ([("HD2_GateNoiseGateKeyStereo", 605, 6)] if os.environ.get("NAM_KEY_STEREO") == "1" else [])
 # NAM_KEY_COMP=1: Deluxe Comp Key (and Stereo), 7 stock values -> Listen = value 10.
 if os.environ.get("NAM_KEY_COMP") == "1":
-    MODELS += [("HD2_CompressorDeluxeCompKeyMono", 586, 10)] + \
-        ([("HD2_CompressorDeluxeCompKeyStereo", 587, 10)] if os.environ.get("NAM_KEY_STEREO") == "1" else [])
+    MODELS += [("HD2_CompressorDeluxeCompKeyMono", 435, 10)] + \
+        ([("HD2_CompressorDeluxeCompKeyStereo", 436, 10)] if os.environ.get("NAM_KEY_STEREO") == "1" else [])
 
 
 def body_off(idx):

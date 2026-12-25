@@ -729,13 +729,13 @@ def test_deluxe_comp_layouts():
     assert a.dropped == set() and b.dropped == {2, 4, 5} and a.lw_member == b.lw_member == 5
     assert (a.cost, b.cost) == (275, 397) and a.port == b.port == 2
     assert a.n_par == b.n_par == a.listen_slot == b.listen_slot == 11 and a.key_slot == 8
-    assert (sc.COMP.pid, sc.COMP_ST.pid) == (586, 587) and sc.Layout(True, True).port == 0     # fixed: presets name them
+    assert (sc.COMP.pid, sc.COMP_ST.pid) == (435, 436) and sc.Layout(True, True).port == 0     # fixed: presets name them
     assert all(m.pid in sc.RECLAIM for m in (sc.COMP, sc.COMP_ST))
 
 
-def test_reclaimed_ids_belong_to_hidden_models(stock):
-    """RECLAIM's stock models: in Table 1 under that id, in no browser list, and the id in no compare of the code
-    (cmp with the id, or a range test: subtract a base, compare with a count)."""
+def test_reclaimed_ids_are_safe(stock):
+    """RECLAIM's stock models: in Table 1 under that id, shown by a Legacy folder only, which loses just those two; and
+    the id in no compare of the code (cmp with the id, or a range test: subtract a base, compare with a count)."""
     import patch_amp as pa
     import stage_main as sm
     capstone = pytest.importorskip("capstone")
@@ -743,8 +743,20 @@ def test_reclaimed_ids_belong_to_hidden_models(stock):
     im, db = sm.Image(pa.get_entry_swapped(data, 0)), pa.parse_entry3_full(pa.get_entry_swapped(data, 4))
     rows = [struct.unpack('<IHHI', im.rd(im.u32(sm.TAB1_BASE_PTRS[0]) + 12 * i, 12)) for i in range(823)]
     lays = [sc.Layout(True, True, model=m) for m in (sc.MONO, sc.COMP, sc.COMP_ST)]
-    assert sc.reclaimed(im, sm, db, rows, lays) == [586, 587]
-    assert sc.reclaimed(im, sm, db, rows, lays[:1]) == []
+
+    def menus():
+        out = {}
+        for idx in range(pa.E0_BLIST_SLOTS):
+            lp, lc = im.u32(sm.BLIST_PTR_TAB + 4 * idx), im.u32(sm.BLIST_CNT_TAB + 4 * idx)
+            out[idx] = [im.rd(lp + 48 * k + 14, 26).split(b'\0')[0].decode('latin1') for k in range(lc if lp else 0)]
+        return out
+    was = menus()
+    assert sc.reclaimed(im, sm, db, rows, lays[:1]) == [] and menus() == was
+    assert sc.reclaimed(im, sm, db, rows, lays) == [435, 436]
+    now = menus()
+    assert [i for i in was if was[i] != now[i]] == [4 * 3 + 2]                                 # Dynamics -> Legacy
+    assert was[14] == ["Tube Comp", "Red Comp", "Blue Comp", "Blue Comp Treb", "Vetta Comp", "Vetta Juice", "Boost Comp"]
+    assert now[14] == [x for x in was[14] if not x.startswith("Vetta")]
     md = capstone.Cs(capstone.CS_ARCH_ARM, capstone.CS_MODE_THUMB | capstone.CS_MODE_MCLASS)
     md.skipdata = True
     for _, p, n, va, _ in im.segs:
@@ -769,15 +781,15 @@ def test_reclaimed_ids_belong_to_hidden_models(stock):
 def test_deluxe_comp_stage_and_check(built_ck):
     d, log_sc, log_main, log_g = built_ck
     assert "'Deluxe Comp Key' (HD2_CompressorDeluxeCompKeyMono)" in log_sc and "'Deluxe Comp Key Stereo'" in log_sc
-    assert "preset id 586, DSP cost 275" in log_main and "preset id 587, DSP cost 397" in log_main and "6 items" in log_main
-    assert "hidden stock models on preset ids [586, 587] removed" in log_main
+    assert "preset id 435, DSP cost 275" in log_main and "preset id 436, DSP cost 397" in log_main and "6 items" in log_main
+    assert "stock Legacy models on preset ids [435, 436] removed" in log_main
     import patch_amp as pa
     import listen_table_arm as lt
-    rows = lt.build([("", 382, 8), ("", 383, 8), ("", 381, 6), ("", 605, 6), ("", 586, 10), ("", 587, 10)])[0]
+    rows = lt.build([("", 382, 8), ("", 383, 8), ("", 381, 6), ("", 605, 6), ("", 435, 10), ("", 436, 10)])[0]
     e0 = pa.get_entry_swapped(pa.load_l6ia_from_any(str(d / "ck5.l6ia"))[0], 0)
     assert e0.count(rows) == 1                                                                 # the guards' table
     out = run(FLOOR / "stage_sidechain.py", "--check", d / "ck5.l6ia", env=CK_ENV)
-    assert "'Deluxe Comp Key' on composite" in out and "preset id 586" in out and "preset id 587" in out
+    assert "'Deluxe Comp Key' on composite" in out and "preset id 435" in out and "preset id 436" in out
 
 
 def test_deluxe_comp_only_adds(built_ck):

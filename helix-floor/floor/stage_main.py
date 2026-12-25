@@ -143,11 +143,11 @@ def tables(im, src_ni, new_ni, n_params, xeno_ni=None, extras=(), sc_db=None):
     assert new_ni not in [r[0] for r in rows]
     src = next(r for r in rows if r[0] == src_ni)
     gone = sidechain.reclaimed(im, sys.modules[__name__], sc_db, rows) if sc_db is not None else []
-    if gone:                                  # hidden stock models whose preset ids Sidechain models take over
+    if gone:                                  # stock Legacy models whose preset ids Sidechain models take over
         rows = [r for r in rows if r[1] not in gone]
         t1 = bytearray(b"".join(struct.pack('<IHHI', *r) for r in rows))
         n1 -= len(gone)
-        log.append(f"Table 1: rows of the hidden stock models on preset ids {gone} removed (stage_sidechain.RECLAIM)")
+        log.append(f"Table 1: rows of the stock Legacy models on preset ids {gone} removed, and their browser items (stage_sidechain.RECLAIM)")
     free = sorted(set(range(1, 833)) - {r[1] for r in rows})
     pid = free[0]
     if E555:                                  # Xenomorph Fuzz Mono's row leaves Table 1 (its code stays)
@@ -559,7 +559,7 @@ def verify(e0, src_ni, new_ni, addrs, xeno_ni=None, extras=(), sc_ni=None):
     nx = len(extras)
     nsc = 0 if sc_ni is None else len(sc_ni)            # NAM_SIDECHAIN: the Sidechain/Key rows after the NAM ones
     n_t1 = (823 if E555 else 824 + nx) + nsc
-    if nsc:                                            # (less the hidden stock rows whose ids they take: tables())
+    if nsc:                                            # (less the Legacy models' rows whose ids they take: tables())
         n_t1 -= sum(x.model.pid in sidechain.RECLAIM for x in sidechain.LAYS)
     ours = [new_ni] + [x[0] for x in extras]            # NAM A2 Lite's and the extra models' name indexes, in order
     im = Image(e0)

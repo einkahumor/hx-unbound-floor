@@ -141,8 +141,8 @@ def main():
             assert got == (val[:1] + bytes(4) if hit else val), (blk, b, val, got)
             ok += 1
     # 1d. a NAM_KEY_COMP build: Deluxe Comp Key's Listen (value 10) can't be set On; its value 8 (Low Cut) can
-    sc6 = sc4 + [("HD2_CompressorDeluxeCompKeyMono", 586, 10), ("HD2_CompressorDeluxeCompKeyStereo", 587, 10)]
-    se = {0: model_item(586, 11, 10, 1), 1: model_item(587, 11, 10, 1), 2: model_item(119, 11, 10, 1), 3: model_item(382, 9, 8, 1)}
+    sc6 = sc4 + [("HD2_CompressorDeluxeCompKeyMono", 435, 10), ("HD2_CompressorDeluxeCompKeyStereo", 436, 10)]
+    se = {0: model_item(435, 11, 10, 1), 1: model_item(436, 11, 10, 1), 2: model_item(119, 11, 10, 1), 3: model_item(382, 9, 8, 1)}
     for blk, b, hit in ((0, 10, True), (0, 8, False), (1, 10, True), (1, 6, False), (2, 10, False), (3, 8, True)):
         for val in (on_i, on_f):
             got, _ = run(sc6, blk, param(b=b), val, se, result=blk)
