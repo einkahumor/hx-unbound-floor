@@ -90,7 +90,7 @@ def nam_features_of(text=None):
 
 def recorded(text=None):
     text = text or worker_text()
-    ref = dict(re.findall(r'"([A-Z]*)": "([0-9a-f]{32})"', block(text, "REFERENCE")))
+    ref = dict(re.findall(r'"([A-Z0-9]*)": "([0-9a-f]{32})"', block(text, "REFERENCE")))
     m = re.search(r'var INPUTS_SHA256 = "([0-9a-f]{64})"', text)
     return ref, m and m.group(1)
 
@@ -111,14 +111,16 @@ def recorded(text=None):
 #   SPMNLV     the fullest no-store build (no room for I beside P and L without the store): the store-off build
 #   PMNLCIV    everything with the store (C) but the boot screen: the fullest non-Full layout
 #   SMNLFIV    the all-in-one: every option NAM Full allows
-# Ours (the letters D W U K O H, build_floor2.our_mixes), after them:
+# Ours (the letters D W U K O H 5, build_floor2.our_mixes), after them:
 #   SPMNU         the page's default selection (upstream's default with the USB fixes)
 #   SPMNUK        with the hard gate; SPMNUH: with Headphones Monitor
 #   SPMNUKOH      with both and Key Listen Output; SPDNUKOH / SPWNUKOH: with the meter alone / Focus View alone
-#   SPMNLCIVUKOH  every option there is without NAM Full; SMNLFIVU: every option NAM Full allows
+#   SPMNLCIVUKOH  every option there is without NAM Full but the pedal over USB; SMNLFIVU: the same with NAM Full
+#   SPMNLCIVUKOH5, SMNLFIVU5  those two with the expression pedal over USB (its larger mirror module)
 # TESTED (a mix run on a Floor) may only name short-list mixes (tests/test_floor_web_build.py).
 REFERENCE_MIXES = ("", "M", "SPMN", "C", "SPMC", "F", "SMNLF", "SPMLI", "MNLFI", "SPMNLV", "PMNLCIV", "SMNLFIV")
-OUR_REFERENCE_MIXES = ("SPMNU", "SPMNUK", "SPMNUH", "SPMNUKOH", "SPDNUKOH", "SPWNUKOH", "SPMNLCIVUKOH", "SMNLFIVU")
+OUR_REFERENCE_MIXES = ("SPMNU", "SPMNUK", "SPMNUH", "SPMNUKOH", "SPDNUKOH", "SPWNUKOH", "SPMNLCIVUKOH", "SMNLFIVU",
+                       "SPMNLCIVUKOH5", "SMNLFIVU5")
 
 
 def page_mixes():
@@ -173,7 +175,7 @@ def write_map(ref):
     FIRMWARE_MAP.md made from it (firmware_map.py doc)."""
     sys.path.insert(0, HERE)
     import firmware_map as fm
-    tested = dict(re.findall(r'"([A-Z]*)": "([0-9a-f]{32})"', block(worker_text(), "TESTED")))
+    tested = dict(re.findall(r'"([A-Z0-9]*)": "([0-9a-f]{32})"', block(worker_text(), "TESTED")))
     m = fm.load()
     m["builder_mixes"] = [dict(mix=x, reference_md5=ref[x], tested_mark=tested.get(x) == ref[x]) for x in mixes()]
     fm.save(m)

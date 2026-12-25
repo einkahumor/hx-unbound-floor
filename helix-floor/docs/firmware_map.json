@@ -3046,7 +3046,7 @@
    "persist": "image",
    "source": "helix-floor/floor/stage_main.py:575-593",
    "evidence": "CODE",
-   "evidence_note": "tests/test_floor_emulator.py:154-160"
+   "evidence_note": "tests/test_floor_emulator.py:167-173"
   },
   {
    "id": "block-look-module",
@@ -4867,7 +4867,7 @@
    "when": "Look A",
    "installed": "runtime",
    "asserts_stock": false,
-   "source": "helix-floor/floor/auto/look_panel_live.py:58; helix-floor/floor/dsp_meter.py:39,74; helix-floor/floor/screen_mirror.py:31",
+   "source": "helix-floor/floor/auto/look_panel_live.py:58; helix-floor/floor/dsp_meter.py:39,74; helix-floor/floor/screen_mirror.py:35",
    "evidence": "STOCK",
    "evidence_note": "STOCK for the stock prologue; CODE for the build's trampoline",
    "shares_site_with": [
@@ -5598,7 +5598,7 @@
    "when": "NAM_SCREEN_MIRROR=1 (set in every browser-builder mix)",
    "installed": "build",
    "asserts_stock": true,
-   "source": "helix-floor/floor/screen_mirror.py:32",
+   "source": "helix-floor/floor/screen_mirror.py:36",
    "evidence": "FLOOR",
    "evidence_note": "10 B asserted (+0x280f0528, 0x280f01a4, 0x280ee59e) STOCK; unit 2026-11-13 MD5 ddbc3ff9 (FIND:870)",
    "shares_site_with": [
@@ -5638,7 +5638,7 @@
    "asserts_stock": true,
    "source": "helix-floor/floor/screen_mirror.py:27",
    "evidence": "FLOOR",
-   "evidence_note": "8 B asserted (STOCK, screen_mirror.py:126-128); spy used on unit for key codes (FIND:909)",
+   "evidence_note": "8 B asserted (STOCK, screen_mirror.py:131-133); spy used on unit for key codes (FIND:909)",
    "alt_group": "event-post-0x2808b668",
    "shares_site_with": [
     "look-a-post-literal",
@@ -12439,7 +12439,7 @@
     "screen-mirror",
     "unbound-info"
    ],
-   "source": "helix-floor/floor/screen_mirror.py:37",
+   "source": "helix-floor/floor/screen_mirror.py:41",
    "evidence": "STOCK",
    "also_called": [
     "editor_cmd_registrations",
@@ -12456,7 +12456,7 @@
     "screen-mirror",
     "unbound-info"
    ],
-   "source": "helix-floor/floor/screen_mirror.py:49",
+   "source": "helix-floor/floor/screen_mirror.py:53",
    "evidence": "STOCK"
   },
   {
@@ -12469,7 +12469,7 @@
     "screen-mirror",
     "unbound-info"
    ],
-   "source": "helix-floor/floor/screen_mirror.py:50",
+   "source": "helix-floor/floor/screen_mirror.py:54",
    "evidence": "STOCK"
   },
   {
@@ -12482,7 +12482,7 @@
     "screen-mirror",
     "unbound-info"
    ],
-   "source": "helix-floor/floor/screen_mirror.py:51",
+   "source": "helix-floor/floor/screen_mirror.py:55",
    "evidence": "STOCK"
   },
   {
@@ -12545,7 +12545,7 @@
     "screen-mirror",
     "unbound-info"
    ],
-   "source": "helix-floor/floor/screen_mirror.py:40-44",
+   "source": "helix-floor/floor/screen_mirror.py:44-48",
    "evidence": "STOCK",
    "also_called": [
     "editor_no_params_check"
@@ -12561,7 +12561,7 @@
     "screen-mirror",
     "unbound-info"
    ],
-   "source": "helix-floor/floor/screen_mirror.py:40-44",
+   "source": "helix-floor/floor/screen_mirror.py:44-48",
    "evidence": "STOCK",
    "also_called": [
     "editor_reply_writer",
@@ -12578,7 +12578,7 @@
     "screen-mirror",
     "unbound-info"
    ],
-   "source": "helix-floor/floor/screen_mirror.py:40-44",
+   "source": "helix-floor/floor/screen_mirror.py:44-48",
    "evidence": "STOCK",
    "also_called": [
     "editor_reply_prefix_len"
@@ -12594,7 +12594,7 @@
     "screen-mirror",
     "unbound-info"
    ],
-   "source": "helix-floor/floor/screen_mirror.py:40-44",
+   "source": "helix-floor/floor/screen_mirror.py:44-48",
    "evidence": "STOCK",
    "also_called": [
     "editor_reply_prefix"
@@ -12610,7 +12610,7 @@
     "screen-mirror",
     "unbound-info"
    ],
-   "source": "helix-floor/floor/screen_mirror.py:40-44",
+   "source": "helix-floor/floor/screen_mirror.py:44-48",
    "evidence": "STOCK",
    "also_called": [
     "editor_reply_prefix_reset"
@@ -12626,7 +12626,7 @@
     "screen-mirror",
     "unbound-info"
    ],
-   "source": "helix-floor/floor/screen_mirror.py:40-44",
+   "source": "helix-floor/floor/screen_mirror.py:44-48",
    "evidence": "STOCK",
    "also_called": [
     "editor_reply_map_head"
@@ -12642,7 +12642,7 @@
     "screen-mirror",
     "unbound-info"
    ],
-   "source": "helix-floor/floor/m4/floor_mirror.s:22-47",
+   "source": "helix-floor/floor/m4/floor_mirror.s:22-48",
    "evidence": "STOCK",
    "also_called": [
     "editor_stream_lock",
@@ -12659,7 +12659,7 @@
     "screen-mirror",
     "unbound-info"
    ],
-   "source": "helix-floor/floor/m4/floor_mirror.s:22-47",
+   "source": "helix-floor/floor/m4/floor_mirror.s:22-48",
    "evidence": "STOCK",
    "also_called": [
     "editor_stream_unlock"
@@ -12702,7 +12702,7 @@
    "used_by": [
     "screen-mirror"
    ],
-   "source": "helix-floor/floor/m4/floor_mirror.s:32",
+   "source": "helix-floor/floor/m4/floor_mirror.s:33",
    "evidence": "FLOOR",
    "runtime": true
   },
@@ -12715,7 +12715,7 @@
    "used_by": [
     "screen-mirror"
    ],
-   "source": "helix-floor/floor/m4/floor_mirror.s:32",
+   "source": "helix-floor/floor/m4/floor_mirror.s:33",
    "evidence": "FLOOR",
    "runtime": true
   },
@@ -18586,7 +18586,7 @@
   "our_registration": "only via the trampoline at 0x280ee594: the mirror's fm_regall (0x52, 0x51, 0x50) or unbound_info's ui_regall (fm_regall or its own ui_stock copy, then 0x4f); order with both: 0x52, 0x51, 0x50, 0x4f (test_unbound_info.py:209-216, EMU). 0x50 / 0x51 carry data in the seq: host sets ed.seq = wanted - 1, sends, restores (floor_input.py:46-53, floor_peek.py:38-45)",
   "midi": "not a command channel of ours: auto/midi.py (winmm) CC / PC, clock 0xF8, universal identity request; no custom sysex",
   "dfu_ramboot": "Stomp only: vendor control requests 0x20..0x26 plus usb_mon 1 / 2 on device 1209:0001; not reachable on the Floor (FINDINGS.md:498, FLOOR)",
-  "source": "helix-floor/floor/auto/hx/hx_dfu_reboot.py:12-29; helix-floor/floor/auto/hx/hx_ctl.py:8-16,548; helix-floor/floor/auto/hx/README.md; helix-floor/docs/FINDINGS.md:871-872,955; helix-floor/floor/screen_mirror.py:36-53",
+  "source": "helix-floor/floor/auto/hx/hx_dfu_reboot.py:12-29; helix-floor/floor/auto/hx/hx_ctl.py:8-16,548; helix-floor/floor/auto/hx/README.md; helix-floor/docs/FINDINGS.md:871-872,955; helix-floor/floor/screen_mirror.py:40-57",
   "evidence": "CODE",
   "evidence_note": "Stomp-derived host code; Floor tools run on the same code (FLOOR for the mirror 2026-11-13); command table bytes checked by the build (check_stock); free command list STOCK"
  },
@@ -18624,7 +18624,7 @@
     "auto/floor_mirror.py (shot / view / bench)",
     "floor_look and others via floor_peek"
    ],
-   "source": "helix-floor/floor/m4/floor_mirror.s:1-13,268-300; helix-floor/floor/auto/floor_mirror.py:1-10",
+   "source": "helix-floor/floor/m4/floor_mirror.s:1-13,290-322; helix-floor/floor/auto/floor_mirror.py:1-10",
    "evidence": "FLOOR",
    "evidence_note": "2026-11-13, image ddbc3ff9, 'screenshots correct' (FINDINGS.md:875); EMU test_screen_mirror.py; not used by the editor"
   },
@@ -18641,7 +18641,7 @@
    "used_by": [
     "auto/floor_input.py (tap / hold / turn / raw / scan / do)"
    ],
-   "source": "helix-floor/floor/m4/floor_mirror.s:20,118-210; helix-floor/floor/auto/floor_input.py:1-14,46-55",
+   "source": "helix-floor/floor/m4/floor_mirror.s:20,120-216; helix-floor/floor/auto/floor_input.py:1-14,46-55",
    "evidence": "FLOOR",
    "evidence_note": "2026-11-13 v5/v6: key codes mapped, remote navigation to Preferences (FINDINGS.md:905-906); EMU test_screen_mirror.py"
   },
@@ -18660,7 +18660,7 @@
     "floor_emmc",
     "floor_look (read back)"
    ],
-   "source": "helix-floor/floor/m4/floor_mirror.s:21,225-246; helix-floor/floor/auto/floor_peek.py:1-8,38-47",
+   "source": "helix-floor/floor/m4/floor_mirror.s:21,247-268; helix-floor/floor/auto/floor_peek.py:1-8,38-47",
    "evidence": "EMU",
    "evidence_note": "EMU test_screen_mirror.py; used on the unit by later FLOOR steps (FINDINGS.md:934 'read back with peek', 2026-11-14)"
   },
@@ -19185,7 +19185,7 @@
    "used_by": [
     "floor_spy.py"
    ],
-   "source": "helix-floor/floor/m4/floor_mirror.s:111-134",
+   "source": "helix-floor/floor/m4/floor_mirror.s:113-136",
    "evidence": "FLOOR",
    "evidence_note": "spy used for key codes (FIND:909); layout CODE"
   },
@@ -19201,7 +19201,7 @@
    "used_by": [
     "auto/floor_poke.py"
    ],
-   "source": "helix-floor/floor/m4/floor_mirror.s:225-266",
+   "source": "helix-floor/floor/m4/floor_mirror.s:247-288",
    "evidence": "FLOOR",
    "evidence_note": "read-back with peek on FOCUS15_LIVE (FIND:929)"
   },
@@ -19217,7 +19217,7 @@
    "used_by": [
     "auto/floor_poke.py"
    ],
-   "source": "helix-floor/floor/m4/floor_mirror.s:225-266",
+   "source": "helix-floor/floor/m4/floor_mirror.s:247-288",
    "evidence": "FLOOR",
    "evidence_note": "FIND:929"
   },
@@ -19233,7 +19233,7 @@
    "used_by": [
     "auto/floor_poke.py"
    ],
-   "source": "helix-floor/floor/m4/floor_mirror.s:225-266",
+   "source": "helix-floor/floor/m4/floor_mirror.s:247-288",
    "evidence": "FLOOR",
    "evidence_note": "~31 ms a request (FIND:929)"
   },
@@ -19249,7 +19249,7 @@
    "used_by": [
     "auto/floor_poke.py"
    ],
-   "source": "helix-floor/floor/m4/floor_mirror.s:225-266",
+   "source": "helix-floor/floor/m4/floor_mirror.s:247-288",
    "evidence": "FLOOR",
    "evidence_note": "called with 41 -> stored 42 (FIND:929)"
   },
@@ -19439,7 +19439,7 @@
    "needs": [],
    "excludes": [],
    "group": "everyday",
-   "read_at": "helix-floor/floor/build_floor2.py:1210",
+   "read_at": "helix-floor/floor/build_floor2.py:1214",
    "offline_evidence": "test_dsp_opt.py; tests/test_dsp_opt.py (jump_faults)",
    "floor_evidence": "24 groups held up on a Floor, 2 h soak (DSP_OPT.md:7; git b4b3c2a); the Non-Linear pair (nonlin_taps_a/_b) froze a Floor and was dropped 2026-12-08"
   },
@@ -19461,7 +19461,7 @@
    "needs": [],
    "excludes": [],
    "group": "everyday",
-   "read_at": "helix-floor/floor/build_floor2.py:1221",
+   "read_at": "helix-floor/floor/build_floor2.py:1225",
    "offline_evidence": "test_stage_splash.py",
    "floor_evidence": "boot screen on the test Floor 2026-11-27 (git 09c84fe)"
   },
@@ -19480,7 +19480,7 @@
    "group": "everyday",
    "read_at": "helix-floor/floor/nam_pedal.py:9",
    "offline_evidence": "test_nam_pedal.py",
-   "floor_evidence": "FOCUS28_NAMPEDAL 2026-11-17 on savedadodo's Floor (helix-floor/README.md:256)"
+   "floor_evidence": "FOCUS28_NAMPEDAL 2026-11-17 on savedadodo's Floor (helix-floor/README.md:257)"
   },
   {
    "name": "NAM_PEDAL_COST",
@@ -19616,7 +19616,7 @@
    "needs": [],
    "excludes": [],
    "group": "experimental",
-   "read_at": "helix-floor/floor/build_floor2.py:1199",
+   "read_at": "helix-floor/floor/build_floor2.py:1203",
    "offline_evidence": "",
    "floor_evidence": "FOCUS6-14 (FINDINGS.md:924-931), FOCUS17 map 44 px (FINDINGS.md:979), FOCUS26/27"
   },
@@ -19629,7 +19629,7 @@
    ],
    "excludes": [],
    "group": "experimental",
-   "read_at": "helix-floor/floor/build_floor2.py:1212",
+   "read_at": "helix-floor/floor/build_floor2.py:1216",
    "offline_evidence": "",
    "floor_evidence": "44 in FOCUS26/27"
   },
@@ -19837,6 +19837,19 @@
    "floor_evidence": "key codes found with the spy (FINDINGS.md:914); whether as installed image unknown"
   },
   {
+   "name": "NAM_INPUT_EXT",
+   "default": "off",
+   "what": "The mirror's input command 0x51 also takes class 6, an expression pedal (bits 11..10 pedal 0..2 = EXP 1..3, bits 9..7 zero, bits 6..0 position 0..127); fm_input's fi_pedal calls the stock MIDI pedal post 0x2808c140(pedal, n), which posts {6, pedal, n / 127.0}. Own module variant m4/floor_mirror_pedal.bin (+32 B, 1604 B); without the flag the mirror is byte for byte as before",
+   "needs": [
+    "NAM_SCREEN_MIRROR"
+   ],
+   "excludes": [],
+   "group": "experimental",
+   "read_at": "helix-floor/floor/screen_mirror.py:29",
+   "offline_evidence": "helix-floor/floor/test_screen_mirror.py --pedal",
+   "floor_evidence": "CE1 PASSED 2026-12-17 (branch floor-control-emu, CE_TEST1.md); not yet from this branch"
+  },
+  {
    "name": "NAM_DSP_OPT_ONLY",
    "default": "unset",
    "what": "--only group list for stage_dsp_opt",
@@ -19845,10 +19858,10 @@
    ],
    "excludes": [],
    "group": "experimental",
-   "read_at": "helix-floor/floor/build_floor2.py:1212-1214",
+   "read_at": "helix-floor/floor/build_floor2.py:1216-1218",
    "offline_evidence": "",
    "floor_evidence": "",
-   "set_by": "read through a loop variable, os.environ.get(name), at build_floor2.py:1212-1214"
+   "set_by": "read through a loop variable, os.environ.get(name), at build_floor2.py:1216-1218"
   },
   {
    "name": "NAM_DSP_OPT_WITHOUT",
@@ -19859,10 +19872,10 @@
    ],
    "excludes": [],
    "group": "experimental",
-   "read_at": "helix-floor/floor/build_floor2.py:1212-1214",
+   "read_at": "helix-floor/floor/build_floor2.py:1216-1218",
    "offline_evidence": "",
    "floor_evidence": "",
-   "set_by": "read through a loop variable, os.environ.get(name), at build_floor2.py:1212-1214"
+   "set_by": "read through a loop variable, os.environ.get(name), at build_floor2.py:1216-1218"
   },
   {
    "name": "NAM_MAX_STEADY",
@@ -19940,7 +19953,7 @@
    "needs": [],
    "excludes": [],
    "group": "test-image",
-   "read_at": "helix-floor/floor/build_floor2.py:1083",
+   "read_at": "helix-floor/floor/build_floor2.py:1087",
    "offline_evidence": "",
    "floor_evidence": "meter images 2026-11-06/07 (FINDINGS.md:632,705); 88762000 on the test Floor 2026-11-29",
    "set_by": "CLI argument of build_floor2.py (argv), not an environment variable"
@@ -19952,7 +19965,7 @@
    "needs": [],
    "excludes": [],
    "group": "test-image",
-   "read_at": "helix-floor/floor/build_floor2.py:1000",
+   "read_at": "helix-floor/floor/build_floor2.py:1004",
    "offline_evidence": "fn_meter_proof.py (simulator: same work, exact frames, window = release + 4)",
    "floor_evidence": "",
    "set_by": "build_floor2.py --meter with F sets it for the images stages (images_stage_env); read in fn6_relink.py and fn6b_f0l.py"
@@ -19964,7 +19977,7 @@
    "needs": [],
    "excludes": [],
    "group": "test-image",
-   "read_at": "helix-floor/floor/build_floor2.py:1082",
+   "read_at": "helix-floor/floor/build_floor2.py:1086",
    "offline_evidence": "",
    "floor_evidence": "diag v1-v4 2026-11-02/03 (FINDINGS.md:571-586)",
    "set_by": "CLI argument of build_floor2.py (argv), not an environment variable"
@@ -19976,7 +19989,7 @@
    "needs": [],
    "excludes": [],
    "group": "test-image",
-   "read_at": "helix-floor/floor/build_floor2.py:1084",
+   "read_at": "helix-floor/floor/build_floor2.py:1088",
    "offline_evidence": "",
    "floor_evidence": "",
    "set_by": "CLI argument of build_floor2.py (argv), not an environment variable"
@@ -19988,7 +20001,7 @@
    "needs": [],
    "excludes": [],
    "group": "test-image",
-   "read_at": "helix-floor/floor/build_floor2.py:1085",
+   "read_at": "helix-floor/floor/build_floor2.py:1089",
    "offline_evidence": "",
    "floor_evidence": "PROFILE PAIR 2026-11-11 (FINDINGS.md:826)",
    "set_by": "CLI argument of build_floor2.py (argv), not an environment variable"
@@ -20000,7 +20013,7 @@
    "needs": [],
    "excludes": [],
    "group": "test-image",
-   "read_at": "helix-floor/floor/build_floor2.py:1086",
+   "read_at": "helix-floor/floor/build_floor2.py:1090",
    "offline_evidence": "",
    "floor_evidence": "PROFILE 2 2026-11-08 c1fb07a6 (FINDINGS.md:757)",
    "set_by": "CLI argument of build_floor2.py (argv), not an environment variable"
@@ -20012,7 +20025,7 @@
    "needs": [],
    "excludes": [],
    "group": "test-image",
-   "read_at": "helix-floor/floor/build_floor2.py:1087",
+   "read_at": "helix-floor/floor/build_floor2.py:1091",
    "offline_evidence": "",
    "floor_evidence": "2026-11-10 (FINDINGS.md:801)",
    "set_by": "CLI argument of build_floor2.py (argv), not an environment variable"
@@ -20024,7 +20037,7 @@
    "needs": [],
    "excludes": [],
    "group": "test-image",
-   "read_at": "helix-floor/floor/build_floor2.py:1088",
+   "read_at": "helix-floor/floor/build_floor2.py:1092",
    "offline_evidence": "",
    "floor_evidence": "CH1_METER hangs the Floor 2026-11-06 (FINDINGS.md:687)",
    "set_by": "CLI argument of build_floor2.py (argv), not an environment variable"
@@ -20036,7 +20049,7 @@
    "needs": [],
    "excludes": [],
    "group": "test-image",
-   "read_at": "helix-floor/floor/build_floor2.py:1068",
+   "read_at": "helix-floor/floor/build_floor2.py:1072",
    "offline_evidence": "",
    "floor_evidence": "hybrid failed 2026-11-07 (stage_main.py:136-137)",
    "set_by": "CLI argument of build_floor2.py (argv), not an environment variable"
@@ -20050,7 +20063,7 @@
    ],
    "excludes": [],
    "group": "tool",
-   "read_at": "helix-floor/floor/build_floor2.py:1217",
+   "read_at": "helix-floor/floor/build_floor2.py:1221",
    "offline_evidence": "test_fn_release.py (test_store_dsp_opt)",
    "floor_evidence": "",
    "set_by": "CLI argument of build_floor2.py (argv), not an environment variable"
@@ -20838,7 +20851,7 @@
    "needs": [],
    "excludes": [],
    "group": "tool",
-   "read_at": "helix-floor/floor/build_floor2.py:1077",
+   "read_at": "helix-floor/floor/build_floor2.py:1081",
    "offline_evidence": "test_fn_release.py",
    "floor_evidence": ""
   },
@@ -20849,7 +20862,7 @@
    "needs": [],
    "excludes": [],
    "group": "everyday",
-   "read_at": "helix-floor/floor/build_floor2.py:977",
+   "read_at": "helix-floor/floor/build_floor2.py:979",
    "offline_evidence": "test_stage_metro.py, test_metro_core.py, test_metro_boot.py",
    "floor_evidence": "ran on one Helix Floor (2026-12-18, MNLFI and the mix with no options: the click, the mode, the buttons, again after a restart; on MNLFI also every sound, setting and Click To, a power cut, HX Edit backup and restore, and Restore Global Settings)",
    "set_by": "build_floor2.py --mix (MIX_BASE_ENV) and the web builder's worker (BASE_ENV); METRONOME=0 in the shell builds a --mix without it, to compare with; read as os.environ.get(\"METRONOME\") in build_floor2.py, stage_full.py, stage_main.py and metro_settings.py"
@@ -20889,7 +20902,7 @@
    "needs": [],
    "excludes": [],
    "group": "everyday",
-   "read_at": "helix-floor/floor/build_floor2.py:953",
+   "read_at": "helix-floor/floor/build_floor2.py:955",
    "offline_evidence": "test_stage_browse.py, test_browse_boot.py, test_browse_core.py, test_browse_presets.py, test_browse_draw.py, tests/test_floor_settings_browse.py",
    "floor_evidence": "none",
    "set_by": "build_floor2.py --mix (MIX_BASE_ENV) and the web builder's worker (BASE_ENV); BROWSE=0 in the shell builds a --mix without it, to compare with; read as os.environ.get(\"BROWSE\") in build_floor2.py, browse_settings.py (wanted, which the stages ask)"
@@ -20947,7 +20960,7 @@
    "needs": [],
    "excludes": [],
    "group": "experimental",
-   "read_at": "helix-floor/floor/build_floor2.py:1231",
+   "read_at": "helix-floor/floor/build_floor2.py:1235",
    "offline_evidence": "test_amp_list.py, test_amp_list_live.py, test_nam_rail.py",
    "floor_evidence": "the kinds, tab filter and same-type pick on a Floor with NAM_VIOLET (2026-12-17/18, image c2eff10d)",
    "set_by": "build_floor2.py --mix (mix_env, NAM_FEATURES) and the web builder's worker (NAM_FEATURES) for a mix with F and L; =0 in the shell builds such a mix without it and what needs it (nam_features_off), to compare with; =1 on another mix or without --mix is refused up front (NAM_FEATURES_NEED)"
@@ -20970,7 +20983,7 @@
    "needs": [],
    "excludes": [],
    "group": "experimental",
-   "read_at": "helix-floor/floor/build_floor2.py:1247",
+   "read_at": "helix-floor/floor/build_floor2.py:1251",
    "offline_evidence": "test_full_note.py",
    "floor_evidence": "none yet",
    "set_by": "build_floor2.py --mix (mix_env, NAM_FEATURES) and the web builder's worker (NAM_FEATURES) for a mix with F and L; =0 in the shell builds such a mix without it and what needs it (nam_features_off), to compare with; =1 on another mix or without --mix is refused up front (NAM_FEATURES_NEED)"
@@ -20982,7 +20995,7 @@
    "needs": [],
    "excludes": [],
    "group": "experimental",
-   "read_at": "helix-floor/floor/build_floor2.py:1258",
+   "read_at": "helix-floor/floor/build_floor2.py:1262",
    "offline_evidence": "test_path_note.py",
    "floor_evidence": "none yet",
    "set_by": "read from the shell by build_floor2.py --mix (MIX_KEEP)"
@@ -20994,7 +21007,7 @@
    "needs": [],
    "excludes": [],
    "group": "experimental",
-   "read_at": "helix-floor/floor/build_floor2.py:1230",
+   "read_at": "helix-floor/floor/build_floor2.py:1234",
    "offline_evidence": "test_nam_violet.py, test_nam_rail.py",
    "floor_evidence": "on a Floor 2026-12-17 (image eb75e2d1) and with the tab filter 2026-12-18 (c2eff10d)",
    "set_by": "build_floor2.py --mix (mix_env, NAM_FEATURES) and the web builder's worker (NAM_FEATURES) for a mix with F and L; =0 in the shell builds such a mix without it and what needs it (nam_features_off), to compare with; =1 on another mix or without --mix is refused up front (NAM_FEATURES_NEED)"
@@ -21006,7 +21019,7 @@
    "needs": [],
    "excludes": [],
    "group": "experimental",
-   "read_at": "helix-floor/floor/build_floor2.py:1255",
+   "read_at": "helix-floor/floor/build_floor2.py:1259",
    "offline_evidence": "test_version_knob.py, test_version_knob_knob3.py",
    "floor_evidence": "none yet",
    "set_by": "build_floor2.py --mix (mix_env, NAM_FEATURES) and the web builder's worker (NAM_FEATURES) for a mix with F and L; =0 in the shell builds such a mix without it and what needs it (nam_features_off), to compare with; =1 on another mix or without --mix is refused up front (NAM_FEATURES_NEED)"
@@ -21208,7 +21221,7 @@
    "order": 1,
    "script": "build_floor2.py flag gates",
    "entry_changed": [],
-   "what": "NAM_PEDAL needs PAIR+NOSENT; NAM_LAYERS needs PEDAL (build_floor2.py:983-988)",
+   "what": "NAM_PEDAL needs PAIR+NOSENT; NAM_LAYERS needs PEDAL (build_floor2.py:985-990)",
    "self_checks": "sys.exit",
    "in_builder": false
   },
@@ -21454,7 +21467,7 @@
    "date": "2026-11-17",
    "whose_floor": "savedadodo's",
    "outcome": "NAM unchanged, pedal plays, refusals both ways, 30 s steady",
-   "source": "helix-floor/README.md:256"
+   "source": "helix-floor/README.md:257"
   },
   {
    "name": "savedadodo's 2026-11-20 image",
@@ -21736,6 +21749,16 @@
   {
    "mix": "SMNLFIVU",
    "reference_md5": "a704309e0ec275314ba2cbd79efbce0a",
+   "tested_mark": false
+  },
+  {
+   "mix": "SPMNLCIVUKOH5",
+   "reference_md5": "ff87eaf443abfdaf8b0e8f85881f59cd",
+   "tested_mark": false
+  },
+  {
+   "mix": "SMNLFIVU5",
+   "reference_md5": "0bec5a6f8ac61cc862da95a0a64f99f5",
    "tested_mark": false
   }
  ],

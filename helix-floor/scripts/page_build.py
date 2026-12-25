@@ -3,7 +3,7 @@
 
 usage: page_build.py STOCK.hxf [--set opt=0|1 ...] [--tag TAG] [-o OUT.hxf] [--shot PAGE.png] [--no-build]
 
---set: the page's boxes by data-opt (splash pedal meter focus names look store full filter live key keyout phones nam usb), clicked in
+--set: the page's boxes by data-opt (splash pedal meter focus names look store full filter live key keyout phones input nam usb), clicked in
 the order given; prints the boxes as they stand after the page's own rules, the page's status lines and the file's MD5.
 Needs playwright and its chromium (pip install playwright; playwright install chromium-headless-shell). The page fetches
 Pyodide from its CDN; the stock file stays in the local browser.

@@ -52,7 +52,7 @@ def build(tmp_path, mix="", **extra):
 
 
 def reference(mix):
-    return dict(re.findall(r'"([A-Z]*)": "([0-9a-f]{32})"', WORKER.split("var REFERENCE")[1].split("};")[0]))[mix]
+    return dict(re.findall(r'"([A-Z0-9]*)": "([0-9a-f]{32})"', WORKER.split("var REFERENCE")[1].split("};")[0]))[mix]
 
 
 # The store's plain mix C and the meter's mix M without the metronome and browsing settings (as --mix with

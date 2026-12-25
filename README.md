@@ -66,8 +66,8 @@ This is a standalone repository with imported history, not a GitHub fork, so Git
 **In the browser:** the [firmware builder](https://suddl3.github.io/hx-unbound-floor/floor-web/) builds the firmware from your own
 stock file. Put in the Helix Floor's file and it has toggles for the boot screen, the NAM Pedal and NAM Lite 16 / 14
 blocks, the DSP meter, Focus View, real-gear names, the USB fixes (stalls and clicks with an editor open), a hard gate
-with a key ([sidechain](helix-floor/docs/SIDECHAIN.md)), Key Listen Output, more Headphones Monitor choices and a build
-tag. The other models' 3.80.0 files work too: Helix LT, Rack and HX Effects get the USB fixes and the tag, HX Stomp and
+with a key ([sidechain](helix-floor/docs/SIDECHAIN.md)), Key Listen Output, more Headphones Monitor choices, an
+expression pedal over USB for automatic tests and a build tag. The other models' 3.80.0 files work too: Helix LT, Rack and HX Effects get the USB fixes and the tag, HX Stomp and
 Stomp XL also NAM A2 Lite ([what is known per model](helix-floor/docs/MODEL_COMPARISON.md)); the USB fixes have not run
 on those models yet. Its source is [floor-web/](floor-web/index.html), published by the manual `pages` workflow.
 

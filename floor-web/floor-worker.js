@@ -5,7 +5,7 @@
 // their stock file or, for HX Stomp and XL, on the file web/firmware-worker.js made from it (NAM A2 Lite).
 //
 // In:  { stock: ArrayBuffer, options: { splash, pedal, meter, focus, names, look, store, full, filter, live, usb, key, keyout,
-//        phones, tag: "" }, made: undefined | the model's name (the file is a build the page just made, not a stock file) }
+//        phones, input, tag: "" }, made: undefined | the model's name (the file is a build the page just made, not a stock file) }
 // Out: { type: "progress", step, of, text } | { type: "log", text }
 //      { type: "done", file, bytes: ArrayBuffer, md5, mix, reference, tested, live } | { type: "error", text }
 //      live: the developer file (<file>.live.json, as build_floor2.py writes it) for helix-floor/floor/auto's live tools, or null
@@ -33,7 +33,7 @@ var SPLASH = "helix-floor/floor/splash/unbound_boot.png";
 // with P; it includes the store, so a NAM Full mix has no C), I the IR/NAM filter (helix-floor/floor/ir_filter.py), V live look, a preview (the bridge port 0x03F1 with its reply
 // lock, bridge_port.py, and per-block looks, block_look.py; needs M), U the USB fixes (models/usb_fix.py, on the finished
 // file), K Hard Gate with a key (stage_sidechain.py), O Key Listen Output (key_listen_settings.py; needs K),
-// H Headphones Monitor + Return 3/4 (stage_phones_menu.py). K and H not with F yet (build_floor2.py NOT_WITH_FULL).
+// H Headphones Monitor + Return 3/4 (stage_phones_menu.py), 5 the expression pedal over USB (screen_mirror.py PEDAL). K and H not with F yet (build_floor2.py NOT_WITH_FULL).
 // (P builds the extra NAM blocks together: the layer code is laid out for the pedal kernel.)
 // REFERENCE holds a short list of mixes (helix-floor/scripts/builder_references.py REFERENCE_MIXES says why these):
 // the page builds every mix, and a build of a mix not on it reports reference "none" (not checked against a PC build).
@@ -58,6 +58,8 @@ var REFERENCE = {        // mix -> MD5 of its PC build (build_floor2.py <stock> 
   "SPWNUKOH": "d3f107973a03f4aeb5558b5da8593471",
   "SPMNLCIVUKOH": "3236002de986cd30d15011059044924e",
   "SMNLFIVU": "a704309e0ec275314ba2cbd79efbce0a",
+  "SPMNLCIVUKOH5": "ff87eaf443abfdaf8b0e8f85881f59cd",
+  "SMNLFIVU5": "0bec5a6f8ac61cc862da95a0a64f99f5",
 };
 var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor (short-list mixes only), before the tag
   "SPMN": "cf799a5236302f7ab000935dc5867dbb",
@@ -67,7 +69,7 @@ var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor
 // when REFERENCE was made.
 // tests/test_floor_web_build.py fails when they change: rebuild the table with helix-floor/scripts/builder_references.py
 // <stock .hxf> (the short list: about 5 minutes).
-var INPUTS_SHA256 = "93e10badc8dfe3325a6c709064f1847f577e53aaffac6aa91ef0eec7f74dfcfc";
+var INPUTS_SHA256 = "7dc76c784221c3d21fb2001ab303181581e68517e73dbb6ea2b6591147853c5e";
 
 // Every build: the faster two-NAM kernel layout, the DSP rewrites, the editor's screen mirror, the stopped-clock fix,
 // the model tables in SDRAM, the metronome (helix-floor/floor/stage_metro.py; Off until it is switched on in Global
@@ -100,6 +102,7 @@ var TOGGLE_ENV = {
   key: { NAM_SIDECHAIN: "1", NAM_KEY_FILTERS: "1", NAM_KEY_LISTEN: "1", NAM_KEY_STEREO: "1", NAM_KEY_TITLE: "1" },
   keyout: { NAM_KEY_LISTEN_OUT: "1" },               // Key Listen Output (Global Settings > Ins/Outs, page 3)
   phones: { NAM_PHONES_MENU: "1" },                  // Headphones Monitor + Return 3/4 (never the Digital In: NAM_PHONES_DIGITAL)
+  input: { NAM_INPUT_EXT: "1" },                     // an expression pedal over USB, for tests (screen_mirror.py PEDAL)
 };
 var FULL_DROPS = ["NAM_PAIR", "NAM_NOSENT", "NAM_LB_B0", "NAM_DSP_COST",            // (build_floor2.py MIX_FULL_DROPS)
                   "NAM_STORE_LITE", "NAM_STORE_TITLE", "NAM_LITE_POOL", "NAM_RELEASE"];  // (its store_mix_env: not with F)
@@ -198,6 +201,8 @@ var SOURCES = [
   "helix-floor/floor/m4/floor_dsp_meter.json",
   "helix-floor/floor/m4/floor_mirror.bin",
   "helix-floor/floor/m4/floor_mirror.json",
+  "helix-floor/floor/m4/floor_mirror_pedal.bin",     // (NAM_INPUT_EXT's variant)
+  "helix-floor/floor/m4/floor_mirror_pedal.json",
   "helix-floor/floor/m4/focus_emmc.bin",
   "helix-floor/floor/m4/block_look.bin",
   "helix-floor/floor/m4/block_look.json",
@@ -419,7 +424,7 @@ async function boot() {
 function mixOf(o) {
   return (o.splash ? "S" : "") + (o.pedal ? "P" : "") + (o.meter && o.focus ? "M" : o.meter ? "D" : o.focus ? "W" : "") +
     (o.names ? "N" : "") + (o.look ? "L" : "") + (o.store ? "C" : "") + (o.full ? "F" : "") + (o.filter ? "I" : "") +
-    (o.live ? "V" : "") + (o.usb ? "U" : "") + (o.key ? "K" : "") + (o.keyout ? "O" : "") + (o.phones ? "H" : "");
+    (o.live ? "V" : "") + (o.usb ? "U" : "") + (o.key ? "K" : "") + (o.keyout ? "O" : "") + (o.phones ? "H" : "") + (o.input ? "5" : "");
 }
 
 // The build's environment (build_floor2.py --mix sets the same: MIX_BASE_ENV, MIX_STORE, MIX_TOGGLE_ENV, MIX_FULL_DROPS)

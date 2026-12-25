@@ -217,10 +217,11 @@ if __name__ == "__main__" and sys.argv[1:2] == ["--store-env"]:     # (the Full-
 # test_full_mix_env holds them equal), the letters in mixOf's order. The options STORE_MIX also has (the screen mirror, the
 # clock-stop fix, the tuner trails fix, the DSP meter and Focus View, the pictures, the names, the faster DSP code) take their values from it:
 # STORE_MIX is the one definition: the Full-only mix is the page's MNLFI (test_full_mix_is_the_store_mix).
-MIX_LETTERS = "SPMDWNLCFIVUKOH"
+MIX_LETTERS = "SPMDWNLCFIVUKOH5"
 # Letters beside upstream's SPMNLCFIV (hx-unbound-for-all): D the DSP meter alone, W Focus View alone (M is both, as upstream
 # has it), U the USB fixes (models/usb_fix.py), K Hard Gate with a key (stage_sidechain.py), O Key Listen Output (needs K),
-# H Headphones Monitor + Return 3/4 (stage_phones_menu.py). A mix without them builds upstream's bytes.
+# H Headphones Monitor + Return 3/4 (stage_phones_menu.py), 5 the expression pedal over USB (editor command 0x51 class 6,
+# screen_mirror.PEDAL; a digit, as the for-all-ngk branch uses up the letters). A mix without them builds upstream's bytes.
 _STORE_ENV = store_env()
 # Every mix has the model tables in SDRAM. C (the NAM capture store, a preview) and F (NAM Full, which needs it) add the
 # captures store in the hole they leave (NAM Full: after the lock, stage_full; C: stage_store, with the feed host in
@@ -242,6 +243,7 @@ MIX_TOGGLE_ENV = {"P": {"NAM_PEDAL": "1", "NAM_LAYERS": "1"},
                   "K": {k: "1" for k in ("NAM_SIDECHAIN", "NAM_KEY_FILTERS", "NAM_KEY_LISTEN", "NAM_KEY_STEREO", "NAM_KEY_TITLE")},
                   "O": {"NAM_KEY_LISTEN_OUT": "1"},
                   "H": {"NAM_PHONES_MENU": "1"},
+                  "5": {"NAM_INPUT_EXT": "1"},
                   "N": {"NAM_NAMES": _STORE_ENV["NAM_NAMES"]},
                   "I": {"NAM_IR_FILTER": _STORE_ENV["NAM_IR_FILTER"]},   # (F: --full's own environment)
                   "V": {"NAM_BRIDGE_PORT": "1", "NAM_BLOCK_LOOK": "1"}}  # live look: the bridge port, per-block looks
@@ -293,11 +295,11 @@ def our_mixes():
     without its output setting, Headphones Monitor, each alone on the default mix and all together on the fullest ones."""
     return ["U", "D", "W", "K", "KO", "H", "SPDN", "SPWN", "SPMNU", "SPDNU", "SPWNU", "SPMNUK", "SPMNUKO", "SPMNUH", "SPMNUKOH",
             "SPDNUKOH", "SPWNUKOH", "SPMNLUKOH", "SPMNLVUKOH", "SPMLIUKOH", "SPMNCUKOH", "SPDNCIUKOH", "SPMNLCIVUKOH",
-            "DFU", "WFU", "SMNLFIVU"]
+            "DFU", "WFU", "SMNLFIVU", "5", "SPMNU5", "SPMNUKOH5", "SPMNLCIVUKOH5", "SMNLFIVU5"]
 
 
 def page_mixes():
-    """Every mix the web builder can build of upstream's options (all but D W U K O H: our_mixes), in its REFERENCE
+    """Every mix the web builder can build of upstream's options (all but D W U K O H 5: our_mixes), in its REFERENCE
     table's order."""
     s3 = ["", "S", "P", "M", "SP", "SM", "PM", "SPM"]
     mixes = s3 + [m + "N" for m in s3]
@@ -993,6 +995,8 @@ def _main():
     if tag is not None:
         import stage_build_tag
         stage_build_tag.check_tag(tag)       # before the long stages
+    if os.environ.get("NAM_INPUT_EXT") == "1" and os.environ.get("NAM_SCREEN_MIRROR") != "1":
+        sys.exit("NAM_INPUT_EXT=1 needs NAM_SCREEN_MIRROR=1 (the expression pedal is one of the mirror's input commands)")
     phones = os.environ.get("NAM_PHONES_MENU") == "1"    # Headphones Monitor + Return 3/4 (docs/PHONES_MONITOR.md)
     if os.environ.get("NAM_PHONES_DIGITAL") == "1" and not phones:   # values 8..11, Digital In (docs/PHONES_DIGITAL_PLAN.md)
         sys.exit("NAM_PHONES_DIGITAL=1 needs NAM_PHONES_MENU=1 (it extends Headphones Monitor 4..7)")

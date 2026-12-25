@@ -276,7 +276,7 @@ def needs_store(mix):
 
 
 def reference(name="REFERENCE"):
-    return re.findall(r'"([A-Z]*)": "([0-9a-f]{32})"', WORKER.split(f"var {name} = {{")[1].split("};")[0])
+    return re.findall(r'"([A-Z0-9]*)": "([0-9a-f]{32})"', WORKER.split(f"var {name} = {{")[1].split("};")[0])
 
 
 def short_list():
@@ -286,7 +286,7 @@ def short_list():
 
 
 def our_short_list():
-    """Ours beside them (build_floor2.our_mixes' letters: D W U K O H)."""
+    """Ours beside them (build_floor2.our_mixes' letters: D W U K O H 5)."""
     sys.path.insert(0, str(ROOT / "helix-floor/scripts"))
     import builder_references as br
     return list(br.OUR_REFERENCE_MIXES)
@@ -324,7 +324,7 @@ def test_short_list_covers_the_options():
     assert default == "SPMNU" and default in our_short_list()
     for mix in ("SMNLFIV", "SPMNLV", "", "SPMC", "SPMN", "MNLFI"):
         assert mix in short, mix
-    for c in "DWUKOH":
+    for c in "DWUKOH5":
         assert any(c in m for m in our_short_list()), c
     for c in "SPMNLCFIV":
         assert any(c in m for m in short) and any(c not in m for m in short), c
@@ -363,7 +363,7 @@ def test_fingerprint_covers_what_the_worker_fetches():
 def test_page_toggles_match_the_worker():
     page = (ROOT / "floor-web/index.html").read_text(encoding="utf-8")
     assert re.findall(r'data-opt="(\w+)" checked', page) == ["splash", "pedal", "meter", "focus", "names", "nam", "usb"]
-    floor = ["splash", "pedal", "meter", "focus", "names", "look", "store", "full", "filter", "live", "key", "keyout", "phones"]
+    floor = ["splash", "pedal", "meter", "focus", "names", "look", "store", "full", "filter", "live", "key", "keyout", "phones", "input"]
     assert re.findall(r'<input type="checkbox" data-opt="(\w+)"', page) == floor + ["nam", "usb"]   # (nam: HX Stomp and XL)
     assert sorted(o for o, _ in js_letters()) == sorted(floor + ["usb"])
     # live look: the bridge port (with its reply lock) and per-block looks together, behind one toggle that needs the meter

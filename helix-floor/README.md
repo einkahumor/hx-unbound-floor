@@ -74,7 +74,8 @@ values are **Blocks 0 = On, 1 = Off** and **Paths 0 = Off, 1 = Meters, 2 = Numbe
 install shows bars only. Builds before the settings framework had them on Preferences page 2: every build with the meter
 or the IR/NAM filter, a PC build too, now has the framework and its Unbound category, so they moved there); `NAM_FOCUS_VIEW=1` Focus View (Home's block-selection key; also hooks the UI event post; implied
 by `NAM_EMMC_ART=1`); `NAM_EMMC_ART=1` the pictures from the eMMC store (needs the meter); `NAM_SCREEN_MIRROR=1` the editor's
-screen mirror; `NAM_IR_FILTER=1` the IR / NAM slot filter: knob 1 of an IR block steps only through User IR slots that
+screen mirror; `NAM_INPUT_EXT=1` the mirror's input command 0x51 also moves EXP 1 to 3 (class 6: bits 11..10 the pedal,
+bits 6..0 the position 0..127), for automatic tests (`5` in `--mix`; needs the mirror); `NAM_IR_FILTER=1` the IR / NAM slot filter: knob 1 of an IR block steps only through User IR slots that
 hold IRs, and knob 1 of a NAM block only through slots that hold NAM captures (the NAM Pedal block: pedal models), or in
 a build with the NAM store only through the store numbers that hold a capture that block plays; empty slots are skipped,
 and a block given a model (browser, joystick, Favorites, or the editor changing a block's model) starts on the first

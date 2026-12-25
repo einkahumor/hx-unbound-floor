@@ -20,6 +20,7 @@
 .equ CMD_INPUT, 0x51                @ remote input: a UI event packed in the request's seq (fm_input)
 .equ CMD_PEEK, 0x50                 @ the next frames read memory, not the screen: seq (15 bits) << 17 is the address, 0 = the screen (fm_peekset)
 .equ POST, 0x2808b669               @ (event): the UI's event post, every listener of the event's class called directly
+.equ PEDAL_POST, 0x2808c141         @ (pedal, n): the MIDI pedal post: clamps n to 127, posts {6, pedal, n / 127.0} (CE1)
 .equ POST_A, 0x28175a08             @ POST's first two literals (live read)
 .equ POST_B, 0x281759d0
 .equ SERVICE, 6
@@ -103,6 +104,7 @@ fm_register:
 @ producers do (the key function 0x2808bca0, the footswitch scan 0x2808b7e0, the pedal task), and replies 0.
 @ Class 1 is a key: value 1 press, 2 release, 3 release before a hold, 5 hold. Class 2 is a knob: code 0..6, value
 @ the turn (signed counts; 4 a step on an int setting). Classes 0, 3 and 4 are keys with the code plus 64, 128 and 192 (the encoder and joystick presses are above 63); 5..7 and a seq without bit 15 only get the reply.
+@ With PEDAL (NAM_INPUT_EXT=1, CE1) class 6 is an expression pedal (fi_pedal).
 fm_input:                           @ r0 the editor's stream, r1 the request -> r0 the stream's result
     push {r4-r7, r10, lr}
     sub sp, #16                     @ [sp] the result byte, [sp,#8] the event
@@ -139,6 +141,10 @@ fi_ev:
 .endif
     ubfx r0, r4, #12, #3            @ the class field
     ubfx r1, r4, #6, #6             @ the code field
+.ifdef PEDAL
+    cmp r0, #6
+    beq fi_pedal                    @ 6: an expression pedal (NAM_INPUT_EXT=1, CE1)
+.endif
     cmp r0, #4
     bhi fi_reply                    @ 5, 6 (pedals), 7 (class 7 code 0 hung the unit): refused
     cmp r0, #1
@@ -221,6 +227,22 @@ fi_reply:                           @ {0x66: seq, 0x67: 0, 0x68: 0}, as fm_cmd's
     mov r0, r4
     add sp, #16
     pop {r4-r7, r10, pc}
+.ifdef PEDAL
+@ fi_pedal (NAM_INPUT_EXT=1, CE1): class 6 is an expression pedal, sent as the MIDI code sends a pedal CC: bits 11..10 the
+@ pedal (0..2 = EXP 1..3, the class 6 code the pedal task posts), bits 9..7 zero, bits 6..0 the position 0..127.
+@ PEDAL_POST(pedal, position) posts {6, pedal, 0, 0, position / 127.0}, a float, from this (the editor's) task: the task
+@ switch (0x10088ac8) keeps each task's s16..s31 when the task used the FPU. Anything else: the reply only.
+fi_pedal:
+    ubfx r0, r4, #10, #2
+    cmp r0, #2
+    bhi fi_reply
+    tst r4, #0x380
+    bne fi_reply
+    and r1, r4, #0x7f
+    ldr r3, =PEDAL_POST
+    blx r3
+    b fi_reply
+.endif
 
 @ fm_peekset: CMD_PEEK. Sets the window the frame command reads (fm_peek) and replies as fm_input does. The host asks for
 @ frames as before; each is 480 rows of 1600 bytes from that address (the first request after a change gets every row).

@@ -352,7 +352,7 @@ and `NAM_TABLES_SDRAM` are headnoodle's.
       to call the other.
     - **How to answer:** Decide whether to chain (as `0x280ee594` does) or forbid the pair in `build_floor2`.
     - **Needs:** A person (the owner).
-    - **Source:** floor/screen_mirror.py:126-128; dsp_meter.py:74.
+    - **Source:** floor/screen_mirror.py:131-133; dsp_meter.py:74.
 
 ## Good to know
 
@@ -466,9 +466,9 @@ and `NAM_TABLES_SDRAM` are headnoodle's.
 
 | Question | Needs | Source |
 | --- | --- | --- |
-| Do the guards behave correctly with `NAM_MAX_BLOCKS=16` (shipped value)? Tests only run the 13-block rules. | Offline reading | floor/build_floor2.py:1093 |
-| Units of the task sleep at `0x1008971c`: microseconds, ticks x 10, or milliseconds (three sources differ)? | Offline reading | floor/m4/floor_mirror.s:47 |
-| LCD init address: `0x2808ab8a` or `0x2808ab56` (call site versus function)? | Offline reading | floor_mirror.s:29 |
+| Do the guards behave correctly with `NAM_MAX_BLOCKS=16` (shipped value)? Tests only run the 13-block rules. | Offline reading | floor/build_floor2.py:1097 |
+| Units of the task sleep at `0x1008971c`: microseconds, ticks x 10, or milliseconds (three sources differ)? | Offline reading | floor/m4/floor_mirror.s:48 |
+| LCD init address: `0x2808ab8a` or `0x2808ab56` (call site versus function)? | Offline reading | floor_mirror.s:30 |
 | Can `GET_VALUE` `0x28150828` fail at run time for the meter's two settings (vids 0xCC/0xCD; the meter keeps the last value)? | Offline reading | m4/floor_dsp_meter.s:42 |
 | Are `0x280d735c`, `0x280b1740` and `0x1000e034` veneers or leaf functions (no leading push)? | Offline reading | an earlier investigation (not in the repository) |
 | Which dev-mode tools still work? `dm_event2`, `event_log`, `fe_pre.s`, `rt_*.s`, `copy16` hard-code meter `0x1001f82c`. | A person (the user) | m4/dm_event2.s |
