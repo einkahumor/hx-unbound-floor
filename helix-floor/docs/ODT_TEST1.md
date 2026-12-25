@@ -1,6 +1,6 @@
 # ODT1: Ampeg Opto Comp, Transient Shaper and Ducked Delay Key (`NAM_KEY_OPTO=1`, `NAM_KEY_TRANSIENT=1`, `NAM_KEY_DELAY=1`)
 
-Status: built and checked offline 2026-12-25, **not on the unit yet**. The owner confirmed the preset ids and the flash of ODT1. The flags
+Status: **PARTLY PASSED on the unit 2026-12-25** (unit session's build `92932b31`; results at the end). The owner confirmed the preset ids and the flash of ODT1. The flags
 work alone too. All need `NAM_KEY_PAIRS=1` and `NAM_TABLES_SDRAM=1`.
 
 | Tag | Flags | MD5 |
@@ -77,3 +77,23 @@ DSP graph data 0x85671 of 0x92946 words. Entry 2 has 3,636 bytes left (as TBA1: 
 
 **Risk: medium.** New here: a delay as key block with knobs after Key Listen, and a stock block that was never released. **Recovery:**
 TBA1 (footswitches 6 + 12 at power-on, Line 6 Updater in Offline Mode).
+
+## On the unit (2026-12-25, build `92932b31`, flashed 16:36 to 16:55 UTC, 5804 steps)
+
+| Check | Result |
+|---|---|
+| Standard checks, all 16 key block pairs | no FAIL (Ducked Delay's stopped on a wrong expectation of the check: a delay's last value is Trails; corrected, not run again) |
+| Titles and stereo icon, 32 blocks (new title code) | right |
+| Ampeg Opto Comp Key | works, mono and stereo (each side by itself); Key = Self = stock within 1 dB |
+| Ducked Delay Key | works, mono and stereo (each side by itself, repeats -30 dB with Ducking at 100 %); Key = Self = stock within 1 dB |
+| Ducked Delay, tempo | knob 1 pressed gives 1/4; 100 BPM 600.0 ms, tapped 91 BPM right to 0.1 ms; the note value's steps as stock |
+| Transient Shaper Key, mono | works: Attack +30 / -30 with Key = Self 4.7 dB apart, Sustain 20 dB; the key's hits lift a steady noise by 6 dB |
+| **Transient Shaper Key, stereo** | **only the left side**: Attack and Sustain do nothing on the right, with any key and with Self |
+| Distortion -> Legacy: Sub Oct Fuzz, Bronze Master, Killer Z; Dynamics -> Legacy: Boost Comp | let sound through |
+| Save and reload with Key, cuts and a note value (four blocks) | read as saved |
+| Power cycle with saved values | not done yet |
+| Not done | Transient Shaper Stereo beside other blocks, Ducked Delay's trails, Key Listen on Ducked Delay, snapshots, Delay -> Sidechain by hand |
+
+**The right side is Line 6's own fault, not the port's** (`scripts/blob_links.py`): in the stock hidden block Attack (slot 1) and Sustain
+(slot 2) reach the op 24 nodes of members 24 and 25 (left) only. Those of members 16 and 17 (right) read their envelopes (members 7, 14)
+but have no knob. A fix would be two more edges: slot 1's and slot 2's nodes to the right's op 24 nodes.
