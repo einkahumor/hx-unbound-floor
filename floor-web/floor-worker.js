@@ -38,43 +38,42 @@ var SPLASH = "helix-floor/floor/splash/unbound_boot.png";
 // REFERENCE holds a short list of mixes (helix-floor/scripts/builder_references.py REFERENCE_MIXES says why these):
 // the page builds every mix, and a build of a mix not on it reports reference "none" (not checked against a PC build).
 var REFERENCE = {        // mix -> MD5 of its PC build (build_floor2.py <stock> --mix <mix>): builder_references.py writes it
-  "": "68b00e2517ac6f0368623ef8b295e0d3",
-  "M": "c92e41946783bec290e8049155c73b80",
-  "SPMN": "cf799a5236302f7ab000935dc5867dbb",
-  "C": "55108c791b268f3735294df11ff946b0",
-  "SPMC": "01c1f6fe66425bd2efc354284707a3b3",
-  "F": "3d6f4de9c2acf57463ea969cdf39b9e8",
-  "SMNLF": "c1e74620e784ae2155a9b86ff97a830e",
-  "SPMLI": "0f721a3afd78e8b89439ec8add97fd5c",
-  "MNLFI": "4a22e9a141b49dc2f1f7fb78267ccdd3",
-  "SPMNLV": "4d81837d83d2855a3b99626a88eae26f",
-  "PMNLCIV": "cce5b3a3d13ab4a30c57f6eab9c98335",
-  "SMNLFIV": "ccabdc3b654422ffba421ed73858fc56",
-  "SPMNU": "126cfb4654bdbf0424f987afa77a86f7",
-  "SPMNUK": "bb880ac5eba4ad8cf49df2450cf42eca",
-  "SPMNUH": "d0fd5d48d611ebf2981f7bca0a61465b",
-  "SPMNUKOH": "ef4b0174b30e7ac72d3809e049c74628",
-  "SPDNUKOH": "8815631206fa9bd1e3a24a1b30921f77",
-  "SPWNUKOH": "d3f107973a03f4aeb5558b5da8593471",
-  "SPMNLCIVUKOH": "3236002de986cd30d15011059044924e",
-  "SMNLFIVU": "a704309e0ec275314ba2cbd79efbce0a",
-  "SPMNLCIVUKOH5": "ff87eaf443abfdaf8b0e8f85881f59cd",
-  "SMNLFIVU5": "0bec5a6f8ac61cc862da95a0a64f99f5",
+  "": "468d46db7cfd151ae71e8fc4ad8783fe",
+  "M": "bc37980f220f1bc169e66a05fe8740e8",
+  "SPMN": "2d4f1846d784503d6c89fe4baa39613b",
+  "C": "4a4bab5ee4fce8f03d220a3a6abb8301",
+  "SPMC": "4cfd26f77c5f7b7a43f7b6be0d92c025",
+  "F": "0eadb8790dc2d10150fae2ebac432ff2",
+  "SMNLF": "a941b52110d920d531150379f8d7de6b",
+  "SPMLI": "7c7f1045df65adbb28f9aabd9e8b5f52",
+  "MNLFI": "01481243573d8d4e42ce0a73abdb073f",
+  "SPMNLV": "55965029c55012b256aedde7f61152e0",
+  "PMNLCIV": "7c74d840e4b2669e4a8dbef502b3f8f1",
+  "SMNLFIV": "b1004f8ce8625fbbcdcbfc6522cda18f",
+  "SPMNU": "e6d620b2b124ddfec55f429590b1669b",
+  "SPMNUK": "6a60bb6df1b54202aaeaca4ee30ec33a",
+  "SPMNUH": "d29c45f9f34718ffb55a0d6d9edd7cfe",
+  "SPMNUKOH": "1b08c23157c18148e95ccf6e385979a6",
+  "SPDNUKOH": "f5fa86974e95ecc22981e29ae910f84e",
+  "SPWNUKOH": "2fcabc4a96c108f690402a7aadf98258",
+  "SPMNLCIVUKOH": "f63f49d63aa98ca91a511f5d6aa599df",
+  "SMNLFIVU": "c4f54c875298e381298a2cf0bb288d5e",
+  "SPMNLCIVUKOH5": "3e0ba2880aff77810a0cff905906cc70",
+  "SMNLFIVU5": "42e87c3f88107fc94d4961132b6097b8",
 };
 var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor (short-list mixes only), before the tag
-  "SPMN": "cf799a5236302f7ab000935dc5867dbb",
-  "SPMNU": "126cfb4654bdbf0424f987afa77a86f7",
+  // none: the 3-Band Comp fix changed every mix; SPMN (cf799a52...) and SPMNU (126cfb46...) ran on a Floor without it
 };
 // The fingerprint of what the builds read (SOURCES, FULL_SOURCES, NAMES_CSV, SPLASH, BASE_ENV, TOGGLE_ENV; build_floor2.py)
 // when REFERENCE was made.
 // tests/test_floor_web_build.py fails when they change: rebuild the table with helix-floor/scripts/builder_references.py
 // <stock .hxf> (the short list: about 5 minutes).
-var INPUTS_SHA256 = "7dc76c784221c3d21fb2001ab303181581e68517e73dbb6ea2b6591147853c5e";
+var INPUTS_SHA256 = "1b2158d3cc7b779f75adfc52408b5f91400c376e2f8a0a78f259c45c51687188";
 
 // Every build: the faster two-NAM kernel layout, the DSP rewrites, the editor's screen mirror, the stopped-clock fix,
 // the model tables in SDRAM, the metronome (helix-floor/floor/stage_metro.py; Off until it is switched on in Global
 // Settings > Unbound: Metronome) and browsing settings (stage_browse.py; Default until changed in Global Settings >
-// Unbound: Browsing). The store (C) puts the captures store in the cave hole the tables leave
+// Unbound: Browsing), and the fix of Line 6's fault in the stock stereo 3-Band Comp (stage_3band_fix.py). The store (C) puts the captures store in the cave hole the tables leave
 // (helix-floor/floor/stage_store.py) as the lite store's release (build_floor2.py store_mix_env: the Lite kinds, the
 // store's title, the Lite kernels on the pool, the release profile), so the NAM A2 Lite, NAM Pedal and NAM Lite 16 / 14
 // blocks play their captures from the store; without it they play them from User IR slots.
@@ -87,6 +86,7 @@ var BASE_ENV = {
   NAM_TABLES_SDRAM: "1",
   METRONOME: "1",
   BROWSE: "1",
+  NAM_3BAND_FIX: "1",
 };
 var TOGGLE_ENV = {
   pedal: { NAM_PEDAL: "1", NAM_LAYERS: "1" },        // NAM Pedal, NAM Lite 16 and NAM Lite 14
@@ -142,6 +142,7 @@ var SOURCES = [
   "helix-floor/floor/m0_click.py",
   "helix-floor/floor/browse_settings.py",
   "helix-floor/floor/stage_browse.py",               // browsing settings (every build)
+  "helix-floor/floor/stage_3band_fix.py",            // the stock stereo 3-Band Comp (every build)
   "helix-floor/floor/browse.py",
   "helix-floor/floor/browse_prebuilt.py",
   "helix-floor/floor/fullnam_guard.py",              // (its small assembler makes the metronome's boot stub)
@@ -493,7 +494,7 @@ async function build(stock, options, made) {
     throw new Error("The new screens, NAM Pedal and Lite blocks and the IR/NAM filter, with real-gear names or live look, do not fit in the firmware's free room together without the NAM store: with the store their modules move into the larger space the store build makes, so switch the NAM store on (or one of them off).");
   if (options.full) options = Object.assign({}, options, { store: false });   // NAM Full already includes the NAM store (no C)
   var mix = mixOf(options), n = 0;
-  var total = (options.full ? 2 : 10 + (options.splash ? 1 : 0) + (options.look ? 1 : 0) + (options.key ? 2 : 0) + (options.phones ? 1 : 0)) +
+  var total = (options.full ? 2 : 11 + (options.splash ? 1 : 0) + (options.look ? 1 : 0) + (options.key ? 2 : 0) + (options.phones ? 1 : 0)) +
     (options.usb ? 1 : 0) + (options.tag ? 1 : 0);
   function step(text) { post({ type: "progress", step: ++n, of: total, text: text }); }
   step("Loading Python and the build tools (first time: about a minute)");
@@ -563,6 +564,7 @@ async function build(stock, options, made) {
     if (!live) throw new Error("The build left no addresses for the metronome (no .live.json).");
     stage("Adding the metronome", function (a, b) { return [F + "stage_metro.py", a, b, "--live", "/work/live.json"]; });
     stage("Adding browsing settings", function (a, b) { return [F + "stage_browse.py", a, b]; });
+    stage("Fixing the stereo 3-Band Comp", function (a, b) { return [F + "stage_3band_fix.py", a, b]; });
     if (options.key) {
       stage("Adding Key Listen", function (a, b) { return [F + "stage_sidechain.py", "--graphs", a, b]; });
       post({ type: "log", text: run(py.toPy([F + "stage_sidechain.py", "--check", cur])) });

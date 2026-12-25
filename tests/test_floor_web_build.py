@@ -513,6 +513,7 @@ def test_full_mix_env():
         assert {k: v for k, v in cli.items() if k not in drop} == {k: v for k, v in w.items() if k not in drop}, mix
         assert w["METRONOME"] == "1" and w["METRO_MIX"] == mix.replace("W", "M"), mix          # every mix has the metronome
         assert w["BROWSE"] == "1", mix                                       # and browsing settings
+        assert w["NAM_3BAND_FIX"] == "1", mix                                # and the 3-Band Comp fix
         assert w["NAM_TABLES_SDRAM"] == "1" and "NAM_STORE_DEBUG" not in w and "NAM_AFB" not in w, mix
         if "C" in mix or "F" in mix:
             assert w["NAM_STORE_CMD"] == w["NAM_STORE_EMMC"] == "1", mix
@@ -623,7 +624,7 @@ def test_full_mix_is_the_store_mix():
             if k in mix_store and k != "NAM_NAMES":
                 assert v == mix_store[k], (mix, k)
     page_only = {"NAM_KERNEL", "NAM_MAX_BLOCKS", "NAM_DIAG", "NAM_TABLES_SDRAM", "NAM_STORE_CMD", "NAM_STORE_EMMC",
-                 "METRONOME", "METRO_MIX", "BROWSE", *b.NAM_FEATURES}
+                 "METRONOME", "METRO_MIX", "BROWSE", "NAM_3BAND_FIX", *b.NAM_FEATURES}
     assert ({k: v for k, v in b.mix_env("MNLFI").items() if k not in page_only} == mix_store)
     assert ({k: v for k, v in b.mix_env("MNLF").items() if k not in page_only}
             == {k: v for k, v in mix_store.items() if k != "NAM_IR_FILTER"})
@@ -960,9 +961,9 @@ def test_worker_runs_each_mix():
             assert names == ["hxf.py", "stage_slots2.py", "stage_model.py", "stage_kernel.py"] + \
                 ["stage_sidechain.py"] * ("K" in mix) + ["stage_main.py"] + ["stage_phones_menu.py"] * ("H" in mix) + \
                 ["l6ia_verify.py", "stage_dsp_opt.py"] + ["stage_splash.py"] * ("S" in mix) + \
-                ["stage_look.py"] * ("L" in mix) + ["stage_metro.py", "stage_browse.py"] + \
+                ["stage_look.py"] * ("L" in mix) + ["stage_metro.py", "stage_browse.py", "stage_3band_fix.py"] + \
                 ["stage_sidechain.py"] * 2 * ("K" in mix) + ["floor_hxf.py"] + ["usb_fix.py"] * ("U" in mix), (mix, names)
-            assert len(steps) == 10 + sum(c in mix for c in "SLHU") + 2 * ("K" in mix)
+            assert len(steps) == 11 + sum(c in mix for c in "SLHU") + 2 * ("K" in mix)
         assert env == worker_env(mix), mix
         assert set(b["left"]) <= {"/work/names.csv"}, (mix, b["left"])
     assert sum(m not in short for m in mixes) == 194 + len(our_mixes()) - len(short)
@@ -1072,6 +1073,10 @@ for item in plan:                                    # floor-worker.js build(), 
             nxt = os.path.join(w, f"s{k + 2}.l6ia")
             g["run"]([F + "stage_browse.py", cur, nxt])
             cur = nxt
+        if env["NAM_3BAND_FIX"] == "1":                  # (likewise)
+            nxt = os.path.join(w, f"s{k + 3}.l6ia")
+            g["run"]([F + "stage_3band_fix.py", cur, nxt])
+            cur = nxt
         g["run"]([F + "floor_hxf.py", "pack", cur, out, "--donor", stock])
     res[mix] = hashlib.md5(open(out, "rb").read()).hexdigest()
 print("MD5S " + json.dumps(res))
@@ -1125,14 +1130,14 @@ def test_page_store_mix_is_the_lite_release(tmp_path):
     """The page's NAM Full build with the new screens, names, meter and the IR/NAM filter (MNLFI), built as the worker
     builds it (its environment and its fetched files only: the lite store's modules among them) but without the metronome
     and browsing settings (METRONOME=0, BROWSE=0) and without the NAM features (NAM_AMP_LIST=0, NAM_FULL_NOTE=0: all
-    four, build_floor2.nam_features_off), is the release with Look A byte for byte: the lite release, test_fn_release's LITE_RELEASE_MD5 (that build: build_floor2.STORE_MIX,
+    four, build_floor2.nam_features_off) and without the 3-Band Comp fix (NAM_3BAND_FIX=0), is the release with Look A byte for byte: the lite release, test_fn_release's LITE_RELEASE_MD5 (that build: build_floor2.STORE_MIX,
     --full, stage_look.py; the Full-only fallback, NAM_FN_FULL_ONLY, is not a page build). So those three are all the
     page's MNLFI adds to that release (test_full_reference_mixes builds it)."""
     pinned = re.search(r'^LITE_RELEASE_MD5 = "([0-9a-f]{32})"', (ROOT / "helix-floor/floor/test_fn_release.py").read_text(
         encoding="utf-8"), re.M)[1]
     assert dict(reference())["MNLFI"] != pinned
     got = browser_builds(tmp_path, ["MNLFI"], full=True, metronome="0", browse="0",
-                         extra={"NAM_AMP_LIST": "0", "NAM_FULL_NOTE": "0"})
+                         extra={"NAM_AMP_LIST": "0", "NAM_FULL_NOTE": "0", "NAM_3BAND_FIX": "0"})
     assert got == {"MNLFI": pinned}, (got, pinned)
 
 

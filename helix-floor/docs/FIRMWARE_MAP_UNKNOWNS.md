@@ -111,7 +111,7 @@ and `NAM_TABLES_SDRAM` are headnoodle's.
       their Global Settings first, so players may blame Look A.
     - **How to answer:** Install a build without Look A and compare settings before and after, noting all pages first.
     - **Needs:** A Floor.
-    - **Source:** FINDINGS.md:909; floor-web/index.html:104.
+    - **Source:** FINDINGS.md:909; floor-web/index.html:105.
 
 13. **Does the stock partition table's one-sector overlap (partition 12's last data sector `0x12090c` is partition 11's
     header) matter?**
@@ -287,7 +287,7 @@ and `NAM_TABLES_SDRAM` are headnoodle's.
     - **How to answer:** Ask the owner and savedadodo; record the result of that build; read the `0x4f`
       answer logs; flash one mix.
     - **Needs:** A person (the owner, savedadodo); a Floor to flash (needs the owner's yes).
-    - **Source:** floor-web/floor-worker.js:62-65.
+    - **Source:** floor-web/floor-worker.js:64-66.
 
 39. **Does Look A work with `NAM_TABLES_SDRAM=1` (tables at `0x28001000`)?**
     - **Why it matters / what it unlocks:** Turning headnoodle's flag on for everyone (PR #46).
@@ -308,7 +308,7 @@ and `NAM_TABLES_SDRAM` are headnoodle's.
       with the mirror off; builder images have 3250 with the mirror on, those with NAM Full too (the Full-only fallback 3600).
     - **How to answer:** Read the `DSP_COST` default in `stage_main`; decide which wording is true.
     - **Needs:** Offline reading; a person (the owner).
-    - **Source:** FINDINGS.md:881; helix-floor/README.md:31; floor-web/floor-worker.js:81-88.
+    - **Source:** FINDINGS.md:881; helix-floor/README.md:31; floor-web/floor-worker.js:80-87.
 
 42. **What are SHARC heaps d, e, f and g for (heap e is about 21K words in Block 1)?**
     - **Why it matters / what it unlocks:** Heap e is the only large unexplained on-chip memory. If over-sized it could
@@ -466,7 +466,7 @@ and `NAM_TABLES_SDRAM` are headnoodle's.
 
 | Question | Needs | Source |
 | --- | --- | --- |
-| Do the guards behave correctly with `NAM_MAX_BLOCKS=16` (shipped value)? Tests only run the 13-block rules. | Offline reading | floor/build_floor2.py:1097 |
+| Do the guards behave correctly with `NAM_MAX_BLOCKS=16` (shipped value)? Tests only run the 13-block rules. | Offline reading | floor/build_floor2.py:1103 |
 | Units of the task sleep at `0x1008971c`: microseconds, ticks x 10, or milliseconds (three sources differ)? | Offline reading | floor/m4/floor_mirror.s:48 |
 | LCD init address: `0x2808ab8a` or `0x2808ab56` (call site versus function)? | Offline reading | floor_mirror.s:30 |
 | Can `GET_VALUE` `0x28150828` fail at run time for the meter's two settings (vids 0xCC/0xCD; the meter keeps the last value)? | Offline reading | m4/floor_dsp_meter.s:42 |

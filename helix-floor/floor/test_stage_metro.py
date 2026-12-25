@@ -3,7 +3,7 @@
 The stage's own steps run here on a built MNLFI image (flag off) with a small stand-in for the M4 module wherever
 metronome.py lacks build() or SITES (the stand-in's SITES are the five patch sites; its mc_init writes MARKER to mc_data). The images
 are built beforehand (heavy: take build slots), into METRO_STAGE_OUT (default: a folder in TEMP):
-  Helix_Floor_v3.80.0_UNBOUND_MNLFI.hxf        METRONOME=0 BROWSE=0 build_floor2.py HX_FLOOR_HXF --mix MNLFI -o <it>
+  Helix_Floor_v3.80.0_UNBOUND_MNLFI.hxf        METRONOME=0 BROWSE=0 NAM_3BAND_FIX=0 build_floor2.py HX_FLOOR_HXF --mix MNLFI -o <it>
   Helix_Floor_v3.80.0_UNBOUND_MNLFI_METRO.hxf  the same without METRONOME=0 (its .log beside it)
 A test whose image is missing is skipped, naming it.
 
@@ -49,7 +49,7 @@ HXF = os.environ.get("HX_FLOOR_HXF")
 OUT = os.environ.get("METRO_STAGE_OUT") or os.path.join(tempfile.gettempdir(), "metro_stage_builds")
 OFF = os.path.join(OUT, "Helix_Floor_v3.80.0_UNBOUND_MNLFI.hxf")
 ON = os.path.join(OUT, "Helix_Floor_v3.80.0_UNBOUND_MNLFI_METRO.hxf")
-METRO_MD5 = "795724bb5987b494672344e9fd51af44"          # BROWSE=0 --mix MNLFI
+METRO_MD5 = "795724bb5987b494672344e9fd51af44"          # BROWSE=0 NAM_3BAND_FIX=0 --mix MNLFI
 MARKER = 0x4F52544D
 
 
