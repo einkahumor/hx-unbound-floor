@@ -90,6 +90,7 @@ limits set from plain noise (the check's code, branch `floor-unit-checks-usb`).
 
 **Fault of looks, in every Sidechain folder:** some long stereo names are cut in the model list, with a piece of the category's name after
 them: "Dynamix Flanger S Modul", "Noise Gate Stereo Dynam", "Deluxe Comp Stere Dynam", "Autofilter Stereo Filte". Scrolling leaves bits
-of it at the right edge. Seen on names of 17 letters or more ("Hard Gate Stereo", 16, is fine); the title below is right. Not fixed.
+of it at the right edge. Seen on names of 17 letters or more ("Hard Gate Stereo", 16, is fine); the title below is right. Fixed
+in the code after HDF1 (`SLN_TEST1.md`).
 
 Not run: a power cycle with the flanger's values, Ducked Delay's trails, a snapshot change with Key values.

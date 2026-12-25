@@ -1,6 +1,6 @@
 # Sidechain blocks: where we are, 2026-12-25
 
-Branch `claude/pensive-wright-en0ye8`. Covers 2026-12-24 evening to 2026-12-25, about 21:55 UTC.
+Branch `claude/pensive-wright-en0ye8`. Covers 2026-12-24 evening to 2026-12-25, about 22:19 UTC.
 "Offline" = checked on the computer with the stock firmware file. "On the Floor" = checked on the unit by the other session.
 
 ## In short
@@ -9,7 +9,7 @@ Branch `claude/pensive-wright-en0ye8`. Covers 2026-12-24 evening to 2026-12-25, 
 - **All 17 passed on the Floor.** Dynamix Flanger and the stereo Transient Shaper came last, in build DFK2.
 - The stereo Transient Shaper needed a fix first: Line 6 never connected Attack and Sustain on its right side.
 - One more fix is waiting for the Floor: Gate Range in the stock stereo Horizon Drive, build HDF1.
-- **A fault in looks only:** in the Sidechain lists 15 of the 17 stereo names are too long. At least some are cut and run into the category name.
+- **A fault in looks only:** in the Sidechain lists the long stereo names are cut and run into the category name. Fixed offline in build SLN1.
 - Two other fixes passed there as well: the key's cuts at Off, and Line 6's fault in the stock stereo 3-Band Comp.
 - Saved Key values survive a power cycle. Not tested yet: snapshots, and listening by ear.
 - 28 Legacy effects gave up their numbers, two of them for the flanger.
@@ -92,7 +92,8 @@ shape it with Low Cut and High Cut.
 | ODT1 | TBA1 + Ampeg Opto Comp, Transient Shaper, Ducked Delay | `03349ad3` | **passed in part**, `92932b31`: not Transient Shaper Stereo |
 | DFK1 | ODT1 + Dynamix Flanger | `5f724eae` | skipped, DFK2 takes its place |
 | DFK2 | DFK1 + the fix of Transient Shaper Stereo | `80f301c6` | **passed**, `ec0f10e4` |
-| HDF1 | DFK2 + the fix of the stock stereo Horizon Drive | `5a842ad3` | handed over, about 21:50 UTC |
+| HDF1 | DFK2 + the fix of the stock stereo Horizon Drive | `5a842ad3` | approved, flashing since 22:09 UTC (`6a481565`) |
+| SLN1 | HDF1 + short names in the lists | `e54f8e81` | not flashed yet |
 
 `TBC1` (`26084ac8`) is a smaller build with 3-Band Comp and SKP1's blocks. It wasn't needed. KCA1 was `24817ef1` before; only four
 folder names changed.
@@ -214,12 +215,13 @@ check. With the key 6 dB up, mono matched stereo within 0.4 dB.
 
 **A fault of Line 6's in the stock stereo Horizon Drive, fixed offline in HDF1**
 
-- Gate Range reaches the right side's gate only. The left one probably stays on Authentic. Found in the stock file, not measured.
+- Gate Range reaches the right side's gate only. The left one stays on Authentic. Found in the stock file, then measured on
+  the Floor with DFK2: on Extended a quiet noise dropped 9.4 dB on the right (−59.1 to −68.5 dBFS) and not at all on the left.
 - The fix is one added link (`HDF_TEST1.md`). **Presets with this block on Extended will gate harder on the left.** On Authentic nothing changes.
 
 ## Offline tests
 
-- **Whole test suite with all 34 blocks: 360 passed, none failed, 8 skipped.** The skipped ones need Stomp files or tools that aren't on
+- **Whole test suite with all 34 blocks: 361 passed, none failed, 8 skipped.** The skipped ones need Stomp files or tools that aren't on
   this computer.
 - Builds without the new flags are byte for byte as before.
 - Every block's finished wiring was followed from input to output: the key reaches the detector and nothing else, and with Self and the
@@ -231,14 +233,15 @@ check. With the key 6 dB up, mono matched stereo within 0.4 dB.
 ## What's left
 
 **On the Floor**
-0. HDF1: the Horizon Drive fix (`HDF_TEST1.md`).
+0. HDF1: the Horizon Drive fix (`HDF_TEST1.md`). Then SLN1: the short list names (`SLN_TEST1.md`).
 1. Snapshots, and Ducked Delay's trails.
 2. By ear, for all blocks: Low Cut, High Cut and the feel of the key.
 3. Not tried since the wah and delay fix: wahs on path 2, stereo delays, a delay next to a block with a stereo key.
 
 **List names that are too long** (looks only)
 - The other session saw "Dynamix Flanger S Modul" and "Noise Gate Stereo Dynam" in the lists. The title of the block is right.
-- "Hard Gate Stereo", 16 characters, is fine; 17 is too many. All stereo names but Hard Gate's and Autoswell's are longer than 16. Not fixed.
+- A list has room for 16 characters: none of Line 6's 1,065 names is longer. 15 of our 17 stereo names were (12 with real-gear names).
+- Fixed offline in SLN1: "Noise Gate St", "Dynamix Flngr St". All names: `SLN_TEST1.md`.
 
 **In the web builder**
 - Done by the other session, from its log at 16:20 UTC: the 3-Band fix is in every build of the page, and the 14-item Key list and the
@@ -283,6 +286,7 @@ None of this is merged into main.
 - After a stop at 3-Band Comp: go on with the three blocks of medium difficulty. Done.
 - Dynamix Flanger, and the fix of Transient Shaper Stereo, in one build.
 - Line 6's fault in the stereo Horizon Drive is fixed in the stock block, in the build after DFK2. HDF1 may be flashed.
+- The long list names are shortened in the build after HDF1.
 
 Details per build: `NGK_TEST1.md`, `SKP_TEST1.md`, `AHK_TEST1.md`, `EFK_TEST1.md`, `RKK_TEST1.md`, `LRS_TEST1.md`, `KCO_TEST1.md`,
-`TBC_TEST1.md`, `ODT_TEST1.md`, `DFK_TEST1.md`, `HDF_TEST1.md`. The wah and delay faults: `LISTEN_FIX_2026-12-25.md`.
+`TBC_TEST1.md`, `ODT_TEST1.md`, `DFK_TEST1.md`, `HDF_TEST1.md`, `SLN_TEST1.md`. The wah and delay faults: `LISTEN_FIX_2026-12-25.md`.

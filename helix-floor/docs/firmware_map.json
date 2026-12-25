@@ -21095,7 +21095,7 @@
   {
    "name": "NAM_KEY_TITLE",
    "default": "off",
-   "what": "The Dynamics folder is named 'Sidechain', its items 'Hard Gate' / 'Hard Gate Stereo'; the block title shows 'Hard Gate Key' for preset ids 382 / 518 (0x280ac1b4) and 518 gets the stock stereo icon (0x280ac1f0)",
+   "what": "The Dynamics folder is named 'Sidechain', its items 'Hard Gate' / 'Hard Gate Stereo' (names of 16 characters at most, 'Noise Gate St': SLN_TEST1.md); the block title shows 'Hard Gate Key' for preset ids 382 / 518 (0x280ac1b4) and 518 gets the stock stereo icon (0x280ac1f0)",
    "needs": [
     "NAM_SIDECHAIN"
    ],
