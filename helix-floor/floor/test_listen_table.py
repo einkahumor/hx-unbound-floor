@@ -206,7 +206,7 @@ def consistent():
     assert lt.body_off(sg.IDX) == sg.VAL
     import key_listen as kl                                                    # Listen = slot 9 = value index 8
     import stage_sidechain as sc
-    assert lt.MODELS == [(x.model.name, x.model.pid, kl.SLOT - 1) for x in sc.LAYS] and kl.NAME == "KeyListen"
+    assert lt.MODELS == [(x.model.name, x.model.pid, x.listen_slot - 1) for x in sc.LAYS] and kl.NAME == "KeyListen"
 
 
 def main():

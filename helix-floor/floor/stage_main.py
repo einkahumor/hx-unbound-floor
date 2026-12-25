@@ -460,8 +460,8 @@ def key_modules(im, sc_folder, log):
     ktitle = kla = None
     if sidechain.KEY_TITLE:                            # Sidechain/Key's title and stereo icon (the picker names:
         import key_title_arm                           # stage_sidechain.item_name)
-        ktitle = key_title_arm.apply(im, put, log, [x.model.pid for x in sidechain.LAYS],
-                                     [x.model.pid for x in sidechain.LAYS if x.model is sidechain.STEREO])
+        ktitle = key_title_arm.apply(im, put, log, [(x.model.pid, x.model.title) for x in sidechain.LAYS],
+                                     [x.model.pid for x in sidechain.LAYS if x.model.folder == 1])
     if listen:                                         # Key Listen's guards
         import key_listen_arm
         base = at

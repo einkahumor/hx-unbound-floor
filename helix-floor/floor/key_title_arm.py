@@ -9,9 +9,10 @@ id (word), +12 category, +13 subcategory) reads that same field for its name (0x
 
 T. TITLE_SITE 0x280ac1b4: the `bl 0x280cd30c` (title 2's text) of `mov r0, sb; bl 0x280cd30c; bl 0x280cd34c`
    (0x280ac676 / 67c / 6b0 / 7a2 branch to the mov, nothing to the bl) -> `bl CAVE_T`. CAVE_T: r0 = sb already (the
-   name the title code read) or, for a Sidechain/Key preset id, TEXT "Hard Gate Key" (64 bytes, NUL padded:
-   0x280cd30c copies up to 0x40); then on to 0x280cd30c, which returns to the title code. The two place calls after it
-   (from 0x280ac1b8) are the title row's (title_row.py), which leaves a block that is not a NAM one as it is.
+   name the title code read) or, for a Sidechain/Key preset id, its title ("Hard Gate Key"; NAM_KEY_NOISE: also
+   "Noise Gate Key"; 64 bytes, NUL padded: 0x280cd30c copies up to 0x40); then on to 0x280cd30c, which returns to the
+   title code. The two place calls after it (from 0x280ac1b8) are the title row's (title_row.py), which leaves a block
+   that is not a NAM one as it is.
 C. ICON_SITE 0x280ac1f0: `ldr r2, [pc, #0x160] ('Ster'); ldr r3, [sp, #0x64]; cmp r3, r2; beq.w 0x280ac52e`
    (10 bytes, word aligned; nothing branches into them) -> `ldr.w pc, [pc]; .word CAVE_C; nop`. Stock picks the
    stereo icon by the block's folder name ([sp+0x64]: "Stereo", then 0x280ac52e checks "eo" and category != 15);
@@ -35,8 +36,8 @@ STOCK = {TITLE_SITE - 2: bytes.fromhex("4846" "21f0aaf8"),              # mov r0
          ICON_SITE: bytes.fromhex("584a" "199b" "9342" "00f09a81"),     # ldr r2, [pc, #0x160]; ldr r3, [sp, #0x64]; cmp r3, r2; beq.w 0x280ac52e
          ICON_LIT: b"Ster"}
 STER = struct.unpack("<I", b"Ster")[0]
-TEXT, TEXT_LEN = b"Hard Gate Key", 64
-IP, PC = 12, 15
+TEXT, TEXT_LEN = "Hard Gate Key", 64                                 # (titles: (preset id, title) pairs; a bare id = TEXT)
+SB, IP, PC = 9, 12, 15
 NAME_SP = 0x64                                                        # the folder name's first word
 EQ = 0x0
 
@@ -46,15 +47,34 @@ def ldrw_pid(rt):
     return struct.pack("<HH", 0xF8D6, rt << 12 | 1)
 
 
-def _program(title_pids, icon_pids):
+def groups(titles):
+    """[(title, [preset ids])] in the order the titles first come."""
+    out = {}
+    for x in titles:
+        pid, text = (x, TEXT) if isinstance(x, int) else x
+        out.setdefault(text, []).append(pid)
+    assert all(0 < len(s) <= 25 for s in out) and len({p for ps in out.values() for p in ps}) == len(titles), titles
+    return list(out.items())
+
+
+def _program(titles, icon_pids):
     a = lt.Asm()
     a.label("T")
     a.raw(ldrw_pid(3))
-    for p in title_pids:
-        a.raw(sg.movw(2, p)); a.raw(eg.cmp_reg(3, 2)); a.bcc(EQ, "t_ours")
-    a.ldr_lit(PC, "set_text")                                            # the stock name (r0), the stock return (lr)
-    a.label("t_ours")
-    a.adr(0, "text")
+    grp = groups(titles)
+    if len(grp) == 1:
+        for p in grp[0][1]:
+            a.raw(sg.movw(2, p)); a.raw(eg.cmp_reg(3, 2)); a.bcc(EQ, "t_ours")
+        a.ldr_lit(PC, "set_text")                                        # the stock name (r0), the stock return (lr)
+        a.label("t_ours")
+        a.adr(0, "text0_0")
+    else:
+        for j, (_, pids) in enumerate(grp):
+            a.adr(0, f"text{j}_0")
+            for p in pids:
+                a.raw(sg.movw(2, p)); a.raw(eg.cmp_reg(3, 2)); a.bcc(EQ, "t_set")
+        a.raw(sg.mov(0, SB))                                             # the stock name again
+        a.label("t_set")
     a.ldr_lit(PC, "set_text")
     if icon_pids:
         a.label("C")
@@ -72,9 +92,10 @@ def _program(title_pids, icon_pids):
         for name, va in (("not_ster", NOT_STER), ("ster_path", STER_PATH), ("stereo_icon", STEREO_ICON)):
             a.word(name, va | 1)
         a.word("ster", STER)
-    text = TEXT.ljust(TEXT_LEN, b"\0")
-    for k in range(0, TEXT_LEN, 4):
-        a.word("text" if k == 0 else f"text_{k}", struct.unpack("<I", text[k:k + 4])[0])
+    for j, (s, _) in enumerate(grp):
+        text = s.encode("latin1").ljust(TEXT_LEN, b"\0")
+        for k in range(0, TEXT_LEN, 4):
+            a.word(f"text{j}_{k}", struct.unpack("<I", text[k:k + 4])[0])
     return a
 
 
@@ -87,10 +108,10 @@ def _labels(a, base=0):
     return labels
 
 
-def build(title_pids, icon_pids=()):
+def build(titles, icon_pids=()):
     """-> (code, offset of CAVE_T, offset of CAVE_C or None) for a word-aligned base (position independent)."""
-    assert title_pids and set(icon_pids) <= set(title_pids)
-    a = _program(title_pids, icon_pids)
+    assert titles and set(icon_pids) <= {p for _, ps in groups(titles) for p in ps}
+    a = _program(titles, icon_pids)
     lab = _labels(a)
     return a.assemble(0), lab["T"], lab.get("C")
 
@@ -114,25 +135,25 @@ def site_patches(cave_t, cave_c=None):
     return p
 
 
-def apply(im, put, log, title_pids, icon_pids=()):
+def apply(im, put, log, titles, icon_pids=()):
     for va, want in STOCK.items():
         assert im.rd(va, len(want)) == want, f"title site {va:#x} is not stock: {im.rd(va, len(want)).hex()}"
-    code, ot, oc = build(title_pids, icon_pids)
+    code, ot, oc = build(titles, icon_pids)
     va = put(code)
-    assert va % 4 == 0 and _program(title_pids, icon_pids).assemble(va) == code          # position independent
+    assert va % 4 == 0 and _program(titles, icon_pids).assemble(va) == code          # position independent
     patches = site_patches(va + ot, None if oc is None else va + oc)
     for site, b in patches.items():
         assert len(b) == (4 if site == TITLE_SITE else len(STOCK[site]))
         im.wr(site, b)
     log.append(f"Key title (hooks T + C): {len(code)} B at {va:#x}; title {TITLE_SITE:#x} -> {va + ot:#x} "
-               f"('{TEXT.decode()}' for preset ids {list(title_pids)})" +
+               f"({', '.join(f'{s!r} for preset ids {ps}' for s, ps in groups(titles))})" +
                (f", stereo icon {ICON_SITE:#x} -> {va + oc:#x} (preset ids {list(icon_pids)} -> {STEREO_ICON:#x})"
                 if oc is not None else ""))
-    return va, ot, oc, tuple(title_pids), tuple(icon_pids)
+    return va, ot, oc, tuple(titles), tuple(icon_pids)
 
 
-def verify(im, va, ot, oc, title_pids, icon_pids):
-    code = build(title_pids, icon_pids)[0]
+def verify(im, va, ot, oc, titles, icon_pids):
+    code = build(titles, icon_pids)[0]
     assert im.rd(va, len(code)) == code, "key title code"
     for site, b in site_patches(va + ot, None if oc is None else va + oc).items():
         assert im.rd(site, len(b)) == b, f"key title site {site:#x}"
