@@ -131,6 +131,7 @@ def split(put, fl):
         for pid in (426, 427):
             for lox, want in ((200.0, {60: "low", 1000: "mid", 8000: "high"}), (100.0, {250: "mid"}), (500.0, {250: "low"})):
                 knobs = [2, 0.035, 0.2, lox, 4000.0]
+                areas["low"] = (30, 0.7 * lox)                 # (below the crossover: 100-150 Hz is mid at Lo X 100)
                 put(pid, params=knobs, key="Guitar", at=12)
                 rest = take()
                 for hz, own in want.items():
@@ -141,7 +142,8 @@ def split(put, fl):
                         ", ".join(f"{b} {-v:+.1f}" for b, v in down.items()) + f" dB (expected: only {own} down)")
         for det in (0, 1):
             full = put(427, key=PAIR, at=12)
-            full[3:5], full[12] = [200.0, 4000.0], det
+            print(f"427 reads Detector {full[12]!r}", flush=True)
+            full[3:5], full[12] = [200.0, 4000.0], type(full[12])(det)
             put(427, params=full, key=PAIR, at=12)
             rest = take()
             for tone, mine in ((LEFT, "XLR L"), (RIGHT, "XLR R")):
