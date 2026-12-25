@@ -16209,7 +16209,7 @@
    "group": "experimental",
    "read_at": "helix-floor/floor/stage_sidechain.py:75",
    "offline_evidence": "tests/test_floor_sidechain.py",
-   "floor_evidence": ""
+   "floor_evidence": "2026-12-25 passed in the unit session's build KCO1 (KCO_TEST1.md)"
   },
   {
    "name": "NAM_KEY_ENVF",
@@ -16226,7 +16226,7 @@
    "group": "experimental",
    "read_at": "helix-floor/floor/stage_sidechain.py:67",
    "offline_evidence": "tests/test_floor_sidechain.py",
-   "floor_evidence": "2026-12-25 the keys work in the unit session's build EFK2; Key = Self differs from stock on very low lows (KCO_TEST1.md); the unit hung once with it, cause unknown (LISTEN_FIX_2026-12-25.md)"
+   "floor_evidence": "2026-12-25 passed in the unit session's builds EFK2 (the keys) and KCO1 (Key = Self against stock, with NAM_KEY_CUT_OFF; KCO_TEST1.md); the unit hung once with EFK2, cause unknown (LISTEN_FIX_2026-12-25.md)"
   },
   {
    "name": "NAM_KEY_SWELL",
@@ -16277,7 +16277,7 @@
    "group": "experimental",
    "read_at": "helix-floor/floor/stage_sidechain.py:70",
    "offline_evidence": "tests/test_floor_sidechain.py",
-   "floor_evidence": ""
+   "floor_evidence": "2026-12-25 passed in the unit session's build KCA1 (RKK_TEST1.md)"
   },
   {
    "name": "NAM_KEY_KINKY",
@@ -16294,7 +16294,7 @@
    "group": "experimental",
    "read_at": "helix-floor/floor/stage_sidechain.py:71",
    "offline_evidence": "tests/test_floor_sidechain.py",
-   "floor_evidence": ""
+   "floor_evidence": "2026-12-25 passed in the unit session's build KCA1 (RKK_TEST1.md)"
   },
   {
    "name": "NAM_KEY_STUDIO",
@@ -16311,7 +16311,7 @@
    "group": "experimental",
    "read_at": "helix-floor/floor/stage_sidechain.py:72",
    "offline_evidence": "tests/test_floor_sidechain.py",
-   "floor_evidence": ""
+   "floor_evidence": "2026-12-25 passed in the unit session's build KCA1 (LRS_TEST1.md)"
   },
   {
    "name": "NAM_KEY_SQUEEZE",
@@ -16328,7 +16328,7 @@
    "group": "experimental",
    "read_at": "helix-floor/floor/stage_sidechain.py:73",
    "offline_evidence": "tests/test_floor_sidechain.py",
-   "floor_evidence": ""
+   "floor_evidence": "2026-12-25 passed in the unit session's build KCA1 (LRS_TEST1.md)"
   },
   {
    "name": "NAM_KEY_3BAND",
@@ -16345,7 +16345,7 @@
    "group": "experimental",
    "read_at": "helix-floor/floor/stage_sidechain.py:74",
    "offline_evidence": "tests/test_floor_sidechain.py",
-   "floor_evidence": ""
+   "floor_evidence": "2026-12-25 passed in the unit session's build TBA1 (TBC_TEST1.md)"
   },
   {
    "name": "NAM_3BAND_FIX",
@@ -16356,7 +16356,7 @@
    "group": "experimental",
    "read_at": "helix-floor/floor/build_floor2.py:96",
    "offline_evidence": "tests/test_floor_sidechain.py",
-   "floor_evidence": ""
+   "floor_evidence": "2026-12-25 passed in the unit session's build TBA1: left and right equal (TBC_TEST1.md); the fault itself was not measured without the fix"
   }
  ],
  "stages": [

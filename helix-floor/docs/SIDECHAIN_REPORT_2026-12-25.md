@@ -1,14 +1,14 @@
 # Sidechain blocks: where we are, 2026-12-25
 
-Branch `claude/pensive-wright-en0ye8`. Covers 2026-12-24 evening to 2026-12-25, about 10:30 UTC.
+Branch `claude/pensive-wright-en0ye8`. Covers 2026-12-24 evening to 2026-12-25, about 13:40 UTC.
 "Offline" = checked on the computer with the stock firmware file. "On the Floor" = checked on the unit by the other session.
 
 ## In short
 
 - **13 effects have a sidechain key, each mono and stereo: 26 blocks.** Before this only Hard Gate had one.
-- **Five of them passed on the Floor:** Hard Gate, Noise Gate, Deluxe Comp, Autoswell, Horizon Gate.
-- The three filters work on the Floor, but their Low Cut wasn't fully off at Off. The fix is waiting to be flashed.
-- Rochester, Kinky, LA Studio, Red Squeeze and 3-Band Comp are offline only so far.
+- **All 13 passed on the Floor.** The last build, TBA1, has all of them and was on the unit at 13:40 UTC.
+- Both fixes passed there too: the key's cuts at Off, and Line 6's fault in the stock stereo 3-Band Comp.
+- Not tested yet: saved values after a power cycle, snapshots, and listening by ear.
 - 22 Legacy effects gave up their numbers.
 - **Work on more dynamics blocks has stopped here,** as you asked.
 
@@ -23,19 +23,19 @@ The number is what a preset uses to name the block. 9,000 DSP units = one path.
 | Deluxe Comp | 435, 436 | Vetta Comp, Vetta Juice | 320 (175) | 497 (297) | **passed** |
 | Autoswell | 415, 416 | Blue Comp, Blue Comp Treb | 325 (180) | 415 (215) | **passed** |
 | Horizon Gate | 430, 433 | Red Comp, Tube Comp | 445 (300) | 700 (500) | **passed** |
-| Mutant Filter (Mu-Tron III) | 449, 450 | Tron Down, Tron Up | 324 (179) | 463 (263) | key works; cut fix to test |
-| Mystery Filter (Korg A3) | 442, 443 | Q Filter, Seeker | 326 (181) | 461 (261) | key works; cut fix to test |
-| Autofilter | 451, 452 | Voice Box, V Tron | 425 (280) | 625 (425) | key works; cut fix to test |
-| Rochester Comp (Ashly CLX-52) | 420, 421 | Colordrive, Facial Fuzz | 595 (450) | 1100 (900) | offline |
-| Kinky Comp (Xotic SP Comp) | 418, 419 | Buzz Saw, Classic Dist | 680 (535) | 1210 (1010) | offline |
-| LA Studio Comp (LA-2A) | 422, 423 | Fuzz Pi, Heavy Dist | 723 (578) | 1280 (1080) | offline |
-| Red Squeeze (Dyna Comp) | 424, 425 | Jet Fuzz, Jumbo Fuzz | 1042 (897) | 1423 (1223) | offline |
-| 3-Band Comp | 426, 427 | L6 Distortion, L6 Drive | 765 (400) | 1440 (800) | offline |
+| Mutant Filter (Mu-Tron III) | 449, 450 | Tron Down, Tron Up | 324 (179) | 463 (263) | **passed** |
+| Mystery Filter (Korg A3) | 442, 443 | Q Filter, Seeker | 326 (181) | 461 (261) | **passed** |
+| Autofilter | 451, 452 | Voice Box, V Tron | 425 (280) | 625 (425) | **passed** |
+| Rochester Comp (Ashly CLX-52) | 420, 421 | Colordrive, Facial Fuzz | 595 (450) | 1100 (900) | **passed** |
+| Kinky Comp (Xotic SP Comp) | 418, 419 | Buzz Saw, Classic Dist | 680 (535) | 1210 (1010) | **passed** |
+| LA Studio Comp (LA-2A) | 422, 423 | Fuzz Pi, Heavy Dist | 723 (578) | 1280 (1080) | **passed** |
+| Red Squeeze (Dyna Comp) | 424, 425 | Jet Fuzz, Jumbo Fuzz | 1042 (897) | 1423 (1223) | **passed** |
+| 3-Band Comp | 426, 427 | L6 Distortion, L6 Drive | 765 (400) | 1440 (800) | **passed** |
 
 - The filters are in Filter > Sidechain, all others in Dynamics > Sidechain.
 - In the other session's builds Hard Gate Stereo is 518.
 - A preset that uses a replaced Legacy effect opens with the new block in its place. None of your 10 named presets uses one of these
-  numbers, but 426 and 427 are not scanned yet, and presets called "New Preset" were not opened.
+  numbers. Presets called "New Preset" were not opened.
 
 ## How the key works in all of them
 
@@ -75,13 +75,56 @@ shape it with Low Cut and High Cut.
 | SKP1 | + Deluxe Comp, stereo keys, new Key list | `19081b43` | **passed**, SKP2 `8a1f0209` |
 | ASK1 | SKP1 + Autoswell | `11482e59` | **passed**, ASK2 `62792291` |
 | HZK1 | SKP1 + Horizon Gate | `0852d4d3` | **passed**, HZK2 `9c53e86f` |
-| EFK1 | SKP1 + the three filters | `fc1c5a87` | keys work, two findings, EFK2 `d95fe0b1` |
-| KCO1 | EFK1 + the cut fix | `9e34477d` | next; you approved it |
-| KCA1 | every block but 3-Band Comp, + the cut fix | `dfdd760d` | after KCO1; you approved it |
-| TBA1 | KCA1 + 3-Band Comp + the fix of the stock one | `4295687a` | after KCA1; you approved it |
+| EFK1 | SKP1 + the three filters | `fc1c5a87` | keys work, cuts not off at Off, EFK2 `d95fe0b1` |
+| KCO1 | EFK1 + the cut fix | `9e34477d` | **passed**, `eaa5b452` |
+| KCA1 | every block but 3-Band Comp, + the cut fix | `dfdd760d` | **passed**, `a6fa1c3e` |
+| TBA1 | KCA1 + 3-Band Comp + the fix of the stock one | `4295687a` | **passed**, `12b8b4d3` |
 
-`TBC1` (`26084ac8`) is a smaller build with 3-Band Comp and SKP1's blocks, in case TBA1 fails. KCA1 was `24817ef1` before; only four
+`TBC1` (`26084ac8`) is a smaller build with 3-Band Comp and SKP1's blocks. It wasn't needed. KCA1 was `24817ef1` before; only four
 folder names changed.
+
+## Results on the Floor: KCO1, KCA1, TBA1
+
+Measured by the other session with test sounds, 2026-12-25. Its numbers, from its log.
+
+**KCO1: the cuts at Off**
+
+| Check | Result |
+|---|---|
+| Mutant Filter and Autofilter with Self against stock, noise from 5 Hz up | equal, 0.0 dB (before: up to 1.6 and 0.5 dB off) |
+| The same on noise from Aux, mono and stereo | passed: 1.4 dB apart at most, where single takes vary by 1.1 dB (before: up to 8.6 and 2.2 dB) |
+| Hard Gate: a cut set to 1 kHz, then back to Off | the gate closes, then opens fully again (69 dB), 6 of 6 |
+
+**KCA1: Rochester, Kinky, LA Studio, Red Squeeze**
+
+| Check | Result |
+|---|---|
+| The block answers its key (Guitar, USB 3, USB 4) | 22 of 24, then explained, see below |
+| Self against stock, all eight blocks | equal within 1 dB |
+| Clicks when Rochester is added, bypassed or removed | none beyond stock's |
+| Blocks left in the shortened Legacy folders | 7 of 7 play |
+
+The two misses were mono LA Studio with one side of USB 3-4 alone. A mono block hears one side 6 dB lower, and that was too quiet for the
+check. With the key 6 dB up, mono matched stereo within 0.4 dB.
+
+**TBA1: 3-Band Comp and the stock fix**
+
+| Check | Result |
+|---|---|
+| Answers its key, and Self against stock (within 1 dB) | 8 of 8 |
+| 60 Hz key, Lo X at 200 Hz | low band -15.8 dB, the others 0.1 dB or less |
+| 1 kHz key | mid band -15.7 dB |
+| 8 kHz key | high band -17.6 dB |
+| 250 Hz key, Lo X at 100 Hz, then at 500 Hz | moves from the mid band (-15.8 dB) to the low band (-18.1 dB) |
+| Stereo, key on one side, Detector on Separate | only that side goes down (-9.8 dB) |
+| Same, Detector on Link | both go down (-9.5 to -9.7 dB) |
+| Stock stereo block after the fix, low band, Lo X at 200 and 400 Hz | left and right equal, 0.0 dB; so is the new one |
+
+- The split check first failed twice at Lo X 100 Hz. The check measured the low band too high up; corrected, it passed.
+- Line 6's fault itself was read from the firmware. It wasn't measured on a build without the fix.
+- Mystery Filter answers its key, but was not part of the noise comparison with stock.
+- Hard Gate's noise comparison couldn't run. The unit has a saved default for the stock mono Hard Gate from an old build, and refuses to
+  add that block over USB. Presets that have it still load.
 
 ## What we fixed
 
@@ -91,16 +134,16 @@ folder names changed.
 |---|---|---|
 | Ten stock wahs broke in every build with Key Listen | Offline | Fixed: 13 of 13 wahs filter |
 | One damaged instruction in 16 delays, in every build with stereo keys | Offline | Fixed: 7 of 7 delays have the right time |
-| Low Cut and High Cut at Off were still filters, at 19.9 Hz for the Low Cut. Mutant Filter was up to 8.6 dB off stock with Self | Measured on the Floor | The fix is in KCO1, not flashed yet |
+| Low Cut and High Cut at Off were still filters, at 19.9 Hz for the Low Cut. Mutant Filter was up to 8.6 dB off stock with Self | Measured on the Floor | Fixed: equal to stock in KCO1 |
 | Deluxe Comp Stereo with Self heard both sides added instead of the louder one | Offline | Fixed: in the SKP1 that passed |
-| LA Studio Comp and Red Squeeze had "Key" in their folder names, unlike the others | Offline | In the new KCA1 |
+| LA Studio Comp and Red Squeeze had "Key" in their folder names, unlike the others | Offline | Fixed: in the KCA1 that passed |
 
 **A fault of Line 6's, fixed in the stock block and the new one**
 
 - In the stock stereo 3-Band Comp, one of the left low band's two filters never got Lo X Freq and stayed at 1000 Hz.
 - Its setting went to the right side's filter twice instead. The mono block is right.
 - So the left low band reached further into the mids than the right one, at every setting below 1000 Hz.
-- The fix is one byte. **Presets with the stereo 3-Band Comp will sound a little different on the left.**
+- The fix is one byte, and passed on the Floor. **Presets with the stereo 3-Band Comp will sound a little different on the left.**
 
 ## Offline tests
 
@@ -116,11 +159,12 @@ folder names changed.
 ## What's left
 
 **On the Floor**
-1. KCO1, then KCA1. The other session is on it.
-2. TBA1: 3-Band Comp and the stock fix (`TBC_TEST1.md`).
-3. By ear, for all blocks: Low Cut, High Cut, saving and reloading, snapshots.
-4. Not tried since the wah and delay fix: wahs on path 2, stereo delays, a delay next to a block with a stereo key.
-5. Scan your presets for 426 and 427.
+1. Saved values after a power cycle, and snapshots. Not run on any of the last three builds.
+2. By ear, for all blocks: Low Cut, High Cut and the feel of the key.
+3. Not tried since the wah and delay fix: wahs on path 2, stereo delays, a delay next to a block with a stereo key.
+
+**In the web builder**
+- The cut fix and the 3-Band fix are only on the other session's test branch so far.
 
 **Not explained**
 - **The Floor hung once** (about 08:20 UTC) with the filter build on it and needed a power cycle. 50 loads with the stock Mutant Filter and
@@ -152,9 +196,9 @@ None of this is merged into main.
 - All numbers in the table above.
 - Digital and Variax are gone from the Key list. Presets from before SKP1 that use a Key after Return 4 need it set again.
 - Legacy effects may be sacrificed, the delays last. Hidden blocks: later.
-- KCO1 may be flashed after the hang test (done), KCA1 once KCO1 has passed, TBA1 once KCA1 has passed.
+- KCO1, KCA1 and TBA1 could be flashed one after the other, each once the one before had passed. Done.
 - 3-Band Comp's key is cut first and then split. Line 6's fault is fixed in both blocks.
-- After 3-Band Comp is in the queue: no more dynamics blocks for now.
+- No more dynamics blocks for now.
 
 Details per build: `NGK_TEST1.md`, `SKP_TEST1.md`, `AHK_TEST1.md`, `EFK_TEST1.md`, `RKK_TEST1.md`, `LRS_TEST1.md`, `KCO_TEST1.md`,
 `TBC_TEST1.md`. The wah and delay faults: `LISTEN_FIX_2026-12-25.md`.

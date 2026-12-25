@@ -3,7 +3,7 @@
 **The MD5s below are from before the wah fix; don't use those builds.** New ones: `LISTEN_FIX_2026-12-25.md`.
 
 Status: **on the unit 2026-12-25 as EFK2 (`d95fe0b1`): the keys work; Key = Self differs from stock on very low lows (fixed in
-`KCO_TEST1.md`), and the Floor hung once, cause unknown (`LISTEN_FIX_2026-12-25.md`).** Tag code EFK. The owner's request 2026-12-25: the three filters before Autoswell.
+`KCO_TEST1.md`, passed on the unit), and the Floor hung once, cause unknown (`LISTEN_FIX_2026-12-25.md`).** Tag code EFK. The owner's request 2026-12-25: the three filters before Autoswell.
 Test NGK1 and SKP1 first: this build has everything in them.
 
 ## What changed
