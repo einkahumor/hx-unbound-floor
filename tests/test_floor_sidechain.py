@@ -1095,8 +1095,8 @@ def test_filter_names_follow_the_real_ones(built_ef):
         assert text in log, text
     for path, want in (("ef4.l6ia", ["Mutant Filter Key", "Mutant Filter Key Stereo", "Mystery Filter Key",
                                      "Mystery Filter Key Stereo", "Autofilter Key", "Autofilter Key Stereo"]),
-                       ("ef6.l6ia", ["Mu-Tron III", "Mu-Tron III Stereo", "Korg A3", "Korg A3 Stereo", "Autofilter",
-                                     "Autofilter Stereo"])):
+                       ("ef6.l6ia", ["Mu-Tron III", "Mu-Tron III St", "Korg A3", "Korg A3 Stereo", "Autofilter",
+                                     "Autofilter St"])):
         im = sm.Image(pa.get_entry_swapped(pa.load_l6ia_from_any(str(d / path))[0], 0))
         lp, lc = im.u32(sm.BLIST_PTR_TAB + 4 * 39), im.u32(sm.BLIST_CNT_TAB + 4 * 39)
         assert [im.rd(lp + 48 * k + 14, 26).split(b"\0")[0].decode() for k in range(lc)] == want
@@ -2013,6 +2013,37 @@ def test_folder_names_have_no_key():
     """The folder "Sidechain" lists the stock names, plus Stereo (the owner's, HGT1): the block's title says Key."""
     for m in CO_MODELS:
         assert m.title.endswith(" Key") and m.picker == m.title[:-len(" Key")] + " Stereo" * m.folder, m.name
+
+
+def test_list_names_fit(stock, monkeypatch):
+    """A list shows 16 characters of a name (stock has none longer); a longer one runs into the category's name (seen on the unit,
+    2026-12-25). Every Sidechain block's list name fits, with Line 6's names, with the real-gear ones and with a long one of the user's own."""
+    import csv
+    import patch_amp as pa
+    import stage_main as sm
+    im = sm.Image(pa.get_entry_swapped(pa.load_l6ia_from_any(str(stock))[0], 0))
+    lens = [len(im.rd(im.u32(sm.BLIST_PTR_TAB + 4 * i) + 48 * k + 14, 26).split(b"\0")[0]) for i in range(pa.E0_BLIST_SLOTS)
+            if im.u32(sm.BLIST_PTR_TAB + 4 * i) for k in range(im.u32(sm.BLIST_CNT_TAB + 4 * i))]
+    assert len(lens) > 1000 and max(lens) == sc.ITEM_MAX == 16
+    monkeypatch.setattr(sc, "KEY_TITLE", True)
+    real = {r["internal"]: r["real_name"] for r in csv.DictReader(open(FLOOR.parent / "names" / "real_names.csv", encoding="utf-8"))}
+
+    def shown(m, name):
+        class Menu:                                    # a menu with the one renamed item
+            u32 = staticmethod(lambda va: 1)
+            rd = staticmethod(lambda va, n: struct.pack("<IIiH", 1, 0, -1, m.src_pid or 0) + name.encode().ljust(34, b"\0"))
+        return sc.names_in(Menu, sm, m)[0]
+    for names in ({}, real):
+        got = {m.pid: shown(m, names.get(m.src) or m.title[:-4]) for m in CO_MODELS}
+        assert max(map(len, got.values())) <= sc.ITEM_MAX and all(got[m.pid].endswith((" Stereo", " St")) for m in CO_MODELS if m.folder)
+        if names is not real:
+            continue
+        assert [got[p] for p in (383, 605, 416, 419, 425, 434, 443, 450, 454, 587)] == [
+            "Hard Gate Stereo", "Noise Gate St", "Autoswell Stereo", "Xotic SP Comp St", "Dyna Comp Stereo", "TC 2290 Duck St", "Korg A3 Stereo",
+            "Mu-Tron III St", "Dynamix Flngr St", "Trans Shaper St"]
+    plain = {sc.list_name(m.title[:-4], m.folder): m.pid for m in CO_MODELS}
+    assert [len(sc.list_name("Sixteen letters!", st)) for st in (0, 1)] == [16, 16]
+    assert len(plain) == 34 and {"Rochester St", "LA Studio St", "Ampeg Opto St", "Mystery Filt St", "Ducked Delay St"} <= set(plain)
 
 
 def test_cut_off_needs_pairs():

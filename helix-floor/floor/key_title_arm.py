@@ -3,7 +3,7 @@
 the block title in the parameter section reads "Hard Gate Key" for both; the stereo model gets the stock stereo
 icon right of the title. Entry 4's names, Table 2's short names and the preset ids stay as they are.
 
-Picker: stage_sidechain.e0_rows writes Model.picker into the folder items (item + 14) instead of Model.display.
+Picker: stage_sidechain.e0_rows writes Model.picker, 16 characters at most (list_name), into the folder items (item + 14) instead of Model.display.
 The title code (0x280abe2c; r6 = the block's descriptor for the whole function, set once at its start: +1 preset
 id (word), +12 category, +13 subcategory) reads that same field for its name (0x28148dd0 -> 0x28126cac), so:
 

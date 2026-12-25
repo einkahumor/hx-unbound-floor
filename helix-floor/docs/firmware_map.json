@@ -16155,7 +16155,7 @@
   {
    "name": "NAM_KEY_TITLE",
    "default": "off",
-   "what": "Test build HGT1 (HGT_TEST1.md): the Dynamics folder is named 'Sidechain' (was 'Sidechain/Key') and its picker items read 'Hard Gate' / 'Hard Gate Stereo'; two hooks in the block title code (key_title_arm.py, seg0 cave, 164 B): the title shows 'Hard Gate Key' for preset ids 382 / 383 (0x280ac1b2), and 383 gets the stock stereo icon (0x280ac1f0 -> 0x280ac54e). Entry 4 names, Table 2 short names and preset ids unchanged",
+   "what": "Test build HGT1 (HGT_TEST1.md): the Dynamics folder is named 'Sidechain' (was 'Sidechain/Key') and its picker items read 'Hard Gate' / 'Hard Gate Stereo' (since SLN_TEST1.md names of 16 characters at most: 'Noise Gate St'); two hooks in the block title code (key_title_arm.py, seg0 cave, 164 B): the title shows 'Hard Gate Key' for preset ids 382 / 383 (0x280ac1b2), and 383 gets the stock stereo icon (0x280ac1f0 -> 0x280ac54e). Entry 4 names, Table 2 short names and preset ids unchanged",
    "needs": [
     "NAM_SIDECHAIN"
    ],

@@ -19,7 +19,15 @@ confirmed the flash once DFK2 has passed. It has; handed over, about 21:50 UTC.
 - **Gate Range** picks one of two curves for the gate: Authentic (the default) or Extended. In the stereo block the knob is linked to the right
   side's gate only (path 30). The left one (path 60) has no such link, so the knob can't reach it.
 - The mono block has the link. So do both sides of the stereo Horizon Gate, stock and with a key.
-- Read in the stock file. **Not measured on the unit:** the left side probably stays on Authentic.
+- Read in the stock file, then **measured on the unit with DFK2** by the other session (preset numbers 583 stereo, 582 mono; the same noise on both
+  sides, Gate at maximum, left / right in dBFS):
+
+  | Noise | Stereo, Authentic | Stereo, Extended | Mono, Extended |
+  |---|---|---|---|
+  | -45 | -50.0 / -50.1 | -50.0 / -50.1 | -50.0 / -50.1 |
+  | -55 | -59.1 / -59.1 | **-59.1 / -68.5** | -68.5 / -68.5 |
+  | -65 | -78.1 / -78.2 | **-78.1 / -79.6** | -79.6 / -79.6 |
+  | -75 | -87.2 / -87.2 | **-87.2 / -87.9** | -87.9 / -87.9 |
 - All else on the two sides is equal, part by part: settings, curves and knobs. Only the gate filter's Q differs (0.1 left, 0.707 right).
   This type of filter seems to have no use for it: of the 1,522 in stock none has a knob on its Q, and 412 have one on the gain. Left alone.
 
@@ -38,7 +46,7 @@ confirmed the flash once DFK2 has passed. It has; handed over, about 21:50 UTC.
 
 ## Checks on the unit
 
-0. Before the flash, on DFK2: check 2 below, to see the fault itself. If left and right are equal there, the fix isn't needed: stop.
+0. Before the flash, on DFK2: check 2 below, to see the fault itself. Done: the fault is there (above).
 1. Boots. Horizon Drive, mono and stereo, plays.
 2. **Stereo, Gate Range = Extended,** Gate up, the same signal on both sides, falling below the gate: left and right equal.
 3. Stereo, Gate Range = Authentic: left and right equal, and as before the fix.

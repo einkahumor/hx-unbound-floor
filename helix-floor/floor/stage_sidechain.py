@@ -1729,9 +1729,26 @@ def verify_e4(old, new, blob_index, lay=LAY):
 
 
 # ---------------------------------------------------------------- Entry 0 (from stage_main.tables)
+# A list shows 16 characters of a name. None of stock's 1065 items has more; a longer one runs into the category's name ("Noise Gate Stereo Dynam",
+# seen on the unit 2026-12-25). "Stereo" gets shorter first, then the name.
+ITEM_MAX = 16
+BRIEF = {"Rochester Comp": "Rochester", "LA Studio Comp": "LA Studio", "Ampeg Opto Comp": "Ampeg Opto", "Transient Shaper": "Trans Shaper",
+         "Dynamix Flanger": "Dynamix Flngr", "Mystery Filter": "Mystery Filt", "TC 2290 Ducked": "TC 2290 Duck"}
+
+
+def list_name(name, stereo):
+    """The name in the folder: the block's, and for the stereo one " Stereo", or " St" where that is too long."""
+    if not stereo:
+        return name
+    for x in (name + " Stereo", name + " St", BRIEF.get(name, name) + " St"):
+        if len(x) <= ITEM_MAX:
+            return x
+    return name[:ITEM_MAX - 3].rstrip() + " St"        # (a long name of the user's own, docs/CUSTOM_NAMES.md)
+
+
 def item_name(mod):
-    """The folder item's (picker's) name: Model.picker with NAM_KEY_TITLE=1 (HGT1), else its display name."""
-    return mod.picker if KEY_TITLE else mod.display
+    """The folder item's (picker's) name: Model.picker, shortened, with NAM_KEY_TITLE=1 (HGT1), else its display name."""
+    return list_name(mod.picker.removesuffix(" Stereo"), mod.folder) if KEY_TITLE else mod.display
 
 
 def folders(lays=LAYS):
@@ -1759,14 +1776,15 @@ def names_in(im, smain, mod):
     real = it_[14:40].split(b'\0')[0].decode('latin1').split(" (")[0]      # (less NAM_COST_LABELS' " (3%)")
     if real == stock:
         return item, short, title
-    assert item.startswith(stock)
+    assert mod.display.startswith(stock)
+    item = list_name(real, mod.folder) if KEY_TITLE else real + mod.display[len(stock):]
     short = real + " Key" + (" St" if mod.folder and len(real) <= 9 else "")
     if len(short) > 16:                                # (16 characters under the block: "Xotic SP Key" for Xotic SP Comp,
         short = real.removesuffix(" Comp").removesuffix(" Ducked") + " Key" + " St" * mod.folder       # "TC 2290 Key")
     if len(short) > 16:                                # (the title's icon says stereo)
         short = short.removesuffix(" St")
-    assert len(short) <= 16 and len(real + item[len(stock):]) <= 25, f"'{real}' leaves no room for Key"
-    return real + item[len(stock):], short, real + " Key"
+    assert len(short) <= 16 and len(item) <= 25, f"'{real}' leaves no room for Key"
+    return item, short, real + " Key"
 
 
 def gone_ids(lays=LAYS):
@@ -1895,8 +1913,9 @@ def check_e0(im, smain, nis, lays=LAYS):
         assert lc == len(own)
         assert [struct.unpack_from('<IIiH', im.rd(lp + 48 * j, 48), 0)[1:] for j in range(lc)] == \
             [(ni_of[x.model.name], -1, x.model.pid) for x in own]
-        assert all(im.rd(lp + 48 * j + 14, 26).startswith(names_in(im, smain, x.model)[0].encode())
-                   for j, x in enumerate(own))                                               # (NAM_COST_LABELS adds a cost)
+        got = [im.rd(lp + 48 * j + 14, 26).split(b'\0')[0].decode('latin1').split(" (")[0] for j in range(lc)]     # (less
+        assert got == [names_in(im, smain, x.model)[0] for x in own] and len(set(got)) == lc     # NAM_COST_LABELS' " (3%)")
+        assert not KEY_TITLE or max(map(len, got)) <= ITEM_MAX, f"too long for the list: {got}"
 
 
 # ---------------------------------------------------------------- the stage
