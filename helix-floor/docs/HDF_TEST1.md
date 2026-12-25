@@ -1,6 +1,7 @@
 # HDF1: the fix of the stock Horizon Drive, stereo (`NAM_HDRIVE_FIX=1`)
 
-Status: built and checked offline 2026-12-25, **not on the unit**. The owner asked for the fix in the next build. Not yet confirmed: the flash.
+Status: built and checked offline 2026-12-25, **not on the unit yet**. The owner asked for the fix in the next build, and
+confirmed the flash once DFK2 has passed. It has; handed over, about 21:50 UTC.
 
 | Tag | Flags | MD5 |
 |---|---|---|
@@ -37,11 +38,11 @@ Status: built and checked offline 2026-12-25, **not on the unit**. The owner ask
 
 ## Checks on the unit
 
+0. Before the flash, on DFK2: check 2 below, to see the fault itself. If left and right are equal there, the fix isn't needed: stop.
 1. Boots. Horizon Drive, mono and stereo, plays.
-2. **Stereo, Gate Range = Extended,** Gate up, the same signal on both sides, falling below the gate: left and right equal. If there is time, the
-   same on a build without the fix, to see the fault itself.
+2. **Stereo, Gate Range = Extended,** Gate up, the same signal on both sides, falling below the gate: left and right equal.
 3. Stereo, Gate Range = Authentic: left and right equal, and as before the fix.
 4. Switch Gate Range while a quiet signal plays: both sides change.
 5. Save and reload with Extended: still equal.
 
-**Risk: low.** One stock block's knob map; no new code. **Recovery:** DFK2 if it has passed, else TBA1.
+**Risk: low.** One stock block's knob map; no new code. **Recovery:** DFK2, which passed.

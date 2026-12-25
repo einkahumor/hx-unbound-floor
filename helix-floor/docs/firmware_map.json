@@ -16397,7 +16397,7 @@
    "group": "experimental",
    "read_at": "helix-floor/floor/stage_sidechain.py:77",
    "offline_evidence": "tests/test_floor_sidechain.py",
-   "floor_evidence": "2026-12-25 the mono block passed in the unit session's build ODT1; the stereo one works on the left side only, a fault of the hidden stock block (ODT_TEST1.md), fixed offline in DFK2 (Model.links, DFK_TEST1.md)"
+   "floor_evidence": "2026-12-25 the mono block passed in the unit session's build ODT1; the stereo one works on the left side only, a fault of the hidden stock block (ODT_TEST1.md); fixed and passed in DFK2 (Model.links, DFK_TEST1.md)"
   },
   {
    "name": "NAM_KEY_DELAY",
@@ -16431,7 +16431,7 @@
    "group": "experimental",
    "read_at": "helix-floor/floor/stage_sidechain.py:78",
    "offline_evidence": "tests/test_floor_sidechain.py",
-   "floor_evidence": ""
+   "floor_evidence": "2026-12-25 passed in the unit session's build DFK2 (DFK_TEST1.md)"
   },
   {
    "name": "NAM_3BAND_FIX",

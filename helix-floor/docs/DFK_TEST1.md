@@ -1,7 +1,8 @@
 # DFK2: Dynamix Flanger Key (`NAM_KEY_FLANGER=1`), and the fix of Transient Shaper Key Stereo
 
-Status: built and checked offline 2026-12-25, **on the unit since 20:51 UTC, checks running**. The owner confirmed the preset ids, and
-the flash of DFK2 with the fix in it, instead of DFK1. ODT1 had passed only in part (`ODT_TEST1.md`).
+Status: **passed on the unit 2026-12-25**, in the other session's DFK2 (`ec0f10e4`): both blocks and the fix. The numbers:
+`SIDECHAIN_REPORT_2026-12-25.md`. Not run: power cycle, trails, snapshots. Seen there: long list names are cut (looks only, not fixed).
+The owner confirmed the preset ids, and the flash of DFK2 with the fix in it, instead of DFK1. ODT1 had passed only in part (`ODT_TEST1.md`).
 Needs `NAM_KEY_PAIRS=1` and `NAM_TABLES_SDRAM=1`.
 
 | Tag | Flags | MD5 |
