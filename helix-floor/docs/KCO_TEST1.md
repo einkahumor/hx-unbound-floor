@@ -1,7 +1,7 @@
 # KCO1: the key's Low Cut and High Cut really off at Off (`NAM_KEY_CUT_OFF=1`)
 
 Status: **built offline, not flashed.** Needs `NAM_KEY_PAIRS=1`. The owner's OK 2026-12-25: KCO1 may be flashed after the hang test
-(`LISTEN_FIX_2026-12-25.md`). If the hang comes from the filter blocks, that is fixed first. KCA1 has no OK yet.
+(`LISTEN_FIX_2026-12-25.md`). If the hang comes from the filter blocks, that is fixed first. KCA1 may follow once KCO1 has passed (the owner, 2026-12-25).
 
 | Tag | Flags | MD5 |
 |---|---|---|
@@ -45,4 +45,8 @@ Status: **built offline, not flashed.** Needs `NAM_KEY_PAIRS=1`. The owner's OK 
    with different cuts.
 5. Low Cut at exactly 20 Hz: on, and no click louder than on Line 6's own Low and High Cut block.
 
-**Risk: low.** **Recovery:** the last build that passed (footswitches 6 + 12 at power-on, Line 6 Updater in Offline Mode).
+**Then KCA1,** which has every key block (18 in Dynamics -> Sidechain, 6 in Filter -> Sidechain): all of the above on one block
+of each kind, then `RKK_TEST1.md` (Rochester, Kinky Comp) and `LRS_TEST1.md` (LA Studio Comp, Red Squeeze), whose blocks have not been on
+the unit yet.
+
+**Risk: low** for KCO1, medium-low for KCA1. **Recovery:** the last build that passed (footswitches 6 + 12 at power-on, Line 6 Updater in Offline Mode).

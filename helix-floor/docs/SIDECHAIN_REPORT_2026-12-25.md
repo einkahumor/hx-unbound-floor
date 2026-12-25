@@ -161,13 +161,14 @@ script sent 8 assignments within 30 ms and the last two got lost. An older build
 - Kinky Comp and Rochester Comp keep the numbers of Buzz Saw, Classic Dist, Colordrive and Facial Fuzz.
 - LA Studio Comp and Red Squeeze keep the numbers of Fuzz Pi, Heavy Dist, Jet Fuzz and Jumbo Fuzz.
 - KCO1 (the filters with the Low Cut fix) may be flashed after the hang test. If the hang is the filters', that is fixed first.
+- KCA1 (every block) may be flashed once KCO1 has passed.
 - The other session may flash the fixed builds: SKP1 first, then ASK1, HZK1 and EFK1. It first merges them into its own branch, where the table layout differs, and
   scans all presets for the numbers they take.
 
 ## What's next
 
 1. Find out if the hang is the filter build's (`LISTEN_FIX_2026-12-25.md`). Then KCO1 (`KCO_TEST1.md`), and KCA1 with every block.
-   KCO1 has your OK, after the hang test; KCA1 needs it. Still open by sound: wahs on path 2, stereo delays, a delay next to a stereo-keyed block.
+   Both have your OK: KCO1 after the hang test, KCA1 once KCO1 has passed. Still open by sound: wahs on path 2, stereo delays, a delay next to a stereo-keyed block.
 2. By ear: Low Cut, High Cut, Key Listen. Also saving and reloading, and Key = Self next to the stock block.
 3. More blocks, if you want them (Rochester Comp, Kinky Comp, LA Studio Comp and Red Squeeze are built now):
    - hard: 3-Band Comp and Dynamix Flanger;
