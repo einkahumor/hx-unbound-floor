@@ -1,7 +1,7 @@
 # DFK1: Dynamix Flanger Key (`NAM_KEY_FLANGER=1`)
 
 Status: built and checked offline 2026-12-25, **not on the unit yet**. The owner confirmed the preset ids, and
-the flash once ODT1 has passed.
+the flash once ODT1 has passed. On hold: ODT1 passed only in part (`ODT_TEST1.md`).
 Needs `NAM_KEY_PAIRS=1` and `NAM_TABLES_SDRAM=1`.
 
 | Tag | Flags | MD5 |

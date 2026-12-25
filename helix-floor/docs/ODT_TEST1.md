@@ -1,7 +1,9 @@
 # ODT1: Ampeg Opto Comp, Transient Shaper and Ducked Delay Key (`NAM_KEY_OPTO=1`, `NAM_KEY_TRANSIENT=1`, `NAM_KEY_DELAY=1`)
 
-Status: built and checked offline 2026-12-25, **not on the unit yet**. The owner confirmed the preset ids and the flash of ODT1. The flags
-work alone too. All need `NAM_KEY_PAIRS=1` and `NAM_TABLES_SDRAM=1`.
+Status: **passed in part on the unit 2026-12-25**, in the other session's ODT1 (`92932b31`): Ampeg Opto Comp, Ducked Delay and the mono
+Transient Shaper. **Transient Shaper Key Stereo works on the left side only:** in the stock blob slots 1 and 2 (Attack, Sustain) reach the op
+24 nodes of members 24 and 25, but not those of 17 and 16 (paths in the stock composite; the mono blob has both edges). Not fixed yet. The
+numbers: `SIDECHAIN_REPORT_2026-12-25.md`. The owner confirmed the preset ids. The flags work alone too. All need `NAM_KEY_PAIRS=1` and `NAM_TABLES_SDRAM=1`.
 
 | Tag | Flags | MD5 |
 |---|---|---|
