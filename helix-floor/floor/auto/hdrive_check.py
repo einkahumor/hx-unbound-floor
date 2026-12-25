@@ -44,6 +44,7 @@ def main(argv=None):
     ap.add_argument("--gate", type=float, default=1.0, help="the Gate knob, 0 to 1 (stock starts at 0.5, the mono block at 1)")
     ap.add_argument("--switch", action="store_true")
     ap.add_argument("--reload", action="store_true")
+    ap.add_argument("--only", action="store_true", help="only what --switch and --reload ask for, not the levels")
     a = ap.parse_args(argv)
     import control_check as cc
     import hx_ctl
@@ -63,8 +64,13 @@ def main(argv=None):
         rig = cc.Rig(u)
         fl = ac.Floor(rig)
 
-        def put(pid, rng):
-            fl.paths(("USB 3/4", "XLR"), ("None", "None"))
+        def put(pid, rng, to_save=False):
+            if to_save:          # path 2 stays as it is: with its output on None a saved preset loads without path 1's blocks,
+                rig.clear()      # a stock Gain block too (HDF1, 2026-12-25; whether stock 3.80.0 does it is not known)
+                fl.io(1, "USB 3/4", "XLR")
+                fl.keep(0.3)
+            else:
+                fl.paths(("USB 3/4", "XLR"), ("None", "None"))
             u.add_block(uc.wire_slot(0, 0), pid)
             blob = u.get_blob()
             magic, sec = hx_ctl.decode_preset(blob)
@@ -84,7 +90,7 @@ def main(argv=None):
         try:
             rig.start()
             fl.setting(159, 2)                                     # USB 1/2 direct to 1/4", not XLR
-            for pid in (583, 582):
+            for pid in () if a.only else (583, 582):
                 got = {}
                 for rng, name in ((AUTHENTIC, "Authentic"), (EXTENDED, "Extended")):
                     put(pid, rng)
@@ -108,7 +114,7 @@ def main(argv=None):
                 if sk.load(u) != sk.EMPTY or sk.blocks(u):
                     raise uc.Fail("the scratch preset is not the empty one: nothing saved")
                 empty = u.get_blob()
-                put(583, EXTENDED)
+                put(583, EXTENDED, to_save=True)
                 x = heard(-55)
                 sk.save(u, sk.NAME)
                 try:
@@ -119,7 +125,8 @@ def main(argv=None):
                     sk.save(u, sk.EMPTY)
                     print(f"the scratch preset again: {sk.load(u)!r}, {sk.blocks(u) or 'empty'}", flush=True)
                     u.select(sk.SETLIST, sk.PRESET)
-                ok = name == sk.NAME and got[0][0] == 583 and got[0][2][4] == EXTENDED and abs(y[0] - y[1]) <= SAME and abs(x[0] - y[0]) <= SAME
+                print(f"loaded: {name!r}, {got}", flush=True)
+                ok = name == sk.NAME and 0 in got and got[0][0] == 583 and got[0][2][4] == EXTENDED and abs(y[0] - y[1]) <= SAME and abs(x[0] - y[0]) <= SAME
                 failed += not ok
                 print(f"{'PASS' if ok else 'FAIL'}  583 saved on Extended and loaded again: {x[0]:.1f} / {x[1]:.1f} -> {y[0]:.1f} / {y[1]:.1f}", flush=True)
         except uc.Fail as e:
