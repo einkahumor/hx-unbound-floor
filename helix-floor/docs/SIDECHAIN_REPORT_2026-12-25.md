@@ -5,7 +5,7 @@ Branch `claude/pensive-wright-en0ye8`. Written 02:20 UTC on 2026-12-25; the "On 
 
 ## In short
 
-- Eight new effects have a sidechain key, each mono and stereo: 16 new blocks. Before this there was only Hard Gate.
+- Seven more effects have a sidechain key, each mono and stereo: 14 new blocks. Before this only Hard Gate had one.
 - **On the Floor: only Noise Gate has been tested, and it passed.** Everything after it is offline only.
 - The Key knob now takes stereo sources. Digital and Variax are out of the list.
 - 12 Legacy effects gave up their numbers. 65 more could.
@@ -70,7 +70,7 @@ The other session flashes and tests; these are its results.
 - **Signal paths:** each block's finished wiring was followed from input to output. Only the key reaches the detector, the sound
   is the block's own, and with Key = Self it equals the stock block (except the key's cut filters, which start Off).
 - **Knobs:** every stock knob still reaches the same parts as in the stock block.
-- **Key Listen safety:** the guards against saving, loading, copying or assigning it On know all 16 new blocks.
+- **Key Listen safety:** the guards against saving, loading, copying or assigning it On know all 16 blocks, Hard Gate included.
 - **Reused numbers:** no code in the main program tests for any of the 12.
 
 ## Faults found and fixed
