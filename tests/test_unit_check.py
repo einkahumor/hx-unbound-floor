@@ -599,3 +599,38 @@ def test_parse_note_forms():
     assert uc.parse_note({105: 49, 106: {82: 0, 106: {98: 1, 59: False}}}) == ("bypass", 1, False)
     assert uc.parse_note({105: 30, 106: {82: 0, 106: {98: 1, 29: True, 26: 0, 28: 0, 119: 5.4}}}) == ("param", 1, 0, 5.4)
     assert uc.parse_note({105: 22, 106: {82: 0, 68: 10, 121: 27, 106: None}}) is None
+
+
+# ---- --look: builds with the new screens (Look A)
+@pytest.fixture
+def look():
+    names = ("LOOK", "MSG", "KNOB1", "KNOB3", "KNOB5", "KNOB6", "LABELS")
+    old = {n: getattr(uc, n) for n in names}
+    uc.look_a()
+    yield
+    for n, v in old.items():
+        setattr(uc, n, v)
+
+
+def test_list_steps_stock_layout_as_before():
+    right = "press:joy_right"
+    assert uc.list_steps(10, 0, [right, right]) == ["press:home", "press:joy_up", "press:joy_press"] + ["turn:joy:-1"] * 12 \
+        + ["turn:joy:1"] * 10 + [right, right]
+
+
+def test_list_steps_new_screens(look):
+    """The tabs by press, turn, press; never the stock list's joystick right (it moves in the grid there)."""
+    s = uc.list_steps(3, 3, ["press:joy_right"], ["turn:joy:1"])
+    assert "press:joy_right" not in s and s[-5:] == ["turn:joy:1"] * 3 + ["press:joy_press", "turn:joy:1"]
+    assert s.count("press:joy_press") == 3
+
+
+def test_meter_new_screens(look):
+    """The bar's empty track (82) isn't a lit bar; the fill (198) is; without the word DSP there is no meter."""
+    a = np.zeros((480, 800, 3), np.uint8)
+    assert not uc.meter_shown(a)
+    a[24:36, 656:682] = (247, 206, 74)
+    a[14:23, 718:754] = a[39:48, 718:754] = 82
+    assert uc.meter_shown(a) and (uc.meter_px(a, 1), uc.meter_px(a, 2)) == (0, 0)
+    a[14:23, 718:730, 1] = 198
+    assert uc.meter_px(a, 1) == 11 and uc.meter_px(a, 2) == 0

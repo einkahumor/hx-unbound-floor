@@ -480,6 +480,8 @@ KEY_ENTRIES = 18                    # Self, Guitar, Aux, Mic, Return 1..4, USB 1
 METER_Y, METER_X = (25, 33), {1: (601, 649), 2: (687, 735)}   # inside the P1 / P2 boxes (CE1, NAM_DSP_METER;
 #                                                             borders at x 600 / 649 and 686 / 735)
 METER_EDGES = (600, 649, 686, 735)                  # grey (132) over y 24..33 on CE1 (checks/re13, 2026-12-18)
+LOOK = False                                        # --look: a build with the new screens (Look A, mix letter L; look_a())
+LOOK_BAR_X, LOOK_BAR_Y = (719, 753), {1: (17, 20), 2: (42, 45)}   # its P1 / P2 bars: track 82, fill 198 (ALL3, 2026-12-25)
 FEATURES = {"hgk": "Hard Gate Key and Key Listen (NAM_SIDECHAIN)",
             "ngk": "Noise Gate Key (NAM_KEY_NOISE)",
             "dck": "Deluxe Comp Key (NAM_KEY_COMP)",
@@ -487,6 +489,25 @@ FEATURES = {"hgk": "Hard Gate Key and Key Listen (NAM_SIDECHAIN)",
             **{k: v[0] for k, v in OTHERS.items()},
             "exp": "the expression pedal through the input command (NAM_INPUT_EXT)",
             "meter": "the DSP meter (NAM_DSP_METER)"}
+
+
+def look_a():
+    """The new screens (Look A): the knob values and names sit lower, the block's title higher, the meter's bars are in the
+    title bar, and the model list is a rail, a bar of tabs and a grid (ALL3, 2026-12-25, checks/look-probe)."""
+    global LOOK, MSG, KNOB1, KNOB3, KNOB5, KNOB6, LABELS
+    LOOK = True
+    MSG = (0, 303, 400, 334)
+    KNOB1, KNOB3, KNOB5, KNOB6 = ((x, 408, x + 125, 432) for x in (0, 270, 540, 675))
+    LABELS = (0, 441, 400, 473)
+
+
+def list_steps(rail, tab, stock, item=()):
+    """From Home into the model list on path 1's first free place: rail = turns down from its top, tab = the tab (0 = Mono);
+    stock = the stock list's steps after the rail (its folder column). item = more steps on the items."""
+    steps = ["press:home", "press:joy_up", "press:joy_press"] + ["turn:joy:-1"] * 12 + ["turn:joy:1"] * rail
+    if LOOK:                                        # press: into the tabs; turns move along them; press: into the grid
+        return steps + ["press:joy_press"] + ["turn:joy:-1"] * 6 + ["turn:joy:1"] * tab + ["press:joy_press", *item]
+    return steps + [*stock, *item]
 
 
 def crop(a, box):
@@ -765,8 +786,8 @@ def e_picker(ctx):
     fresh(ctx)
     ctx.unit.select_block(1)
     up, down = WAH_PATH
-    ctx.unit.events(["press:home", "press:joy_up", "press:joy_press"] + ["turn:joy:-1"] * up + ["turn:joy:1"] * down
-                    + ["press:joy_right", "press:joy_right"])
+    assert up == 12
+    ctx.unit.events(list_steps(down, 0, ["press:joy_right", "press:joy_right"]))
     shot(ctx, "e_picker_wah")
     ctx.unit.events(["press:joy_press", "press:home"])
     got = {s: m[0] for s, m in blocks(ctx).items()}
@@ -788,12 +809,17 @@ def e_picker(ctx):
 def meter_px(a, dsp_n):
     """How many columns of the P1 / P2 meter bar are lit (any colour: the bar may change colour under load)."""
     (y0, y1), (x0, x1) = METER_Y, METER_X[dsp_n]
-    lit = a[y0:y1, x0:x1].max(axis=2) > 80
+    if LOOK:
+        (y0, y1), (x0, x1) = LOOK_BAR_Y[dsp_n], LOOK_BAR_X
+    lit = a[y0:y1, x0:x1].max(axis=2) > (120 if LOOK else 80)
     return int(lit.any(axis=0).sum())
 
 
 def meter_shown(a):
-    """The P1 / P2 boxes' four edges are on screen."""
+    """The P1 / P2 boxes' four edges are on screen (the new screens: the yellow word DSP)."""
+    if LOOK:
+        r, _, b = (a[22:40, 654:686, k] for k in range(3))
+        return bool(((r > 200) & (b < 120)).any())
     y0, y1 = METER_Y
     return all((a[y0:y1, x].max(axis=1) > 80).all() for x in METER_EDGES)
 
@@ -898,9 +924,8 @@ def e_touch_assign(ctx):
 def e_hgk_picker(ctx):
     fresh(ctx)
     ctx.unit.select_block(1)
-    steps = ["press:home", "press:joy_up", "press:joy_press"] + ["turn:joy:-1"] * 12 + ["turn:joy:1"] * 3 \
-        + ["press:joy_right"] + ["turn:joy:-1"] * 6 + ["turn:joy:1"] * 3 + ["press:joy_right"] + ["turn:joy:-1"] * 4
-    ctx.unit.events(steps)
+    ctx.unit.events(list_steps(3, 3, ["press:joy_right"] + ["turn:joy:-1"] * 6 + ["turn:joy:1"] * 3 + ["press:joy_right"],
+                               ["turn:joy:-1"] * 4))
     shot(ctx, "e_hgk_picker")
     ctx.unit.events(["press:joy_press", "press:home"])
     got = blocks(ctx)
@@ -931,8 +956,8 @@ def e_legacy_filters(ctx):
     for turns in (["turn:joy:-1"] * 14, ["turn:joy:1"] * 14):           # the list's first item, then its last
         fresh(ctx)
         ctx.unit.select_block(1)
-        ctx.unit.events(["press:home", "press:joy_up", "press:joy_press"] + ["turn:joy:-1"] * 12 + ["turn:joy:1"] * 9
-                        + ["press:joy_right"] + ["turn:joy:-1"] * 6 + ["turn:joy:1"] * 2 + ["press:joy_right"] + turns)
+        ctx.unit.events(list_steps(9, 2, ["press:joy_right"] + ["turn:joy:-1"] * 6 + ["turn:joy:1"] * 2 + ["press:joy_right"],
+                                   turns))
         shot(ctx, "e_legacy_" + ("last" if got else "first"))
         ctx.unit.events(["press:joy_press", "press:home"])
         got.append([m[0] for m in blocks(ctx).values()])
@@ -1282,6 +1307,7 @@ def main(argv=None, unit=None, services_run=subprocess.run):
     p.add_argument("--only", nargs="+")
     p.add_argument("--force", action="store_true", help="suite E even when the current preset has unsaved edits")
     p.add_argument("--old-keys", action="store_true", help="a build up to HGT1 / CE1: the stereo block is 383, 20 keys")
+    p.add_argument("--look", action="store_true", help="a build with the new screens (Look A, mix letter L)")
     sub.add_parser("list")
     p = sub.add_parser("ref")
     p.add_argument("dir")
@@ -1289,6 +1315,8 @@ def main(argv=None, unit=None, services_run=subprocess.run):
     if getattr(a, "old_keys", False):
         global HGKS, KEY_ENTRIES
         HGKS, KEY_ENTRIES = 383, 20
+    if getattr(a, "look", False):
+        look_a()
 
     if a.cmd == "list":
         for c in CHECKS:
