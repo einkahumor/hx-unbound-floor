@@ -64,6 +64,9 @@ KEY_STEREO = os.environ.get("NAM_KEY_STEREO") == "1"   # Hard Gate Key Stereo (d
 KEY_NOISE = os.environ.get("NAM_KEY_NOISE") == "1"     # Noise Gate Key (+ Stereo with NAM_KEY_STEREO; docs/NGK_TEST1.md)
 KEY_COMP = os.environ.get("NAM_KEY_COMP") == "1"       # Deluxe Comp Key (+ Stereo with NAM_KEY_STEREO; docs/DCK_TEST1.md)
 KEY_PAIRS = os.environ.get("NAM_KEY_PAIRS") == "1"     # a stereo key from two taps, the 14-item list (key_tap.py, class Pairs)
+KEY_ENVF = os.environ.get("NAM_KEY_ENVF") == "1"       # + the envelope filters: Mutant, Mystery, Autofilter (docs/EFK_TEST1.md)
+KEY_SWELL = os.environ.get("NAM_KEY_SWELL") == "1"     # + Autoswell (docs/AHK_TEST1.md)
+KEY_HORIZON = os.environ.get("NAM_KEY_HORIZON") == "1" # + Horizon Gate (docs/AHK_TEST1.md)
 KEY_TITLE = os.environ.get("NAM_KEY_TITLE") == "1"     # picker names Model.picker; title / icon: key_title_arm.py (HGT1)
 FOLDER = (3, "Sidechain" if KEY_TITLE else "Sidechain/Key")   # category 3 = Dynamics (Mono, Stereo, Legacy): its 4th
 #                                              folder (NAM_KEY_TITLE, HGT1: "Sidechain", owner 2026-12-16)
@@ -73,7 +76,10 @@ FOLDER = (3, "Sidechain" if KEY_TITLE else "Sidechain/Key")   # category 3 = Dyn
 # the delays last): the stock model's Table 1 row goes, so its name has no preset id, and its item leaves the browser
 # list; its database entry, blob and Table 2 row stay. An id may be here only if the code never tests it (the test
 # test_reclaimed_ids_are_safe; docs/SIDECHAIN.md has the others that qualify).
-RECLAIM = {435: "HD2_DM4VettaComp", 436: "HD2_DM4VettaJuice"}
+RECLAIM = {435: "HD2_DM4VettaComp", 436: "HD2_DM4VettaJuice",
+           442: "HD2_FM4QFilter", 443: "HD2_FM4Seeker", 449: "HD2_FM4TronDown", 450: "HD2_FM4TronUp",
+           451: "HD2_FM4VoiceBox", 452: "HD2_FM4VTron",
+           415: "HD2_DM4BlueComp", 416: "HD2_DM4BlueCompTreb", 430: "HD2_DM4RedComp", 433: "HD2_DM4TubeComp"}
 COST_PRE = 10                                 # Front's added copy or sum (one 16-sample loop)
 COST_TAP, COST_FILT = 25, 55                  # InputTap at most 315 instructions a call (~0.2% of a DSP, ~19 units
 #                                                of 9,000), rounded up with a margin; the two biquads + 55 (GK11:
@@ -153,19 +159,24 @@ class Model:
     n_src = the stock model's number of parameters; core, level = its core's and Level's member types;
     title = the block's title with NAM_KEY_TITLE=1 (one for the mono and the stereo model);
     front = a Front, when member 1's output is not a raw key; ports = the stock composite's root ports (Key Listen
-    takes the next one); pairs = a Pairs, for NAM_KEY_PAIRS=1 (front is for builds without it)."""
+    takes the next one); pairs = a Pairs, for NAM_KEY_PAIRS=1 (front is for builds without it);
+    cat = the browser category (3 Dynamics, 9 Filter), whose folder "Sidechain" gets the model; meter = None: no op 2
+    node, a list: one node per path; src_pid = the stock model's preset id, for the models after the first six: they
+    take the two-sided key only, their rows need the tables in SDRAM, and a build may give them real-gear names."""
     def __init__(self, src, name, display, short, pid, src_cost, comp, n_buf, io, tree, meter, folder, picker=None,
-                 n_src=5, core=CORE, level=LEVEL, title="Hard Gate Key", front=None, ports=0, pairs=None):
+                 n_src=5, core=CORE, level=LEVEL, title="Hard Gate Key", front=None, ports=0, pairs=None, cat=3, src_pid=None):
         self.n_src, self.core, self.level, self.title = n_src, core, level, title
         self.src, self.name, self.display, self.short = src, name, display, short
         self.picker = picker or display
         self.pid, self.src_cost, self.comp, self.n_buf = pid, src_cost, comp, n_buf
         self.io, self.tree, self.meter, self.folder = io, tree, meter, folder
+        self.meters = [] if meter is None else list(meter) if isinstance(meter, (list, tuple)) else [meter]
         self.types = [t for t, _, _, _ in io]
         self.kinds = [k for _, k, _, _ in io]
-        self.front, self.ports, self.pairs = front, ports, pairs
+        self.front, self.ports, self.pairs, self.cat, self.src_pid = front, ports, pairs, cat, src_pid
         self.key = front.key if front else io[1][3]    # the key buffer
-        assert len(short) <= 16 and len(display) <= 25 and len(self.picker) <= 25 and io[0][1] == 4 and io[-1][1] == 8
+        assert len(short) <= 16 and len(display) <= 25 and len(self.picker) <= 25 and io[0][1] == 4
+        assert self.kinds.count(8) == 1 and (io[-1][1] == 8 or not front and pairs)    # (Horizon Gate: detectors after it)
 
 
 # Preset ids: fixed (saved presets name them). Hard Gate Key Stereo: 518 (383 in HGS1 / HGT1; that is NAM A2 Full's now).
@@ -208,6 +219,74 @@ COMP_ST = Model("HD2_CompressorDeluxeCompStereo", "HD2_CompressorDeluxeCompKeySt
                 [6, 7, 12, 14, 15, 17, 18, 19], 17, 1, "Deluxe Comp Stereo", 7, COMP_CORE, title="Deluxe Comp Key",
                 front=Front(STEREO, 3, (1, 3, 4), {2: ([3], [3])}), ports=2,
                 pairs=Pairs(stereo_key(3, 2, 4), {1: ([2], [2]), 2: ([3], [3])}, 6))
+# NAM_KEY_ENVF=1: the three envelope filters. All share two composites. Stock mono: audio -> 0x81c (the sensitivity) ->
+# [1], the envelope 0x40d, the filter core on [audio, 1], then tone, mix and level. Stereo: the larger of L and R ->
+# [2], the same chain on it, a core per side. Here the taps and key filters come first, so 0x81c (mono) or the maximum
+# (stereo) reads the key: with Self that is the block's input, as stock. Buffers 3..5 are free until the cores.
+ENV, SENS, FCORE = 0x40d, 0x81c, 0x40e
+_FM = [(0, 4, [], [0]), (SENS, 0, [0], [1]), (ENV, 0, [1], [1]), (FCORE, 0, [0, 1], [1]), (0x2338, 0, [1], [1]),
+       (_MIX, 0, [0, 1], [1]), (_BQ, 0, [1], [1]), (_MIX, 0, [0, 1], [0]), (0x80, 0, [0], [0]), (0, 8, [0], [])]
+_FS = [(0, 4, [], [0, 1]), (MAX, 0, [0, 1], [2]), (SENS, 0, [2], [2]), (ENV, 0, [2], [2]), (FCORE, 0, [1, 2], [3]),
+       (0x2338, 0, [3], [3]), (_CP, 1, [1], [4]), (_CP, 1, [3], [5]), (_MIX, 0, [4, 5], [4]), (_BQ, 0, [4], [4]),
+       (_CP, 1, [1], [3]), (_MIX, 0, [3, 4], [3]), (0x80, 0, [3], [3]), (_CP, 1, [2], [1]), (FCORE, 0, [0, 1], [1]),
+       (0x2338, 0, [1], [1]), (_MIX, 0, [0, 1], [1]), (_BQ, 0, [1], [1]), (_MIX, 0, [0, 1], [0]), (0x80, 0, [0], [0]),
+       (_CP, 1, [3], [1]), (0, 8, [0, 1], [])]
+
+
+def _filters(src, disp, short, n_src, mono, stereo):
+    """A stock filter's two models. mono, stereo = (preset id, the stock one's id, its DSP cost, blob paths, meter path)."""
+    out = []
+    for st, (pid, src_pid, cost, tree, meter) in enumerate((mono, stereo)):
+        w = ("Mono", "Stereo")[st]
+        out.append(Model(f"HD2_Filter{src}{w}", f"HD2_Filter{src}Key{w}", f"{disp} Key" + " Stereo" * st, short[st], pid,
+                         cost, (0x6000dc, 0x60002e)[st], (2, 6)[st], (_FM, _FS)[st], tree, meter, st,
+                         disp + " Stereo" * st, n_src, FCORE, 0x80, title=f"{disp} Key", cat=9, src_pid=src_pid,
+                         pairs=Pairs(stereo_key(3, 4, 5), {1: ([3, 4], [2])}, 6) if st else
+                         Pairs(mono_key(1, 2), {1: ([1], [1])}, 3)))
+    return out
+
+
+ENVF = _filters("MutantFilter", "Mutant Filter", ("Mutant Filt Key", "MutantFlt Key St"), 7,
+                (449, 137, 179, [2, 3, 4, 5, 8, 9], 5), (450, 139, 263, [3, 4, 5, 6, 12, 13, 15, 16, 19, 20], 16)) + \
+    _filters("MysterFilter", "Mystery Filter", ("Mystery Filt Key", "MystryFlt Key St"), 7,
+             (442, 138, 181, [2, 3, 4, 6, 7, 8, 9], None),
+             (443, 140, 261, [3, 4, 5, 9, 10, 12, 13, 15, 17, 18, 19, 20], None)) + \
+    _filters("AutoFilter", "Autofilter", ("Autofilter Key", "AutofilterKey St"), 11,
+             (451, 300, 280, [2, 3, 4, 5, 8, 9], 5), (452, 301, 425, [3, 4, 5, 6, 12, 13, 15, 16, 19, 20], 16))
+# NAM_KEY_SWELL=1: Autoswell. Stock mono: audio -> a 40 Hz high-pass (a plain copy while root port 0 is 0) -> [1], the
+# swell 0x2717 makes the gain of it, 0x233 multiplies the audio by it, Level. Stereo: L + R (0x2391, a plain sum) -> [2],
+# one gain for both sides. Here the key takes the audio's place in front of that; the stereo one filters each side,
+# because the plain sum would be 6 dB louder in Key Listen. Preset ids: RECLAIM (Blue Comp, Blue Comp Treb).
+SWELL_CORE, MUL, ADD = 0x2717, 0x233, 0x2391
+SWELL = Model("HD2_CompressorAutoSwellMono", "HD2_CompressorAutoSwellKeyMono", "Autoswell Key", "Autoswell Key", 415, 180,
+              0x6000fd, 2, [(0, 4, [], [0]), (_BQ, 0, [0], [1]), (_CP, 1, [0], [1]), (SWELL_CORE, 0, [1], [1]),
+                            (MUL, 0, [0, 1], [0]), (LEVEL, 0, [0], [0]), (0, 8, [0], [])],
+              [2, 4, 5, 6], None, 0, "Autoswell", 6, SWELL_CORE, title="Autoswell Key", ports=4, src_pid=361,
+              pairs=Pairs(mono_key(2, 3), {1: ([2], [1]), 2: ([2], [1])}, 4))
+SWELL_ST = Model("HD2_CompressorAutoSwellStereo", "HD2_CompressorAutoSwellKeyStereo", "Autoswell Key Stereo",
+                 "Autoswell Key St", 416, 215, 0x600055, 5,
+                 [(0, 4, [], [0, 1]), (ADD, 0, [0, 1], [2]), (_BQ, 0, [2], [2]), (SWELL_CORE, 0, [2], [2]),
+                  (MUL, 0, [1, 2], [1]), (LEVEL, 0, [1], [1]), (_CP, 1, [0], [3]), (_CP, 1, [2], [4]), (MUL, 0, [3, 4], [3]),
+                  (LEVEL, 0, [3], [3]), (_CP, 1, [3], [0]), (0, 8, [0, 1], [])],
+                 [2, 3, 4, 5, 6, 9, 10], None, 1, "Autoswell Stereo", 6, SWELL_CORE, title="Autoswell Key", src_pid=362,
+                 pairs=Pairs(stereo_key(3, 4, 5), {1: ([3, 4], [2])}, 6))
+# NAM_KEY_HORIZON=1: Horizon Gate. The audio goes through a low-pass and a gain; a gain (Sensitivity), two filters and
+# the level meter 0x23a4 run on another copy, and the knob map turns the meter's reading into that low-pass and gain.
+# The stereo one has such a chain per side. Here the key takes the place of that copy, right key -> right chain. The
+# chains come after the output member; SINK ends each. Preset ids: RECLAIM (Red Comp, Tube Comp).
+METER, SINK = 0x23a4, 0
+_HD = lambda a, b: [(LEVEL, 0, [a], [b]), (_BQ, 0, [b], [b]), (_BQ, 0, [b], [b]), (METER, 0, [b], [b]), (SINK, 0, [b], [])]
+HORIZON = Model("HD2_GateHorizonGateMono", "HD2_GateHorizonGateKeyMono", "Horizon Gate Key", "Horizon Gate Key", 430, 300,
+                0x60013c, 2, [(0, 4, [], [0]), (_BQ, 0, [0], [1]), (LEVEL, 0, [1], [1]), (0, 8, [1], [])] + _HD(0, 0),
+                [2, 3, 5, 6, 7, 8], 8, 0, "Horizon Gate", 4, METER, title="Horizon Gate Key", src_pid=597,
+                pairs=Pairs(mono_key(2, 3), {4: ([2], [0])}, 4))
+HORIZON_ST = Model("HD2_GateHorizonGateStereo", "HD2_GateHorizonGateKeyStereo", "Horizon Gate Key Stereo",
+                   "HorizGate Key St", 433, 500, 0x60009f, 4,
+                   [(0, 4, [], [0, 1])] + _HD(1, 2) + [(_BQ, 0, [1], [1]), (LEVEL, 0, [1], [1]), (_BQ, 0, [0], [2]),
+                    (LEVEL, 0, [2], [2]), (_CP, 1, [1], [3]), (0, 8, [2, 3], [])] + _HD(0, 0),
+                   [2, 3, 4, 5, 7, 8, 9, 10, 13, 14, 15, 16], (16, 5), 1, "Horizon Gate Stereo", 4, METER,
+                   title="Horizon Gate Key", src_pid=598,
+                   pairs=Pairs(stereo_key(4, 5, 6), {1: ([5], [2]), 12: ([4], [0])}, 7))
 # the mono model's names, as before the per-model refactor (tests, stage_main)
 SRC_MODEL, NAME, DISPLAY, SHORT, MODEL_PID = MONO.src, MONO.name, MONO.display, MONO.short, MONO.pid
 SRC_COST, GATE, GATE_TYPES, GATE_KINDS = MONO.src_cost, MONO.comp, MONO.types, MONO.kinds
@@ -238,6 +317,7 @@ class Layout:
         assert listen or not pairs, "the two-sided key builds on Key Listen: NAM_KEY_PAIRS=1 needs NAM_KEY_LISTEN=1"
         self.kf, self.listen, self.out, self.model, self.pairs = kf, listen, out, model, pairs
         self.tap = kt if pairs else it
+        assert pairs or model.src_pid is None, f"{model.display} takes the two-sided key only (NAM_KEY_PAIRS=1)"
         self.lx = klo if out else kl                   # the Entry 2 part: ListenRead, or ListenOut and its control
         ns = model.n_src
         self.key_slot, self.listen_slot = ns + 1, ns + 4
@@ -279,7 +359,10 @@ class Layout:
 
 LAY = Layout(KEY_FILTERS, KEY_LISTEN, KEY_LISTEN_OUT, pairs=KEY_PAIRS)
 MODELS = [MONO] + [STEREO] * KEY_STEREO + [NOISE] * KEY_NOISE + [NOISE_ST] * (KEY_NOISE and KEY_STEREO) + \
-    [COMP] * KEY_COMP + [COMP_ST] * (KEY_COMP and KEY_STEREO)                                     # the folder's order
+    [COMP] * KEY_COMP + [COMP_ST] * (KEY_COMP and KEY_STEREO) + \
+    [m for m in ENVF if KEY_ENVF and (KEY_STEREO or not m.folder)] + \
+    [SWELL] * KEY_SWELL + [SWELL_ST] * (KEY_SWELL and KEY_STEREO) + \
+    [HORIZON] * KEY_HORIZON + [HORIZON_ST] * (KEY_HORIZON and KEY_STEREO)                         # the folders' order
 LAYS = [LAY] + [Layout(KEY_FILTERS, KEY_LISTEN, KEY_LISTEN_OUT, m, KEY_PAIRS) for m in MODELS[1:]]
 COST = LAY.cost
 SLOT_MOVE = LAY.slot_move
@@ -549,9 +632,10 @@ def add_block_pairs(b0, nb, lay):
 def walk(b0, comp, key=None, ports=()):
     """What a composite computes, as text: each member in order on its buffers. A member with an enable runs when its
     root port says so (ports: the ones that are 1). key: the taps' signal, or {"L": left tap's, "R": right tap's}
-    (None = Self: the buffers stay). Two equal signals mix to that signal. -> ([outputs], what ListenWrite reads)."""
+    (None = Self: the buffers stay). Two equal signals mix to that signal. -> ([outputs], what ListenWrite reads); a
+    member that only reads (Horizon Gate's: the end of a level meter's chain) adds what it reads to the outputs."""
     key = key if isinstance(key, dict) else {"L": key, "R": key}
-    buf, out, heard = {}, None, None
+    buf, out, ends, heard = {}, None, [], None
     names = {ABS: "abs", MAX: "max", BIQUAD: "eq", SUM: "mix", COMP_CORE: "comp", LEVEL: "level"}
     side = {i: s for s, i in kt.IDS.items()}
     for r in gl.table(b0, comp):
@@ -564,6 +648,8 @@ def walk(b0, comp, key=None, ports=()):
             buf.update(zip(o, "LR"))
         elif r[4] == 8:
             out = [buf[k] for k in i]
+        elif not o and r[6] == SINK:
+            ends.append(buf[i[0]])
         elif r[6] in side:
             buf[o[0]] = key[side[r[6]]] or buf[o[0]]
         elif r[6] == kl.LW_ID:
@@ -573,7 +659,7 @@ def walk(b0, comp, key=None, ports=()):
             same = r[6] == SUM and len(set(a)) == 1
             assert r[6] or len(a) == 1
             buf[o[0]] = f"{names.get(r[6], hex(r[6]))}({','.join(a)})" if r[6] and not same else a[0]
-    return out, heard
+    return out + ends, heard
 
 
 def verify_pairs(b0, nb, comp, lay):
@@ -727,8 +813,9 @@ def key_blob(words, comp, lay=LAY):
     nodes, edges = gl.map_tables(pm)
     writers = [k for k, nd in enumerate(nodes) if nd[3] == WRITE_OP]
     readers = [k for k, nd in enumerate(nodes) if nd[3] == READ_OP]     # op 2: {1, path, ...}, the core's meter
-    assert len(readers) == 1 and x.value(pm[nodes[readers[0]][0] + 1]) == [m.meter], "the op 2 node does not read the core"
-    assert sorted(x.map_refs) == sorted([nodes[k][0] for k in writers] + [nodes[readers[0]][0] + 1]), \
+    assert [x.value(pm[nodes[k][0] + 1]) for k in readers] == [[p] for p in m.meters], \
+        "the op 2 node does not read the core"
+    assert sorted(x.map_refs) == sorted([nodes[k][0] for k in writers] + [nodes[k][0] + 1 for k in readers]), \
         "a map ref that is neither a writer's path nor the op 2 node's"
     for k in x.map_refs:
         pm[k] = remap(pm[k])
@@ -869,7 +956,7 @@ def verify_key_blob(old_words, new_words, nb0, comp, lay=LAY):
         [([SLOT_MOVE.get(old.value(a)[0], old.value(a)[0])], old.value(b)) for a, b in old.sub] + \
         [([p], [ns0 + 1 + j]) for j, p in enumerate(added)]
     rd = [(v(new.pm[nd[0] + 1])) for nd in gl.map_tables(new.pm)[0] if nd[3] == READ_OP]
-    assert rd == [[SLOT_MOVE[m.meter]]], "the op 2 node (gain-reduction meter) does not read the core"
+    assert rd == [[SLOT_MOVE[p]] for p in m.meters], "the op 2 node (gain-reduction meter) does not read the core"
     pm = new.pm
     D = [pm[pm[6] + 4 * k: pm[6] + 4 * k + 4] for k in range(pm[21])]
     assert sorted(r[2] for r in D) == list(range(1, lay.n_par + 1)), "slot map"
@@ -1054,6 +1141,37 @@ def item_name(mod):
     return mod.picker if KEY_TITLE else mod.display
 
 
+def folders(lays=LAYS):
+    """[(browser category, its layouts)], in the order the categories first come. Each category's 4th folder, free in
+    stock, gets FOLDER's name."""
+    cats = list(dict.fromkeys(x.model.cat for x in lays))
+    return [(c, [x for x in lays if x.model.cat == c]) for c in cats]
+
+
+def extra_table_bytes(lays=LAYS):
+    """The room the models after the first six (src_pid) take in the tables (Table 1 12, Table 2 44, item 48 bytes each,
+    less the Table 1 row of the stock model whose id each takes): with them the tables need NAM_TABLES_SDRAM=1."""
+    return sum(104 - 12 * (x.model.pid in RECLAIM) for x in lays if x.model.src_pid)
+
+
+def names_in(im, smain, mod):
+    """(item name, short name, title) of a model in this image. With real-gear names (NAM_NAMES) the stock model's menu
+    item has another name than stock ("Mu-Tron III" for Mutant Filter): then ours follow it."""
+    item, short, title = item_name(mod), mod.short, mod.title
+    if mod.src_pid is None:
+        return item, short, title
+    idx, stock = 4 * mod.cat + mod.folder, mod.title[:-len(" Key")]
+    lp, lc = im.u32(smain.BLIST_PTR_TAB + 4 * idx), im.u32(smain.BLIST_CNT_TAB + 4 * idx)
+    (it_,) = [x for x in (im.rd(lp + 48 * k, 48) for k in range(lc)) if struct.unpack_from('<H', x, 12)[0] == mod.src_pid]
+    real = it_[14:40].split(b'\0')[0].decode('latin1').split(" (")[0]      # (less NAM_COST_LABELS' " (3%)")
+    if real == stock:
+        return item, short, title
+    assert item.startswith(stock)
+    short = real + " Key" + (" St" if mod.folder and len(real) <= 9 else "")
+    assert len(short) <= 16 and len(real + item[len(stock):]) <= 25, f"'{real}' leaves no room for Key"
+    return real + item[len(stock):], short, real + " Key"
+
+
 def reclaimed(im, smain, db, rows, lays=LAYS):
     """The preset ids of RECLAIM that these layouts use, each checked: stock 3.80.0's Table 1 gives it to the model
     RECLAIM names, and only a Legacy folder shows that model. Their items leave those browser lists, in place (the
@@ -1083,19 +1201,20 @@ def reclaimed(im, smain, db, rows, lays=LAYS):
 
 
 def e0_rows(im, smain, db, free, taken, lays=LAYS):
-    """The Sidechain/Key models' Table 1 and Table 2 rows (in layout order) and the new folder holding their items:
-    (t1 rows, t2 rows, (list index, count, items), (category, folder index, name bytes), log). Each row and item
+    """The Sidechain/Key models' Table 1 and Table 2 rows (in layout order) and the new folders holding their items, one
+    per category: (t1 rows, t2 rows, [(list index, count, items)], [(category, folder index, name bytes)], log). Each row and item
     is a copy of its stock model's (Table 2's keeps the stereo bit, word 20 bit 16). Called by stage_main.tables()
     when NAM_SIDECHAIN=1."""
     tab1 = im.u32(smain.TAB1_BASE_PTRS[0])
     rows = [struct.unpack('<IHHI', im.rd(tab1 + 12 * i, 12)) for i in range(823)]
     tab2 = im.u32(smain.TAB2_BASE_PTR)
-    cat, fname = FOLDER
-    t1, t2, items, log = b"", b"", b"", []
+    fname = FOLDER[1]
+    t1, t2, items, log = b"", b"", {}, []
     pids = [lay.model.pid for lay in lays]
     assert len(set(pids)) == len(pids)
     for lay in lays:
         mod = lay.model
+        cat, (iname, short, _) = mod.cat, names_in(im, smain, mod)
         g_ni = pa.find_model(db, mod.src)['words'][2]
         k = pa.find_model(db, mod.name)
         assert k['name'] == mod.name, "run stage_sidechain first"
@@ -1109,7 +1228,7 @@ def e0_rows(im, smain, db, free, taken, lays=LAYS):
         (row,) = [bytearray(im.rd(tab2 + 44 * i, 44)) for i in range(823) if im.u32(tab2 + 44 * i) == g_ni]
         assert struct.unpack_from('<3I', row, 24) == (mod.n_src,) * 3
         struct.pack_into('<I', row, 0, ni)
-        row[4:20] = mod.short.encode('latin1')[:16].ljust(16, b'\0')
+        row[4:20] = short.encode('latin1')[:16].ljust(16, b'\0')
         struct.pack_into('<3I', row, 24, n_par, n_par, n_par)
         t2 += bytes(row)
         idx = 4 * cat + mod.folder                     # the stock model's folder: its browser item
@@ -1118,17 +1237,21 @@ def e0_rows(im, smain, db, free, taken, lays=LAYS):
         bt, _, ci, u12 = struct.unpack_from('<IIiH', item, 0)
         assert ci == -1 and u12 == g1[1] and struct.unpack_from('<2I', item, 40) == (1, 0)
         struct.pack_into('<IIiH', item, 0, bt, ni, ci, pid)
-        item[14:40] = item_name(mod).encode('latin1')[:25].ljust(26, b'\0')
-        items += bytes(item)
+        item[14:40] = iname.encode('latin1')[:25].ljust(26, b'\0')
+        items[cat] = items.get(cat, b"") + bytes(item)
         log.append(f"sidechain: Table 1 row: {mod.display} preset id {pid}, DSP cost {lay.cost} ({mod.src} "
-                   f"{mod.src_cost}); Table 2 row ({n_par} parameters) '{mod.short}', word 20 {struct.unpack_from('<I', row, 20)[0]:#x}")
-    nsub = im.u32(smain.SUBCAT_CNT + 4 * cat)
-    assert nsub == 3 and not im.u32(smain.BLIST_PTR_TAB + 4 * (4 * cat + nsub)), "Dynamics' 4th folder is taken"
-    assert not any(im.rd(smain.SUBCAT_NAMES + 104 * cat + 26 * nsub, 26))
+                   f"{mod.src_cost}); Table 2 row ({n_par} parameters) '{short}', word 20 {struct.unpack_from('<I', row, 20)[0]:#x}")
     fb = fname.encode('latin1')[:25].ljust(26, b'\0')
-    n = len(lays)
-    log[-1] += f"; new folder '{fname}' = subcategory {nsub} of category {cat}, {n} item{'s' if n > 1 else ''}"
-    return t1, t2, (4 * cat + nsub, n, items), (cat, nsub, fb), log
+    lists, subs = [], []
+    for cat, own in folders(lays):
+        nsub = im.u32(smain.SUBCAT_CNT + 4 * cat)
+        assert nsub == 3 and not im.u32(smain.BLIST_PTR_TAB + 4 * (4 * cat + nsub)), f"category {cat}'s 4th folder is taken"
+        assert not any(im.rd(smain.SUBCAT_NAMES + 104 * cat + 26 * nsub, 26))
+        n = len(own)
+        log[-1] += f"; new folder '{fname}' = subcategory {nsub} of category {cat}, {n} item{'s' if n > 1 else ''}"
+        lists.append((4 * cat + nsub, n, items[cat]))
+        subs.append((cat, nsub, fb))
+    return t1, t2, lists, subs, log
 
 
 def check_e0(im, smain, nis, lays=LAYS):
@@ -1136,7 +1259,7 @@ def check_e0(im, smain, nis, lays=LAYS):
     indexes (or one, for one layout)."""
     nis = [nis] if isinstance(nis, int) else list(nis)
     assert len(nis) == len(lays)
-    cat, fname = FOLDER
+    fname = FOLDER[1]
     tab1 = im.u32(smain.TAB1_BASE_PTRS[0])
     n1 = smain.pa._decode_thumb_movw(im.rd(smain.TAB1_CNT_INSN, 4))[1]
     rows = [struct.unpack('<IHHI', im.rd(tab1 + 12 * i, 12)) for i in range(n1)]
@@ -1148,21 +1271,23 @@ def check_e0(im, smain, nis, lays=LAYS):
         assert [r for r in rows if r[0] == ni] == [(ni, pid, 0, lay.cost)] and [r[1] for r in rows].count(pid) == 1
         assert t2.count(ni) == 1
         row = im.rd(tab2 + 44 * t2.index(ni), 44)
-        assert row[4:20].split(b'\0')[0] == lay.model.short.encode()
+        assert row[4:20].split(b'\0')[0] == names_in(im, smain, lay.model)[1].encode()
     pid_of = {r[0]: r[1] for r in rows}
     for idx in range(pa.E0_BLIST_SLOTS):               # every menu item's model has its Table 1 row (RECLAIM's have none)
         lp, lc = im.u32(smain.BLIST_PTR_TAB + 4 * idx), im.u32(smain.BLIST_CNT_TAB + 4 * idx)
         for k in range(lc if lp else 0):
             _, ni, ci, u12 = struct.unpack_from('<IIiH', im.rd(lp + 48 * k, 48))
             assert ni in pid_of and (ci != -1 or pid_of[ni] == u12), f"list ({idx // 4},{idx % 4}) item {k}: model {ni:#x}"
-    assert im.u32(smain.SUBCAT_CNT + 4 * cat) == 4
-    assert im.rd(smain.SUBCAT_NAMES + 104 * cat + 26 * 3, 26).split(b'\0')[0] == fname.encode()
-    lp, lc = im.u32(smain.BLIST_PTR_TAB + 4 * (4 * cat + 3)), im.u32(smain.BLIST_CNT_TAB + 4 * (4 * cat + 3))
-    assert lc == len(lays)
-    assert [struct.unpack_from('<IIiH', im.rd(lp + 48 * j, 48), 0)[1:] for j in range(lc)] == \
-        [(ni, -1, lay.model.pid) for ni, lay in zip(nis, lays)]
-    assert all(im.rd(lp + 48 * j + 14, 26).startswith(item_name(lay.model).encode())     # (NAM_COST_LABELS adds a cost)
-               for j, lay in enumerate(lays))
+    ni_of = dict(zip((x.model.name for x in lays), nis))
+    for cat, own in folders(lays):
+        assert im.u32(smain.SUBCAT_CNT + 4 * cat) == 4
+        assert im.rd(smain.SUBCAT_NAMES + 104 * cat + 26 * 3, 26).split(b'\0')[0] == fname.encode()
+        lp, lc = im.u32(smain.BLIST_PTR_TAB + 4 * (4 * cat + 3)), im.u32(smain.BLIST_CNT_TAB + 4 * (4 * cat + 3))
+        assert lc == len(own)
+        assert [struct.unpack_from('<IIiH', im.rd(lp + 48 * j, 48), 0)[1:] for j in range(lc)] == \
+            [(ni_of[x.model.name], -1, x.model.pid) for x in own]
+        assert all(im.rd(lp + 48 * j + 14, 26).startswith(names_in(im, smain, x.model)[0].encode())
+                   for j, x in enumerate(own))                                               # (NAM_COST_LABELS adds a cost)
 
 
 # ---------------------------------------------------------------- the stage
@@ -1360,6 +1485,8 @@ def main():
     assert KEY_FILTERS or not KEY_LISTEN, "NAM_KEY_LISTEN=1 needs NAM_KEY_FILTERS=1"
     assert KEY_LISTEN or not KEY_LISTEN_OUT, "NAM_KEY_LISTEN_OUT=1 needs NAM_KEY_LISTEN=1"
     assert KEY_LISTEN or not KEY_PAIRS, "NAM_KEY_PAIRS=1 needs NAM_KEY_LISTEN=1"
+    assert KEY_PAIRS or not (KEY_ENVF or KEY_SWELL or KEY_HORIZON), \
+        "NAM_KEY_ENVF, NAM_KEY_SWELL and NAM_KEY_HORIZON need NAM_KEY_PAIRS=1"
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if "--check" in sys.argv:
         print(check_image(args[0]))

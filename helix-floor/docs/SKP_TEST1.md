@@ -1,6 +1,7 @@
 # SKP1: stereo keys and the new Key list (`NAM_KEY_PAIRS=1`)
 
-Status: **built offline, not flashed.** Tag code SKP. Replaces DCK1 in the queue (Deluxe Comp Key is in this build). Test NGK1 first.
+Status: **passed on the unit 2026-12-25** in the other session's build (MD5 `f5856d01`: this branch at 15b5c22 merged as
+6f41a12, with Headphones Monitor, Key Listen Output and `NAM_TABLES_SDRAM=1`). My own build `2a595f7a` was not flashed. Tag code SKP. Replaces DCK1 in the queue (Deluxe Comp Key is in this build). Test NGK1 first.
 
 ## What changed
 
@@ -39,6 +40,21 @@ Status: **built offline, not flashed.** Tag code SKP. Replaces DCK1 in the queue
 - Each of the six blocks, followed through its finished graph (`test_pair_signal_paths`): what the detector and Key
   Listen hear for a pair, a single source and Self; with Self the audio path is the stock block's.
 - The stock mix gives the exact half sum when it writes over its first input (simulator).
+
+## Result (2026-12-25, flashed 03:09 to 03:28 UTC; reported by the session that runs the unit)
+
+- Unit checks: 26 pass, 2 skipped. All 14 Key names on the screen, titles, stereo icon, Clear Listen, Key Listen on one block at
+  a time (Hard Gate with Noise Gate and with Deluxe Comp, across paths).
+- Audio checks: 15 of 15. Hard Gate opens on either half of all six pairs and on nothing else; Hard Gate Stereo and both Noise
+  Gates the same on USB 3-4.
+- Deluxe Comp (Threshold -40 dB, 6:1, a -20 dBFS tone): Guitar turns Aux down by 22 dB, mono and stereo. One half of USB 3-4
+  alone: 10.3 dB mono, 15.3 dB stereo, the same for either half. That fits the mix at -6 dB each (mono) and the louder of the
+  two (stereo).
+- On Return 1-2 the right half ducks 3 dB more than the left. Not explained. The USB halves are equal, and in the simulator the
+  taps read both Returns exactly as the stock readers do, so the rig's input levels are the likely cause. To settle it: swap the
+  two cables.
+- Not checked: Self against the stock blocks, Low Cut / High Cut, both halves playing at once, how Key Listen sounds with a
+  pair, save / reload / power cycle, snapshots, Dynamics -> Legacy without the two Vetta models, path 2.
 
 ## Checks on the unit
 
