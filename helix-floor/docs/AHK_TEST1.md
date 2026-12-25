@@ -2,7 +2,8 @@
 
 **The MD5s below are from before the wah fix; don't use those builds.** New ones: `LISTEN_FIX_2026-12-25.md`.
 
-Status: **built offline, not flashed.** The owner's order 2026-12-25: after the three filters, Autoswell, then Horizon
+Status: **Autoswell and Horizon Gate passed on the unit 2026-12-25**, in the other session's builds ASK2 (`62792291`) and HZK2
+(`9c53e86f`), see `LISTEN_FIX_2026-12-25.md`. AHK1, all in one, was not flashed. The owner's order 2026-12-25: after the three filters, Autoswell, then Horizon
 Gate. Two flags, either works alone. Three builds, all on SKP1 (test that first) with `NAM_TABLES_SDRAM=1`:
 
 | Tag | Flags | MD5 | DSP graph data |

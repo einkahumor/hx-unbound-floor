@@ -1482,3 +1482,77 @@ def test_a_word_outside_is_refused(stock):
         else:
             with pytest.raises(AssertionError):
                 sc.check_only_ours(e2, new, code, {})
+
+
+# ---------------------------------------------------------------- NAM_KEY_CUT_OFF (docs/KCO_TEST1.md)
+CO_MODELS = [sc.MONO, sc.STEREO, sc.NOISE, sc.NOISE_ST, sc.COMP, sc.COMP_ST] + sc.ENVF + AH_MODELS + RK_MODELS
+
+
+def test_cuts_leave_the_graph_at_off(stock):
+    """All 24 key blocks: with both cuts Off and Key = Self the graph computes exactly the stock block's sound; a cut's port
+    turns on its own filters, on every side, and nothing else. Without the flag the graphs are the old ones."""
+    import graph_lib as gl
+    import patch_amp as pa
+    _, w, b0, db = ef_parts(stock)
+    assert len(CO_MODELS) == 24
+    sc.verify_donor_off(gl.blob(w, pa.find_model(db, sc.EQ_DONOR)['blob_index']))
+    lays = [sc.Layout(True, True, True, m, True, True) for m in CO_MODELS]
+    nb, comps = sc.add_composites(b0, lays)
+    old_lays = [sc.Layout(True, True, True, m, True) for m in CO_MODELS]
+    ob, old_comps = sc.add_composites(b0, old_lays)
+    for lay, comp, before, old_comp in zip(lays, comps, old_lays, old_comps):
+        m, (low, high) = lay.model, lay.cut_ports
+        sc.verify_pairs(b0, nb, comp, lay)
+        assert (lay.port, low, high) == (m.ports, m.ports + 1, m.ports + 2) and before.cut_ports == []
+        assert (lay.cost, lay.types, lay.n_par) == (before.cost, before.types, before.n_par)
+        own = set(range(m.ports))                                  # (the stock block's own ports: Autoswell's switch it out)
+        for on in (set(), own):
+            assert sc.walk(nb, comp, None, on)[0] == sc.walk(b0, m.comp, None, on)[0], m.name    # Off: no filter more
+        key = {"L": "kL", "R": "kR"}
+        both = sc.walk(nb, comp, key, own | {low, high})
+        assert both == sc.walk(ob, old_comp, key, own), m.name                     # both on: as it was
+        none, one = sc.walk(nb, comp, key, own), sc.walk(nb, comp, key, own | {low})
+        added = [sum(s.count("eq(") for s in x) - sum(s.count("eq(") for s in none[0]) for x in (one[0], both[0])]
+        assert 0 < added[0] * 2 == added[1], m.name
+        r = [x for x in gl.table(nb, comp) if x[1] and sc.port_of(nb, x) >> 1 in (low, high)]
+        assert [(x[0] + 1, sc.port_of(nb, x)) for x in r] == sorted(
+            (p, 2 * port) for ps, port in zip(lay.filter_paths, (low, high)) for p in ps)
+        assert {x[6] for x in r} == {sc.BIQUAD}
+
+
+def test_cut_ports_hang_on_their_knobs(stock):
+    """Each model blob's new nodes: the cut's knob -> the donor's comparisons -> the cut's root port, Off by default, and
+    otherwise the old blob's writers. A wrong number, op or knob is refused."""
+    import graph_lib as gl
+    import model_blob as mb
+    import patch_amp as pa
+    _, w, b0, db = ef_parts(stock)
+    on = {64: lambda a, b: a > b, 68: lambda a, b: a == b, 88: lambda a, b: a or b, 78: lambda a: not a}
+    for m in CO_MODELS:
+        old = gl.blob(w, pa.find_model(db, m.src)['blob_index'])
+        lay = sc.Layout(True, True, True, m, True, True)
+        x = mb.Blob.load(sc.key_blob(old, m.comp, lay))
+        assert not mb.stock_rules(x)
+        sc.verify_cut_off(x, lay)
+        got = sc.writers_of(x)
+        cut = [g for g in got if g[0] == [0] and g[1] in lay.cut_ports and g[2] == 0]
+        assert [(g[1], g[3]) for g in cut] == [(lay.cut_ports[0], [88]), (lay.cut_ports[1], [78])], m.name
+        plain = sc.writers_of(mb.Blob.load(sc.key_blob(old, m.comp, sc.Layout(True, True, True, m, True))))
+        assert [g for g in got if g not in cut] == plain, m.name
+        assert [(x.value(r[2]), r[3]) for r in x.pins if x.value(r[0]) == [0] and r[3] == 2 and r[1] in lay.cut_ports] == [([0], 2)] * 2
+        nodes, _ = gl.map_tables(x.pm)
+        k = next(nd for nd in nodes if nd[3] == 64 and x.pm[nd[0]] == sc.F(20.0) and nd[2] >= len(nodes) - 14)
+        keep, x.pm[k[0]] = x.pm[k[0]], sc.F(25.0)
+        with pytest.raises(AssertionError):
+            sc.verify_cut_off(x, lay)
+        x.pm[k[0]] = keep
+        sc.verify_cut_off(x, lay)
+    # what the nodes say (64 >, 68 =, 88 or, 78 not: read from the donor, whose cuts are Off at 19.9 and 20100)
+    for (tests, join), off, runs in ((sc.CUT_ON[0], 19.9, (20.0, 20.1, 1000.0)), (sc.CUT_ON[1], 20100.0, (20000.0, 19999.0, 1000.0))):
+        says = lambda v: on[join](*[on[op](v, c) for op, c in tests])
+        assert not says(off) and all(says(v) for v in runs)
+
+
+def test_cut_off_needs_pairs():
+    with pytest.raises(AssertionError):
+        sc.Layout(True, True, True, sc.MONO, False, True)

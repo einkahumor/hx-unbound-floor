@@ -64,7 +64,21 @@ The other session's results. **The wahs and the delays it tried work, measured b
 - Filter > Legacy starts with Q Filter and ends with Comet Trails; both load.
 - The other session found the delay fault in the old files with its own script (`primitive_audit.py`, in its branch): one word at
   0x8d3d6 differs from the base build in SKP1 and EFK1, and no longer in the fixed files.
-- The queue is halted. Next when it resumes: Key Listen by sound on SKP2, then ASK2, HZK2 and EFK2.
+- Key Listen by sound: passed, by the other session's own notes.
+
+## ASK2, HZK2, EFK2 (2026-12-25, the other session's results)
+
+- **ASK2 passed:** 28 unit checks, 6 skipped; Autoswell Key 8 of 8 by sound.
+- **HZK2 passed:** 28 unit checks, 6 skipped; Horizon Gate Key by sound. One side of USB 3-4 alone opens the mono one 6 dB less,
+  as designed.
+- **EFK2: the keys work, with two findings.** 30 unit checks passed, 4 skipped; the key moves all six filters; Mystery with Key = Self
+  matched stock.
+  1. Mutant and Autofilter Key with Key = Self differ from stock on noise with very low lows. Cause found and fixed: `KCO_TEST1.md`.
+  2. **The Floor hung at about 08:20 UTC.** USB control stopped answering and all outputs went silent while a check loaded an empty
+     path; minutes earlier the USB session had dropped once and come back. The cause is not known. `FINDINGS.md` has the
+     same signs twice, 2026-11-09 and 2026-11-11: both while presets were changed over USB, on builds without any sidechain block,
+     never explained, and not seen again in a 2-hour soak. So EFK2 is neither cleared nor shown guilty.
+     To find out: after a power cycle, load and clear a path many times with the stock Mutant Filter, then with Mutant Filter Key.
 
 ## Check on the unit
 

@@ -71,6 +71,7 @@ KEY_ROCHESTER = os.environ.get("NAM_KEY_ROCHESTER") == "1"     # + Rochester Com
 KEY_KINKY = os.environ.get("NAM_KEY_KINKY") == "1"     # + Kinky Comp (docs/RKK_TEST1.md)
 KEY_STUDIO = os.environ.get("NAM_KEY_STUDIO") == "1"     # + LA Studio Comp (docs/LRS_TEST1.md)
 KEY_SQUEEZE = os.environ.get("NAM_KEY_SQUEEZE") == "1"     # + Red Squeeze (docs/LRS_TEST1.md)
+KEY_CUT_OFF = os.environ.get("NAM_KEY_CUT_OFF") == "1"     # the key's cuts leave the graph at Off (docs/KCO_TEST1.md)
 KEY_TITLE = os.environ.get("NAM_KEY_TITLE") == "1"     # picker names Model.picker; title / icon: key_title_arm.py (HGT1)
 FOLDER = (3, "Sidechain" if KEY_TITLE else "Sidechain/Key")   # category 3 = Dynamics (Mono, Stereo, Legacy): its 4th
 #                                              folder (NAM_KEY_TITLE, HGT1: "Sidechain", owner 2026-12-16)
@@ -410,6 +411,32 @@ F = lambda x: struct.unpack('<I', struct.pack('<f', x))[0]
 # donor's, unchanged: "Low Cut" / "High Cut" (short "Hi Cut"). The Entry 4 names stay, so presets keep their values.
 FILTERS = ((4, 4, 19.9, 7, "KeyLowCut", "LowCut"),
            (5, 3, 20100.0, 8, "KeyHighCut", "HighCut"))
+# NAM_KEY_CUT_OFF=1: a cut's biquads run only while the knob isn't Off, each cut on its own root port, as in the donor.
+# Without it they always run, at 19.9 Hz and 20.1 kHz: Key = Self then differs from stock below 100 Hz, and an envelope
+# filter moves with that (measured on the unit, 2026-12-25). The donor's comparisons, node for node (verify_donor_off):
+# per cut, [(op, its number, None = none)] fed by the knob, and the op that takes them and feeds the port's writer.
+CUT_ON = (([(68, 20.0), (64, 20.0)], 88), ([(64, 20000.0)], 78))
+CMP_NODE, JOIN_NODE = [1, 3, 1, 1, 0, 0], [1, 1, 0, 0, 0, 0]       # (a node's words after its op)
+PORT_NODE = [WRITE_OP, 0, 3, 3, 3, 0, 0]
+
+
+def verify_donor_off(words):
+    """CUT_ON is what the stock Low and High Cut block's blob holds: knob -> comparisons -> join -> root ports 0, 1 (Low
+    Cut's two biquads) and 3, 4 (High Cut's), all on while the port is 1."""
+    x = mb.Blob.load(words)
+    nodes, edges = gl.map_tables(x.pm)
+    pm = x.pm
+    slot = {r[0]: r[2] for r in (pm[pm[6] + 4 * k: pm[6] + 4 * k + 4] for k in range(pm[21]))}
+    for j, (tests, join) in enumerate(CUT_ON):
+        (n,) = [k for k, nd in enumerate(nodes) if nd[3] == join]
+        assert nodes[n][4:] == JOIN_NODE
+        src = sorted((e[3], e[0]) for e in edges if e[1] == n)
+        assert [(nodes[s][3], pm[nodes[s][0]]) for _, s in src] == [(op, F(v)) for op, v in tests]
+        for a, s in src:
+            assert nodes[s][4:] == CMP_NODE and [slot[e[0]] for e in edges if e[1] == s] == [j + 1], "not the cut's knob"
+        outs = [nodes[e[1]] for e in edges if e[0] == n]
+        assert all(o[3:] == PORT_NODE and x.value(pm[o[0]]) == [0] and pm[o[0] + 2] == 0 for o in outs)
+        assert sorted(pm[o[0] + 1] for o in outs) == [[0, 1], [3, 4]][j]
 
 
 class Layout:
@@ -420,7 +447,7 @@ class Layout:
     ListenWrite, the stock 1 .. last without front.drop. plan = that list: a stock member's number, or a name.
     pairs (NAM_KEY_PAIRS, needs Key Listen): Pairs' members instead; plan = stock numbers and Steps.
     tap_paths, filter_paths: the paths of the taps, and of the filters each cut knob sets."""
-    def __init__(self, kf, listen=False, out=False, model=MONO, pairs=False):
+    def __init__(self, kf, listen=False, out=False, model=MONO, pairs=False, off=False):
         assert kf or not listen, "Key Listen builds on the key filters (Listen = value 8)"
         assert listen or not out, "Listen Output builds on Key Listen: NAM_KEY_LISTEN_OUT=1 needs NAM_KEY_LISTEN=1"
         assert listen or not pairs, "the two-sided key builds on Key Listen: NAM_KEY_PAIRS=1 needs NAM_KEY_LISTEN=1"
@@ -450,6 +477,8 @@ class Layout:
         #                                                                                   path = member + 1)
         self.dropped = {k + 1 for k, j in enumerate(self.member_move) if j is None}
         self.port = model.ports                        # Key Listen's root port: the first free one
+        assert pairs or not off, "NAM_KEY_CUT_OFF=1 needs NAM_KEY_PAIRS=1"
+        self.cut_ports = [model.ports + 1 + j for j in range(n)] if off else []      # then one per cut
         self.core_paths = [self.slot_move.get(k + 1, k + 1) for k, x in enumerate(t) if x == model.core]
         self.level_paths = [self.slot_move.get(k + 1, k + 1) for k, x in enumerate(t) if x == model.level]
         self.core_path, self.level_path = self.core_paths[0], self.level_paths[0]
@@ -468,7 +497,7 @@ class Layout:
         self.n_par = ns + 1 + n + nl
 
 
-LAY = Layout(KEY_FILTERS, KEY_LISTEN, KEY_LISTEN_OUT, pairs=KEY_PAIRS)
+LAY = Layout(KEY_FILTERS, KEY_LISTEN, KEY_LISTEN_OUT, pairs=KEY_PAIRS, off=KEY_CUT_OFF)
 MODELS = [MONO] + [STEREO] * KEY_STEREO + [NOISE] * KEY_NOISE + [NOISE_ST] * (KEY_NOISE and KEY_STEREO) + \
     [COMP] * KEY_COMP + [COMP_ST] * (KEY_COMP and KEY_STEREO) + \
     [m for m in ENVF if KEY_ENVF and (KEY_STEREO or not m.folder)] + \
@@ -478,7 +507,7 @@ MODELS = [MONO] + [STEREO] * KEY_STEREO + [NOISE] * KEY_NOISE + [NOISE_ST] * (KE
     [KINKY] * KEY_KINKY + [KINKY_ST] * (KEY_KINKY and KEY_STEREO) + \
     [STUDIO] * KEY_STUDIO + [STUDIO_ST] * (KEY_STUDIO and KEY_STEREO) + \
     [SQUEEZE] * KEY_SQUEEZE + [SQUEEZE_ST] * (KEY_SQUEEZE and KEY_STEREO)                         # the folders' order
-LAYS = [LAY] + [Layout(KEY_FILTERS, KEY_LISTEN, KEY_LISTEN_OUT, m, KEY_PAIRS) for m in MODELS[1:]]
+LAYS = [LAY] + [Layout(KEY_FILTERS, KEY_LISTEN, KEY_LISTEN_OUT, m, KEY_PAIRS, KEY_CUT_OFF) for m in MODELS[1:]]
 COST = LAY.cost
 SLOT_MOVE = LAY.slot_move
 N_STOCK_BLOBS = 863                            # Floor 3.80.0: blobs 0..862 (stage_model.N_MODELS)
@@ -756,21 +785,22 @@ def add_block(b0, nb, lay):
 
 
 def step_member(b0, lay, s):
-    """A Step's record from its stock template, without its lists: (record, init list, on only while Key Listen is)."""
+    """A Step's record from its stock template, without its lists: (record, init list, the root port that turns it on, None = it always
+    runs)."""
     if s.what == "cp":                                 # Hard Gate Mono's self copy
-        return list(gl.table(b0, MONO.comp)[1]), [], False
+        return list(gl.table(b0, MONO.comp)[1]), [], None
     if s.what in ("mix", "lmix"):                      # Hard Gate Stereo's L + R sum: its init list holds the gains
         r = list(gl.table(b0, STEREO.comp)[1])
         assert r[6] == SUM and gl.init_list(b0, r) == [1, F(-6.0), 2, F(-6.0)]
-        return r, [1, F(s.gain), 2, F(s.gain)], s.what == "lmix"
+        return r, [1, F(s.gain), 2, F(s.gain)], lay.port if s.what == "lmix" else None
     if s.what == "tap":                                # (the link receive's shape: no inputs, one output, pid 1)
-        return [0, 0, 0, 0, 0, 0, kt.IDS[s.side], 0, 0, 1, 0, 1, 0, kt.DM_WORDS] + [0] * 6, [1, 0], False
+        return [0, 0, 0, 0, 0, 0, kt.IDS[s.side], 0, 0, 1, 0, 1, 0, kt.DM_WORDS] + [0] * 6, [1, 0], None
     if s.what == "filter":
-        return biquad_template(b0), [], False
+        return biquad_template(b0), [], lay.cut_ports[s.side] if lay.cut_ports else None
     assert s.what == "lw"
     r = stereo_write_template(b0)
     r[6] = kl.LW_ID
-    return r, [1, kl.LBUS], True
+    return r, [1, kl.LBUS], lay.port
 
 
 def delay_records(b, h, g):
@@ -809,14 +839,14 @@ def add_block_pairs(b0, nb, lay):
             if p in m.pairs.rewire:
                 r[8], r[10] = (ref(x) for x in m.pairs.rewire[p])
         else:
-            r, init, listen = step_member(b0, lay, p)
+            r, init, port = step_member(b0, lay, p)
             r[7], r[8], r[9], r[10] = len(p.ins), ref(p.ins), len(p.outs), ref(p.outs)
             r[11], r[12] = len(init) // 2, ref(init)
-            r[1], r[2] = (3, ref([2, ref([2 * lay.port, 0]), 0])) if listen else (0, ref([]))
+            r[1], r[2] = (3, ref([2, ref([2 * port, 0]), 0])) if port is not None else (0, ref([]))
         r[0] = r[5] = k
         members.append(r)
     nb += [x for r in members for x in r] + words + delays
-    return [h[0] + 1, m.pairs.n_buf, len(members), dst, h[4], len(nb) - len(delays), h[6]]
+    return [h[0] + 1 + len(lay.cut_ports), m.pairs.n_buf, len(members), dst, h[4], len(nb) - len(delays), h[6]]
 
 
 def walk(b0, comp, key=None, ports=()):
@@ -855,12 +885,13 @@ def walk(b0, comp, key=None, ports=()):
 def verify_pairs(b0, nb, comp, lay):
     """A Pairs composite: the stock members in order, unchanged but for their place and the rewired buffers; each new
     member its template on its Step's buffers; and with Key = Self the outputs are the stock block's, computed the
-    same way (key filters aside), whatever the root ports say."""
+    same way (key filters aside), whatever the root ports say. NAM_KEY_CUT_OFF: with both cuts Off, exactly stock's."""
     m, pr = lay.model, lay.model.pairs
     old, new = gl.table(b0, m.comp), gl.table(nb, comp)
     ho, hn = gl.header(b0, m.comp)[1], gl.header(nb, comp)[1]
     assert [r[6] for r in new] == lay.types and all(r[0] == r[5] == k for k, r in enumerate(new))
-    assert hn[:3] == [ho[0] + 1, pr.n_buf, len(new)] and lay.port == ho[0] and hn[4] == ho[4] == m.delays and \
+    n_port = ho[0] + 1 + len(lay.cut_ports)
+    assert hn[:3] == [n_port, pr.n_buf, len(new)] and lay.port == ho[0] and hn[4] == ho[4] == m.delays and \
         hn[6] == ho[6], hn
     assert delay_records(nb, hn, new) == delay_records(b0, ho, old), "the delay-line records"
     assert [p for p in lay.plan if isinstance(p, int) and p] == sorted(range(1, len(old))) and not lay.dropped, \
@@ -875,22 +906,23 @@ def verify_pairs(b0, nb, comp, lay):
     for p, r in zip(lay.plan, new):
         io = (gl.io(nb, r, 7), gl.io(nb, r, 9))
         if isinstance(p, int):
-            a, listen = old[p], False
+            a = old[p]
             init, want = gl.init_list(b0, a), pr.rewire.get(p) or (gl.io(b0, a, 7), gl.io(b0, a, 9))
             assert r[1] == a[1] and (not a[1] or port_of(nb, r) == port_of(b0, a)), f"member {p}'s enable"
         else:
-            a, init, listen = step_member(b0, lay, p)
+            a, init, port = step_member(b0, lay, p)
             want = (p.ins, p.outs)
             add = [x + y for x, y in zip(add, a[13:16])]
-            assert r[1] == (3 if listen else 0) and (not listen or port_of(nb, r) == 2 * lay.port), f"{p.what}'s enable"
+            assert r[1] == (0 if port is None else 3) and (port is None or port_of(nb, r) == 2 * port), f"{p.what}'s enable"
         assert io == tuple(want) and gl.init_list(nb, r) == init, f"member {p}: buffers {io}, init list"
         assert [r[c] for c in range(20) if c not in lists] == [a[c] for c in range(20) if c not in lists], f"member {p}"
     assert sums(nb, comp) == [a + b for a, b in zip(sums(b0, m.comp), add)]
-    for n in range(1 << (ho[0] + 1)):
-        ports = {k for k in range(ho[0] + 1) if n >> k & 1}
+    for n in range(1 << n_port):
+        ports = {k for k in range(n_port) if n >> k & 1}
         a, b = walk(b0, m.comp, ports=ports)[0], walk(nb, comp, ports=ports)[0]
         flat = [strip_eq(x) for x in b]
         assert flat == [strip_eq(x) for x in a], f"ports {ports}: Self gives {b}, stock {a}"
+        assert not lay.cut_ports or ports & set(lay.cut_ports) or b == a, f"both cuts Off: Self gives {b}, stock {a}"
 
 
 def strip_eq(s):
@@ -1046,11 +1078,37 @@ def key_blob(words, comp, lay=LAY):
             wi = len(nodes)
             nodes.append([a, 0, wi] + list(wtp[3:]))
             ct.append([i, wi, 0, 0])
+        return i
+
+    def port_data(port):
+        """A writer's data for a root port: {root, port, 0}, the port of the whole block (kind 0)."""
+        at = len(pm)
+        pm.extend([x.array([0]), port, 0])
+        x.map_refs.append(at)
+        x.reloc_order.append(("m", at))
+        return at
+
+    def off_to(i, tests, join, port):
+        """The donor's way out at Off: input node i -> its comparisons -> join -> a writer of the root port."""
+        data = [len(pm) + k for k in range(len(tests))]
+        pm.extend(F(v) for _, v in tests)
+        none = len(pm)                                 # (a node without data points at the next one's, as in the donor)
+        at, k = port_data(port), len(nodes)
+        for n, (op, _) in enumerate(tests):
+            nodes.append([data[n], 0, k + n, op] + CMP_NODE)
+        ct.extend([i, k + n, 0, 0] for n in range(len(tests)))
+        j = k + len(tests)
+        nodes.append([none, 0, j, join] + JOIN_NODE)
+        ct.extend([k + n, j, 0, n] for n in range(len(tests)))
+        nodes.append([at, 0, j + 1] + PORT_NODE)
+        ct.append([j, j + 1, 0, 0])
     knob_to(lay.tap_paths, 1, lay.key_slot, [nodes[0][0], INT_INPUT_OP, 1, 2, 0, 0, 1, 0])   # (nam-lite build 3's Key input)
     if lay.filters:                                    # GK11's knob map: a float input per filter -> its pid 2
         fin = next(nd for nd in nodes if nd[3] == FLOAT_INPUT_OP)
-        for paths, (_, typ, hz, knob, *_) in zip(lay.filter_paths, lay.filters):
-            knob_to(paths, 2, knob, [fin[0]] + list(fin[3:]))        # (pid 2: the frequency, as the EQ's)
+        for j, (paths, (_, typ, hz, knob, *_)) in enumerate(zip(lay.filter_paths, lay.filters)):
+            i = knob_to(paths, 2, knob, [fin[0]] + list(fin[3:]))    # (pid 2: the frequency, as the EQ's)
+            if lay.cut_ports:
+                off_to(i, *CUT_ON[j], lay.cut_ports[j])
     if lay.listen:                                     # GK30's Listen map: an int input on slot 9 -> root port 0
         root_ref = x.array([0])
         data = len(pm)
@@ -1085,6 +1143,7 @@ def key_blob(words, comp, lay=LAY):
         pins.append([root, knob, x.value_array([F(hz)]), 1])
     if lay.listen:                                     # Key Listen = Off, root port 0 = 0 (GK30's defaults)
         pins += [[root, lay.listen_slot, x.value_array([0]), 1], [root, lay.port, x.value_array([0]), 2]]
+    pins += [[root, port, x.value_array([0]), 2] for port in lay.cut_ports]      # (the cuts start at Off)
     for r in pins:
         x.reloc_order.append(("p", len(x.pins)))
         x.pins.append(r)
@@ -1107,8 +1166,28 @@ def writers_of(x):
 def added_writers(lay):
     """The writers key_blob adds, as writers_of gives them: the Key's (one per tap), the cuts', Key Listen's."""
     out = [([p], 1, 1, [INT_INPUT_OP], [lay.key_slot]) for p in lay.tap_paths]
-    out += [([p], 2, 1, [FLOAT_INPUT_OP], [fl[3]]) for ps, fl in zip(lay.filter_paths, lay.filters) for p in ps]
+    for j, (ps, fl) in enumerate(zip(lay.filter_paths, lay.filters)):
+        out += [([p], 2, 1, [FLOAT_INPUT_OP], [fl[3]]) for p in ps]
+        if lay.cut_ports:
+            out.append(([0], lay.cut_ports[j], 0, [CUT_ON[j][1]], []))
     return out + [([0], lay.port, 0, [INT_INPUT_OP], [lay.listen_slot])] * int(lay.listen)
+
+
+def verify_cut_off(x, lay):
+    """Each cut's port hangs on its own knob through the donor's nodes, and the map's edges stay grouped by their source,
+    in order, as in all 862 stock blobs."""
+    pm = x.pm
+    nodes, edges = gl.map_tables(pm)
+    slot = {r[0]: r[2] for r in (pm[pm[6] + 4 * k: pm[6] + 4 * k + 4] for k in range(pm[21]))}
+    assert [e[0] for e in edges] == sorted(e[0] for e in edges) and [n[2] for n in nodes] == list(range(len(nodes)))
+    for port, (tests, join), fl in zip(lay.cut_ports, CUT_ON, lay.filters):
+        (w,) = [k for k, nd in enumerate(nodes) if nd[3] == WRITE_OP and pm[nd[0] + 1: nd[0] + 3] == [port, 0]
+                and x.value(pm[nd[0]]) == [0]]
+        (jn,) = [e[0] for e in edges if e[1] == w]
+        src = sorted((e[3], e[0]) for e in edges if e[1] == jn)
+        assert nodes[w][3:] == PORT_NODE and nodes[jn][3:] == [join] + JOIN_NODE and [a for a, _ in src] == list(range(len(tests)))
+        assert [(nodes[s][3:], pm[nodes[s][0]]) for _, s in src] == [([op] + CMP_NODE, F(v)) for op, v in tests]
+        assert all([slot.get(e[0]) for e in edges if e[1] == s] == [fl[3]] for _, s in src), "not the cut's knob"
 
 
 def verify_key_blob(old_words, new_words, nb0, comp, lay=LAY):
@@ -1133,6 +1212,9 @@ def verify_key_blob(old_words, new_words, nb0, comp, lay=LAY):
     assert all(types[p - 1] == BIQUAD for ps in lay.filter_paths for p in ps)
     if nl:
         assert not any(p == [0] and pid == lay.port and kd == 0 for p, pid, kd, _, _ in wo), "Key Listen's port is taken"
+    if lay.cut_ports:
+        assert not any(p == [0] and pid in lay.cut_ports and kd == 0 for p, pid, kd, _, _ in wo), "a cut's port is taken"
+        verify_cut_off(new, lay)
     v = new.value
     pins_o = [(old.value(r[0]), r[1], old.value(r[2]), r[3]) for r in old.pins]
     pins_n = [(v(r[0]), r[1], v(r[2]), r[3]) for r in new.pins]
@@ -1144,6 +1226,7 @@ def verify_key_blob(old_words, new_words, nb0, comp, lay=LAY):
     want += [([0], knob, [F(hz)], 1) for path, typ, hz, knob, *_ in lay.filters]
     if nl:
         want += [([0], lay.listen_slot, [0], 1), ([0], lay.port, [0], 2)]
+    want += [([0], port, [0], 2) for port in lay.cut_ports]
     assert pins_n[len(pins_o):] == want
     ns0 = len(old.sub)
     assert [(v(a), v(b)) for a, b in new.sub] == \
@@ -1192,6 +1275,9 @@ def apply_e5(data, e5, src_blobs, lays=LAYS):
     w = gl.e2_words(e5)
     b0 = gl.blob(w, 0)
     check_unused_types(data, lays[0].listen)
+    if any(lay.cut_ports for lay in lays):
+        db = pa.parse_entry3_full(pa.get_entry_swapped(data, 4))
+        verify_donor_off(gl.blob(w, pa.find_model(db, EQ_DONOR)['blob_index']))
     assert len({lay.listen for lay in lays}) == 1 and len({lay.model.name for lay in lays}) == len(lays)
     nb0, comps = add_composites(b0, lays)
     verify_composites(b0, nb0, comps, BLOB0_CAP, lays)
@@ -1683,6 +1769,7 @@ def main():
     assert KEY_FILTERS or not KEY_LISTEN, "NAM_KEY_LISTEN=1 needs NAM_KEY_FILTERS=1"
     assert KEY_LISTEN or not KEY_LISTEN_OUT, "NAM_KEY_LISTEN_OUT=1 needs NAM_KEY_LISTEN=1"
     assert KEY_LISTEN or not KEY_PAIRS, "NAM_KEY_PAIRS=1 needs NAM_KEY_LISTEN=1"
+    assert KEY_PAIRS or not KEY_CUT_OFF, "NAM_KEY_CUT_OFF=1 needs NAM_KEY_PAIRS=1"
     assert KEY_PAIRS or not (KEY_ENVF or KEY_SWELL or KEY_HORIZON or KEY_ROCHESTER or KEY_KINKY or KEY_STUDIO or
                          KEY_SQUEEZE), "NAM_KEY_ENVF, _SWELL, _HORIZON, _ROCHESTER, _KINKY, _STUDIO and _SQUEEZE need NAM_KEY_PAIRS=1"
     args = [a for a in sys.argv[1:] if not a.startswith("--")]

@@ -82,6 +82,8 @@ def main():
         "NAM_KEY_COMP=1 needs NAM_SIDECHAIN=1"       # + Deluxe Comp Key, and Stereo with NAM_KEY_STEREO (docs/DCK_TEST1.md)
     assert os.environ.get("NAM_KEY_PAIRS") != "1" or os.environ.get("NAM_KEY_LISTEN") == "1", \
         "NAM_KEY_PAIRS=1 needs NAM_KEY_LISTEN=1"     # the two-sided key and its 14-item list (docs/SKP_TEST1.md)
+    assert os.environ.get("NAM_KEY_CUT_OFF") != "1" or os.environ.get("NAM_KEY_PAIRS") == "1", \
+        "NAM_KEY_CUT_OFF=1 needs NAM_KEY_PAIRS=1"    # the key's Low Cut and High Cut out of the graph at Off (docs/KCO_TEST1.md)
     for flag in ("NAM_KEY_ENVF", "NAM_KEY_SWELL", "NAM_KEY_HORIZON", "NAM_KEY_ROCHESTER", "NAM_KEY_KINKY",
                  "NAM_KEY_STUDIO", "NAM_KEY_SQUEEZE"):    # + Mutant, Mystery, Autofilter Key (docs/EFK_TEST1.md);
         assert os.environ.get(flag) != "1" or (os.environ.get("NAM_KEY_PAIRS"), os.environ.get("NAM_TABLES_SDRAM")) == ("1", "1"), \

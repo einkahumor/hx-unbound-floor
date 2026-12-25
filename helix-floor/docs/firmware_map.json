@@ -16145,7 +16145,7 @@
     "NAM_555"
    ],
    "group": "experimental",
-   "read_at": "helix-floor/floor/stage_sidechain.py:74",
+   "read_at": "helix-floor/floor/stage_sidechain.py:75",
    "offline_evidence": "helix-floor/floor/test_key_title.py",
    "floor_evidence": ""
   },
@@ -16196,6 +16196,22 @@
    "floor_evidence": "2026-12-25 passed in the unit session's build (SKP_TEST1.md)"
   },
   {
+   "name": "NAM_KEY_CUT_OFF",
+   "default": "off",
+   "what": "The key's Low Cut and High Cut leave the graph at Off (KCO_TEST1.md): one root port per cut, set by the knob through the comparisons of the stock Low and High Cut block's blob, node for node. Without it they run at 19.9 Hz and 20.1 kHz, and Key = Self differs from stock below 100 Hz. All 24 key blocks. No DSP code, same costs",
+   "needs": [
+    "NAM_SIDECHAIN",
+    "NAM_KEY_PAIRS"
+   ],
+   "excludes": [
+    "NAM_555"
+   ],
+   "group": "experimental",
+   "read_at": "helix-floor/floor/stage_sidechain.py:74",
+   "offline_evidence": "tests/test_floor_sidechain.py",
+   "floor_evidence": ""
+  },
+  {
    "name": "NAM_KEY_ENVF",
    "default": "off",
    "what": "Mutant Filter, Mystery Filter and Autofilter Key, mono and stereo (EFK_TEST1.md): the stock envelope filters' composites (mono 0x6000dc, stereo 0x60002e) with the two KeyTaps, key filters and ListenWrite before their first member; a new folder Filter -> Sidechain; preset ids 449 / 450, 442 / 443, 451 / 452 of the stock Legacy models Tron Down / Tron Up, Q Filter / Seeker, Voice Box / V Tron (their Table 1 rows and browser items go); DSP costs 324 / 463, 326 / 461, 425 / 625; Listen = value 10, 10, 14. The tables' hole in the cave is 552 B smaller, and Key Title's code goes to its end. No DSP code",
@@ -16210,7 +16226,7 @@
    "group": "experimental",
    "read_at": "helix-floor/floor/stage_sidechain.py:67",
    "offline_evidence": "tests/test_floor_sidechain.py",
-   "floor_evidence": ""
+   "floor_evidence": "2026-12-25 the keys work in the unit session's build EFK2; Key = Self differs from stock on very low lows (KCO_TEST1.md); the unit hung once with it, cause unknown (LISTEN_FIX_2026-12-25.md)"
   },
   {
    "name": "NAM_KEY_SWELL",
@@ -16227,7 +16243,7 @@
    "group": "experimental",
    "read_at": "helix-floor/floor/stage_sidechain.py:68",
    "offline_evidence": "tests/test_floor_sidechain.py",
-   "floor_evidence": ""
+   "floor_evidence": "2026-12-25 passed in the unit session's build ASK2 (LISTEN_FIX_2026-12-25.md)"
   },
   {
    "name": "NAM_KEY_HORIZON",
@@ -16244,7 +16260,7 @@
    "group": "experimental",
    "read_at": "helix-floor/floor/stage_sidechain.py:69",
    "offline_evidence": "tests/test_floor_sidechain.py",
-   "floor_evidence": ""
+   "floor_evidence": "2026-12-25 passed in the unit session's build HZK2 (LISTEN_FIX_2026-12-25.md)"
   },
   {
    "name": "NAM_KEY_ROCHESTER",

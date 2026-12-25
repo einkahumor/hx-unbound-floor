@@ -34,7 +34,8 @@ block family on one new DSP primitive, **InputTap**. Plan: nam-lite `helix-floor
   Off), the EQ "Low and High Cut" block's ranges and labels (short "Hi Cut"). KF1..HPD1 showed them as "Key Low
   Cut" / "Key High Cut", and the Key list showed "S/PDIF L/R"; the owner renamed both on 2026-12-15 (SCL1, labels
   only: presets store the parameter names `KeyLowCut` / `KeyHighCut` and the Key index, which stay). They filter only the key, whichever source it comes from
-  (Self too), never the audio. Both at Off: the gate behaves as without them.
+  (Self too), never the audio. Both at Off, the filters still run at 19.9 Hz and 20.1 kHz: Self then differs from stock below
+  100 Hz. `NAM_KEY_CUT_OFF=1` takes them out of the graph at Off, as Line 6's block does (built: KCO1, `KCO_TEST1.md`).
 - DSP cost **195** (nam-lite GK11: + 55 for the two biquads). Parameters are now 8 (slots 7 and 8).
 - These are nam-lite GK11's filters (passed on the unit 2026-11-24): two stock biquads (primitive `0x102`, copies of
   the EQ block's member 2, 12 dB/oct) as members 3 (high-pass, type 4) and 4 (low-pass, type 3), buffer 1 → 1 after
