@@ -78,7 +78,7 @@ shape it with Low Cut and High Cut.
 | EFK1 | SKP1 + the three filters | `fc1c5a87` | keys work, two findings, EFK2 `d95fe0b1` |
 | KCO1 | EFK1 + the cut fix | `9e34477d` | next; you approved it |
 | KCA1 | every block but 3-Band Comp, + the cut fix | `dfdd760d` | after KCO1; you approved it |
-| TBA1 | KCA1 + 3-Band Comp + the fix of the stock one | `4295687a` | in the queue after KCA1 |
+| TBA1 | KCA1 + 3-Band Comp + the fix of the stock one | `4295687a` | after KCA1; you approved it |
 
 `TBC1` (`26084ac8`) is a smaller build with 3-Band Comp and SKP1's blocks, in case TBA1 fails. KCA1 was `24817ef1` before; only four
 folder names changed.
@@ -152,7 +152,7 @@ None of this is merged into main.
 - All numbers in the table above.
 - Digital and Variax are gone from the Key list. Presets from before SKP1 that use a Key after Return 4 need it set again.
 - Legacy effects may be sacrificed, the delays last. Hidden blocks: later.
-- KCO1 may be flashed after the hang test (done), KCA1 once KCO1 has passed.
+- KCO1 may be flashed after the hang test (done), KCA1 once KCO1 has passed, TBA1 once KCA1 has passed.
 - 3-Band Comp's key is cut first and then split. Line 6's fault is fixed in both blocks.
 - After 3-Band Comp is in the queue: no more dynamics blocks for now.
 

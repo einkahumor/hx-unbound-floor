@@ -1,6 +1,6 @@
 # TBC1: 3-Band Comp Key (`NAM_KEY_3BAND=1`) and the fix of the stock 3-Band Comp (`NAM_3BAND_FIX=1`)
 
-Status: **built offline, in the test queue after KCA1, not flashed.** The owner's order 2026-12-25: the key split in three bands, these preset ids, and Line 6's fault fixed in
+Status: **built offline, not flashed.** The owner's OK 2026-12-25: TBA1 may be flashed once KCA1 has passed. The owner's order 2026-12-25: the key split in three bands, these preset ids, and Line 6's fault fixed in
 both blocks. The two flags work alone too. `NAM_KEY_3BAND` needs `NAM_KEY_PAIRS=1` and `NAM_TABLES_SDRAM=1`.
 
 | Tag | Flags | MD5 |
