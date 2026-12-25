@@ -465,10 +465,12 @@ OTHERS = {   # the later key blocks (2026-12-25): --expect name: (what, mono, st
     "opt": ("Ampeg Opto Comp Key (NAM_KEY_OPTO)", 428, 429, 8, 4, 2, 2),
     "tsh": ("Transient Shaper Key (NAM_KEY_TRANSIENT)", 586, 587, 10, 6, 2, 4),
     "ddl": ("Ducked Delay Key (NAM_KEY_DELAY)", 431, 434, 15, 11, 3, 3),
-    "dfk": ("Dynamix Flanger Key (NAM_KEY_FLANGER)", 453, 454, 17, 13, 3, 5)}
-MORE = ("tbc", "ddl")                                 # the stereo block has one knob more before Key (Detector; Scale)
+    "dfk": ("Dynamix Flanger Key (NAM_KEY_FLANGER)", 453, 454, 17, 13, 3, 5),
+    "adr": ("Adriatic Swell Key (NAM_KEY_SWELL_DELAY)", 455, 456, 15, 11, 3, 3),
+    "vin": ("Vintage Swell Key (NAM_KEY_SWELL_DELAY)", 457, 458, 15, 11, 3, 3)}
+MORE = {"tbc": 1, "ddl": 1, "adr": 2, "vin": 1}       # knobs the stereo block has more before Key (Detector; Scale; Scale, Spread; Scale)
 HIDDEN = {"ddl": [False, 6, False],                   # values after Key Listen that no knob shows: tempo sync off, 1/4; Trails off
-          "dfk": [6, False]}                          # 1/4, tempo sync off (stock's order here)
+          "dfk": [6, False], "adr": [6, False], "vin": [6, False]}   # 1/4, tempo sync off (stock's order here)
 HGK_KIND = 1
 HGK_PARAMS = [-50.0, -60.0, 0.01, 0.01, 0.0, 0, 19.9, 20100.0, 0]   # the picker's defaults on CE1: Open .. Level,
 #                                                    Key (int, Self), Low Cut, High Cut (Off), Key Listen (int, Off)
@@ -1064,7 +1066,7 @@ def other_gate(ctx, got, tag, word, mono, stereo, count, key, knob, box, page=2)
     Key Listen), the titles (screens), Key Listen (knob `knob` on page `page`, value in `box`) exclusive with the hard gate's."""
     for slot in (mono, stereo):
         mid, on, params = got[slot]
-        more, hidden = slot == stereo and tag in MORE, HIDDEN.get(tag, [])
+        more, hidden = MORE.get(tag, 0) if slot == stereo else 0, HIDDEN.get(tag, [])
         if hidden:
             if params[-len(hidden):] != hidden:
                 raise Fail(f"slot {slot} ({mid}): the hidden values read {params[-len(hidden):]}, expected {hidden}")

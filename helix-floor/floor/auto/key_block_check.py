@@ -25,7 +25,10 @@ stock stereo block's left and right have the same low band (Line 6's fault, NAM_
 against Aux's steady noise: the noise must move with the key's hits, each side by itself in stereo, and not with other sources.
 ODT1's stereo block (587) failed on the right: in Line 6's hidden block Attack and Sustain are linked to the left side's gains only.
 DFK2 links the right's too, and both sides pass (2026-12-25). Attack -30 takes little off such short hits, mono and stereo alike.
---tempo: ddl only, ours and stock's: a press on knob 1 gives Time a note value, and the echo follows the tempo, set and tapped.
+--tempo: ddl, adr, vin, ours and stock's: a press on knob 1 gives Time a note value, and the echo follows the tempo, set and tapped.
+--swell: adr and vin only: noise bursts as the sound, Key Self against stock: the same swell (time from 10 to 90 %) at Attack 0.5 and 2 s;
+then bursts on USB 3 alone as the key, Aux's steady noise as the sound: nothing comes through without a key, both sides swell up with
+each burst, and with Mix at 100 % the repeats go on after it has stopped.
 --moves: the block added, bypassed twice, removed and added again while a steady tone (Guitar) or nothing plays: the loudest
 millisecond above 4 kHz, ours and stock's. A click ours makes and stock doesn't (6 dB over it, above -70 dBFS) fails.
 The scratch preset's edit buffer only; nothing is saved. Exit: 0 all pass, 1 not, 2 stopped."""
@@ -56,10 +59,23 @@ BLOCKS = {   # name: (kind, Key's index, ((preset id, stock twin's id, stereo), 
     "opt": ("comp", 4, ((428, 651, False), (429, 652, True))),
     "ddl": ("comp", 11, ((431, 77, False), (434, 85, True))),        # the key turns the repeats down: heard alone (KNOBS)
     "tsh": ("shaper", 6, ((586, None, False), (587, None, True))),   # no stock block in a menu: --shaper only
+    "adr": ("gate", 11, ((455, 345, False), (456, 346, True))),       # a swell in front of a delay: Mix 0 %, the dry sound alone (KNOBS)
+    "vin": ("gate", 11, ((457, 347, False), (458, 348, True))),
     "dfk": ("flanger", 13, ((453, 304, False), (454, 305, True)))}   # the key moves a delay, not a level: --flanger only
-KEY_AT = {427: 13, 434: 12}                    # the stereo blocks with a knob more before Key (Detector, Scale)
+KEY_AT = {427: 13, 434: 12, 456: 13, 458: 12}  # the stereo blocks with more knobs before Key (Detector, Scale, Spread)
 _DUCK = [0.1, 0.0, 60.0, 10300.0, 1.0, 0.0], [0.49, 1.0, 0.05, 0.1]      # Time .. Level; Threshold, Ducking, attack, release
 KNOBS = {431: _DUCK[0] + _DUCK[1], 434: _DUCK[0] + [1.0] + _DUCK[1]}     # 100 ms, no feedback, only the repeats
+
+
+def swell_knobs(pid, time=0.5, feedback=0.0, mix=0.0, attack=0.1):
+    """The stock knobs of a swell delay, ours or stock's, with its noise and modulation off."""
+    if pid in (456, 346):                      # Time Scale Feedback Noise Size Mix Rate Depth Spread Level Headroom Threshold Attack
+        return [time, 1.0, feedback, 0.0, 2, mix, 0.1, 0.0, 0.0, 0.0, 0.0, -60.0, attack]
+    head = [time, feedback, 0.0, 2] if pid in (455, 345) else [time, feedback, 7, 7]
+    return head + [mix, 0.0, 0.1, 0.0] + [1.0] * (pid in (458, 348)) + [0.0, -60.0, attack]
+
+
+KNOBS.update({p: swell_knobs(p) for p in (455, 456, 457, 458)})
 PAIR, LEFT, RIGHT = "USB 3-4", "USB 3", "USB 4"
 XLR = ("XLR L", "XLR R")
 
@@ -184,8 +200,86 @@ def split(put, fl):
     return results.count(False), len(results)
 
 
-def tempo(put, fl, rig, u, models):
-    """Ducked Delay Key's Time with a note value (ODT1) -> (failed, checks). ("Time" is on knob 1 of page 1.)"""
+ON, PERIOD = 3.0, 5.0                          # --swell's bursts, seconds
+
+
+def swelling(x):
+    """Bursts' answer, 1 to 16 kHz, its periods laid over each other -> (top in dBFS, how far it falls between bursts in dB, seconds from
+    10 to 90 % of the top, seconds a period within 15 dB of the top)."""
+    f = np.fft.rfft(x)
+    f[:1000 * len(x) // ac.RATE] = f[16000 * len(x) // ac.RATE:] = 0
+    x, hop, n = np.fft.irfft(f, len(x)), ac.RATE // 100, int(PERIOD * 100)
+    p = np.mean(x[:len(x) // hop * hop].reshape(-1, hop) ** 2, 1)
+    p = p[:len(p) // n * n].reshape(-1, n).mean(0)
+    p = np.convolve(np.tile(p, 3), np.ones(5) / 5, "same")[n:2 * n]
+    e, top = np.sqrt(p), np.sqrt(np.sort(p)[-n // 5:].mean())
+    low = np.tile(e < 0.1 * top, 2)
+    runs, k = [], 0
+    for i, v in enumerate(low):
+        k = k + 1 if v else 0
+        runs.append((k, i))
+    k, end = max(runs)
+    e2 = np.roll(e, -(end % n))                                   # from the end of the longest quiet stretch
+    ten = int(np.argmax(e2 >= 0.1 * top))
+    rise = (int(np.argmax(e2[ten:] >= 0.9 * top)) / 100) if k else 0.0
+    return 20 * np.log10(top + 1e-10), 20 * np.log10((top + 1e-10) / (e.min() + 1e-10)), rise, float(np.mean(e >= top * 10 ** (-15 / 20)) * PERIOD)
+
+
+def swell(put, fl, tag, at, models):
+    """The swell delays' own checks (SDK1) -> (failed, checks)."""
+    results, made = [], ac.tones
+    noise = pink(200, int(13 * ac.RATE), -23)
+    burst = (np.arange(len(noise)) / ac.RATE % PERIOD) < ON
+
+    def bursts(play, seconds=13.0, cards=None):
+        out = made(play, 13.0, cards)
+        for s in play:
+            card, ch, _ = ac.SOURCES[s]
+            if card in out:
+                out[card][:, ch] = noise * burst
+        return out
+
+    def take(play):
+        rec = ac.play_and_record(play, fl.keep)
+        return {o: swelling(rec[o]) for o in XLR}
+
+    def say(name, ok, got, want):
+        results.append(ok)
+        print(f"{'PASS' if ok else 'FAIL'}  {name}: " + "; ".join(
+            f"{w} " + " / ".join(f"top {x[o][0]:.0f}, falls {x[o][1]:.0f} dB, rise {x[o][2]:.2f} s, up {x[o][3]:.1f} s" for o in XLR)
+            for w, x in got) + f" (expected: {want})", flush=True)
+    ac.REC_N, ac.tones = 10 * ac.RATE, bursts
+    try:
+        for pid, twin, stereo in models:
+            name = f"{pid} {tag}{' stereo' if stereo else ''}"
+            for attack in (0.5, 2.0):
+                put(pid, params=swell_knobs(pid, attack=attack), key="Self", at=at, source="Guitar")
+                a = take(["Guitar"])
+                put(twin, params=swell_knobs(twin, attack=attack), source="Guitar")
+                b = take(["Guitar"])
+                ok = all(abs(a[o][2] - b[o][2]) <= 0.1 + 0.1 * b[o][2] and abs(a[o][0] - b[o][0]) <= 1.5 and b[o][2] >= 0.1 for o in XLR)
+                say(f"{name}, Attack {attack} s, Key Self against stock's {twin}", ok, (("ours", a), ("stock", b)), "the same")
+            up = {}
+            for attack, mix in ((0.5, 0.0), (2.0, 0.0), (0.5, 1.0)):
+                put(pid, params=swell_knobs(pid, feedback=0.6, mix=mix, attack=attack), key=PAIR, at=at)
+                up[attack, mix] = take([LEFT])
+            x, y, z = up[0.5, 0.0], up[2.0, 0.0], up[0.5, 1.0]
+            say(f"{name}, bursts on {LEFT}, Mix 0 %", all(v[o][1] >= 15 for v in (x, y) for o in XLR) and
+                all(y[o][2] >= 2 * x[o][2] > 0.1 for o in XLR) and abs(x[XLR[0]][0] - x[XLR[1]][0]) <= 2,
+                (("Attack 0.5", x), ("Attack 2", y)), "silent between, slower with Attack 2, both sides alike")
+            say(f"{name}, bursts on {LEFT}, Mix 100 %", all(z[o][3] >= x[o][3] + 0.4 for o in XLR), (("Mix 0", x), ("Mix 100", z)),
+                "up longer: the repeats go on")
+            put(pid, params=swell_knobs(pid), key=PAIR, at=at)
+            quiet = take([s for s in ac.SOURCES if s not in (LEFT, RIGHT)])
+            say(f"{name}, bursts on every other source", all(quiet[o][0] <= x[o][0] - 15 for o in XLR), (("no key", quiet),), "silent")
+    finally:
+        ac.REC_N, ac.tones = ac.RATE, made
+    return results.count(False), len(results)
+
+
+def tempo(put, fl, rig, u, models, tag="ddl"):
+    """Time with a note value, Ducked Delay Key's (ODT1) or a swell delay's (SDK1) -> (failed, checks). ("Time" is on knob 1 of page 1.)"""
+    sync, note = (-3, -2) if tag == "ddl" else (-1, -2)               # their places among the hidden values
     import control_check as cc
     import unit_check as uc
     results = []
@@ -193,16 +287,17 @@ def tempo(put, fl, rig, u, models):
     try:
         for ours, twin, stereo in models:
             for pid in (ours, twin):
-                knobs = [0.5, 0.0, 19.9, 20100.0, 0.5, 0.0] + [1.0] * stereo + [1.0, 0.0, 0.05, 0.1]
-                was = put(pid, params=knobs, key=PAIR, at=11) if pid == ours else put(pid, params=knobs)
-                name = f"{pid} ddl{' stereo' if stereo else ''}{' (stock)' if pid == twin else ''}"
+                knobs = [0.5, 0.0, 19.9, 20100.0, 0.5, 0.0] + [1.0] * stereo + [1.0, 0.0, 0.05, 0.1] if tag == "ddl" else \
+                    swell_knobs(pid, mix=0.5)                         # (its key is the sound itself: another key is silent here)
+                was = put(pid, params=knobs, key=PAIR if tag == "ddl" else "Self", at=11) if pid == ours else put(pid, params=knobs)
+                name = f"{pid} {tag}{' stereo' if stereo else ''}{' (stock)' if pid == twin else ''}"
                 u.select_block(uc.wire_slot(0, 0))
                 rig.send("press:knob1")
                 fl.keep(0.5)
                 now = uc.path_a(u.get_blob(), 0)[0][2]
-                ok = [was[-3], now[-3], now[-2]] == [False, True, 6]      # (the last one is Trails)
+                ok = [was[sync], now[sync], now[note]] == [False, True, 6]      # (ddl's last one is Trails)
                 results.append(ok)
-                print(f"{'PASS' if ok else 'FAIL'}  {name}: knob 1 pressed: tempo sync {was[-3]} -> {now[-3]}, note {now[-2]} (6 = 1/4)", flush=True)
+                print(f"{'PASS' if ok else 'FAIL'}  {name}: knob 1 pressed: tempo sync {was[sync]} -> {now[sync]}, note {now[note]} (6 = 1/4)", flush=True)
                 for how in ("set", "tapped"):
                     if how == "set":
                         fl.setting(cc.TEMPO_ID, 100.0)
@@ -442,7 +537,8 @@ def main(argv=None):
     ap.add_argument("--split", action="store_true", help="tbc only: the key's three bands, its sides, and the stock block's low band")
     ap.add_argument("--shaper", action="store_true", help="tsh only: hits on the sound and on the key, Attack and Sustain at both ends")
     ap.add_argument("--flanger", action="store_true", help="dfk only: the delay the key moves, by Ctl Select, against stock, and the tempo")
-    ap.add_argument("--tempo", action="store_true", help="ddl only: Time with a note value follows the tempo, ours and stock's")
+    ap.add_argument("--swell", action="store_true", help="adr, vin only: the swell's speed against stock, its key, and the repeats after it")
+    ap.add_argument("--tempo", action="store_true", help="ddl, adr or vin: Time with a note value follows the tempo, ours and stock's")
     ap.add_argument("--moves", action="store_true", help="clicks when the block is added, bypassed and removed, against stock")
     a = ap.parse_args(argv)
     if a.split and a.blocks != ["tbc"]:
@@ -451,8 +547,8 @@ def main(argv=None):
         ap.error("--shaper: tsh, alone, and tsh only so")
     if a.flanger != (a.blocks == ["dfk"]):
         ap.error("--flanger: dfk, alone, and dfk only so")
-    if a.tempo and a.blocks != ["ddl"]:
-        ap.error("--tempo: ddl only")
+    if (a.tempo or a.swell) and not set(a.blocks) <= {"adr", "vin"} | ({"ddl"} if a.tempo else set()):
+        ap.error("--tempo: ddl, adr, vin only; --swell: adr, vin only")
     if a.cutknobs and a.blocks != ["hgk"]:
         ap.error("--cutknobs: hgk only")
     if PAIR not in ac.KEYS:
@@ -573,7 +669,12 @@ def main(argv=None):
                     failed, n = split(put, fl)
                     continue
                 if a.tempo:
-                    failed, n = tempo(put, fl, rig, u, models)
+                    f, k = tempo(put, fl, rig, u, models, tag)
+                    failed, n = failed + f, n + k
+                    continue
+                if a.swell:
+                    f, k = swell(put, fl, tag, at, models)
+                    failed, n = failed + f, n + k
                     continue
                 if a.shaper:
                     failed, n = shaper(put, fl, models)
