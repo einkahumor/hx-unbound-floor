@@ -1,6 +1,7 @@
 # DFK1: Dynamix Flanger Key (`NAM_KEY_FLANGER=1`)
 
-Status: built and checked offline 2026-12-25, **not on the unit**. The owner asked for the block; the preset ids are proposed, not confirmed.
+Status: built and checked offline 2026-12-25, **not on the unit yet**. The owner confirmed the preset ids, and
+the flash once ODT1 has passed.
 Needs `NAM_KEY_PAIRS=1` and `NAM_TABLES_SDRAM=1`.
 
 | Tag | Flags | MD5 |
@@ -13,7 +14,7 @@ DSP graph data 0x85e18 of 0x92946 words. Entry 2 has 3,636 bytes left (as ODT1: 
 
 | Block | Preset ids | Was | DSP cost mono (stock) | DSP cost stereo (stock) | Folder |
 |---|---|---|---|---|---|
-| Dynamix Flanger Key | 453, 454 (proposed) | 80A Flanger, AC Flanger (Modulation -> Legacy) | 535 (390) | 730 (530) | Modulation -> Sidechain (new) |
+| Dynamix Flanger Key | 453, 454 | 80A Flanger, AC Flanger (Modulation -> Legacy) | 535 (390) | 730 (530) | Modulation -> Sidechain (new) |
 
 - One control signal moves the flanger's delay. **Ctl Select** picks where it comes from: LFO, Envelope or Manual. Each has a gate that is
   open for its own setting only.
@@ -50,5 +51,4 @@ no obstacle.
 7. Key Listen (value 16) plays the key and is Off after a reload.
 8. Save, reload and power-cycle with Key and Low Cut set.
 
-**Risk: low to medium.** The same parts as ODT1's blocks; new is only the folder in Modulation. **Recovery:** ODT1 once it has passed, else
-TBA1.
+**Risk: low to medium.** The same parts as ODT1's blocks; new is only the folder in Modulation. **Recovery:** ODT1.

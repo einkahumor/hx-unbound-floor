@@ -8,7 +8,8 @@ Branch `claude/pensive-wright-en0ye8`. Covers 2026-12-24 evening to 2026-12-25, 
 - **17 effects have a sidechain key, each mono and stereo: 34 blocks.** Before this only Hard Gate had one.
 - **13 of them passed on the Floor.** The last build there, TBA1, has all 13 and was on the unit at 13:40 UTC.
 - **Three are on the Floor now, checks still running:** Ampeg Opto Comp, Transient Shaper and Ducked Delay, in build ODT1.
-- **One is new and only checked offline:** Dynamix Flanger, in build DFK1. Its numbers and the flash need your OK.
+- **One is new and only checked offline:** Dynamix Flanger, in build DFK1. You
+  confirmed the numbers, and the flash once ODT1 has passed.
 - Both fixes passed there too: the key's cuts at Off, and Line 6's fault in the stock stereo 3-Band Comp.
 - Not tested yet: saved values after a power cycle, snapshots, and listening by ear.
 - 28 Legacy effects gave up their numbers, two of them for the flanger.
@@ -35,7 +36,7 @@ The number is what a preset uses to name the block. 9,000 DSP units = one path.
 | Ampeg Opto Comp | 428, 429 | Octave Fuzz, Overdrive | 755 (600) | 1170 (950) | on the Floor, checks running |
 | Ducked Delay (TC 2290) | 431, 434 | Screamer, Tube Drive | 431 (286) | 648 (448) | on the Floor, checks running |
 | Transient Shaper (hidden in stock) | 586, 587 | none: its own stock numbers | 2295 (2150) | 4150 (3950) | on the Floor, checks running |
-| Dynamix Flanger | 453, 454 (proposed) | 80A Flanger, AC Flanger | 535 (390) | 730 (530) | offline |
+| Dynamix Flanger | 453, 454 | 80A Flanger, AC Flanger | 535 (390) | 730 (530) | offline |
 
 - The filters are in Filter > Sidechain, Ducked Delay in Delay > Sidechain, Dynamix Flanger in Modulation > Sidechain, all others in Dynamics > Sidechain.
 - In the other session's builds Hard Gate Stereo is 518.
@@ -89,7 +90,7 @@ shape it with Low Cut and High Cut.
 | KCA1 | every block but 3-Band Comp, + the cut fix | `dfdd760d` | **passed**, `a6fa1c3e` |
 | TBA1 | KCA1 + 3-Band Comp + the fix of the stock one | `4295687a` | **passed**, `12b8b4d3` |
 | ODT1 | TBA1 + Ampeg Opto Comp, Transient Shaper, Ducked Delay | `03349ad3` | `92932b31`, checks running |
-| DFK1 | ODT1 + Dynamix Flanger | `5f724eae` | not flashed, needs your OK |
+| DFK1 | ODT1 + Dynamix Flanger | `5f724eae` | waits for ODT1 to pass |
 
 `TBC1` (`26084ac8`) is a smaller build with 3-Band Comp and SKP1's blocks. It wasn't needed. KCA1 was `24817ef1` before; only four
 folder names changed.
@@ -173,7 +174,7 @@ check. With the key 6 dB up, mono matched stereo within 0.4 dB.
 ## What's left
 
 **On the Floor**
-0. ODT1, the rest of its checks (`ODT_TEST1.md`). Then DFK1, if you want it (`DFK_TEST1.md`).
+0. ODT1, the rest of its checks (`ODT_TEST1.md`). Then DFK1 (`DFK_TEST1.md`).
 1. Saved values after a power cycle, and snapshots. Not run on any of the last three builds.
 2. By ear, for all blocks: Low Cut, High Cut and the feel of the key.
 3. Not tried since the wah and delay fix: wahs on path 2, stereo delays, a delay next to a block with a stereo key.
