@@ -16368,7 +16368,7 @@
   {
    "name": "NAM_KEY_OPTO",
    "default": "off",
-   "what": "Ampeg Opto Comp Key, mono and stereo (ODT_TEST1.md): copies of the stock composites (0x60014d, 0x6000ae); the key goes in at the block's input with its own copy of the Compression gain on the same knob; a detector per side in stereo, as stock; preset ids 428 / 429 of the stock Legacy models Octave Fuzz / Overdrive (proposed); DSP costs 755 / 1170; Listen = value 7. No DSP code",
+   "what": "Ampeg Opto Comp Key, mono and stereo (ODT_TEST1.md): copies of the stock composites (0x60014d, 0x6000ae); the key goes in at the block's input with its own copy of the Compression gain on the same knob; a detector per side in stereo, as stock; preset ids 428 / 429 of the stock Legacy models Octave Fuzz / Overdrive (confirmed by the owner); DSP costs 755 / 1170; Listen = value 7. No DSP code",
    "needs": [
     "NAM_SIDECHAIN",
     "NAM_KEY_PAIRS",
@@ -16385,7 +16385,7 @@
   {
    "name": "NAM_KEY_TRANSIENT",
    "default": "off",
-   "what": "Transient Shaper Key, mono and stereo (ODT_TEST1.md): a finished stock model that no menu shows (composites 0x600139, 0x60009b); the key feeds its envelopes; it takes the hidden model's own preset ids 586 / 587 (proposed); DSP costs 2295 / 4150; Listen = value 9. No DSP code",
+   "what": "Transient Shaper Key, mono and stereo (ODT_TEST1.md): a finished stock model that no menu shows (composites 0x600139, 0x60009b); the key feeds its envelopes; it takes the hidden model's own preset ids 586 / 587 (confirmed by the owner); DSP costs 2295 / 4150; Listen = value 9. No DSP code",
    "needs": [
     "NAM_SIDECHAIN",
     "NAM_KEY_PAIRS",
@@ -16402,7 +16402,7 @@
   {
    "name": "NAM_KEY_DELAY",
    "default": "off",
-   "what": "Ducked Delay Key, mono and stereo, in the new folder Delay -> Sidechain (ODT_TEST1.md): copies of the stock composites (0x6000e5, 0x600039); the key turns the repeats down; its cuts are called Key Low Cut and Key High Cut; the two hidden tempo sync values stay last and move to slots 17 / 18; preset ids 431 / 434 of the stock Legacy models Screamer / Tube Drive (proposed); DSP costs 431 / 648; Listen = value 14 / 15. No DSP code",
+   "what": "Ducked Delay Key, mono and stereo, in the new folder Delay -> Sidechain (ODT_TEST1.md): copies of the stock composites (0x6000e5, 0x600039); the key turns the repeats down; its cuts are called Key Low Cut and Key High Cut; the two hidden tempo sync values stay last and move to slots 17 / 18; preset ids 431 / 434 of the stock Legacy models Screamer / Tube Drive (confirmed by the owner); DSP costs 431 / 648; Listen = value 14 / 15. No DSP code",
    "needs": [
     "NAM_SIDECHAIN",
     "NAM_KEY_PAIRS",

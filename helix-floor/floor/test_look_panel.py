@@ -843,7 +843,7 @@ def model_grid(segs, shot=None):
     mu.mem_write(icons + 144 + 2 * 476, struct.pack("<H", 1))
     mu.mem_write(icons + 5120 + 6 * 512, struct.pack("<1296H", *art))
     mu.mem_write(icons + 1912, struct.pack("<H", 380))
-    names = [b"Deluxe Comp", b"Dyna Comp (new)", b"Xotic SP Comp", b"Ampeg Octo Comp", b"Ashly CLX-52", b"LA-2A (new)",
+    names = [b"Deluxe Comp", b"Dyna Comp (new)", b"Xotic SP Comp", b"Ampeg Opto Comp", b"Ashly CLX-52", b"LA-2A (new)",
              b"3-Band Comp"]
     type_names = [b"Mono", b"Stereo", b"Legacy"]
     mu.mem_write(0x28175358, struct.pack("<I", 1))

@@ -1,11 +1,14 @@
 # ODT1: Ampeg Opto Comp, Transient Shaper and Ducked Delay Key (`NAM_KEY_OPTO=1`, `NAM_KEY_TRANSIENT=1`, `NAM_KEY_DELAY=1`)
 
-Status: built and checked offline 2026-12-25, **not on the unit**. The owner asked for these three; the preset ids are proposed, not
-confirmed. The flags work alone too. All need `NAM_KEY_PAIRS=1` and `NAM_TABLES_SDRAM=1`.
+Status: built and checked offline 2026-12-25, **not on the unit yet**. The owner confirmed the preset ids and the flash of ODT1. The flags
+work alone too. All need `NAM_KEY_PAIRS=1` and `NAM_TABLES_SDRAM=1`.
 
 | Tag | Flags | MD5 |
 |---|---|---|
-| ODT1 | TBA1 + these three: every block so far (32) | `e5834a24` |
+| ODT1 | TBA1 + these three: every block so far (32) | `03349ad3` |
+
+(`e5834a24` was ODT1 with the real-gear name "Ampeg Octo Comp"; that typo in `names/real_names.csv` is fixed, and only the names and the
+checksum differ. TBA1 with the fixed name is `6af197a0`.)
 
 DSP graph data 0x85671 of 0x92946 words. Entry 2 has 3,636 bytes left (as TBA1: no new DSP code), Entry 4 10,444.
 
@@ -43,7 +46,7 @@ DSP graph data 0x85671 of 0x92946 words. Entry 2 has 3,636 bytes left (as TBA1: 
 
 ## Offline checks (2026-12-25)
 
-- TBA1 without the new flags is byte for byte the same (`4295687a`).
+- TBA1 without the new flags is byte for byte the same (`4295687a`, before the name fix).
 - Followed through the finished graphs, with every setting of the delay's own Low Cut, High Cut and Dyn Type: only the detectors hear the
   key. With Key = Self and both cuts Off, all six are the stock blocks.
 - Every stock knob reaches the same parts through the same steps as in stock, tempo sync too. Compression reaches the copied gains.
@@ -51,6 +54,8 @@ DSP graph data 0x85671 of 0x92946 words. Entry 2 has 3,636 bytes left (as TBA1: 
 - The title code gives the right title for each of 32 blocks and the stock name for any other, in the Thumb interpreter.
 - All six are smaller than 3-Band Comp Key Stereo, which passed on the unit.
 - Full suite: 354 passed, none failed, 8 skipped (missing Stomp files and tools), four new tests among them. The firmware map: 27 passed.
+  Run again after the name fix: two tests pin the checksum of builds with real-gear names and got new ones; with the old name back they
+  have the old checksums.
 
 ## Checks on the unit
 
