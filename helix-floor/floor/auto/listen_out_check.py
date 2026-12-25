@@ -6,7 +6,8 @@ on the unit's own page, and what each output plays (audio_check.py's rig: Pi, WI
 Path 1: Aux (pink noise) -> the key block (Key = USB 3, opened by a tone there) -> Multi. Path 2: S/PDIF -> USB out 3/4, so
 the Digital outputs are heard through the loop. Listen Off: Aux everywhere. Listen On: the key (USB 3) instead of the mix on
 the phones and on the output the setting names, Aux on the others. The setting is read back from pack word 132 (bits 25..26),
-the page saved as a screenshot per value. Ends with the setting on Phones, Key Listen cleared and the preset from before;
+the page saved as a screenshot per value. Builds with the 14-item Key list (SKP1 on): HX_KEYS=pairs, or the key is another one
+and every output stays silent. Ends with the setting on Phones, Key Listen cleared and the preset from before;
 nothing is saved. Exit: 0 all as expected, 1 not, 2 stopped."""
 import argparse
 import os
@@ -22,7 +23,7 @@ VALUES = ("Phones", "Phones + 1/4", "Phones + XLR", "Phones + Digital")
 PAIRS = {"Phones": ("Phones L", "Phones R"), "1/4": ("1/4 L", "1/4 R"), "XLR": ("XLR L", "XLR R"),
          "Digital": ("USB out 3", "USB out 4")}
 KEYED = ({"Phones"}, {"Phones", "1/4"}, {"Phones", "XLR"}, {"Phones", "Digital"})
-KEY, COL, PAGE = "USB 3", 5, 3
+KEY, PAIR, COL, PAGE = "USB 3", "USB 3-4", 5, 3     # PAIR: the key in builds with stereo keys (HX_KEYS=pairs)
 
 
 def expected(keyed):
@@ -85,7 +86,7 @@ def main(argv=None):
             fl.paths(("Aux", "Multi"), ("S/PDIF", "USB 3/4"))
             for sid, v in ((158, 1), (6, 0), (159, 2)):       # phones Multi, digital out S/PDIF (the loop), USB 1/2 -> 1/4
                 fl.setting(sid, v)
-            fl.key_gate(1, KEY)
+            fl.key_gate(1, KEY if KEY in ac.KEYS else PAIR)
             gs = gs_grab.Floor(ctl=u.open())
             bad += heard(fl, set(), "Listen Off")
             uc.pick(ctx, 1)
