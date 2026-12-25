@@ -76,6 +76,8 @@ KEY_OPTO = os.environ.get("NAM_KEY_OPTO") == "1"       # + Ampeg Opto Comp (docs
 KEY_DELAY = os.environ.get("NAM_KEY_DELAY") == "1"     # + Ducked Delay, in Delay -> Sidechain (docs/ODT_TEST1.md)
 KEY_TRANSIENT = os.environ.get("NAM_KEY_TRANSIENT") == "1"     # + Transient Shaper, a hidden stock model (docs/ODT_TEST1.md)
 KEY_FLANGER = os.environ.get("NAM_KEY_FLANGER") == "1"     # + Dynamix Flanger, in Modulation -> Sidechain (docs/DFK_TEST1.md)
+KEY_SWELL_DELAY = os.environ.get("NAM_KEY_SWELL_DELAY") == "1"     # + Adriatic Swell, Vintage Swell, in Delay -> Sidechain (docs/SDK_TEST1.md)
+DB_PACK = os.environ.get("NAM_DB_PACK") == "1"         # the model database without its hole (db_pack.py)
 KEY_CUT_OFF = os.environ.get("NAM_KEY_CUT_OFF") == "1"     # the key's cuts leave the graph at Off (docs/KCO_TEST1.md)
 KEY_TITLE = os.environ.get("NAM_KEY_TITLE") == "1"     # picker names Model.picker; title / icon: key_title_arm.py (HGT1)
 FOLDER = (3, "Sidechain" if KEY_TITLE else "Sidechain/Key")   # category 3 = Dynamics (Mono, Stereo, Legacy): its 4th
@@ -94,7 +96,8 @@ RECLAIM = {435: "HD2_DM4VettaComp", 436: "HD2_DM4VettaJuice",
            422: "HD2_DM4FuzzPi", 423: "HD2_DM4HeavyDistortion", 424: "HD2_DM4JetFuzz", 425: "HD2_DM4JumboFuzz",
            426: "HD2_DM4Line6Distortion", 427: "HD2_DM4Line6Drive",
            428: "HD2_DM4OctaveFuzz", 429: "HD2_DM4Overdrive", 431: "HD2_DM4Screamer", 434: "HD2_DM4TubeDrive",
-           453: "HD2_M1380AFlanger", 454: "HD2_M13ACFlanger"}
+           453: "HD2_M1380AFlanger", 454: "HD2_M13ACFlanger",
+           455: "HD2_MM4AnalogChorus", 456: "HD2_MM4AnalogFlanger", 457: "HD2_MM4BarberpolePhaser", 458: "HD2_MM4BiasTremolo"}
 # Ids of stock models that no menu shows: the Key model takes its own stock model's id (Transient Shaper, never released).
 HIDDEN = {586: "HD2_CompressorTransientShaperMono", 587: "HD2_CompressorTransientShaperStereo"}
 # The two Legacy filters whose DSP code (primitive 0x449) holds ListenRead / ListenOut (key_listen.py): every build with Key
@@ -564,6 +567,59 @@ FLANGER_ST = Model("HD2_FlangerDynamixFlangerStereo", "HD2_FlangerDynamixFlanger
                    [5, 6, 7, 8, 10, 11, 13, 14, 16, 18, 19, 24, 27, 28, 31], None, 1, "Dynamix Flanger Stereo", 15, ENV, MIX2,
                    title="Dynamix Flanger Key", cat=5, src_pid=305, hidden=2,
                    pairs=Pairs(stereo_key(6, 7, 8), {1: ([6, 7], [2])}, 9))
+# NAM_KEY_SWELL_DELAY=1: the delays Adriatic Swell and Vintage Swell. Autoswell's chain (a 40 Hz high-pass, the swell 0x2717, a multiply) in
+# front of a delay: the swell makes the block's input louder from nothing, dry sound and repeats alike, and hears a copy of that input (stereo:
+# L + R, one gain for both sides). The key takes the copy's place, a side each, as in Autoswell. The bucket brigade's reads and writes (0x45a,
+# 0x459), Vintage's (0x2397, 0x2394) and all behind the multiply are stock's. The hidden tempo sync values stay on slots 25 and 26, far above
+# the Key's. Ids: RECLAIM (Analog Chorus .. Bias Tremolo).
+
+
+def _io(text):
+    """A composite's members from "type[:kind] in>out, ..": "233 0,1>0" = (0x233, 0, [0, 1], [0])."""
+    out = []
+    for m in text.split(" | "):
+        what, bufs = m.split(" ")
+        typ, _, kind = what.partition(":")
+        out.append((int(typ, 16), int(kind or 0), *([int(x) for x in s.split(",") if x] for s in bufs.split(">"))))
+    return out
+
+
+_VS_BITS = lambda i, o: (f"0:1 {i}>{o} | 46f {o},{i}>{o} | 0:1 {i}>{o} | " + f"102 {o}>{o} | " * 3 + f"23a3 {o}>{o} | " + f"102 {o}>{o} | " * 3 +
+                         f"437 {o}>{o} | ")
+ADRIATIC = Model("HD2_DelaySwellAdriaticMono", "HD2_DelaySwellAdriaticKeyMono", "Adriatic Swell Key", "Adriatic Swl Key", 455, 640, 0x6000fa, 5,
+                 _io("0:4 >0 | 102 0>1 | 2717 1>1 | 233 0,1>0 | 80 0>0 | 45a >1 | 102 1>1 | 102 1>1 | 102 1>1 | 0:1 1>2 | 46f 1,2>1 | 102 1>2 | "
+                     "0:1 0>3 | 0:1 2>4 | 89 3,4>3 | 80 3>3 | 0:8 3> | 102 1>1 | 102 1>1 | 102 0>0 | 89 0,1>0 | 0:1 0>1 | 46f 0,1>0 | 102 0>0 | "
+                     "102 0>0 | 102 0>0 | 832 0>0 | 459 0>"),
+                 [2, 3, 4, 5, 7, 8, 11, 12, 15, 16, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28], None, 0, "Adriatic Swell", 13, SWELL_CORE,
+                 title="Adriatic Swell Key", cat=6, src_pid=345, delays=1, slots=[*range(1, 12), 25, 26], hidden=2,
+                 pairs=Pairs(mono_key(5, 6), {1: ([5], [1])}, 7))
+ADRIATIC_ST = Model("HD2_DelaySwellAdriaticStereo", "HD2_DelaySwellAdriaticKeyStereo", "Adriatic Swell Key Stereo", "AdriSwell Key St", 456, 1120,
+                    0x60004e, 10, _io("0:4 >0,1 | 89 0,1>2 | 102 2>2 | 2717 2>2 | 233 1,2>1 | 80 1>1 | 45a >3 | 102 3>3 | 102 3>3 | 102 3>3 | "
+                                      "0:1 3>4 | 46f 3,4>3 | 102 3>4 | 0:1 1>5 | 0:1 4>6 | 89 5,6>5 | 80 5>5 | 0:1 0>6 | 0:1 2>7 | 233 6,7>6 | "
+                                      "80 6>6 | 45a >0 | 102 0>0 | 102 0>0 | 102 0>0 | 0:1 0>7 | 0:1 0>8 | 46f 7,8>7 | 102 7>0 | 0:1 6>8 | "
+                                      "0:1 0>9 | 89 8,9>8 | 80 8>8 | 0:1 8>4 | 0:8 4,5> | 102 7>7 | 102 7>7 | "
+                                      "102 6>6 | 89 6,7>6 | 0:1 6>5 | 46f 5,6>5 | 102 5>5 | 102 5>5 | 102 5>5 | 832 5>5 | 459 5> | "
+                                      "102 3>3 | 102 3>3 | 102 1>1 | 0:1 3>2 | 89 1,2>1 | 0:1 1>0 | 46f 0,1>0 | 102 0>0 | 102 0>0 | 102 0>0 | "
+                                      "832 0>0 | 459 0>"),
+                    [3, 4, 5, 6, 8, 9, 12, 13, 16, 17, 21, 23, 24, 28, 29, 32, 33, 36, 37, 38, 39, 41, 42, 43, 44, 45, 46, 47, 48, 49,
+                     51, 53, 54, 55, 56, 57, 58], None, 1, "Adriatic Swell Stereo", 15, SWELL_CORE, title="Adriatic Swell Key", cat=6, src_pid=346, delays=2,
+                    slots=[*range(1, 14), 25, 26], hidden=2, pairs=Pairs(stereo_key(10, 11, 12), {1: ([10, 11], [2])}, 13))
+VINTAGE = Model("HD2_DelaySwellVintageDigitalMono", "HD2_DelaySwellVintageDigitalKeyMono", "Vintage Swell Key", "Vintage Swl Key", 457, 405,
+                0x6000fb, 3, _io("0:4 >0 | 102 0>1 | 2717 1>1 | 233 0,1>0 | 80 0>0 | 2397 >1 | 102 1>1 | 89 0,1>2 | 80 2>2 | 0:8 2> | 89 0,1>0 | "
+                                 "0:1 0>1 | 46f 0,1>0 | 102 0>0 | 102 0>0 | 102 0>0 | 23a3 0>0 | 102 0>0 | 102 0>0 | 102 0>0 | 437 0>1 | "
+                                 "0:1 1>0 | 0:1 0>1 | 0:1 0>2 | 46f 1,2>1 | 2394 1>"),
+                [2, 3, 5, 6, 7, 8, 9, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21, 25], None, 0, "Vintage Swell", 13, SWELL_CORE,
+                title="Vintage Swell Key", ports=3, cat=6, src_pid=347, delays=1, slots=[*range(1, 12), 25, 26], hidden=2,
+                pairs=Pairs(mono_key(3, 4), {1: ([3], [1])}, 5))
+VINTAGE_ST = Model("HD2_DelaySwellVintageDigitalStereo", "HD2_DelaySwellVintageDigitalKeyStereo", "Vintage Swell Key Stereo", "VintSwell Key St",
+                   458, 730, 0x60004f, 7, _io("0:4 >0,1 | 89 0,1>2 | 102 2>2 | 2717 2>2 | 233 1,2>1 | 80 1>1 | 2397 >3 | 102 3>3 | 0:1 1>4 | "
+                                              "0:1 3>5 | 89 4,5>4 | 80 4>4 | 0:1 0>5 | 0:1 2>6 | 233 5,6>5 | 80 5>5 | 2397 >0 | 102 0>0 | "
+                                              "0:1 0>6 | 89 5,6>6 | 80 6>6 | 0:1 6>3 | 0:8 3,4> | 0:1 0>6 | 89 5,6>5 | " + _VS_BITS(5, 4) +
+                                              "0:1 4>3 | 46f 3,4>3 | 0:1 4>3 | 2394 3> | 2397 >0 | 102 0>0 | 0:1 0>2 | 89 1,2>1 | " +
+                                              _VS_BITS(1, 0) + "0:1 0>1 | 46f 0,1>0 | 2394 0>"),
+                   [3, 4, 5, 6, 7, 8, 11, 12, 15, 16, 17, 18, 20, 21, 25, 27, 29, 30, 31, 32, 33, 34, 35, 36, 38, 41, 42, 44, 46, 48, 49,
+                    50, 51, 52, 53, 54, 55, 57], None, 1, "Vintage Swell Stereo", 14, SWELL_CORE, title="Vintage Swell Key", ports=1, cat=6, src_pid=348,
+                   delays=2, slots=[*range(1, 11), 13, 14, 25, 26], hidden=2, pairs=Pairs(stereo_key(7, 8, 9), {1: ([7, 8], [2])}, 10))
 # the mono model's names, as before the per-model refactor (tests, stage_main)
 SRC_MODEL, NAME, DISPLAY, SHORT, MODEL_PID = MONO.src, MONO.name, MONO.display, MONO.short, MONO.pid
 SRC_COST, GATE, GATE_TYPES, GATE_KINDS = MONO.src_cost, MONO.comp, MONO.types, MONO.kinds
@@ -669,7 +725,8 @@ class Layout:
         n_new = 1 + n + nl
         self.n_par = ns + n_new
         # the hidden knobs' slots, stock -> here: past the Key's, so that the slots rise along the list as in every stock model
-        self.knob_move = {k: k + n_new for k in model.slots[self.n_top:]}
+        late = model.slots[self.n_top:]                # (the swell delays' are 25 and 26: far enough already)
+        self.knob_move = {k: k + n_new * (late[0] < self.key_slot + n_new) for k in late}
 
 
 LAY = Layout(KEY_FILTERS, KEY_LISTEN, KEY_LISTEN_OUT, pairs=KEY_PAIRS, off=KEY_CUT_OFF)
@@ -686,7 +743,8 @@ MODELS = [MONO] + [STEREO] * KEY_STEREO + [NOISE] * KEY_NOISE + [NOISE_ST] * (KE
     [OPTO] * KEY_OPTO + [OPTO_ST] * (KEY_OPTO and KEY_STEREO) + \
     [TRANSIENT] * KEY_TRANSIENT + [TRANSIENT_ST] * (KEY_TRANSIENT and KEY_STEREO) + \
     [DUCKED] * KEY_DELAY + [DUCKED_ST] * (KEY_DELAY and KEY_STEREO) + \
-    [FLANGER] * KEY_FLANGER + [FLANGER_ST] * (KEY_FLANGER and KEY_STEREO)                        # the folders' order
+    [FLANGER] * KEY_FLANGER + [FLANGER_ST] * (KEY_FLANGER and KEY_STEREO) + \
+    [m for m in (ADRIATIC, ADRIATIC_ST, VINTAGE, VINTAGE_ST) if KEY_SWELL_DELAY and (KEY_STEREO or not m.folder)]     # the folders' order
 LAYS = [LAY] + [Layout(KEY_FILTERS, KEY_LISTEN, KEY_LISTEN_OUT, m, KEY_PAIRS, KEY_CUT_OFF) for m in MODELS[1:]]
 COST = LAY.cost
 SLOT_MOVE = LAY.slot_move
@@ -1733,7 +1791,8 @@ def verify_e4(old, new, blob_index, lay=LAY):
 # seen on the unit 2026-12-25). "Stereo" gets shorter first, then the name.
 ITEM_MAX = 16
 BRIEF = {"Rochester Comp": "Rochester", "LA Studio Comp": "LA Studio", "Ampeg Opto Comp": "Ampeg Opto", "Transient Shaper": "Trans Shaper",
-         "Dynamix Flanger": "Dynamix Flngr", "Mystery Filter": "Mystery Filt", "TC 2290 Ducked": "TC 2290 Duck"}
+         "Dynamix Flanger": "Dynamix Flngr", "Mystery Filter": "Mystery Filt", "TC 2290 Ducked": "TC 2290 Duck",
+         "Adriatic Swell": "Adriatic Swl"}
 
 
 def list_name(name, stereo):
@@ -1938,7 +1997,9 @@ def apply(data, lays=LAYS):
            f"{it.TAP_REC:#x} -> {[hex(x) for x in it.NEW_REC]}; Entry 2 {n_old:#x} -> {n_new:#x} bytes ({E2_MAX - n_new} spare)",
            f"sidechain: simulator PASS ({it.N_IDX} keys + out-of-range, both DSPs, 4 cycles; at most {n_max} "
            f"instructions a call, Self {n_self})"]
-    new4 = e4
+    new4, e4_max = e4, pa.E3_MAX
+    if DB_PACK:                                        # (the names leave the end below; until then it may be longer than its partition)
+        pa.E3_MAX = 2 * e4_max
     for x, comp, k, src_blob in zip(lays, comps, ks, src_blobs):
         m = x.model
         old4 = new4
@@ -1950,6 +2011,12 @@ def apply(data, lays=LAYS):
                 + (f"; Blob 0 {l0:#x} -> {l1:#x} words" if x is lays[-1] else ""),
                 f"sidechain: model blob {k} ({m.src}'s blob {src_blob}, renumbered; Key slot {x.key_slot} -> InputTap pid 1)",
                 f"sidechain: model DB '{m.display}' ({m.name}) = model {model_id} on blob {k}, name index {ni}, groups {groups}"]
+    pa.E3_MAX = e4_max
+    if DB_PACK:
+        import db_pack
+        long4, new4 = new4, db_pack.pack(new4)
+        assert len(new4) <= e4_max, f"the model database would be {len(new4):#x} bytes; its partition holds {e4_max:#x}"
+        log.append(f"sidechain: model DB packed (NAM_DB_PACK): names back at {db_pack.FRONT:#x}, {len(long4):#x} -> {len(new4):#x} bytes")
     if lay.filters and not lay.pairs:
         log.append(f"sidechain: key filters (NAM_KEY_FILTERS): members 3 high-pass, 4 low-pass ({BIQUAD:#x}, buffer 1 -> 1), "
                    f"core / Level / output -> 5 / 6 / {lay.slot_move[5]}; knobs {', '.join(fl[4] for fl in lay.filters)} (the EQ's labels) on slots "
@@ -2116,8 +2183,9 @@ def main():
     assert KEY_LISTEN or not KEY_PAIRS, "NAM_KEY_PAIRS=1 needs NAM_KEY_LISTEN=1"
     assert KEY_PAIRS or not KEY_CUT_OFF, "NAM_KEY_CUT_OFF=1 needs NAM_KEY_PAIRS=1"
     assert KEY_PAIRS or not (KEY_ENVF or KEY_SWELL or KEY_HORIZON or KEY_ROCHESTER or KEY_KINKY or KEY_STUDIO or
-                         KEY_SQUEEZE or KEY_3BAND or KEY_OPTO or KEY_TRANSIENT or KEY_DELAY or KEY_FLANGER), \
-        "NAM_KEY_ENVF, _SWELL, _HORIZON, _ROCHESTER, _KINKY, _STUDIO, _SQUEEZE, _3BAND, _OPTO, _TRANSIENT, _DELAY and _FLANGER need NAM_KEY_PAIRS=1"
+                         KEY_SQUEEZE or KEY_3BAND or KEY_OPTO or KEY_TRANSIENT or KEY_DELAY or KEY_FLANGER or KEY_SWELL_DELAY), \
+        "NAM_KEY_ENVF, _SWELL, _HORIZON, _ROCHESTER, _KINKY, _STUDIO, _SQUEEZE, _3BAND, _OPTO, _TRANSIENT, _DELAY, _FLANGER and _SWELL_DELAY need NAM_KEY_PAIRS=1"
+    assert ENABLED or not DB_PACK, "NAM_DB_PACK=1 needs NAM_SIDECHAIN=1"
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if "--check" in sys.argv:
         print(check_image(args[0]))
