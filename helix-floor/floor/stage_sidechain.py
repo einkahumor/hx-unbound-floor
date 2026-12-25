@@ -67,6 +67,8 @@ KEY_PAIRS = os.environ.get("NAM_KEY_PAIRS") == "1"     # a stereo key from two t
 KEY_ENVF = os.environ.get("NAM_KEY_ENVF") == "1"       # + the envelope filters: Mutant, Mystery, Autofilter (docs/EFK_TEST1.md)
 KEY_SWELL = os.environ.get("NAM_KEY_SWELL") == "1"     # + Autoswell (docs/AHK_TEST1.md)
 KEY_HORIZON = os.environ.get("NAM_KEY_HORIZON") == "1" # + Horizon Gate (docs/AHK_TEST1.md)
+KEY_ROCHESTER = os.environ.get("NAM_KEY_ROCHESTER") == "1"     # + Rochester Comp (docs/RKK_TEST1.md)
+KEY_KINKY = os.environ.get("NAM_KEY_KINKY") == "1"     # + Kinky Comp (docs/RKK_TEST1.md)
 KEY_TITLE = os.environ.get("NAM_KEY_TITLE") == "1"     # picker names Model.picker; title / icon: key_title_arm.py (HGT1)
 FOLDER = (3, "Sidechain" if KEY_TITLE else "Sidechain/Key")   # category 3 = Dynamics (Mono, Stereo, Legacy): its 4th
 #                                              folder (NAM_KEY_TITLE, HGT1: "Sidechain", owner 2026-12-16)
@@ -79,7 +81,8 @@ FOLDER = (3, "Sidechain" if KEY_TITLE else "Sidechain/Key")   # category 3 = Dyn
 RECLAIM = {435: "HD2_DM4VettaComp", 436: "HD2_DM4VettaJuice",
            442: "HD2_FM4QFilter", 443: "HD2_FM4Seeker", 449: "HD2_FM4TronDown", 450: "HD2_FM4TronUp",
            451: "HD2_FM4VoiceBox", 452: "HD2_FM4VTron",
-           415: "HD2_DM4BlueComp", 416: "HD2_DM4BlueCompTreb", 430: "HD2_DM4RedComp", 433: "HD2_DM4TubeComp"}
+           415: "HD2_DM4BlueComp", 416: "HD2_DM4BlueCompTreb", 430: "HD2_DM4RedComp", 433: "HD2_DM4TubeComp",
+           418: "HD2_DM4BuzzSaw", 419: "HD2_DM4ClassicDistortion", 420: "HD2_DM4ColorDrive", 421: "HD2_DM4FacialFuzz"}
 # The two Legacy filters whose DSP code (primitive 0x449) holds ListenRead / ListenOut (key_listen.py): every build with Key
 # Listen is without them. With NAM_KEY_ENVF=1 their ids are Key blocks'; without it no model has them.
 LISTEN_GONE = {451: "HD2_FM4VoiceBox", 452: "HD2_FM4VTron"}
@@ -133,15 +136,15 @@ def lw(b):
     return Step("lw", [b], [])
 
 
-def mono_key(a, b):
-    """The block's input into a and b, a tap on each, their mix in a, filtered: one raw key."""
-    return [cp(0, a), cp(0, b)] + taps(a, b) + [Step("mix", [a, b], [a], gain=HALF)] + filt(a) + [lw(a)]
+def mono_key(a, b, src=0):
+    """The block's input (buffer src) into a and b, a tap on each, their mix in a, filtered: one raw key."""
+    return [cp(src, a), cp(src, b)] + taps(a, b) + [Step("mix", [a, b], [a], gain=HALF)] + filt(a) + [lw(a)]
 
 
-def stereo_key(a, b, c):
-    """The left input into a and the right one into b, a tap and the filters on each: a key per side. Key Listen plays
+def stereo_key(a, b, c, left=0, right=1):
+    """The left input (buffer left) into a and the right one into b, a tap and the filters on each: a key per side. Key Listen plays
     their mix (buffer c)."""
-    return [cp(0, a), cp(1, b)] + taps(a, b) + filt(a, b) + [Step("lmix", sorted([a, b]), [c]), lw(c)]
+    return [cp(left, a), cp(right, b)] + taps(a, b) + filt(a, b) + [Step("lmix", sorted([a, b]), [c]), lw(c)]
 
 
 class Pairs:
@@ -165,9 +168,12 @@ class Model:
     takes the next one); pairs = a Pairs, for NAM_KEY_PAIRS=1 (front is for builds without it);
     cat = the browser category (3 Dynamics, 9 Filter), whose folder "Sidechain" gets the model; meter = None: no op 2
     node, a list: one node per path; src_pid = the stock model's preset id, for the models after the first six: they
-    take the two-sided key only, their rows need the tables in SDRAM, and a build may give them real-gear names."""
+    take the two-sided key only, their rows need the tables in SDRAM, and a build may give them real-gear names;
+    delays = the composite's delay-line records, {its number from 1, kind, 0, words}: a member's word 19 names one;
+    swaps = {tree entry: type}: the types the model's own blob puts in place of its composite's (a tree row's word 1)."""
     def __init__(self, src, name, display, short, pid, src_cost, comp, n_buf, io, tree, meter, folder, picker=None,
-                 n_src=5, core=CORE, level=LEVEL, title="Hard Gate Key", front=None, ports=0, pairs=None, cat=3, src_pid=None):
+                 n_src=5, core=CORE, level=LEVEL, title="Hard Gate Key", front=None, ports=0, pairs=None, cat=3, src_pid=None,
+                 delays=0, swaps=None):
         self.n_src, self.core, self.level, self.title = n_src, core, level, title
         self.src, self.name, self.display, self.short = src, name, display, short
         self.picker = picker or display
@@ -178,6 +184,7 @@ class Model:
         self.kinds = [k for _, k, _, _ in io]
         self.front, self.ports, self.pairs, self.cat, self.src_pid = front, ports, pairs, cat, src_pid
         self.key = front.key if front else io[1][3]    # the key buffer
+        self.delays, self.swaps = delays, swaps or {}
         assert len(short) <= 16 and len(display) <= 25 and len(self.picker) <= 25 and io[0][1] == 4
         assert self.kinds.count(8) == 1 and (io[-1][1] == 8 or not front and pairs)    # (Horizon Gate: detectors after it)
 
@@ -290,6 +297,56 @@ HORIZON_ST = Model("HD2_GateHorizonGateStereo", "HD2_GateHorizonGateKeyStereo", 
                    [2, 3, 4, 5, 7, 8, 9, 10, 13, 14, 15, 16], (16, 5), 1, "Horizon Gate Stereo", 4, METER,
                    title="Horizon Gate Key", src_pid=598,
                    pairs=Pairs(stereo_key(4, 5, 6), {1: ([5], [2]), 12: ([4], [0])}, 7))
+# NAM_KEY_KINKY=1, NAM_KEY_ROCHESTER=1: Kinky Comp and Rochester Comp. Both: tone filters, a copy of their output for the
+# compressor (wet), then the detector on the same buffer: a gain (0x81c), filters, |x|, a gain, the core. The key goes in
+# after the tone filters, where the detector starts, so with Self the detector hears them as in stock and another key
+# comes in as it is. Rochester's wet path has a 2 ms delay (0x2396, a delay-line record), so its detector is 2 ms ahead.
+# Stereo: the larger of the two sides' detectors works both, as stock. Preset ids: RECLAIM (Buzz Saw .. Facial Fuzz).
+KINKY_CORE, DELAY = 0x2719, 0x2396
+KINKY = Model("HD2_CompressorKinkyCompMono", "HD2_CompressorKinkyCompKeyMono", "Kinky Comp Key", "Kinky Comp Key", 418, 535,
+              0x600118, 4, [(0, 4, [], [0]), (_BQ, 0, [0], [1]), (_BQ, 0, [1], [1])] + [(_BQ, 0, [0], [0])] * 3 +
+              [(LEVEL, 0, [0], [2]), (SENS, 0, [0], [0]), (_BQ, 0, [0], [0]), (_BQ, 0, [0], [0]), (ABS, 0, [0], [0]),
+               (LEVEL, 0, [0], [0]), (_CP, 1, [0], [3]), (KINKY_CORE, 0, [2, 3], [2]), (_BQ, 0, [2], [2]),
+               (_MIX, 0, [1, 2], [1]), (LEVEL, 0, [1], [1]), (0, 8, [1], [])],
+              [2, 3, 4, 5, 6, 7, 9, 10, 12, 14, 15, 16, 17], 14, 0, "Kinky Comp", 5, KINKY_CORE, title="Kinky Comp Key",
+              src_pid=476, pairs=Pairs([1, 2, 3, 4, 5, 6] + mono_key(4, 5), {7: ([4], [0])}, 6),
+              swaps={9: 0x2711, 14: 0x2710})
+KINKY_ST = Model("HD2_CompressorKinkyCompStereo", "HD2_CompressorKinkyCompKeyStereo", "Kinky Comp Key Stereo",
+                 "KinkyComp Key St", 419, 1010, 0x600080, 8,
+                 [(0, 4, [], [0, 1]), (_BQ, 0, [1], [2]), (_BQ, 0, [2], [2]), (_BQ, 0, [2], [2]), (LEVEL, 0, [2], [3]),
+                  (_BQ, 0, [0], [4]), (_BQ, 0, [4], [4]), (_BQ, 0, [4], [4]), (LEVEL, 0, [4], [5]),
+                  (SENS, 0, [4], [4]), (_BQ, 0, [4], [4]), (_BQ, 0, [4], [4]), (ABS, 0, [4], [4]),
+                  (SENS, 0, [2], [2]), (_BQ, 0, [2], [2]), (_BQ, 0, [2], [2]), (ABS, 0, [2], [2]),
+                  (_CP, 1, [4], [6]), (_CP, 1, [2], [7]), (MAX, 0, [6, 7], [6]), (LEVEL, 0, [6], [2]), (_CP, 1, [2], [4]),
+                  (KINKY_CORE, 0, [3, 4], [3]), (_BQ, 0, [3], [3]), (_BQ, 0, [1], [1]), (_BQ, 0, [1], [1]), (_CP, 1, [3], [2]),
+                  (_MIX, 0, [1, 2], [1]), (LEVEL, 0, [1], [1]), (_BQ, 0, [0], [0]), (_BQ, 0, [0], [0]), (LEVEL, 0, [6], [6]),
+                  (KINKY_CORE, 0, [5, 6], [5]), (_BQ, 0, [5], [5]), (_CP, 1, [0], [4]), (_MIX, 0, [4, 5], [4]),
+                  (LEVEL, 0, [4], [4]), (_CP, 1, [4], [0]), (0, 8, [0, 1], [])],
+                 [2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 15, 16, 21, 23, 24, 25, 26, 28, 29, 30, 31, 32, 33, 34, 36, 37], 33, 1,
+                 "Kinky Comp Stereo", 5, KINKY_CORE, title="Kinky Comp Key", src_pid=477,
+                 pairs=Pairs([1, 2, 3, 4, 5, 6, 7, 8] + stereo_key(6, 7, 8, 4, 2), {9: ([6], [4]), 13: ([7], [2])}, 9),
+                 swaps={11: 0x2711, 15: 0x2711, 23: 0x2710, 33: 0x2710})
+ROCHESTER = Model("HD2_CompressorRochesterCompMono", "HD2_CompressorRochesterCompKeyMono", "Rochester Comp Key",
+                  "Rochester Key", 420, 450, 0x600128, 4,
+                  [(0, 4, [], [0])] + [(_BQ, 0, [0], [0])] * 3 +
+                  [(DELAY, 0, [0], [1]), (LEVEL, 0, [1], [2]), (SENS, 0, [0], [0]), (_BQ, 0, [0], [0]), (ABS, 0, [0], [0]),
+                   (LEVEL, 0, [0], [0]), (_CP, 1, [0], [3]), (COMP_CORE, 0, [2, 3], [2]), (_BQ, 0, [2], [2]),
+                   (_MIX, 0, [1, 2], [1]), (LEVEL, 0, [1], [1]), (0, 8, [1], [])],
+                  [2, 3, 4, 5, 6, 8, 10, 12, 13, 14, 15], 12, 0, "Rochester Comp", 8, COMP_CORE, title="Rochester Comp Key",
+                  src_pid=557, pairs=Pairs([1, 2, 3, 4, 5] + mono_key(4, 5), {6: ([4], [0])}, 6), delays=1)
+ROCHESTER_ST = Model("HD2_CompressorRochesterCompStereo", "HD2_CompressorRochesterCompKeyStereo", "Rochester Comp Key Stereo",
+                     "Rochester Key St", 421, 900, 0x600093, 8,
+                     [(0, 4, [], [0, 1])] + [(_BQ, 0, [1], [1])] * 3 + [(DELAY, 0, [1], [2]), (LEVEL, 0, [2], [3])] +
+                     [(_BQ, 0, [0], [0])] * 3 + [(DELAY, 0, [0], [4]), (LEVEL, 0, [4], [5]),
+                      (SENS, 0, [0], [0]), (_BQ, 0, [0], [0]), (ABS, 0, [0], [0]),
+                      (SENS, 0, [1], [1]), (_BQ, 0, [1], [1]), (ABS, 0, [1], [1]), (MAX, 0, [0, 1], [0]), (LEVEL, 0, [0], [1]),
+                      (_CP, 1, [3], [6]), (_CP, 1, [1], [7]), (COMP_CORE, 0, [6, 7], [6]), (_BQ, 0, [6], [6]), (_CP, 1, [6], [3]),
+                      (_MIX, 0, [2, 3], [2]), (LEVEL, 0, [2], [2]), (LEVEL, 0, [0], [0]), (_CP, 1, [0], [6]),
+                      (COMP_CORE, 0, [5, 6], [5]), (_BQ, 0, [5], [5]), (_MIX, 0, [4, 5], [4]), (LEVEL, 0, [4], [4]),
+                      (_CP, 1, [4], [1]), (0, 8, [1, 2], [])],
+                     [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 16, 19, 22, 23, 25, 26, 27, 29, 30, 31, 32], 29, 1,
+                     "Rochester Comp Stereo", 8, COMP_CORE, title="Rochester Comp Key", src_pid=558,
+                     pairs=Pairs(list(range(1, 11)) + stereo_key(6, 7, 8), {11: ([6], [0]), 14: ([7], [1])}, 9), delays=2)
 # the mono model's names, as before the per-model refactor (tests, stage_main)
 SRC_MODEL, NAME, DISPLAY, SHORT, MODEL_PID = MONO.src, MONO.name, MONO.display, MONO.short, MONO.pid
 SRC_COST, GATE, GATE_TYPES, GATE_KINDS = MONO.src_cost, MONO.comp, MONO.types, MONO.kinds
@@ -344,8 +401,8 @@ class Layout:
         #                                                                                   path = member + 1)
         self.dropped = {k + 1 for k, j in enumerate(self.member_move) if j is None}
         self.port = model.ports                        # Key Listen's root port: the first free one
-        self.core_paths = [self.slot_move[k + 1] for k, x in enumerate(t) if x == model.core]
-        self.level_paths = [self.slot_move[k + 1] for k, x in enumerate(t) if x == model.level]
+        self.core_paths = [self.slot_move.get(k + 1, k + 1) for k, x in enumerate(t) if x == model.core]
+        self.level_paths = [self.slot_move.get(k + 1, k + 1) for k, x in enumerate(t) if x == model.level]
         self.core_path, self.level_path = self.core_paths[0], self.level_paths[0]
         what = [getattr(k, "what", k) for k in self.plan]
         self.lw_member = what.index("lw") if listen else None
@@ -365,7 +422,9 @@ MODELS = [MONO] + [STEREO] * KEY_STEREO + [NOISE] * KEY_NOISE + [NOISE_ST] * (KE
     [COMP] * KEY_COMP + [COMP_ST] * (KEY_COMP and KEY_STEREO) + \
     [m for m in ENVF if KEY_ENVF and (KEY_STEREO or not m.folder)] + \
     [SWELL] * KEY_SWELL + [SWELL_ST] * (KEY_SWELL and KEY_STEREO) + \
-    [HORIZON] * KEY_HORIZON + [HORIZON_ST] * (KEY_HORIZON and KEY_STEREO)                         # the folders' order
+    [HORIZON] * KEY_HORIZON + [HORIZON_ST] * (KEY_HORIZON and KEY_STEREO) + \
+    [ROCHESTER] * KEY_ROCHESTER + [ROCHESTER_ST] * (KEY_ROCHESTER and KEY_STEREO) + \
+    [KINKY] * KEY_KINKY + [KINKY_ST] * (KEY_KINKY and KEY_STEREO)                                 # the folders' order
 LAYS = [LAY] + [Layout(KEY_FILTERS, KEY_LISTEN, KEY_LISTEN_OUT, m, KEY_PAIRS) for m in MODELS[1:]]
 COST = LAY.cost
 SLOT_MOVE = LAY.slot_move
@@ -513,7 +572,7 @@ def check_stock_gate(b0, m=MONO):
     """The stock composite of model m as its spec says: header, member types / kinds, every member's buffers (mono:
     the self tap -> buffer 1 -> the core's key; stereo: the L + R sum -> buffer 2 -> both cores' keys)."""
     _, h = gl.header(b0, m.comp)
-    assert h[:3] == [m.ports, m.n_buf, len(m.io)] and h[4] == 0, f"{m.src}'s header {h}"
+    assert h[:3] == [m.ports, m.n_buf, len(m.io)] and h[4] == m.delays, f"{m.src}'s header {h}"
     g = gl.table(b0, m.comp)
     assert [r[6] for r in g] == m.types and [r[4] for r in g] == m.kinds, f"{m.src}'s members"
     assert all(r[0] == r[5] == k and (r[1] == 0 or port_of(b0, r) < 2 * m.ports) for k, r in enumerate(g)), \
@@ -661,13 +720,24 @@ def step_member(b0, lay, s):
     return r, [1, kl.LBUS], True
 
 
+def delay_records(b, h, g):
+    """A composite's delay-line records (header words 4, 5) as one list, checked: numbered 1.., each named by members only
+    through word 19."""
+    out = b[h[5]: h[5] + 4 * h[4]]
+    assert [r for r in out[0::4]] == list(range(1, h[4] + 1)) and not any(out[2::4]), f"delay records {out}"
+    assert {r[19] for r in g} - {0} == set(range(1, h[4] + 1)), "a delay record no member names, or the other way round"
+    return out
+
+
 def add_block_pairs(b0, nb, lay):
     """add_block for Pairs: the stock block's lists copied as one relocated block, the new table before them, the new
-    members' lists after them. Every member gets its own in, out and init list; a rewired one new in and out lists."""
+    members' lists after them, then the stock delay-line records (they hold no address, and a member names one by
+    its number). Every member gets its own in, out and init list; a rewired one new in and out lists."""
     m = lay.model
     h, g = check_stock_gate(b0, m)
-    tab_end, src_end = h[3] + 20 * len(g), h[5] + 4 * h[4]
+    tab_end, src_end = h[3] + 20 * len(g), h[5]
     assert all(tab_end <= r[col] <= src_end for r in g for col in (2, 8, 10, 12)), "a list outside the composite's block"
+    delays = delay_records(b0, h, g)
     dst = len(nb)
     words, at0 = list(b0[tab_end: src_end]), dst + 20 * len(lay.plan)
     for r in g:
@@ -692,8 +762,8 @@ def add_block_pairs(b0, nb, lay):
             r[1], r[2] = (3, ref([2, ref([2 * lay.port, 0]), 0])) if listen else (0, ref([]))
         r[0] = r[5] = k
         members.append(r)
-    nb += [x for r in members for x in r] + words
-    return [h[0] + 1, m.pairs.n_buf, len(members), dst, h[4], len(nb), h[6]]
+    nb += [x for r in members for x in r] + words + delays
+    return [h[0] + 1, m.pairs.n_buf, len(members), dst, h[4], len(nb) - len(delays), h[6]]
 
 
 def walk(b0, comp, key=None, ports=()):
@@ -737,7 +807,9 @@ def verify_pairs(b0, nb, comp, lay):
     old, new = gl.table(b0, m.comp), gl.table(nb, comp)
     ho, hn = gl.header(b0, m.comp)[1], gl.header(nb, comp)[1]
     assert [r[6] for r in new] == lay.types and all(r[0] == r[5] == k for k, r in enumerate(new))
-    assert hn[:3] == [ho[0] + 1, pr.n_buf, len(new)] and lay.port == ho[0] and hn[4] == ho[4] == 0 and hn[6] == ho[6], hn
+    assert hn[:3] == [ho[0] + 1, pr.n_buf, len(new)] and lay.port == ho[0] and hn[4] == ho[4] == m.delays and \
+        hn[6] == ho[6], hn
+    assert delay_records(nb, hn, new) == delay_records(b0, ho, old), "the delay-line records"
     assert [p for p in lay.plan if isinstance(p, int) and p] == sorted(range(1, len(old))) and not lay.dropped, \
         "a stock member is missing or out of order"
     bufs = [x for r in new for k in (7, 9) for x in gl.io(nb, r, k)]
@@ -863,7 +935,8 @@ def key_blob(words, comp, lay=LAY):
     SLOT_MOVE, m = lay.slot_move, lay.model
     x = mb.Blob.load(words)
     assert x.tree[0][:2] == [0, m.comp] and x.tree[0][3] == len(x.tree) - 1
-    assert sorted(t[0] for t in x.tree[1:]) == m.tree and all(t[1] == 0xffffffff and t[3] == 0 for t in x.tree[1:])
+    assert sorted(t[0] for t in x.tree[1:]) == m.tree and all(t[3] == 0 for t in x.tree[1:])
+    assert {t[0]: t[1] for t in x.tree[1:] if t[1] != 0xffffffff} == m.swaps, "the types this model's blob swaps in"
     assert not lay.dropped & set(m.tree), "the blob names a member the new composite leaves out"
     x.tree[0][1] = comp
     for t in x.tree[1:]:
@@ -995,6 +1068,7 @@ def verify_key_blob(old_words, new_words, nb0, comp, lay=LAY):
     assert types == lay.types
     assert new.tree[0][1] == comp and sorted(t[0] for t in new.tree[1:]) == \
         sorted([SLOT_MOVE.get(p, p) for p in m.tree] + added)
+    assert {t[0]: t[1] for t in new.tree[1:] if t[1] != 0xffffffff} == {SLOT_MOVE.get(p, p): y for p, y in m.swaps.items()}
     wo, wn = writers_of(old), writers_of(new)
     nl = int(lay.listen)
     for (po, pid, kd, so, sl), (pn, qid, kn, sn, sm) in zip(wo, wn):
@@ -1023,7 +1097,7 @@ def verify_key_blob(old_words, new_words, nb0, comp, lay=LAY):
         [([SLOT_MOVE.get(old.value(a)[0], old.value(a)[0])], old.value(b)) for a, b in old.sub] + \
         [([p], [ns0 + 1 + j]) for j, p in enumerate(added)]
     rd = [(v(new.pm[nd[0] + 1])) for nd in gl.map_tables(new.pm)[0] if nd[3] == READ_OP]
-    assert rd == [[SLOT_MOVE[p]] for p in m.meters], "the op 2 node (gain-reduction meter) does not read the core"
+    assert rd == [[SLOT_MOVE.get(p, p)] for p in m.meters], "the op 2 node (gain-reduction meter) does not read the core"
     pm = new.pm
     D = [pm[pm[6] + 4 * k: pm[6] + 4 * k + 4] for k in range(pm[21])]
     assert sorted(r[2] for r in D) == list(range(1, lay.n_par + 1)), "slot map"
@@ -1230,6 +1304,8 @@ def names_in(im, smain, mod):
         return item, short, title
     assert item.startswith(stock)
     short = real + " Key" + (" St" if mod.folder and len(real) <= 9 else "")
+    if len(short) > 16:                                # (16 characters under the block: "Xotic SP Key" for Xotic SP Comp)
+        short = real.removesuffix(" Comp") + " Key" + " St" * mod.folder
     assert len(short) <= 16 and len(real + item[len(stock):]) <= 25, f"'{real}' leaves no room for Key"
     return real + item[len(stock):], short, real + " Key"
 
@@ -1554,8 +1630,8 @@ def main():
     assert KEY_FILTERS or not KEY_LISTEN, "NAM_KEY_LISTEN=1 needs NAM_KEY_FILTERS=1"
     assert KEY_LISTEN or not KEY_LISTEN_OUT, "NAM_KEY_LISTEN_OUT=1 needs NAM_KEY_LISTEN=1"
     assert KEY_LISTEN or not KEY_PAIRS, "NAM_KEY_PAIRS=1 needs NAM_KEY_LISTEN=1"
-    assert KEY_PAIRS or not (KEY_ENVF or KEY_SWELL or KEY_HORIZON), \
-        "NAM_KEY_ENVF, NAM_KEY_SWELL and NAM_KEY_HORIZON need NAM_KEY_PAIRS=1"
+    assert KEY_PAIRS or not (KEY_ENVF or KEY_SWELL or KEY_HORIZON or KEY_ROCHESTER or KEY_KINKY), \
+        "NAM_KEY_ENVF, _SWELL, _HORIZON, _ROCHESTER and _KINKY need NAM_KEY_PAIRS=1"
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if "--check" in sys.argv:
         print(check_image(args[0]))
