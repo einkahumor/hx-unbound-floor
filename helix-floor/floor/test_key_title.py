@@ -57,7 +57,7 @@ def run_title(pid, **kw):
         return f
     c.stubs[SET_TEXT] = stub("set")
     c.stubs[AFTER] = stub("after")
-    c.run(TITLE, RESUME, limit=200)
+    c.run(TITLE, RESUME, limit=400)
     assert c.r[13] == t.SP0 and [c.r[k] for k in range(4, 12)] == [regs[k] for k in range(4, 12)]
     assert [x[0] for x in calls] == ["set", "after"], calls
     return calls[0][1].split(b"\0")[0], calls[0][1]
@@ -107,6 +107,17 @@ def main():
     for pid, folder, want in ((605, b"Sidechain", STEREO_ICON), (HGKS, b"Sidechain", STEREO_ICON), (381, b"Sidechain", NOT_STER),
                               (128, b"Stereo", STER_PATH)):
         cases.append((f"C, two stereo models: {pid} ({folder.decode()})", run_icon(pid, folder, **kw), want))
+    # more than 26 blocks: the ids are searched in a table (kt.MAX_COMPARES)
+    ids = [p for p in range(381, 416) if p not in (384, 390)][:32]
+    big = [(p, f"Block {k // 2} Key") for k, p in enumerate(ids)]
+    kw = {"title_pids": big, "icon_pids": ids[1::2]}
+    assert len(big) > kt.MAX_COMPARES >= 26 and len(kt.groups(big)) == 16
+    for p in range(378, 420):
+        want = dict(big).get(p, "Hard Gate").encode()
+        cases.append((f"T, 32 blocks: {p} -> {want.decode()!r}", run_title(p, **kw)[0], want))
+        cases.append((f"C, 32 blocks: {p}", run_icon(p, b"Sidechain", **kw), STEREO_ICON if p in ids[1::2] else NOT_STER))
+    cases.append(("T, 32 blocks: 64 bytes, NUL padded", run_title(ids[-1], **kw)[1], b"Block 15 Key".ljust(64, b"\0")))
+    cases.append(("T, 32 blocks: 382 + 0x10000 -> the stock name", run_title(HGK + 0x10000, **kw)[0], b"Hard Gate"))
     code, ot, oc = kt.build([HGK], [])
     cases.append(("no stereo model: no icon hook", (oc, sorted(kt.site_patches(t.CAVE + ot, oc))), (None, [TITLE])))
     stock = {TITLE: "4846" "21f0aaf8" "21f0c8f8", ICON: "584a" "199b" "9342" "00f09a81"}

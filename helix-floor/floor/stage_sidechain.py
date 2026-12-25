@@ -72,6 +72,9 @@ KEY_KINKY = os.environ.get("NAM_KEY_KINKY") == "1"     # + Kinky Comp (docs/RKK_
 KEY_STUDIO = os.environ.get("NAM_KEY_STUDIO") == "1"     # + LA Studio Comp (docs/LRS_TEST1.md)
 KEY_SQUEEZE = os.environ.get("NAM_KEY_SQUEEZE") == "1"     # + Red Squeeze (docs/LRS_TEST1.md)
 KEY_3BAND = os.environ.get("NAM_KEY_3BAND") == "1"     # + 3-Band Comp (docs/TBC_TEST1.md)
+KEY_OPTO = os.environ.get("NAM_KEY_OPTO") == "1"       # + Ampeg Opto Comp (docs/ODT_TEST1.md)
+KEY_DELAY = os.environ.get("NAM_KEY_DELAY") == "1"     # + Ducked Delay, in Delay -> Sidechain (docs/ODT_TEST1.md)
+KEY_TRANSIENT = os.environ.get("NAM_KEY_TRANSIENT") == "1"     # + Transient Shaper, a hidden stock model (docs/ODT_TEST1.md)
 KEY_CUT_OFF = os.environ.get("NAM_KEY_CUT_OFF") == "1"     # the key's cuts leave the graph at Off (docs/KCO_TEST1.md)
 KEY_TITLE = os.environ.get("NAM_KEY_TITLE") == "1"     # picker names Model.picker; title / icon: key_title_arm.py (HGT1)
 FOLDER = (3, "Sidechain" if KEY_TITLE else "Sidechain/Key")   # category 3 = Dynamics (Mono, Stereo, Legacy): its 4th
@@ -88,7 +91,10 @@ RECLAIM = {435: "HD2_DM4VettaComp", 436: "HD2_DM4VettaJuice",
            415: "HD2_DM4BlueComp", 416: "HD2_DM4BlueCompTreb", 430: "HD2_DM4RedComp", 433: "HD2_DM4TubeComp",
            418: "HD2_DM4BuzzSaw", 419: "HD2_DM4ClassicDistortion", 420: "HD2_DM4ColorDrive", 421: "HD2_DM4FacialFuzz",
            422: "HD2_DM4FuzzPi", 423: "HD2_DM4HeavyDistortion", 424: "HD2_DM4JetFuzz", 425: "HD2_DM4JumboFuzz",
-           426: "HD2_DM4Line6Distortion", 427: "HD2_DM4Line6Drive"}
+           426: "HD2_DM4Line6Distortion", 427: "HD2_DM4Line6Drive",
+           428: "HD2_DM4OctaveFuzz", 429: "HD2_DM4Overdrive", 431: "HD2_DM4Screamer", 434: "HD2_DM4TubeDrive"}
+# Ids of stock models that no menu shows: the Key model takes its own stock model's id (Transient Shaper, never released).
+HIDDEN = {586: "HD2_CompressorTransientShaperMono", 587: "HD2_CompressorTransientShaperStereo"}
 # The two Legacy filters whose DSP code (primitive 0x449) holds ListenRead / ListenOut (key_listen.py): every build with Key
 # Listen is without them. With NAM_KEY_ENVF=1 their ids are Key blocks'; without it no model has them.
 LISTEN_GONE = {451: "HD2_FM4VoiceBox", 452: "HD2_FM4VTron"}
@@ -119,7 +125,7 @@ class Front:
 class Step:
     """A member a Pairs layout adds: what = cp (copy), mix (two buffers, `gain` dB each), tap (side = L / R), filter
     (side = 0 high-pass, 1 low-pass), lw (ListenWrite), lmix (a mix only Key Listen hears: on while it is On), twin (a second
-    copy of stock member `side`, a filter: with its settings, and on its knobs)."""
+    copy of stock member `side`, a filter or a gain: with its settings, and on its knobs)."""
     def __init__(self, what, ins, outs, side=None, gain=-6.0):
         self.what, self.ins, self.outs, self.side, self.gain = what, ins, outs, side, gain
 
@@ -161,7 +167,8 @@ def side_key(src, b, side):
 
 
 def twins(*rows):
-    """[(stock member, buffer in, buffer out)] -> its twins: the key's own copy of a stock filter (3-Band Comp's crossovers)."""
+    """[(stock member, buffer in, buffer out)] -> its twins: the key's own copy of a stock filter (3-Band Comp's crossovers) or gain
+    (Ampeg Opto Comp's Compression)."""
     return [Step("twin", [a], [b], k) for k, a, b in rows]
 
 
@@ -188,10 +195,13 @@ class Model:
     node, a list: one node per path; src_pid = the stock model's preset id, for the models after the first six: they
     take the two-sided key only, their rows need the tables in SDRAM, and a build may give them real-gear names;
     delays = the composite's delay-line records, {its number from 1, kind, 0, words}: a member's word 19 names one;
-    swaps = {tree entry: type}: the types the model's own blob puts in place of its composite's (a tree row's word 1)."""
+    swaps = {tree entry: type}: the types the model's own blob puts in place of its composite's (a tree row's word 1);
+    slots = the stock knobs' slots, in the order of the knobs (None: 1, 2, ..); hidden = how many of them, the last ones, no page shows
+    (a delay's tempo sync): the Key's knobs go before those; cuts = the cuts' (label, short label), for a block that has a Low Cut
+    and a High Cut of its own; listed = False: no menu shows the stock model (its id is in HIDDEN)."""
     def __init__(self, src, name, display, short, pid, src_cost, comp, n_buf, io, tree, meter, folder, picker=None,
                  n_src=5, core=CORE, level=LEVEL, title="Hard Gate Key", front=None, ports=0, pairs=None, cat=3, src_pid=None,
-                 delays=0, swaps=None):
+                 delays=0, swaps=None, slots=None, hidden=0, cuts=None, listed=True):
         self.n_src, self.core, self.level, self.title = n_src, core, level, title
         self.src, self.name, self.display, self.short = src, name, display, short
         self.picker = picker or display
@@ -203,6 +213,8 @@ class Model:
         self.front, self.ports, self.pairs, self.cat, self.src_pid = front, ports, pairs, cat, src_pid
         self.key = front.key if front else io[1][3]    # the key buffer
         self.delays, self.swaps = delays, swaps or {}
+        self.slots, self.hidden, self.cuts, self.listed = list(slots or range(1, n_src + 1)), hidden, cuts, listed
+        assert len(self.slots) == n_src and self.slots == sorted(self.slots) and listed == (pid not in HIDDEN)
         assert len(short) <= 16 and len(display) <= 25 and len(self.picker) <= 25 and io[0][1] == 4
         assert self.kinds.count(8) == 1 and (io[-1][1] == 8 or not front and pairs)    # (Horizon Gate: detectors after it)
 
@@ -450,6 +462,79 @@ BAND3_ST = Model("HD2_Compressor3BandCompStereo", "HD2_Compressor3BandCompKeySte
                                    (27, 19, 19), (28, 19, 19), (30, 20, 20), (31, 20, 20)),
                              {5: ([21], [4]), 10: ([21], [7]), 18: ([22], [9]), 23: ([23], [11]), 29: ([19], [12]),
                               32: ([20], [13])}, 24))
+# NAM_KEY_OPTO=1: Ampeg Opto Comp. Compression is two gains: one on the block's input, for the sound and the detector (member 1; right side
+# 1, left side 11), and one in the detector. The key goes in at the block's input and gets a twin of the first one, so the knob does all of its
+# work for every key, and with Self the detector hears what it hears in stock. Stereo: a detector per side, as stock. Ids: RECLAIM
+# (Octave Fuzz, Overdrive).
+_OP = lambda i, w, d: [(LEVEL, 0, [i], [w]), (SENS, 0, [w], [d]), (_BQ, 0, [d], [d]), (_BQ, 0, [d], [d]), (ABS, 0, [d], [d]), (LEVEL, 0, [d], [d])]
+MIX2 = 0x84
+OPTO = Model("HD2_CompressorOptoCompMono", "HD2_CompressorOptoCompKeyMono", "Ampeg Opto Comp Key", "Ampeg Opto Key", 428, 600,
+             0x60014d, 3, [(0, 4, [], [0])] + _OP(0, 1, 2) + [(KINKY_CORE, 0, [1, 2], [1]), (_CP, 1, [0], [2]), (MIX2, 0, [1, 2], [1]),
+                           (LEVEL, 0, [1], [1]), (0, 8, [1], [])],
+             [2, 4, 5, 7, 8, 10, 11], 8, 0, "Ampeg Opto Comp", 4, KINKY_CORE, title="Ampeg Opto Comp Key", src_pid=651,
+             swaps={4: 0x2711, 8: 0x2710},
+             pairs=Pairs(mono_key(3, 4) + twins((1, 3, 3)), {2: ([3], [2])}, 5))
+OPTO_ST = Model("HD2_CompressorOptoCompStereo", "HD2_CompressorOptoCompKeyStereo", "Ampeg Opto Comp Key St", "AmpegOpto Key St", 429, 950,
+                0x6000ae, 6, [(0, 4, [], [0, 1])] + _OP(1, 2, 3) + [(KINKY_CORE, 0, [2, 3], [2]), (_CP, 1, [1], [3]), (MIX2, 0, [2, 3], [2]),
+                              (LEVEL, 0, [2], [2])] + _OP(0, 1, 3) + [(_CP, 1, [1], [4]), (_CP, 1, [3], [5]), (KINKY_CORE, 0, [4, 5], [4]),
+                              (_CP, 1, [0], [5]), (MIX2, 0, [4, 5], [4]), (LEVEL, 0, [4], [4]), (_CP, 1, [4], [1]), (0, 8, [1, 2], [])],
+                [2, 4, 5, 7, 8, 10, 11, 12, 14, 15, 17, 20, 22, 23], 20, 1, "Ampeg Opto Comp Stereo", 4, KINKY_CORE,
+                title="Ampeg Opto Comp Key", src_pid=652,
+                swaps={4: 0x2711, 8: 0x2710, 14: 0x2711, 20: 0x2710},
+                pairs=Pairs(stereo_key(6, 7, 8) + twins((11, 6, 6), (1, 7, 7)), {2: ([7], [3]), 12: ([6], [3])}, 9))
+# NAM_KEY_DELAY=1: Ducked Delay. A gain (member 9; stereo: 9 right, 21 left) and an envelope (0x440, with Threshold, Ducking, attack and
+# release) run on a copy of the block's input and turn the repeats down: the key takes that copy's place. The delay lines (0x2397 reads,
+# 0x2394 writes) are the stock ones. Root ports 0..2: its Low Cut, its High Cut, Dyn Type. Its two last knobs, tempo sync, are shown on no
+# page: they stay last, and what the Time knob says about them (their slots) follows. Ids: RECLAIM (Screamer, Tube Drive).
+DUCK_ENV, DL_READ, DL_WRITE, ONE, CLEAR = 0x440, 0x2397, 0x2394, 0x2714, 2
+_DD_IN = lambda i, r, o: [(_BQ, 0, [i], [o]), (DL_READ, 0, [], [r]), (_MIX, 0, [o, r], [o]), (_BQ, 0, [o], [o]), (_BQ, 0, [o], [o]),
+                          (DL_WRITE, 0, [o], [])]
+_DD_ENV = lambda i, o: [(LEVEL, 0, [i], [o]), (DUCK_ENV, 0, [o], [o])]
+_DD_ONE = lambda o: [(ONE, 0, [], [o]), (0, CLEAR, [], [o])]
+_CUTS = (("Key Low Cut", "Key LoCut"), ("Key High Cut", "Key HiCut"))
+DUCKED = Model("HD2_DelayDuckedDelayMono", "HD2_DelayDuckedDelayKeyMono", "Ducked Delay Key", "Ducked Delay Key", 431, 286,
+               0x6000e5, 6, [(0, 4, [], [0])] + _DD_IN(0, 2, 1) + _DD_ONE(1) + _DD_ENV(0, 3) + [
+                   (_CP, 1, [1], [4]), (_CP, 1, [3], [5]), (ADD, 0, [4, 5], [4]), (ABS, 0, [4], [4]), (_CP, 1, [4], [1]),
+                   (MUL, 0, [1, 2], [1]), (_MIX, 0, [0, 1], [0]), (LEVEL, 0, [0], [0]), (0, 8, [0], [])],
+               [3, 4, 5, 6, 10, 11, 17, 18, 19], None, 0, "Ducked Delay", 13, DUCK_ENV, title="Ducked Delay Key", ports=3, cat=6,
+               src_pid=77, delays=1, slots=[1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14], hidden=2, cuts=_CUTS,
+               pairs=Pairs(mono_key(6, 7), {9: ([6], [3])}, 8))
+DUCKED_ST = Model("HD2_DelayDuckedDelayStereo", "HD2_DelayDuckedDelayKeyStereo", "Ducked Delay Key Stereo", "DuckedDly Key St", 434, 448,
+                  0x600039, 7, [(0, 4, [], [0, 1])] + _DD_IN(1, 3, 2) + _DD_ONE(2) + _DD_ENV(1, 4) + [
+                      (_CP, 1, [2], [5]), (_CP, 1, [4], [6]), (ADD, 0, [5, 6], [5]), (ABS, 0, [5], [5]), (_CP, 1, [5], [2]),
+                      (MUL, 0, [2, 3], [2]), (_MIX, 0, [1, 2], [1]), (LEVEL, 0, [1], [1])] + _DD_ONE(2) + _DD_ENV(0, 3) + [
+                      (ADD, 0, [2, 3], [2]), (ABS, 0, [2], [2]), (DL_READ, 0, [], [3]), (_BQ, 0, [0], [4]), (_CP, 1, [3], [5]),
+                      (_MIX, 0, [4, 5], [4]), (_BQ, 0, [4], [4]), (_BQ, 0, [4], [4]), (DL_WRITE, 0, [4], []), (MUL, 0, [2, 3], [2]),
+                      (_CP, 1, [0], [3]), (_CP, 1, [2], [4]), (_MIX, 0, [3, 4], [3]), (LEVEL, 0, [3], [3]), (_CP, 1, [3], [0]),
+                      (0, 8, [0, 1], [])],
+                  [3, 4, 5, 6, 10, 11, 18, 19, 22, 23, 26, 29, 30, 31, 33, 36, 37], None, 1, "Ducked Delay Stereo", 14, DUCK_ENV,
+                  title="Ducked Delay Key", ports=3, cat=6, src_pid=85, delays=2, hidden=2, cuts=_CUTS,
+                  pairs=Pairs(stereo_key(7, 8, 9), {9: ([8], [4]), 21: ([7], [3])}, 10))
+# NAM_KEY_TRANSIENT=1: Transient Shaper, a finished stock model that no menu shows (DSP cost 2150 / 3950, as Line 6 set it). Per side, four
+# envelopes on the block's input in pairs (a fast one less a slow one), each pair into a level reading; the knob map turns those into the gains of
+# the sound. The key feeds the envelopes. The stereo block's left ones come after the output member. Ids: its own (HIDDEN).
+READING = 0x92
+_TS_DET = lambda i, a, b, c: [(ENV, 0, [i], [a]), (MUTE, 0, [a], [a]), (ENV, 0, [i], [b])] + ([(_CP, 1, [a], [c])] if c is not None else []) + [
+    (ADD, 0, [b, c] if c is not None else [b, a], [b]), (METER, 0, [b], [b]), (READING, 0, [b], [])]
+_TS_WET = lambda i, a, b, c: [(LEVEL, 0, [i], [a]), (LEVEL, 0, [i], [b])] + ([(_CP, 1, [a], [c])] if c is not None else []) + [
+    (ADD, 0, [b, c] if c is not None else [a, b], [b if c is not None else a])]
+TRANSIENT = Model("HD2_CompressorTransientShaperMono", "HD2_CompressorTransientShaperKeyMono", "Transient Shaper Key", "Transient Key", 586, 2150,
+                  0x600139, 4, [(0, 4, [], [0])] + _TS_DET(0, 1, 2, 3) * 2 + _TS_WET(0, 1, 2, 3) + [
+                      (LEVEL, 0, [2], [2]), (_CP, 1, [2], [1]), (MIX2, 0, [0, 1], [0]), (LEVEL, 0, [0], [0]), (0, 8, [0], [])],
+                  [2, 4, 7, 9, 11, 14, 16, 17, 20, 22, 23], [14, 7], 0, "Transient Shaper", 6, ENV, title="Transient Shaper Key",
+                  src_pid=586, listed=False,
+                  pairs=Pairs(mono_key(4, 5), {1: ([4], [1]), 3: ([4], [2]), 8: ([4], [1]), 10: ([4], [2])}, 6))
+TRANSIENT_ST = Model("HD2_CompressorTransientShaperStereo", "HD2_CompressorTransientShaperKeyStereo", "Transient Shaper Key St", "Transient Key St",
+                     587, 3950, 0x60009b, 5, [(0, 4, [], [0, 1])] + _TS_DET(1, 2, 3, 4) * 2 + _TS_WET(1, 2, 3, 4) + [
+                         (LEVEL, 0, [3], [3]), (_CP, 1, [3], [2]), (MIX2, 0, [1, 2], [1]), (LEVEL, 0, [1], [1])] +
+                     _TS_WET(0, 2, 3, None) + [(LEVEL, 0, [2], [2]), (_CP, 1, [0], [3]), (_CP, 1, [2], [4]), (MIX2, 0, [3, 4], [3]),
+                         (LEVEL, 0, [3], [3]), (_CP, 1, [1], [4]), (0, 8, [3, 4], [])] + _TS_DET(0, 1, 2, 3) + [
+                         (ENV, 0, [0], [1]), (MUTE, 0, [1], [1]), (ENV, 0, [0], [0]), (ADD, 0, [0, 1], [0]), (METER, 0, [0], [0]),
+                         (READING, 0, [0], [])],
+                     [2, 4, 7, 9, 11, 14, 16, 17, 20, 22, 23, 24, 25, 27, 30, 31, 34, 36, 39, 41, 43, 45], [45, 39, 7, 14], 1,
+                     "Transient Shaper Stereo", 6, ENV, title="Transient Shaper Key", src_pid=587, listed=False,
+                     pairs=Pairs(stereo_key(5, 6, 7), {1: ([6], [2]), 3: ([6], [3]), 8: ([6], [2]), 10: ([6], [3]), 33: ([5], [1]),
+                                                       35: ([5], [2]), 40: ([5], [1]), 42: ([5], [0])}, 8))
 # the mono model's names, as before the per-model refactor (tests, stage_main)
 SRC_MODEL, NAME, DISPLAY, SHORT, MODEL_PID = MONO.src, MONO.name, MONO.display, MONO.short, MONO.pid
 SRC_COST, GATE, GATE_TYPES, GATE_KINDS = MONO.src_cost, MONO.comp, MONO.types, MONO.kinds
@@ -458,6 +543,7 @@ INT_INPUT_OP, WRITE_OP, READ_OP, FLOAT_INPUT_OP = 0x0b, 1, 2, 10
 # NAM_KEY_FILTERS: the EQ block's biquad, two copies after InputTap
 EQ_DONOR, EQ = "HD2_EQLowCutHighCutMono", 0x6000d2
 BIQUAD = 0x102
+TWIN_TYPES = (BIQUAD, LEVEL)
 Q = 0.707
 F = lambda x: struct.unpack('<I', struct.pack('<f', x))[0]
 # (member path, biquad type, frequency = Off, knob slot, Entry 4 name, the donor's parameter). The labels are the
@@ -509,8 +595,10 @@ class Layout:
         assert pairs or model.src_pid is None, f"{model.display} takes the two-sided key only (NAM_KEY_PAIRS=1)"
         self.lx = klo if out else kl                   # the Entry 2 part: ListenRead, or ListenOut and its control
         ns = model.n_src
-        self.key_slot, self.listen_slot = ns + 1, ns + 4
-        self.filters = tuple(fl[:3] + (ns + 2 + j,) + fl[4:] for j, fl in enumerate(FILTERS)) if kf else ()
+        self.n_top = ns - model.hidden                 # the stock knobs a page shows; the Key's come after them, at the next slots
+        self.key_slot = model.slots[self.n_top - 1] + 1
+        self.listen_slot, self.listen_index = self.key_slot + 3, self.n_top + 3      # (index: the knob's place in the list, from 0)
+        self.filters = tuple(fl[:3] + (self.key_slot + 1 + j,) + fl[4:] for j, fl in enumerate(FILTERS)) if kf else ()
         n, nl, t, N = len(self.filters), int(listen), model.types, len(model.io)
         fr, lw = model.front, ["lw"] * nl
         if pairs:
@@ -547,8 +635,12 @@ class Layout:
         self.cost = model.src_cost + COST_TAP + COST_FILT * int(kf) + kl.COST_ADD * nl + COST_PRE * bool(fr)
         if pairs:                                      # (a copy or a mix: as Front's)
             self.cost = model.src_cost + COST_TAP * 2 + COST_FILT * (len(fp) // 2) + kl.COST_ADD + \
-                COST_PRE * sum(what.count(x) for x in ("cp", "mix", "lmix")) + COST_FILT * len(self.twins) // 2
-        self.n_par = ns + 1 + n + nl
+                COST_PRE * sum(what.count(x) for x in ("cp", "mix", "lmix")) + \
+                COST_FILT * sum(t[k] == BIQUAD for _, k in self.twins) // 2 + COST_PRE * sum(t[k] != BIQUAD for _, k in self.twins)
+        n_new = 1 + n + nl
+        self.n_par = ns + n_new
+        # the hidden knobs' slots, stock -> here: past the Key's, so that the slots rise along the list as in every stock model
+        self.knob_move = {k: k + n_new for k in model.slots[self.n_top:]}
 
 
 LAY = Layout(KEY_FILTERS, KEY_LISTEN, KEY_LISTEN_OUT, pairs=KEY_PAIRS, off=KEY_CUT_OFF)
@@ -561,7 +653,10 @@ MODELS = [MONO] + [STEREO] * KEY_STEREO + [NOISE] * KEY_NOISE + [NOISE_ST] * (KE
     [KINKY] * KEY_KINKY + [KINKY_ST] * (KEY_KINKY and KEY_STEREO) + \
     [STUDIO] * KEY_STUDIO + [STUDIO_ST] * (KEY_STUDIO and KEY_STEREO) + \
     [SQUEEZE] * KEY_SQUEEZE + [SQUEEZE_ST] * (KEY_SQUEEZE and KEY_STEREO) + \
-    [BAND3] * KEY_3BAND + [BAND3_ST] * (KEY_3BAND and KEY_STEREO)                                 # the folders' order
+    [BAND3] * KEY_3BAND + [BAND3_ST] * (KEY_3BAND and KEY_STEREO) + \
+    [OPTO] * KEY_OPTO + [OPTO_ST] * (KEY_OPTO and KEY_STEREO) + \
+    [TRANSIENT] * KEY_TRANSIENT + [TRANSIENT_ST] * (KEY_TRANSIENT and KEY_STEREO) + \
+    [DUCKED] * KEY_DELAY + [DUCKED_ST] * (KEY_DELAY and KEY_STEREO)                              # the folders' order
 LAYS = [LAY] + [Layout(KEY_FILTERS, KEY_LISTEN, KEY_LISTEN_OUT, m, KEY_PAIRS, KEY_CUT_OFF) for m in MODELS[1:]]
 COST = LAY.cost
 SLOT_MOVE = LAY.slot_move
@@ -854,7 +949,7 @@ def step_member(b0, lay, s):
         return biquad_template(b0), [], lay.cut_ports[s.side] if lay.cut_ports else None
     if s.what == "twin":
         r = list(gl.table(b0, lay.model.comp)[s.side])
-        assert r[1] == r[4] == r[19] == 0 and r[6] == BIQUAD and r[7] == r[9] == 1, "a twin is a copy of a plain stock filter"
+        assert r[1] == r[4] == r[19] == 0 and r[6] in TWIN_TYPES and r[7] == r[9] == 1, "a twin is a copy of a plain stock filter or gain"
         return r, gl.init_list(b0, r), None
     assert s.what == "lw"
     r = stereo_write_template(b0)
@@ -912,7 +1007,8 @@ def walk(b0, comp, key=None, ports=()):
     """What a composite computes, as text: each member in order on its buffers. A member with an enable runs when its
     root port says so (ports: the ones that are 1). key: the taps' signal, or {"L": left tap's, "R": right tap's}
     (None = Self: the buffers stay). Two equal signals mix to that signal. -> ([outputs], what ListenWrite reads); a
-    member that only reads (Horizon Gate's: the end of a level meter's chain) adds what it reads to the outputs."""
+    member that only reads (Horizon Gate's: the end of a level meter's chain; a delay line's write) adds what it reads to the
+    outputs. A delay line's read is the line's name: what goes into it is its write's text."""
     key = key if isinstance(key, dict) else {"L": key, "R": key}
     buf, out, ends, heard = {}, None, [], None
     names = {ABS: "abs", MAX: "max", BIQUAD: "eq", SUM: "mix", COMP_CORE: "comp", LEVEL: "level"}
@@ -927,12 +1023,19 @@ def walk(b0, comp, key=None, ports=()):
             buf.update(zip(o, "LR"))
         elif r[4] == 8:
             out = [buf[k] for k in i]
+        elif r[4] == CLEAR:
+            assert not i and not r[6]
+            buf[o[0]] = "0"
         elif not o and r[6] == SINK:
             ends.append(buf[i[0]])
         elif r[6] in side:
             buf[o[0]] = key[side[r[6]]] or buf[o[0]]
         elif r[6] == kl.LW_ID:
             heard = buf[i[0]]
+        elif not o:                                    # a level reading, a delay line's write
+            ends.append(f"{hex(r[6])}{'#%d' % r[19] if r[19] else ''}({buf[i[0]]})")
+        elif not i:                                    # a constant, a delay line's read
+            buf[o[0]] = f"{hex(r[6])}{'#%d' % r[19] if r[19] else ''}()"
         else:
             a = [buf[k] for k in i]
             same = r[6] == SUM and len(set(a)) == 1
@@ -1123,7 +1226,12 @@ def key_blob(words, comp, lay=LAY):
     ct = [pm[pm[4] + 4 * k: pm[4] + 4 * k + 4] for k in range(nC)]
     dt = [pm[pm[6] + 4 * k: pm[6] + 4 * k + 4] for k in range(nD)]
     et = [pm[pm[8] + 4 * k: pm[8] + 4 * k + 4] for k in range(nE)]
-    assert sorted(r[2] for r in dt) == list(range(1, m.n_src + 1)), f"slot map is not slots 1..{m.n_src}"
+    assert [r[1:3] for r in dt] == [[k, n] for k, n in enumerate(m.slots)], f"slot map is not slots {m.slots}"
+    for r in dt:                                       # the hidden knobs make room for the Key's: their inputs, their defaults
+        r[2] = lay.knob_move.get(r[2], r[2])
+    for r in x.pins:
+        if r[3] == 1 and x.value(r[0]) == [0]:
+            r[1] = lay.knob_move.get(r[1], r[1])
     assert pm[23] == len(x.sub) - len(added) == len(m.tree), "map word 23 is not the gate's sub-list count"
     wtp = next(nodes[k] for k in writers if pm[nodes[k][0] + 2] == 1)
 
@@ -1205,6 +1313,9 @@ def key_blob(words, comp, lay=LAY):
     pm += [w for nd in nodes for w in nd]
     pm[4] = len(pm)
     pm += [w for r in ct for w in r]
+    dt.sort(key=lambda r: r[2])                        # (rows by slot, each with its place: as in all stock blobs)
+    for k, r in enumerate(dt):
+        r[1] = k
     pm[6] = len(pm)
     pm += [w for r in dt for w in r]
     pm[8] = len(pm)
@@ -1273,6 +1384,14 @@ def verify_cut_off(x, lay):
         assert all([slot.get(e[0]) for e in edges if e[1] == s] == [fl[3]] for _, s in src), "not the cut's knob"
 
 
+def slots_of(lay):
+    """The knobs' slots in the order of the list: the stock ones a page shows, the Key's, the hidden stock ones."""
+    m = lay.model
+    out = m.slots[:lay.n_top] + [lay.key_slot + k for k in range(lay.n_par - m.n_src)] + [lay.knob_move[k] for k in m.slots[lay.n_top:]]
+    assert out == sorted(set(out))
+    return out
+
+
 def verify_key_blob(old_words, new_words, nb0, comp, lay=LAY):
     SLOT_MOVE, m = lay.slot_move, lay.model
     added = added_paths(lay)
@@ -1286,6 +1405,8 @@ def verify_key_blob(old_words, new_words, nb0, comp, lay=LAY):
     assert {t[0]: t[1] for t in new.tree[1:] if t[1] != 0xffffffff} == {SLOT_MOVE.get(p, p): y for p, y in m.swaps.items()}
     wo, wn = writers_of(old), writers_of(new)
     nl = int(lay.listen)
+    knob = lambda sl: [lay.knob_move.get(k, k) for k in sl]
+    wo = [w[:4] + (knob(w[4]),) for w in wo]           # (the hidden knobs at their new slots)
     for (po, pid, kd, so, sl), (pn, qid, kn, sn, sm) in zip(wo, wn):
         assert (pid, kd, so, sl) == (qid, kn, sn, sm) and pn == [SLOT_MOVE.get(po[0], po[0])]
         if po != [0]:
@@ -1294,7 +1415,7 @@ def verify_key_blob(old_words, new_words, nb0, comp, lay=LAY):
     src = [e[0] for e in gl.map_tables(new.pm)[1]]
     assert src == sorted(src), "the map's edges are not grouped by their source"
     for p, k in lay.twins:                             # a twin and its stock member: the same type
-        assert types[p - 1] == m.types[k] == BIQUAD
+        assert types[p - 1] == m.types[k] and types[p - 1] in TWIN_TYPES
     assert [types[p - 1] for p in lay.tap_paths] == [it.TAP_ID, it.TAIL_ID][:len(lay.tap_paths)]
     assert all(types[p - 1] == BIQUAD for ps in lay.filter_paths for p in ps)
     if nl:
@@ -1303,7 +1424,8 @@ def verify_key_blob(old_words, new_words, nb0, comp, lay=LAY):
         assert not any(p == [0] and pid in lay.cut_ports and kd == 0 for p, pid, kd, _, _ in wo), "a cut's port is taken"
         verify_cut_off(new, lay)
     v = new.value
-    pins_o = [(old.value(r[0]), r[1], old.value(r[2]), r[3]) for r in old.pins]
+    pins_o = [(old.value(r[0]), lay.knob_move.get(r[1], r[1]) if r[3] == 1 and old.value(r[0]) == [0] else r[1], old.value(r[2]), r[3])
+              for r in old.pins]
     pins_n = [(v(r[0]), r[1], v(r[2]), r[3]) for r in new.pins]
     assert pins_n[:len(pins_o)] == [([SLOT_MOVE.get(p[0], p[0])], pid, val, k) for p, pid, val, k in pins_o]
     want = [([0], lay.key_slot, [0], 1)] + [([p], 1, [0], 1) for p in lay.tap_paths]
@@ -1324,7 +1446,9 @@ def verify_key_blob(old_words, new_words, nb0, comp, lay=LAY):
     assert rd == [[SLOT_MOVE.get(p, p)] for p in m.meters], "the op 2 node (gain-reduction meter) does not read the core"
     pm = new.pm
     D = [pm[pm[6] + 4 * k: pm[6] + 4 * k + 4] for k in range(pm[21])]
-    assert sorted(r[2] for r in D) == list(range(1, lay.n_par + 1)), "slot map"
+    assert [r[1:] for r in D] == [[k, n, 0] for k, n in enumerate(slots_of(lay))], "slot map"
+    E = [pm[pm[8] + 4 * k: pm[8] + 4 * k + 4] for k in range(pm[22])]
+    assert E == [[r[0], k, k, 0] for k, r in enumerate(E)] and sorted(r[0] for r in E) == sorted(r[0] for r in D), "state map"
     ns = len(new.sub)
     assert pm[23] == ns == len(m.tree) + len(added) and pm[10] == pm[8] + 4 * pm[22] and len(pm) == pm[10] + 8 * ns \
         and not any(pm[pm[10]:]), "the member table is not an empty table of 8 x word 23 after the E table"
@@ -1402,6 +1526,32 @@ def add_model_with_room(room):
     return ns["add_model_entry3"]
 
 
+SLOT_META = ("coupledIndex", "toggleSelectIndex")     # what a knob says about another one by its slot (tempo sync; a string)
+SHOWN_META = "displayParamCount"                      # the model's number of shown knobs, where it has hidden ones (a string)
+
+
+def moved_meta(lay, meta):
+    """[(name, type, value)] of a stock knob, with the slots it names as they are here (Layout.knob_move)."""
+    return [(a, t, str(lay.knob_move.get(int(v), int(v))) if a in SLOT_META and lay.knob_move else v) for a, t, v in meta]
+
+
+def cut_meta(lay, j, meta):
+    """The donor's description of cut j, with the model's own labels if it has some (a block with cuts of its own)."""
+    if not lay.model.cuts:
+        return meta
+    name, short = lay.model.cuts[j]
+    return [(a, t, v) for a, t, v in meta if a not in ("displayName", "displayNameShort")] + [
+        ("displayName", 7, name), ("displayNameShort", 7, short)]
+
+
+def model_meta(lay, meta):
+    """[(name, type, value)] of the stock model -> ours: its display name, and its number of shown knobs with the Key's."""
+    m = lay.model
+    shown = [v for a, _, v in meta if a == SHOWN_META]
+    assert shown == [str(lay.n_top)] * bool(m.hidden), f"{m.src} shows {shown} knobs"
+    return [(a, t, m.display if a == "displayName" else str(lay.n_par - m.hidden) if a == SHOWN_META else v) for a, t, v in meta]
+
+
 def apply_e4(e4, blob_index, lay=LAY):
     add_model_entry3 = add_model_with_room(klo.STR_ROOM if lay.out else 0)
     db = pa.parse_entry3_full(e4)
@@ -1410,7 +1560,7 @@ def apply_e4(e4, blob_index, lay=LAY):
     m = pa.find_model(db, mod.src)
     assert m['name'] == mod.src and not any(x['name'] == mod.name for x in db['models'])
     d = m['words']
-    assert (d[6], d[7]) == (ns, ns) and [p['slot'] for p in m['params']] == list(range(1, ns + 1))
+    assert (d[6], d[7]) == (ns, ns) and [p['slot'] for p in m['params']] == mod.slots
     states = [struct.unpack_from('<5I', e4, d[10] + 20 * k) for k in range(ns)]
     assert len({s[1] for s in states}) == 1 and [s[4] for s in states] == list(range(ns))
     assert "KeyState" in S and "displayType" in S and "list" in S
@@ -1420,21 +1570,26 @@ def apply_e4(e4, blob_index, lay=LAY):
         meta = [(S[a], t, S[v] if t == 7 else v) for a, t, v in
                 (struct.unpack_from('<3I', e4, raw[1] + 12 * k) for k in range(raw[0]))]
         st = next(S[s[2]] for s in states if S[s[2]] == p['name'] + 'State')
-        params.append({'name': p['name'], 'type': p['type'], 'raw': raw, 'meta': meta, 'state': st})
+        raw[4] = lay.knob_move.get(raw[4], raw[4])
+        params.append({'name': p['name'], 'type': p['type'], 'raw': raw, 'meta': moved_meta(lay, meta), 'state': st})
+    params, last = params[:lay.n_top], params[lay.n_top:]      # (the hidden knobs stay last)
     key_meta = [("displayType", 7, "list")] + [(str(k), 7, s) for k, s in enumerate(lay.tap.KEYS)]
     params.append({'name': KEY_NAME, 'type': 2, 'raw': [0, 0, 0, 2, lay.key_slot, 0, lay.tap.N_IDX - 1, 0],
                    'meta': key_meta, 'state': 'KeyState'})
     if lay.filters:
         dn = {p['name']: p for p in pa.find_model(db, EQ_DONOR)['params']}
-    for path, typ, hz, knob, name, src in lay.filters:
+    for j, (path, typ, hz, knob, name, src) in enumerate(lay.filters):
         d = dn[src]
         raw = list(struct.unpack_from('<5I3I', e4, d['off']))
         meta = [(S[a], t, S[v] if t == 7 else v) for a, t, v in
                 (struct.unpack_from('<3I', e4, raw[1] + 12 * k) for k in range(raw[0]))]
         raw[4] = knob
-        params.append({'name': name, 'type': d['type'], 'raw': raw, 'meta': meta, 'state': name + 'State'})
+        params.append({'name': name, 'type': d['type'], 'raw': raw, 'meta': cut_meta(lay, j, meta), 'state': name + 'State'})
     if lay.listen:
         params.append(kl.param(lay.listen_slot))
+        assert len(params) - 1 == lay.listen_index
+    params += last
+    assert [p['raw'][4] for p in params] == slots_of(lay)
     new, model_id, groups = add_model_entry3(e4, m, mod.name, mod.display, blob_index, params)
     # states as the gate's (its own word 1, one per map input in E-table order), the Key's after them
     db2 = pa.parse_entry3_full(new)
@@ -1449,6 +1604,12 @@ def apply_e4(e4, blob_index, lay=LAY):
         st_new += struct.pack('<5I', 0, states[0][1], S2.index(kl.NAME + "State"), 2, lay.n_par - 1)
     assert nm['words'][6] == lay.n_par
     e[nm['words'][10]: nm['words'][10] + len(st_new)] = st_new
+    if mod.hidden:                                    # (add_model_entry3 renames only: the number of shown knobs)
+        for k in range(nm['words'][0]):
+            a, t, v = struct.unpack_from('<3I', e, nm['words'][1] + 12 * k)
+            if S2[a] == SHOWN_META:
+                assert t == 7
+                struct.pack_into('<I', e, nm['words'][1] + 12 * k + 8, S2.index(str(lay.n_par - mod.hidden)))
     h = list(struct.unpack_from('<10I', e, 0))
     assert h[2] == len(e)
     return bytes(e), model_id, groups, nm['words'][2]
@@ -1465,23 +1626,34 @@ def verify_e4(old, new, blob_index, lay=LAY):
     mod, ns = lay.model, lay.model.n_src
     g, k = pa.find_model(b, mod.src), pa.find_model(b, mod.name)
     assert k['name'] == mod.name and k['blob_index'] == blob_index and len(b['models']) == len(a['models']) + 1
-    assert [p['name'] for p in k['params']] == [p['name'] for p in g['params']] + [KEY_NAME] + \
-        [fl[4] for fl in lay.filters] + [kl.NAME] * int(lay.listen)
+    nt, n_new = lay.n_top, lay.n_par - ns
+    own = k['params'][nt:nt + n_new]                   # the Key's knobs: after the stock ones a page shows
+    stock = k['params'][:nt] + k['params'][nt + n_new:]
+    assert [p['name'] for p in stock] == [p['name'] for p in g['params']] and [p['slot'] for p in k['params']] == slots_of(lay)
+    assert [p['name'] for p in own] == [KEY_NAME] + [fl[4] for fl in lay.filters] + [kl.NAME] * int(lay.listen)
     if lay.listen:
-        q = k['params'][-1]
+        q = own[-1]
+        assert k['params'][lay.listen_index] is q
         assert q['slot'] == lay.listen_slot and q['type'] == 2 and q['meta'] == {
             'displayName': kl.DISPLAY, 'displayNameShort': kl.SHORT, 'displayType': 'list', '0': 'Off', '1': 'On'}
         assert struct.unpack('<3I', struct.pack('<3f', q['min'], q['max'], q['default'])) == (0, 1, 0)
-    for p, q in zip(g['params'], k['params']):
-        assert {x: p[x] for x in p if x != 'off'} == {x: q[x] for x in q if x != 'off'}, p['name']
+    for p, q in zip(g['params'], stock):
+        want = {x: p[x] for x in p if x != 'off'}
+        want['slot'] = lay.knob_move.get(p['slot'], p['slot'])
+        want['meta'] = {a: v for a, _, v in moved_meta(lay, [(a, 7, v) for a, v in p['meta'].items()])}
+        assert want == {x: q[x] for x in q if x != 'off'}, p['name']
+    if mod.hidden:                                     # (every slot a knob names is the slot of the same knob as in stock)
+        nms = lambda x: [(p['name'], a, next(q['name'] for q in x['params'] if q['slot'] == int(p['meta'][a])))
+                         for p in x['params'] for a in SLOT_META if a in p['meta']]
+        assert nms(k) == nms(g) and nms(g), "tempo sync"
     dn = {p['name']: p for p in pa.find_model(b, EQ_DONOR)['params']}
-    for q, (path, typ, hz, knob, name, src) in zip(k['params'][ns + 1:], lay.filters):
+    for j, (q, (path, typ, hz, knob, name, src)) in enumerate(zip(own[1:], lay.filters)):
         d = dn[src]
         assert q['slot'] == knob and (q['type'], q['min'], q['max'], q['default']) == \
             (d['type'], d['min'], d['max'], d['default']), name
-        assert q['meta'] == d['meta'], q['meta']
+        assert q['meta'] == {a: v for a, _, v in cut_meta(lay, j, [(a, 7, v) for a, v in d['meta'].items()])}, q['meta']
         assert struct.unpack('<f', struct.pack('<f', hz))[0] == d['default']
-    kp = k['params'][ns]
+    kp = own[0]
     assert kp['slot'] == lay.key_slot and kp['type'] == 2 and kp['meta'] == \
         {'displayType': 'list', **{str(j): s for j, s in enumerate(lay.tap.KEYS)}}
     assert struct.unpack('<3I', struct.pack('<3f', kp['min'], kp['max'], kp['default'])) == (0, lay.tap.N_IDX - 1, 0)
@@ -1489,7 +1661,7 @@ def verify_e4(old, new, blob_index, lay=LAY):
     gw, kw = g['words'], k['words']
     meta = lambda e, dd: [(S[x], t, S[v] if t == 7 else v) for x, t, v in
                           (struct.unpack_from('<3I', e, dd[1] + 12 * j) for j in range(dd[0]))]
-    assert meta(new, kw) == [(x, t, mod.display if x == 'displayName' else v) for x, t, v in meta(new, gw)]
+    assert meta(new, kw) == model_meta(lay, meta(new, gw))
     st = lambda dd: [struct.unpack_from('<5I', new, dd[10] + 20 * j) for j in range(dd[6])]
     assert st(kw)[:ns] == st(gw) and st(kw)[ns] == (0, st(gw)[0][1], S.index("KeyState"), 2, ns)
     assert st(kw)[ns + 1:] == [(0, st(gw)[0][1], S.index(fl[4] + "State"), 3, ns + 1 + j)
@@ -1514,14 +1686,14 @@ def folders(lays=LAYS):
 def extra_table_bytes(lays=LAYS):
     """The room the models after the first six (src_pid) take in the tables (Table 1 12, Table 2 44, item 48 bytes each,
     less the Table 1 row of the stock model whose id each takes): with them the tables need NAM_TABLES_SDRAM=1."""
-    return sum(104 - 12 * (x.model.pid in RECLAIM) for x in lays if x.model.src_pid)
+    return sum(104 - 12 * (x.model.pid in RECLAIM or x.model.pid in HIDDEN) for x in lays if x.model.src_pid)
 
 
 def names_in(im, smain, mod):
     """(item name, short name, title) of a model in this image. With real-gear names (NAM_NAMES) the stock model's menu
     item has another name than stock ("Mu-Tron III" for Mutant Filter): then ours follow it."""
     item, short, title = item_name(mod), mod.short, mod.title
-    if mod.src_pid is None:
+    if mod.src_pid is None or not mod.listed:          # (a hidden model has no menu item to follow)
         return item, short, title
     idx, stock = 4 * mod.cat + mod.folder, mod.title[:-len(" Key")]
     lp, lc = im.u32(smain.BLIST_PTR_TAB + 4 * idx), im.u32(smain.BLIST_CNT_TAB + 4 * idx)
@@ -1531,35 +1703,39 @@ def names_in(im, smain, mod):
         return item, short, title
     assert item.startswith(stock)
     short = real + " Key" + (" St" if mod.folder and len(real) <= 9 else "")
-    if len(short) > 16:                                # (16 characters under the block: "Xotic SP Key" for Xotic SP Comp)
-        short = real.removesuffix(" Comp") + " Key" + " St" * mod.folder
+    if len(short) > 16:                                # (16 characters under the block: "Xotic SP Key" for Xotic SP Comp,
+        short = real.removesuffix(" Comp").removesuffix(" Ducked") + " Key" + " St" * mod.folder       # "TC 2290 Key")
+    if len(short) > 16:                                # (the title's icon says stereo)
+        short = short.removesuffix(" St")
     assert len(short) <= 16 and len(real + item[len(stock):]) <= 25, f"'{real}' leaves no room for Key"
     return real + item[len(stock):], short, real + " Key"
 
 
 def gone_ids(lays=LAYS):
-    """The preset ids whose stock Legacy models a build with these layouts gives up: RECLAIM's that the layouts take, and
-    with Key Listen LISTEN_GONE's (their DSP code holds ListenOut)."""
-    pids = [lay.model.pid for lay in lays if lay.model.pid in RECLAIM]
+    """The preset ids whose stock models a build with these layouts gives up: RECLAIM's (Legacy) and HIDDEN's that the layouts
+    take, and with Key Listen LISTEN_GONE's (their DSP code holds ListenOut)."""
+    pids = [lay.model.pid for lay in lays if lay.model.pid in RECLAIM or lay.model.pid in HIDDEN]
     return pids + [p for p in LISTEN_GONE if p not in pids and any(lay.listen for lay in lays)]
 
 
 def reclaimed(im, smain, db, rows, lays=LAYS):
-    """The preset ids of RECLAIM that these layouts give up (gone_ids), each checked: stock 3.80.0's Table 1 gives it to the model
-    RECLAIM names, and only a Legacy folder shows that model. Their items leave those browser lists, in place (the
+    """The preset ids of RECLAIM and HIDDEN that these layouts give up (gone_ids), each checked: stock 3.80.0's Table 1 gives it to
+    the model they name, and only a Legacy folder shows RECLAIM's, no folder HIDDEN's. Their items leave those browser lists, in place (the
     list keeps its address: no room is needed), before stage_main.tables() copies any list."""
     use = gone_ids(lays)
     if not use:
         return []
-    nis = set()
+    nis, unseen = set(), set()
     for pid in use:
-        ni = pa.find_model(db, RECLAIM[pid])['words'][2]
-        assert [r[0] for r in rows if r[1] == pid] == [ni], f"preset id {pid} is not {RECLAIM[pid]}'s"
-        nis.add(ni)
+        name = RECLAIM.get(pid) or HIDDEN[pid]
+        ni = pa.find_model(db, name)['words'][2]
+        assert [r[0] for r in rows if r[1] == pid] == [ni], f"preset id {pid} is not {name}'s"
+        (nis if pid in RECLAIM else unseen).add(ni)
     found = set()
     for idx in range(pa.E0_BLIST_SLOTS):
         lp, lc = im.u32(smain.BLIST_PTR_TAB + 4 * idx), im.u32(smain.BLIST_CNT_TAB + 4 * idx)
         items = [im.rd(lp + 48 * k, 48) for k in range(lc if lp else 0)]
+        assert not unseen & {struct.unpack_from('<I', x, 4)[0] for x in items}, "a model of HIDDEN is in a menu"
         keep = [x for x in items if struct.unpack_from('<I', x, 4)[0] not in nis]
         if len(keep) == len(items):
             continue
@@ -1598,16 +1774,19 @@ def e0_rows(im, smain, db, free, taken, lays=LAYS):
         assert g1[3] == mod.src_cost, f"{mod.src}'s DSP cost is {g1[3]}"
         t1 += struct.pack('<IHHI', ni, pid, 0, lay.cost)
         (row,) = [bytearray(im.rd(tab2 + 44 * i, 44)) for i in range(823) if im.u32(tab2 + 44 * i) == g_ni]
-        assert struct.unpack_from('<3I', row, 24) == (mod.n_src,) * 3
+        assert struct.unpack_from('<3I', row, 24) == (lay.n_top, mod.n_src, mod.n_src)     # (shown, all, all)
         struct.pack_into('<I', row, 0, ni)
         row[4:20] = short.encode('latin1')[:16].ljust(16, b'\0')
-        struct.pack_into('<3I', row, 24, n_par, n_par, n_par)
+        struct.pack_into('<3I', row, 24, n_par - mod.hidden, n_par, n_par)
         t2 += bytes(row)
         idx = 4 * cat + mod.folder                     # the stock model's folder: its browser item
         lp, lc = im.u32(smain.BLIST_PTR_TAB + 4 * idx), im.u32(smain.BLIST_CNT_TAB + 4 * idx)
-        (item,) = [bytearray(x) for x in (im.rd(lp + 48 * j, 48) for j in range(lc)) if struct.unpack_from('<I', x, 4)[0] == g_ni]
+        stock = [bytearray(im.rd(lp + 48 * j, 48)) for j in range(lc)]
+        own = [x for x in stock if struct.unpack_from('<I', x, 4)[0] == g_ni]
+        assert len(own) == int(mod.listed)
+        item = own[0] if own else bytearray(stock[0])  # (a hidden model has none: the folder's first one's form)
         bt, _, ci, u12 = struct.unpack_from('<IIiH', item, 0)
-        assert ci == -1 and u12 == g1[1] and struct.unpack_from('<2I', item, 40) == (1, 0)
+        assert (bt, ci) == (8 if mod.delays and cat == 6 else 1, -1) and (not own or u12 == g1[1]) and struct.unpack_from('<2I', item, 40) == (1, 0)
         struct.pack_into('<IIiH', item, 0, bt, ni, ci, pid)
         item[14:40] = iname.encode('latin1')[:25].ljust(26, b'\0')
         items[cat] = items.get(cat, b"") + bytes(item)
@@ -1860,8 +2039,8 @@ def main():
     assert KEY_LISTEN or not KEY_PAIRS, "NAM_KEY_PAIRS=1 needs NAM_KEY_LISTEN=1"
     assert KEY_PAIRS or not KEY_CUT_OFF, "NAM_KEY_CUT_OFF=1 needs NAM_KEY_PAIRS=1"
     assert KEY_PAIRS or not (KEY_ENVF or KEY_SWELL or KEY_HORIZON or KEY_ROCHESTER or KEY_KINKY or KEY_STUDIO or
-                         KEY_SQUEEZE or KEY_3BAND), \
-        "NAM_KEY_ENVF, _SWELL, _HORIZON, _ROCHESTER, _KINKY, _STUDIO, _SQUEEZE and _3BAND need NAM_KEY_PAIRS=1"
+                         KEY_SQUEEZE or KEY_3BAND or KEY_OPTO or KEY_TRANSIENT or KEY_DELAY), \
+        "NAM_KEY_ENVF, _SWELL, _HORIZON, _ROCHESTER, _KINKY, _STUDIO, _SQUEEZE, _3BAND, _OPTO, _TRANSIENT and _DELAY need NAM_KEY_PAIRS=1"
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if "--check" in sys.argv:
         print(check_image(args[0]))

@@ -85,9 +85,10 @@ def main():
     assert os.environ.get("NAM_KEY_CUT_OFF") != "1" or os.environ.get("NAM_KEY_PAIRS") == "1", \
         "NAM_KEY_CUT_OFF=1 needs NAM_KEY_PAIRS=1"    # the key's Low Cut and High Cut out of the graph at Off (docs/KCO_TEST1.md)
     for flag in ("NAM_KEY_ENVF", "NAM_KEY_SWELL", "NAM_KEY_HORIZON", "NAM_KEY_ROCHESTER", "NAM_KEY_KINKY",
-                 "NAM_KEY_STUDIO", "NAM_KEY_SQUEEZE", "NAM_KEY_3BAND"):    # + Mutant, Mystery, Autofilter Key (docs/EFK_TEST1.md);
+                 "NAM_KEY_STUDIO", "NAM_KEY_SQUEEZE", "NAM_KEY_3BAND", "NAM_KEY_OPTO", "NAM_KEY_DELAY",
+                 "NAM_KEY_TRANSIENT"):                 # + Mutant, Mystery, Autofilter Key (docs/EFK_TEST1.md);
         assert os.environ.get(flag) != "1" or (os.environ.get("NAM_KEY_PAIRS"), os.environ.get("NAM_TABLES_SDRAM")) == ("1", "1"), \
-            f"{flag}=1 needs NAM_KEY_PAIRS=1 and NAM_TABLES_SDRAM=1"     # Autoswell, Horizon Gate (docs/AHK_TEST1.md); Rochester, Kinky Comp (docs/RKK_TEST1.md); LA Studio Comp, Red Squeeze (docs/LRS_TEST1.md); 3-Band Comp (docs/TBC_TEST1.md)
+            f"{flag}=1 needs NAM_KEY_PAIRS=1 and NAM_TABLES_SDRAM=1"     # Autoswell, Horizon Gate (docs/AHK_TEST1.md); Rochester, Kinky Comp (docs/RKK_TEST1.md); LA Studio Comp, Red Squeeze (docs/LRS_TEST1.md); 3-Band Comp (docs/TBC_TEST1.md); Ampeg Opto Comp, Ducked Delay, Transient Shaper (docs/ODT_TEST1.md)
     # TEST HGS1D: Clear Listen shows the public set's result and a read-back (clear_listen_arm.DIAG, docs/HGS_TEST1D.md)
     assert os.environ.get("NAM_CL_DIAG") != "1" or listen, "NAM_CL_DIAG=1 needs NAM_KEY_LISTEN=1"
     # TEST HGT1: picker Hard Gate / Hard Gate Stereo, title Hard Gate Key, the stereo icon (key_title_arm.py, docs/HGT_TEST1.md)

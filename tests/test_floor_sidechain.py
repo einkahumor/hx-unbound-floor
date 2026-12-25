@@ -763,14 +763,14 @@ def test_reclaimed_ids_are_safe(stock):
     assert now[14] == [x for x in was[14] if not x.startswith("Vetta")]
     im = sm.Image(pa.get_entry_swapped(data, 0))                                               # and the later models' ten
     rows = [struct.unpack('<IHHI', im.rd(im.u32(sm.TAB1_BASE_PTRS[0]) + 12 * i, 12)) for i in range(823)]
-    lays += [sc.Layout(True, True, model=m, pairs=True) for m in sc.ENVF + AH_MODELS + RK_MODELS + B3_MODELS]
-    assert sorted(sc.reclaimed(im, sm, db, rows, lays)) == sorted(sc.RECLAIM)
+    lays += [sc.Layout(True, True, model=m, pairs=True) for m in sc.ENVF + AH_MODELS + RK_MODELS + B3_MODELS + OD_MODELS]
+    assert sorted(sc.reclaimed(im, sm, db, rows, lays)) == sorted([*sc.RECLAIM, *sc.HIDDEN])   # (HIDDEN's: in no menu)
     now = menus()
     assert [i for i in was if was[i] != now[i]] == [4 * 2 + 2, 4 * 3 + 2, 4 * 9 + 2]           # + Distortion, Filter
     assert sorted(set(was[10]) - set(now[10])) == [
         "Buzz Saw", "Classic Dist", "Colordrive", "Facial Fuzz", "Fuzz Pi", "Heavy Dist", "Jet Fuzz", "Jumbo Fuzz",
-        "L6 Distortion", "L6 Drive"]
-    assert len(now[10]) == len(was[10]) - 10
+        "L6 Distortion", "L6 Drive", "Octave Fuzz", "Overdrive", "Screamer", "Tube Drive"]
+    assert len(now[10]) == len(was[10]) - 14
     assert now[14] == ["Boost Comp"]                                                           # (Autoswell, Horizon Gate)
     assert set(was[38]) - set(now[38]) == {"Q Filter", "Seeker", "Tron Up", "Tron Down", "Voice Box", "V Tron"}
     assert now[38] == ["Obi Wah", "Throbber", "Slow Filter", "Spin Cycle", "Comet Trails"]
@@ -789,10 +789,10 @@ def test_reclaimed_ids_are_safe(stock):
             elif i.mnemonic.startswith("cmp"):
                 at, base = less.get(i.op_str.split(",")[0], (0, 0))
                 if val is not None and i.address - at <= 12 and base >= 256 and val < 64:     # (a family of ids)
-                    assert not [p_ for p_ in sc.RECLAIM if base <= p_ <= base + val], f"{i.address:#x}: {base} + {i.op_str}"
+                    assert not [p_ for p_ in (*sc.RECLAIM, *sc.HIDDEN) if base <= p_ <= base + val], f"{i.address:#x}: {base} + {i.op_str}"
                 regs = [last.get(x.strip(), (0, None)) for x in i.op_str.split(",")]
                 near = [v for at, v in regs if i.address - at <= 12]
-                assert not {val, *near} & set(sc.RECLAIM), f"{i.address:#x} {i.mnemonic} {i.op_str}"
+                assert not {val, *near} & {*sc.RECLAIM, *sc.HIDDEN}, f"{i.address:#x} {i.mnemonic} {i.op_str}"
 
 
 def test_deluxe_comp_stage_and_check(built_ck):
@@ -1499,6 +1499,170 @@ def test_3band_filter_knobs(stock):
         assert rd == [lay.slot_move.get(p, p) for p in m.meters] and len(rd) == 3
 
 
+# ---------------------------------------------------------------- NAM_KEY_OPTO, _TRANSIENT, _DELAY (docs/ODT_TEST1.md)
+OD_ENV = {**B3_ENV, "NAM_KEY_OPTO": "1", "NAM_KEY_TRANSIENT": "1", "NAM_KEY_DELAY": "1"}
+OD_MODELS = [sc.OPTO, sc.OPTO_ST, sc.TRANSIENT, sc.TRANSIENT_ST, sc.DUCKED, sc.DUCKED_ST]
+
+
+@pytest.fixture(scope="module")
+def built_od(built_b3):
+    d = built_b3[0]
+    run(FLOOR / "stage_sidechain.py", d / "b2.l6ia", d / "o3.l6ia", env=OD_ENV)
+    log_main = run(FLOOR / "stage_main.py", d / "o3.l6ia", d / "o4.l6ia", env=OD_ENV)
+    run(FLOOR / "stage_sidechain.py", "--graphs", d / "o4.l6ia", d / "o5.l6ia", env=OD_ENV)
+    return d, log_main
+
+
+def test_od_filter_models():
+    """Preset ids are fixed: presets name them. Ducked Delay's two hidden knobs, tempo sync, move past the Key's."""
+    lays = [sc.Layout(True, True, True, m, True, True) for m in OD_MODELS]
+    assert [(m.pid, m.src_pid, m.display) for m in OD_MODELS] == [
+        (428, 651, "Ampeg Opto Comp Key"), (429, 652, "Ampeg Opto Comp Key St"),
+        (586, 586, "Transient Shaper Key"), (587, 587, "Transient Shaper Key St"),
+        (431, 77, "Ducked Delay Key"), (434, 85, "Ducked Delay Key Stereo")]
+    assert [x.cost for x in lays] == [755, 1170, 2295, 4150, 431, 648]
+    assert [(x.key_slot, x.listen_slot, x.listen_index, x.n_par, x.port, x.cut_ports) for x in lays] == [
+        (5, 8, 7, 8, 0, [1, 2])] * 2 + [(7, 10, 9, 10, 0, [1, 2])] * 2 + [(13, 16, 14, 17, 3, [4, 5]), (13, 16, 15, 18, 3, [4, 5])]
+    assert [x.knob_move for x in lays] == [{}] * 4 + [{13: 17, 14: 18}] * 2
+    assert sc.slots_of(lays[4]) == [1, 2, 3, 4, 5, 6, *range(8, 19)] and sc.slots_of(lays[5]) == list(range(1, 19))
+    out = run("-c", f"import sys; sys.path.insert(0, {str(FLOOR)!r}); import listen_table_arm as lt; print(lt.MODELS)", env=OD_ENV)
+    assert eval(out)[-6:] == [(m.name, m.pid, x.listen_index) for m, x in zip(OD_MODELS, lays)]
+
+
+def test_od_filter_build(built_od):
+    """All thirty-two blocks are in their folders, the delay's in Delay; every stock model is stock's but those whose number went;
+    and the checks of the finished image pass. With real-gear names the short names fit."""
+    import csv
+    import graph_lib as gl
+    import patch_amp as pa
+    import stage_main as sm
+    d, log = built_od
+    for pid, cost in ((428, 755), (429, 1170), (586, 2295), (587, 4150), (431, 431), (434, 648)):
+        assert f"preset id {pid}, DSP cost {cost}" in log
+    assert "subcategory 3 of category 3, 24 items" in log and "subcategory 3 of category 6, 2 items" in log
+    assert "preset id 434" in run(FLOOR / "stage_sidechain.py", "--check", d / "o5.l6ia", env=OD_ENV)
+    _, wa, _, _ = ef_parts(d / "b5.l6ia")
+    data, wb, _, db = ef_parts(d / "o5.l6ia")
+    im = sm.Image(pa.get_entry_swapped(data, 0))
+    assert [j for j in range(1, 863) if gl.blob(wa, j) != gl.blob(wb, j)] == []
+    tab1, tab2 = im.u32(sm.TAB1_BASE_PTRS[0]), im.u32(sm.TAB2_BASE_PTR)
+    n1, n2 = (pa._decode_thumb_movw(im.rd(x, 4))[1] for x in (sm.TAB1_CNT_INSN, sm.TAB2_CNT_INSN))
+    ni = {m["name"]: m["words"][2] for m in db["models"]}
+    ids = {struct.unpack("<IH", im.rd(tab1 + 12 * i, 6)) for i in range(n1)}
+    t2 = {im.u32(tab2 + 44 * i): im.rd(tab2 + 44 * i, 44) for i in range(n2)}
+    for m in OD_MODELS:
+        assert (ni[m.name], m.pid) in ids and [p for n, p in ids if n == ni[m.src]] == ([m.src_pid] if m.listed else [])
+        a, b = t2[ni[m.src]], t2[ni[m.name]]
+        assert a[20:24] == b[20:24] and a[36:] == b[36:], m.name          # (the category, stereo, "is a delay")
+        n = m.n_src - m.hidden
+        assert struct.unpack_from("<3I", a, 24) == (n, m.n_src, m.n_src)
+        assert struct.unpack_from("<3I", b, 24) == (n + 4, m.n_src + 4, m.n_src + 4)
+    names = {r["internal"]: r["real_name"] for r in csv.DictReader(open(FLOOR.parent / "names" / "real_names.csv", encoding="utf-8"))}
+    got = {}
+    for m in OD_MODELS:
+        real = names.get(m.src)
+
+        class Menu:                                    # a menu with the one renamed item
+            u32 = staticmethod(lambda va: 1)
+            rd = staticmethod(lambda va, n: struct.pack("<IIiH", 1, 0, -1, m.src_pid) + (real or m.title[:-4]).encode().ljust(34, b"\0"))
+        got[m.name] = sc.names_in(Menu, sm, m)
+    assert [got[m.name][1] for m in OD_MODELS] == ["Ampeg Octo Key", "Ampeg Octo Key", "Transient Key", "Transient Key St",
+                                                  "TC 2290 Key", "TC 2290 Key St"]
+
+
+def test_od_filter_paths(stock):
+    """Only what turns the sound down (or, for the Transient Shaper, up and down) hears the key; the sound's own path is stock's,
+    and so is everything with Key = Self, with the delay's cuts and its Dyn Type on or off. Key Listen hears the key alone."""
+    from itertools import combinations
+    _, _, b0, _ = ef_parts(stock)
+    det = {sc.OPTO.title: "abs(eq(eq(0x81c(level({})))))", sc.TRANSIENT.title: "0x40d({})", sc.DUCKED.title: "0x440(level({}))"}
+    for m, off in ((m, off) for m in OD_MODELS for off in (False, True)):
+        lay, st, form = sc.Layout(True, True, True, m, True, off), m.folder, det[m.title]
+        nb, (comp,) = sc.add_composites(b0, [lay])
+        cuts = "eq(eq({}))" if not off else "{}"
+        for own in (set(c) for k in range(m.ports + 1) for c in combinations(range(m.ports), k)):
+            before = sc.walk(b0, m.comp, None, own)[0]
+            for key in ({"L": "kL", "R": "kR"}, "K"):
+                a, b = (key["L"], key["R"]) if isinstance(key, dict) else (key, key)
+                chain = {"L": cuts.format(a), "R": cuts.format(b)} if st else {"L": cuts.format(f"mix({a},{b})" if a != b else a)}
+                want, seen = before, 0
+                for side, x in chain.items():
+                    seen += sum(s.count(form.format(side)) for s in want)
+                    want = [s.replace(form.format(side), form.format(x)) for s in want]
+                assert seen == (1 + st) * (4 if m.title == sc.TRANSIENT.title else 1), (m.name, own, before)
+                got, heard = sc.walk(nb, comp, key, own | {m.ports})
+                assert got == want, (m.name, own, key)
+                hear = list(chain.values())
+                assert heard == (hear[0] if len(set(hear)) == 1 else f"mix({','.join(hear)})")
+            if off:
+                assert sc.walk(nb, comp, None, own)[0] == before
+
+
+def knobs_of(x):
+    """{(path, pid, kind): (the slots upstream of it through any nodes, the nodes' ops)} of a model blob's writers."""
+    import graph_lib as gl
+    nodes, edges = gl.map_tables(x.pm)
+    slot = {r[0]: r[2] for r in (x.pm[x.pm[6] + 4 * k: x.pm[6] + 4 * k + 4] for k in range(x.pm[21]))}
+    out = {}
+    for k, n in enumerate(nodes):
+        if n[3] == sc.WRITE_OP:
+            seen, todo = set(), [k]
+            while todo:
+                a = todo.pop()
+                if a not in seen:
+                    seen.add(a)
+                    todo += [f for f, t, _, _ in edges if t == a]
+            out[x.value(x.pm[n[0]])[0], x.pm[n[0] + 1], x.pm[n[0] + 2]] = (
+                sorted(slot[a] for a in seen if a in slot), sorted(nodes[a][3] for a in seen))
+    return out
+
+
+def test_od_filter_knobs(stock):
+    """Ampeg Opto Comp: Compression sets the key's own gain as it sets the sound's. Ducked Delay: tempo sync works on the same
+    members from its new slots, and Time and the note value name each other's new slots. The others keep their knobs."""
+    import graph_lib as gl
+    import model_blob as mb
+    import patch_amp as pa
+    import stage_main as sm
+    data, _ = pa.load_l6ia_from_any(stock)
+    e4 = pa.get_entry_swapped(data, 4)
+    _, w, b0, db = ef_parts(stock)
+    for m in OD_MODELS:
+        old = gl.blob(w, pa.find_model(db, m.src)["blob_index"])
+        lay = sc.Layout(True, True, True, m, True, True)
+        nb, (comp,) = sc.add_composites(b0, [lay])
+        kb = sc.key_blob(old, comp, lay)
+        sc.verify_key_blob(old, kb, nb, comp, lay)
+        x, y = mb.Blob.load(old), mb.Blob.load(kb)
+        assert not mb.stock_rules(y)
+        ours = {p for ps in lay.filter_paths for p in ps} | set(lay.tap_paths) | {p for p, _ in lay.twins}
+        a, b = knobs_of(x), knobs_of(y)
+        move = lambda sl: sorted(lay.knob_move.get(k, k) for k in sl)
+        want = {(lay.slot_move.get(q, q) if q else 0, pid, kd): (move(sl), ops) for (q, pid, kd), (sl, ops) in a.items()}
+        assert {k: v for k, v in b.items() if k[0] not in ours and not (k[0] == 0 and k[1] >= m.ports)} == want, m.name
+        assert len(lay.twins) == (1 + m.folder if m.title == sc.OPTO.title else 0)
+        for p, k in lay.twins:                         # Compression, slot 1, through the same curve
+            assert {key[1:]: v for key, v in b.items() if key[0] == p} == {key[1:]: v for key, v in a.items() if key[0] == k + 1}
+            assert [v[0] for key, v in b.items() if key[0] == p] == [[1]]
+        new4 = sc.apply_e4(e4, 900, lay)[0]
+        mod = sc.verify_e4(e4, new4, 900, lay)
+        ps = {p["name"]: p for p in mod["params"]}
+        assert [p["name"] for p in mod["params"]][lay.listen_index] == "KeyListen"
+        if m.title == sc.DUCKED.title:
+            assert (ps["TempoSync1"]["slot"], ps["SyncSelect1"]["slot"]) == (17, 18)
+            assert [ps["Time"]["meta"][k] for k in ("coupledIndex", "toggleSelectIndex")] == ["18", "17"]
+            assert [ps["SyncSelect1"]["meta"][k] for k in ("coupledIndex", "toggleSelectIndex")] == ["1", "17"]
+            assert [ps[k]["meta"]["displayName"] for k in ("LowCut", "KeyLowCut", "HighCut", "KeyHighCut")] == [
+                "Low Cut", "Key Low Cut", "High Cut", "Key High Cut"]
+            assert mod["params"][-1] is ps["SyncSelect1"]
+            # the Floor finds the two by name (0x28124218: the knob's entry "sync" = "1" -> their string numbers), wherever they are
+            im = sm.Image(pa.get_entry_swapped(data, 0))
+            S = db["strings"]
+            assert [S.index(k) for k in ("sync", "1", "TempoSync1", "SyncSelect1")] == [0x84, 0x85, 0xc3, 0xa0]
+            assert [im.rd(va, 2).hex() for va in (0x28124236, 0x2812425c, 0x28124278, 0x2812427e)] == ["8422", "852b", "c323", "a023"]
+            assert ps["Time"]["meta"]["sync"] == "1"
+
+
 # ---------------------------------------------------------------- DSP code we take is code nothing uses (2026-12-25)
 def _stock_dsp(stock):
     import graph_lib as gl
@@ -1594,16 +1758,16 @@ def test_a_word_outside_is_refused(stock):
 
 
 # ---------------------------------------------------------------- NAM_KEY_CUT_OFF (docs/KCO_TEST1.md)
-CO_MODELS = [sc.MONO, sc.STEREO, sc.NOISE, sc.NOISE_ST, sc.COMP, sc.COMP_ST] + sc.ENVF + AH_MODELS + RK_MODELS + B3_MODELS
+CO_MODELS = [sc.MONO, sc.STEREO, sc.NOISE, sc.NOISE_ST, sc.COMP, sc.COMP_ST] + sc.ENVF + AH_MODELS + RK_MODELS + B3_MODELS + OD_MODELS
 
 
 def test_cuts_leave_the_graph_at_off(stock):
-    """All 26 key blocks: with both cuts Off and Key = Self the graph computes exactly the stock block's sound; a cut's port
+    """All 32 key blocks: with both cuts Off and Key = Self the graph computes exactly the stock block's sound; a cut's port
     turns on its own filters, on every side, and nothing else. Without the flag the graphs are the old ones."""
     import graph_lib as gl
     import patch_amp as pa
     _, w, b0, db = ef_parts(stock)
-    assert len(CO_MODELS) == 26
+    assert len(CO_MODELS) == 32
     sc.verify_donor_off(gl.blob(w, pa.find_model(db, sc.EQ_DONOR)['blob_index']))
     lays = [sc.Layout(True, True, True, m, True, True) for m in CO_MODELS]
     nb, comps = sc.add_composites(b0, lays)

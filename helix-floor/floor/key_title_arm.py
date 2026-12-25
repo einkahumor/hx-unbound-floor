@@ -55,16 +55,41 @@ def groups(titles):
     return list(out.items())
 
 
+def ldr(rt, rn, off): assert off % 4 == 0 and off < 128; return sg._t16(0x6800 | off << 4 | rn << 3 | rt)      # ldr rt, [rn, #off]
+
+
+# Up to 26 blocks (TBA1): a compare per preset id, as passed on the unit. More: their texts and branches are out of reach
+# (1020 and 256 bytes), so the id is searched in a table of rows (preset id, the way from the row to its title).
+MAX_COMPARES, ROW = 26, 8
+
+
+def _find_title(a, grp):
+    """r3 = the preset id -> r0 = its title, or the stock name (sb). Flags and r1, r2 lost."""
+    n = sum(len(pids) for _, pids in grp)
+    a.adr(1, "row0_0")
+    a.raw(sg.movs(2, n))
+    a.label("t_loop")
+    a.raw(ldr(0, 1, 0)); a.raw(eg.cmp_reg(0, 3)); a.bcc(EQ, "t_found")
+    a.raw(sg.addsi(1, ROW)); a.raw(lt.subsi(2, 1)); a.bcc(sg.Asm.NE, "t_loop")
+    a.raw(sg.mov(0, SB)); a.bcc(EQ, "t_call")                            # (r2 = 0, and mov keeps the flags)
+    a.label("t_found")
+    a.raw(ldr(0, 1, 4)); a.raw(lt.add_reg(0, 1))
+
+
 def _program(titles, icon_pids):
     a = lt.Asm()
     a.label("T")
     a.raw(ldrw_pid(3))
     grp = groups(titles)
-    for j, (_, pids) in enumerate(grp):
-        a.adr(0, f"text{j}_0")
-        for p in pids:
-            a.raw(sg.movw(2, p)); a.raw(eg.cmp_reg(3, 2)); a.bcc(EQ, "t_call")
-    a.raw(sg.mov(0, SB))                                                 # the stock name
+    table = len(titles) > MAX_COMPARES
+    if table:
+        _find_title(a, grp)
+    else:
+        for j, (_, pids) in enumerate(grp):
+            a.adr(0, f"text{j}_0")
+            for p in pids:
+                a.raw(sg.movw(2, p)); a.raw(eg.cmp_reg(3, 2)); a.bcc(EQ, "t_call")
+        a.raw(sg.mov(0, SB))                                             # the stock name
     a.label("t_call")
     a.ldr_lit(IP, "set_text"); a.raw(sg.blx(IP))
     a.ldr_lit(IP, "after_text"); a.raw(sg.blx(IP))
@@ -86,6 +111,11 @@ def _program(titles, icon_pids):
         for name, va in (("not_ster", NOT_STER), ("ster_path", STER_PATH), ("stereo_icon", STEREO_ICON)):
             a.word(name, va | 1)
         a.word("ster", STER)
+    if table:                                                            # (the texts follow the rows: words, no gaps)
+        rows = [(p, j) for j, (_, pids) in enumerate(grp) for p in pids]
+        for k, (p, j) in enumerate(rows):
+            a.word(f"row{k}_0", p)
+            a.word(f"row{k}_1", ROW * (len(rows) - k) + TEXT_LEN * j)
     for j, (s, _) in enumerate(grp):
         text = s.encode("latin1").ljust(TEXT_LEN, b"\0")
         for k in range(0, TEXT_LEN, 4):

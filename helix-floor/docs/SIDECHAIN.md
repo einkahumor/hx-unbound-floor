@@ -219,7 +219,8 @@ four kinds of broken InputTap code, five of broken Key Listen code and seven of 
     430 and 433 (Red Comp, Tube Comp); Kinky Comp 418 and 419 (Buzz Saw, Classic Dist) and Rochester Comp 420 and 421
     (Colordrive, Facial Fuzz); LA Studio Comp 422 and 423 (Fuzz Pi, Heavy Dist) and Red Squeeze 424 and 425 (Jet
     Fuzz, Jumbo Fuzz), all confirmed by the owner; 3-Band Comp 426 and
-    427 (L6 Distortion, L6 Drive), confirmed. The stock model's Table 1 row goes and its item leaves
+    427 (L6 Distortion, L6 Drive), confirmed; Ampeg Opto Comp 428 and 429 (Octave Fuzz, Overdrive) and Ducked Delay 431 and
+    434 (Screamer, Tube Drive), proposed. The stock model's Table 1 row goes and its item leaves
     the Legacy list, edited in place; its database entry, blob and Table 2 row stay. A preset with that model opens with
     the new one. The Legacy folders hold 107 effects (and 41 cabs). In no compare or range test of the code: 399..443,
     445..447, 449..473, 475, 658, 659, 661 (399..413 and 661 are delays). Tested: 444, 448, 474, 660, and 618..653 as a range;
@@ -227,7 +228,7 @@ four kinds of broken InputTap code, five of broken Key Listen code and seven of 
   - **Hidden stock models** are kept for now: 21 stock models are in no browser list. Eight are the DSP
     flow's own, and three are old versions that old presets may name (325..327). Of the other ten, 570 / 571 are tested
     as loopers and 577..579 as poly pitch models. **568, 569, 586, 587 and 606 are in no compare.** 586 / 587 are Transient
-    Shaper Mono / Stereo (DSP cost 2150 / 3950), never released: the owner may want to try it. 578, 579, 568 / 569 look
+    Shaper Mono / Stereo (DSP cost 2150 / 3950), never released: Transient Shaper Key takes these two ids (`HIDDEN`). 578, 579, 568 / 569 look
     like early versions of 12-String (620), Poly Sustain (613) and Glitch Delay (614 / 615).
 - **Planned steps** (each its own flag and build):
   - `NAM_KEY_FILTERS`: Key Low/High Cut (built: KF1);
@@ -248,5 +249,7 @@ four kinds of broken InputTap code, five of broken Key Listen code and seven of 
     needs. Two stock models on one pair of composites; the stereo key's sides go in at two places (`side_key`);
   - `NAM_KEY_3BAND`: 3-Band Comp Key (built: TBC1, TBA1, `TBC_TEST1.md`). Same needs. The key goes through its own copy of the
     crossover filters, on the same knobs. With it `NAM_3BAND_FIX`, a fix of a fault in the stock stereo block;
+  - `NAM_KEY_OPTO`, `NAM_KEY_TRANSIENT`, `NAM_KEY_DELAY`: Ampeg Opto Comp, Transient Shaper (a hidden stock block) and Ducked Delay Key,
+    this one in Delay -> Sidechain (built: ODT1, `ODT_TEST1.md`; not on the unit). Same needs;
   - then more keyed blocks (owner's ranking 2026-12-15: last of seven items).
 - **HX Edit:** HX Unbound's editor doesn't list Hard Gate Key yet.

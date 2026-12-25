@@ -47,13 +47,18 @@ if os.environ.get("NAM_KEY_ENVF") == "1":
 # NAM_KEY_ROCHESTER=1: Rochester Comp Key, 8 -> 11. NAM_KEY_KINKY=1: Kinky Comp Key, 5 -> 8.
 # NAM_KEY_STUDIO=1: LA Studio Comp Key, 6 -> 9. NAM_KEY_SQUEEZE=1: Red Squeeze Key, 3 -> 6.
 # NAM_KEY_3BAND=1: 3-Band Comp Key, 12 -> 15; the stereo one has a Detector knob more, 13 -> 16.
+# NAM_KEY_OPTO=1: Ampeg Opto Comp Key, 4 -> 7. NAM_KEY_TRANSIENT=1: Transient Shaper Key, 6 -> 9.
+# NAM_KEY_DELAY=1: Ducked Delay Key, 11 -> 14, Stereo 12 -> 15 (two hidden stock values, tempo sync, come after Listen).
 for _flag, _name, _idx, _pids in (("NAM_KEY_SWELL", "HD2_CompressorAutoSwellKey", 9, (415, 416)),
                                   ("NAM_KEY_HORIZON", "HD2_GateHorizonGateKey", 7, (430, 433)),
                                   ("NAM_KEY_ROCHESTER", "HD2_CompressorRochesterCompKey", 11, (420, 421)),
                                   ("NAM_KEY_KINKY", "HD2_CompressorKinkyCompKey", 8, (418, 419)),
                                   ("NAM_KEY_STUDIO", "HD2_CompressorLAStudioCompKey", 9, (422, 423)),
                                   ("NAM_KEY_SQUEEZE", "HD2_CompressorRedSqueezeKey", 6, (424, 425)),
-                                  ("NAM_KEY_3BAND", "HD2_Compressor3BandCompKey", (15, 16), (426, 427))):
+                                  ("NAM_KEY_3BAND", "HD2_Compressor3BandCompKey", (15, 16), (426, 427)),
+                                  ("NAM_KEY_OPTO", "HD2_CompressorOptoCompKey", 7, (428, 429)),
+                                  ("NAM_KEY_TRANSIENT", "HD2_CompressorTransientShaperKey", 9, (586, 587)),
+                                  ("NAM_KEY_DELAY", "HD2_DelayDuckedDelayKey", (14, 15), (431, 434))):
     if os.environ.get(_flag) == "1":
         _i = _idx if isinstance(_idx, tuple) else (_idx, _idx)
         MODELS += [(_name + "Mono", _pids[0], _i[0])] + \
