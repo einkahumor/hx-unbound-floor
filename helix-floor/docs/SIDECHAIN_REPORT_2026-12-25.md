@@ -9,7 +9,7 @@ Branch `claude/pensive-wright-en0ye8`. State at 03:45 UTC on 2026-12-25.
 - **On the Floor: Noise Gate, Deluxe Comp and the stereo keys passed.** The filters, Autoswell and Horizon Gate are offline only.
 - The Key knob now takes stereo sources. Digital and Variax are out of the list.
 - 12 Legacy effects gave up their numbers. 65 more could.
-- **The other session is now flashing its own builds** (DSP1, FOC1, ALL1). The next sidechain builds wait for your word.
+- **The other session is now flashing its own builds** (DSP1, FOC1, ALL1). ASK1, HZK1 and EFK1 are approved to follow.
 
 ## The blocks
 
@@ -129,12 +129,12 @@ script sent 8 assignments within 30 ms and the last two got lost. An older build
 - Hard Gate, Noise Gate and the mono blocks mix a pair at half level each, so a key on one side only counts 6 dB lower.
 - The filters are in a new folder, **Filter > Sidechain**. That place was my choice.
 
-## For you to decide
+## Decided (2026-12-25)
 
-1. **Autoswell and Horizon Gate took Blue Comp, Blue Comp Treb, Red Comp and Tube Comp.** Is that fine? You hadn't confirmed these
-   four. They are easy to change until you save presets with the new blocks. Dynamics > Legacy is then left with Boost Comp only.
-2. **ASK1, HZK1 and EFK1:** may the other session flash them? They aren't in the queue you agreed to, so it waits for your word.
-   It first has to merge them into its own branch, where the table layout differs, and scan all presets for the numbers.
+- Autoswell and Horizon Gate keep the numbers of Blue Comp, Blue Comp Treb, Red Comp and Tube Comp. Dynamics > Legacy is left with
+  Boost Comp only.
+- The other session may flash ASK1, HZK1 and EFK1. It first merges them into its own branch, where the table layout differs, and
+  scans all presets for the numbers they take.
 
 ## What's next
 

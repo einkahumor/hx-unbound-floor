@@ -21,8 +21,7 @@ before EFK1 (`EFK_TEST1.md` has why its size should be fine). AHK1 comes after E
   | Autoswell, Stereo | 415, 416 | Blue Comp, Blue Comp Treb | 325 (180), 415 (215) |
   | Horizon Gate, Stereo | 430, 433 | Red Comp, Tube Comp | 445 (300), 700 (500) |
 
-  (9,000 = one path.) The owner said Legacy effects may go, but hasn't confirmed these four. They are easy to change
-  until a preset with these blocks is saved.
+  (9,000 = one path.) The owner confirmed these four ids 2026-12-25: they are fixed now, presets name them.
 - **Dynamics -> Legacy** keeps one item, Boost Comp. A preset that uses one of the four opens with the new block in its place.
 - **Autoswell:** the swell starts on the key. Stereo: one swell for both sides, from both keys added, as stock.
 - **Horizon Gate:** the key opens and closes it. Stereo: two separate detectors, as stock: the key's left side works the left
