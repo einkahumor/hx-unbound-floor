@@ -217,7 +217,7 @@ if __name__ == "__main__" and sys.argv[1:2] == ["--store-env"]:     # (the Full-
 # test_full_mix_env holds them equal), the letters in mixOf's order. The options STORE_MIX also has (the screen mirror, the
 # clock-stop fix, the tuner trails fix, the DSP meter and Focus View, the pictures, the names, the faster DSP code) take their values from it:
 # STORE_MIX is the one definition: the Full-only mix is the page's MNLFI (test_full_mix_is_the_store_mix).
-MIX_LETTERS = "SPMDWNLCFIVUKGXYABERJTQ36789Z42OH"
+MIX_LETTERS = "SPMDWNLCFIVUKGXYABERJTQ367891Z420OH"
 # Letters beside upstream's SPMNLCFIV (hx-unbound-for-all): D the DSP meter alone, W Focus View alone (M is both, as upstream
 # has it), U the USB fixes (models/usb_fix.py), K Hard Gate with a key (stage_sidechain.py), O Key Listen Output (needs K),
 # H Headphones Monitor + Return 3/4 (stage_phones_menu.py). A mix without them builds upstream's bytes.
@@ -255,8 +255,10 @@ MIX_TOGGLE_ENV = {"P": {"NAM_PEDAL": "1", "NAM_LAYERS": "1"},
                   "7": {"NAM_KEY_TRANSIENT": "1"}, # + Transient Shaper Key (needs Y; docs/ODT_TEST1.md)
                   "8": {"NAM_KEY_DELAY": "1"},     # + Ducked Delay Key (needs Y; docs/ODT_TEST1.md)
                   "9": {"NAM_KEY_FLANGER": "1"},   # + Dynamix Flanger Key (needs Y; docs/DFK_TEST1.md)
+                  "1": {"NAM_KEY_SWELL_DELAY": "1"},   # + Adriatic Swell and Vintage Swell Key (needs Y; docs/SDK_TEST1.md)
                   "4": {"NAM_3BAND_FIX": "1"},     # Line 6's fault in the stock stereo 3-Band Comp (docs/TBC_TEST1.md)
                   "2": {"NAM_HDRIVE_FIX": "1"},    # Line 6's fault in the stock stereo Horizon Drive (docs/HDF_TEST1.md)
+                  "0": {"NAM_DB_PACK": "1"},       # the model database without its hole (needs K; db_pack.py, docs/SDK_TEST1.md)
                   "Z": {"NAM_KEY_CUT_OFF": "1"},   # the key's cuts out of the graph at Off (needs Y; docs/KCO_TEST1.md)
                   "O": {"NAM_KEY_LISTEN_OUT": "1"},
                   "H": {"NAM_PHONES_MENU": "1"},
@@ -344,10 +346,10 @@ def mix_check(mix):
         sys.exit(NOT_WITH_FULL)
     if "G" in mix and "K" not in mix:
         sys.exit("The Noise Gate with a key needs the hard gate's key: switch both on.")
-    if set("ABERJTQ36789Z") & set(mix) and "Y" not in mix:
+    if set("ABERJTQ367891Z") & set(mix) and "Y" not in mix:
         sys.exit("Autoswell, Horizon Gate and the filters with a key need the stereo keys: switch them on too.")
-    if set("XY") & set(mix) and "K" not in mix:
-        sys.exit("Deluxe Comp with a key and the stereo keys need the hard gate's key: switch it on too.")
+    if set("XY0") & set(mix) and "K" not in mix:
+        sys.exit("Deluxe Comp with a key, the stereo keys and the packed model database need the hard gate's key: switch it on too.")
     if "O" in mix and "K" not in mix:
         sys.exit("Key Listen Output needs the hard gate with a key: switch it on too.")
     if needs_store(mix):
@@ -932,14 +934,15 @@ def key_flags():
                                                          "KEY_STEREO", "KEY_TITLE", "KEY_NOISE", "KEY_COMP", "KEY_PAIRS",
                                                          "KEY_SWELL", "KEY_HORIZON", "KEY_ENVF", "KEY_ROCHESTER",
                                                          "KEY_KINKY", "KEY_STUDIO", "KEY_SQUEEZE", "KEY_3BAND", "KEY_CUT_OFF",
-                                                         "KEY_OPTO", "KEY_TRANSIENT", "KEY_DELAY", "KEY_FLANGER")}
+                                                         "KEY_OPTO", "KEY_TRANSIENT", "KEY_DELAY", "KEY_FLANGER", "KEY_SWELL_DELAY",
+                                                         "DB_PACK")}
     for k, needs in (("KEY_FILTERS", "SIDECHAIN"), ("KEY_STEREO", "SIDECHAIN"), ("KEY_TITLE", "SIDECHAIN"),
                      ("KEY_NOISE", "SIDECHAIN"), ("KEY_COMP", "SIDECHAIN"), ("KEY_PAIRS", "KEY_LISTEN"),
                      ("KEY_SWELL", "KEY_PAIRS"), ("KEY_HORIZON", "KEY_PAIRS"), ("KEY_ENVF", "KEY_PAIRS"),
                      ("KEY_ROCHESTER", "KEY_PAIRS"), ("KEY_KINKY", "KEY_PAIRS"), ("KEY_STUDIO", "KEY_PAIRS"),
                      ("KEY_SQUEEZE", "KEY_PAIRS"), ("KEY_3BAND", "KEY_PAIRS"), ("KEY_CUT_OFF", "KEY_PAIRS"),
                      ("KEY_OPTO", "KEY_PAIRS"), ("KEY_TRANSIENT", "KEY_PAIRS"), ("KEY_DELAY", "KEY_PAIRS"),
-                     ("KEY_FLANGER", "KEY_PAIRS"),
+                     ("KEY_FLANGER", "KEY_PAIRS"), ("KEY_SWELL_DELAY", "KEY_PAIRS"), ("DB_PACK", "SIDECHAIN"),
                      ("KEY_LISTEN", "KEY_FILTERS"), ("KEY_LISTEN_OUT", "KEY_LISTEN")):
         assert not on[k] or on[needs], f"NAM_{k}=1 needs NAM_{needs}=1"
     return on["SIDECHAIN"], on["KEY_LISTEN"], on["KEY_LISTEN_OUT"]

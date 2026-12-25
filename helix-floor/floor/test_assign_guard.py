@@ -103,13 +103,14 @@ def main():
     #    Rochester Comp Key 11; NAM_KEY_KINKY: Kinky Comp Key 8; NAM_KEY_STUDIO: LA Studio
     #    Comp Key 9; NAM_KEY_SQUEEZE: Red Squeeze Key 6; NAM_KEY_3BAND: 3-Band Comp Key 15, Stereo 16; NAM_KEY_OPTO:
     #    Ampeg Opto Comp Key 7; NAM_KEY_TRANSIENT: Transient Shaper Key 9; NAM_KEY_DELAY: Ducked Delay Key 14, Stereo 15;
-    #    NAM_KEY_FLANGER: Dynamix Flanger Key 16)
+    #    NAM_KEY_FLANGER: Dynamix Flanger Key 16; NAM_KEY_SWELL_DELAY: Adriatic Swell Key 14, Stereo 16, Vintage Swell Key 14, Stereo 15)
     hg = lt.MODELS
     HG = hg[0][1]                                      # Hard Gate Key's preset id (382)
     listen = {"HardGate": 8, "NoiseGate": 6, "DeluxeComp": 10, "MutantFilter": 10, "MysterFilter": 10, "AutoFilter": 14,
               "AutoSwell": 9, "HorizonGate": 7, "RochesterComp": 11, "KinkyComp": 8,
               "LAStudioComp": 9, "RedSqueeze": 6, "3BandCompKeyMono": 15, "3BandCompKeyStereo": 16, "OptoComp": 7,
-              "TransientShaper": 9, "DuckedDelayKeyMono": 14, "DuckedDelayKeyStereo": 15, "DynamixFlanger": 16}
+              "TransientShaper": 9, "DuckedDelayKeyMono": 14, "DuckedDelayKeyStereo": 15, "DynamixFlanger": 16,
+              "SwellAdriaticKeyMono": 14, "SwellAdriaticKeyStereo": 16, "SwellVintageDigitalKeyMono": 14, "SwellVintageDigitalKeyStereo": 15}
     assert hg[0][1:] == (HG, 8) and all([i] == [v for k, v in listen.items() if k in n] for n, _, i in hg)
     OTHER = next(p for p in range(HG + 1, 0x10000) if p not in [r[1] for r in hg])   # a model not in the table
     blocks = {0: model_item(HG, 9, 8, 0), 3: model_item(HG, 9, 8, 1), 4: model_item(OTHER, 9),
@@ -220,6 +221,17 @@ def main():
     for blk, b, hit in ((0, 16, True), (0, 15, False), (0, 17, False), (1, 16, True), (1, 18, False), (2, 16, False)):
         for val in (on_i, on_f):
             got, _ = run(sfs, blk, param(b=b), val, sf, result=blk)
+            assert got == (val[:1] + bytes(4) if hit else val), (blk, b, val, got)
+            ok += 1
+    # 1l. a NAM_KEY_SWELL_DELAY build: four Listen indexes, each with the two tempo sync values after it
+    sds = sfs + [("HD2_DelaySwellAdriaticKeyMono", 455, 14), ("HD2_DelaySwellAdriaticKeyStereo", 456, 16),
+                 ("HD2_DelaySwellVintageDigitalKeyMono", 457, 14), ("HD2_DelaySwellVintageDigitalKeyStereo", 458, 15)]
+    sd = {0: model_item(455, 17, 14, 1), 1: model_item(456, 19, 16, 1), 2: model_item(457, 17, 14, 1), 3: model_item(458, 18, 15, 1),
+          4: model_item(345, 17, 14, 1)}
+    for blk, b, hit in ((0, 14, True), (0, 13, False), (0, 15, False), (1, 16, True), (1, 14, False), (1, 18, False), (2, 14, True),
+                        (3, 15, True), (3, 14, False), (3, 16, False), (4, 14, False)):
+        for val in (on_i, on_f):
+            got, _ = run(sds, blk, param(b=b), val, sd, result=blk)
             assert got == (val[:1] + bytes(4) if hit else val), (blk, b, val, got)
             ok += 1
     # 2. several models: each block's own Listen index only

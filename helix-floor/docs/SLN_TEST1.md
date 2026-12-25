@@ -1,6 +1,7 @@
 # SLN1: short names in the Sidechain lists
 
-Status: built and checked offline 2026-12-25, **not on the unit**. The owner asked for it in the build after HDF1. Not yet confirmed: the flash.
+Status: built and checked offline 2026-12-25, **not on the unit**. Not to be flashed alone: SDK1 has it, with two more blocks (`SDK_TEST1.md`; the owner,
+2026-12-25: one flash for both). The unit checks below go with SDK1.
 
 | Tag | What it has | MD5 |
 |---|---|---|
