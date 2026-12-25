@@ -254,7 +254,7 @@ four kinds of broken InputTap code, five of broken Key Listen code and seven of 
   - `NAM_KEY_FLANGER`: Dynamix Flanger Key in Modulation -> Sidechain (built: DFK2, `DFK_TEST1.md`; passed on the unit). Same needs;
   - `NAM_KEY_SWELL_DELAY`: Adriatic Swell Key and Vintage Swell Key in Delay -> Sidechain (built: SDK1, `SDK_TEST1.md`; not on the unit).
     Same needs, and with all the others `NAM_DB_PACK`, which packs the model database (`floor/db_pack.py`): 106 KB free instead of 3;
-  - `NAM_HDRIVE_FIX`: a fix of a fault in the stock stereo Horizon Drive, Gate Range on the left side (built: HDF1, `HDF_TEST1.md`; not
-    on the unit). Needs nothing else;
+  - `NAM_HDRIVE_FIX`: a fix of a fault in the stock stereo Horizon Drive, Gate Range on the left side (HDF1, `HDF_TEST1.md`: passed
+    on the unit 2026-12-25). Needs nothing else;
   - then more keyed blocks (owner's ranking 2026-12-15: last of seven items).
 - **HX Edit:** HX Unbound's editor doesn't list Hard Gate Key yet.

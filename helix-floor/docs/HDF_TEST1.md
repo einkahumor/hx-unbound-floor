@@ -1,7 +1,7 @@
 # HDF1: the fix of the stock Horizon Drive, stereo (`NAM_HDRIVE_FIX=1`)
 
-Status: built and checked offline 2026-12-25, **not on the unit yet**. The owner asked for the fix in the next build, and
-confirmed the flash once DFK2 has passed. It has; handed over, about 21:50 UTC.
+Status: **passed on the unit 2026-12-25**, in the other session's HDF1 (`6a481565`), flashed 22:09 to 22:27 UTC. Results at the end.
+The owner asked for the fix and confirmed the flash.
 
 | Tag | Flags | MD5 |
 |---|---|---|
@@ -54,3 +54,19 @@ confirmed the flash once DFK2 has passed. It has; handed over, about 21:50 UTC.
 5. Save and reload with Extended: still equal.
 
 **Risk: low.** One stock block's knob map; no new code. **Recovery:** DFK2, which passed.
+
+## Results on the unit (from the other session's log, 23:05 UTC)
+
+| Check | Result |
+|---|---|
+| Standard checks, all key blocks | 41 of 41 pass |
+| Stereo (583), Extended, noise at -55 dBFS | -68.5 left, -68.5 right (before the fix -59.1 left, -68.5 right) |
+| Stereo (583), Authentic | same as before the fix |
+| Mono (582) | same as before the fix |
+| Gate Range turned with the knob | both sides change |
+| Saved on Extended, loaded again | both sides alike, -68.6 |
+| Key values saved and loaded again | all kept |
+
+- Not run: power cycle.
+- **Seen on the way, not from this fix:** with path 2's output set to None (over USB), a saved preset came back without path 1's block, a stock Gain
+  too. Not known yet whether stock 3.80.0 does the same. Until then, don't save presets with path 2's output on None.

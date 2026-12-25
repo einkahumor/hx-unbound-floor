@@ -1,7 +1,7 @@
 # SDK1: Adriatic Swell Key and Vintage Swell Key (`NAM_KEY_SWELL_DELAY=1`), and room for them (`NAM_DB_PACK=1`)
 
 Status: built and checked offline 2026-12-25, **not on the unit**. The owner asked for the two delays, in one flash with the short names.
-**Not yet confirmed: the four preset numbers, and the flash.** Needs `NAM_KEY_PAIRS=1` and `NAM_TABLES_SDRAM=1`.
+The owner confirmed the four preset numbers, and the flash once HDF1 has passed. It has (23:05 UTC). Needs `NAM_KEY_PAIRS=1` and `NAM_TABLES_SDRAM=1`.
 
 | Tag | What it has | MD5 |
 |---|---|---|
@@ -62,7 +62,7 @@ Both are in Delay -> Sidechain, after Ducked Delay. 9,000 = one path.
 8. **Tempo:** Time on a note value, tap a new tempo, save and reload: Time follows. No tempo sync values on any page.
 9. Key Listen (value 14; Adriatic stereo 16, Vintage stereo 15) plays the key and is Off after a reload.
 10. Save, reload and power-cycle with Key and Low Cut set.
-11. Before the flash: does any of the owner's presets use 455 to 458?
+11. Before the flash: does any of the owner's presets use 455 to 458? Done: none of the 10 named ones. The slots called "New Preset" weren't opened.
 
 **Risk: low to medium.** The blocks are like the ones before. The packing is new: a fault there would show at once, as missing names, wrong knobs or
-a Floor that doesn't start. **Recovery:** HDF1 if it has passed, else DFK2.
+a Floor that doesn't start. **Recovery:** HDF1.

@@ -1,6 +1,6 @@
 # Sidechain blocks: where we are, 2026-12-25
 
-Branch `claude/pensive-wright-en0ye8`. Covers 2026-12-24 evening to 2026-12-25, about 22:43 UTC.
+Branch `claude/pensive-wright-en0ye8`. Covers 2026-12-24 evening to 2026-12-25, about 23:07 UTC.
 "Offline" = checked on the computer with the stock firmware file. "On the Floor" = checked on the unit by the other session.
 
 ## In short
@@ -8,13 +8,13 @@ Branch `claude/pensive-wright-en0ye8`. Covers 2026-12-24 evening to 2026-12-25, 
 - **17 effects have a sidechain key, each mono and stereo: 34 blocks.** Before this only Hard Gate had one.
 - **All 17 passed on the Floor.** Dynamix Flanger and the stereo Transient Shaper came last, in build DFK2.
 - The stereo Transient Shaper needed a fix first: Line 6 never connected Attack and Sustain on its right side.
-- One more fix is being tested on the Floor: Gate Range in the stock stereo Horizon Drive, build HDF1.
+- The fix of Gate Range in the stock stereo Horizon Drive has passed on the Floor too, build HDF1.
 - **Two more effects are built, not on the Floor yet:** the delays Adriatic Swell and Vintage Swell, build SDK1. That makes 19 effects, 38 blocks.
 - The list of blocks in the firmware was nearly full. Packing it freed 106 KB; without that the two delays would not have fitted.
 - **A fault in looks only:** in the Sidechain lists the long stereo names are cut and run into the category name. Fixed offline in SLN1 and in SDK1.
 - Two other fixes passed there as well: the key's cuts at Off, and Line 6's fault in the stock stereo 3-Band Comp.
 - Saved Key values survive a power cycle. Not tested yet: snapshots, and listening by ear.
-- 28 Legacy effects gave up their numbers. The two delays would take four more.
+- 28 Legacy effects gave up their numbers. The two delays take four more.
 
 ## The blocks and their numbers
 
@@ -39,13 +39,13 @@ The number is what a preset uses to name the block. 9,000 DSP units = one path.
 | Ducked Delay (TC 2290) | 431, 434 | Screamer, Tube Drive | 431 (286) | 648 (448) | **passed** |
 | Transient Shaper (hidden in stock) | 586, 587 | none: its own stock numbers | 2295 (2150) | 4150 (3950) | **passed**, the stereo one in DFK2 |
 | Dynamix Flanger | 453, 454 | 80A Flanger, AC Flanger | 535 (390) | 730 (530) | **passed** |
-| Adriatic Swell | 455, 456 (proposed) | Analog Chorus, Analog Flanger | 785 (640) | 1320 (1120) | built, SDK1 |
-| Vintage Swell | 457, 458 (proposed) | Barberpole, Bias Tremolo | 550 (405) | 930 (730) | built, SDK1 |
+| Adriatic Swell | 455, 456 | Analog Chorus, Analog Flanger | 785 (640) | 1320 (1120) | built, SDK1 |
+| Vintage Swell | 457, 458 | Barberpole, Bias Tremolo | 550 (405) | 930 (730) | built, SDK1 |
 
 - The filters are in Filter > Sidechain, Ducked Delay and the two swell delays in Delay > Sidechain, Dynamix Flanger in Modulation > Sidechain, all others in Dynamics > Sidechain.
 - In the other session's builds Hard Gate Stereo is 518.
 - A preset that uses a replaced Legacy effect opens with the new block in its place. None of your 10 named presets uses one of these
-  numbers (455 to 458 not checked yet). Presets called "New Preset" were not opened.
+  numbers, 455 to 458 included. Presets called "New Preset" were not opened.
 
 ## How the key works in all of them
 
@@ -97,9 +97,9 @@ shape it with Low Cut and High Cut.
 | ODT1 | TBA1 + Ampeg Opto Comp, Transient Shaper, Ducked Delay | `03349ad3` | **passed in part**, `92932b31`: not Transient Shaper Stereo |
 | DFK1 | ODT1 + Dynamix Flanger | `5f724eae` | skipped, DFK2 takes its place |
 | DFK2 | DFK1 + the fix of Transient Shaper Stereo | `80f301c6` | **passed**, `ec0f10e4` |
-| HDF1 | DFK2 + the fix of the stock stereo Horizon Drive | `5a842ad3` | flashed 22:09 to 22:27 UTC (`6a481565`), being tested |
+| HDF1 | DFK2 + the fix of the stock stereo Horizon Drive | `5a842ad3` | **passed** (`6a481565`) |
 | SLN1 | HDF1 + short names in the lists | `e54f8e81` | skipped, SDK1 takes its place |
-| SDK1 | SLN1 + Adriatic Swell, Vintage Swell + the packed list of blocks | `445ef1ef` | not flashed yet |
+| SDK1 | SLN1 + Adriatic Swell, Vintage Swell + the packed list of blocks | `445ef1ef` | approved, waits for your yes in the other session |
 
 `TBC1` (`26084ac8`) is a smaller build with 3-Band Comp and SKP1's blocks. It wasn't needed. KCA1 was `24817ef1` before; only four
 folder names changed.
@@ -192,6 +192,22 @@ check. With the key 6 dB up, mono matched stereo within 0.4 dB.
 - The first run misread the LFO speed, on the stock block too. That was the measurement.
 - Not run: power cycle, delay trails, snapshots.
 
+**HDF1: the stock stereo Horizon Drive** (from the other session's log, 22:28 to 23:05 UTC)
+
+| Check | Result |
+|---|---|
+| Standard checks, all key blocks | 41 of 41 pass |
+| Stereo (583), Extended, noise at -55 dBFS | -68.5 left, -68.5 right (before the fix -59.1 left, -68.5 right) |
+| Stereo (583), Authentic | same as before the fix |
+| Mono (582) | same as before the fix |
+| Gate Range turned with the knob | both sides change |
+| Saved on Extended, loaded again | both sides alike, -68.6 |
+| Key values saved and loaded again | all kept |
+
+- Not run: power cycle.
+- **Seen on the way, not from this fix:** with path 2's output set to None (over USB), a saved preset came back without path 1's block, a stock Gain
+  too. Not known yet whether stock 3.80.0 does the same. Until then, don't save presets with path 2's output on None.
+
 ## What we fixed
 
 **Faults of mine, now fixed**
@@ -219,7 +235,7 @@ check. With the key 6 dB up, mono matched stereo within 0.4 dB.
 - So the left low band reached further into the mids than the right one, at every setting below 1000 Hz.
 - The fix is one byte, and passed on the Floor. **Presets with the stereo 3-Band Comp will sound a little different on the left.**
 
-**A fault of Line 6's in the stock stereo Horizon Drive, fixed offline in HDF1**
+**A fault of Line 6's in the stock stereo Horizon Drive, fixed in HDF1, passed on the Floor**
 
 - Gate Range reaches the right side's gate only. The left one stays on Authentic. Found in the stock file, then measured on
   the Floor with DFK2: on Extended a quiet noise dropped 9.4 dB on the right (−59.1 to −68.5 dBFS) and not at all on the left.
@@ -239,7 +255,7 @@ check. With the key 6 dB up, mono matched stereo within 0.4 dB.
 ## What's left
 
 **On the Floor**
-0. HDF1: the Horizon Drive fix (`HDF_TEST1.md`). Then SDK1: the short list names, the two swell delays and the packing (`SDK_TEST1.md`).
+0. SDK1: the short list names, the two swell delays and the packing (`SDK_TEST1.md`).
 1. Snapshots, and Ducked Delay's trails.
 2. By ear, for all blocks: Low Cut, High Cut and the feel of the key.
 3. Not tried since the wah and delay fix: wahs on path 2, stereo delays, a delay next to a block with a stereo key.
@@ -254,6 +270,8 @@ check. With the key 6 dB up, mono matched stereo within 0.4 dB.
   cut fix are merged. Not pushed yet.
 
 **Not explained**
+- **Path 2's output on None:** a preset saved that way over USB came back without path 1's block, a stock Gain too. Whether stock 3.80.0 does
+  the same isn't known. Until it is, don't save presets that way.
 - **The Floor hung once** (about 08:20 UTC) with the filter build on it and needed a power cycle. 50 loads with the stock Mutant Filter and
   50 with the new one afterwards went fine. Two hangs in November looked the same, with other builds. The cause is unknown.
 - **Return 1-2:** the right side turned Deluxe Comp down 3 dB more than the left. Probably the test setup's levels; swapping the two
@@ -294,7 +312,8 @@ None of this is merged into main.
 - Dynamix Flanger, and the fix of Transient Shaper Stereo, in one build.
 - Line 6's fault in the stereo Horizon Drive is fixed in the stock block, in the build after DFK2. HDF1 may be flashed.
 - The long list names are shortened in the build after HDF1. Your other session had made the same change; mine is the one that stays.
-- The two swell delays get a key, in one flash with the short names. Their numbers and the flash are not confirmed yet.
+- The two swell delays get a key, in one flash with the short names. Their numbers are 455 to 458, and SDK1 may be flashed
+  now that HDF1 has passed.
 
 Details per build: `NGK_TEST1.md`, `SKP_TEST1.md`, `AHK_TEST1.md`, `EFK_TEST1.md`, `RKK_TEST1.md`, `LRS_TEST1.md`, `KCO_TEST1.md`,
 `TBC_TEST1.md`, `ODT_TEST1.md`, `DFK_TEST1.md`, `HDF_TEST1.md`, `SLN_TEST1.md`, `SDK_TEST1.md`. The wah and delay faults: `LISTEN_FIX_2026-12-25.md`.

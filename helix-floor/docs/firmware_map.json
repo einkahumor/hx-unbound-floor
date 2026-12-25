@@ -16458,7 +16458,7 @@
   {
    "name": "NAM_KEY_SWELL_DELAY",
    "default": "off",
-   "what": "Adriatic Swell Key and Vintage Swell Key, mono and stereo, in Delay -> Sidechain (SDK_TEST1.md): copies of the stock composites (0x6000fa, 0x60004e, 0x6000fb, 0x60004f); the key takes the input's place in front of the swell's detector, as in Autoswell; delay lines and hidden tempo sync slots (25, 26) stock; preset ids 455..458 of the stock Legacy models Analog Chorus, Analog Flanger, Barberpole, Bias Tremolo (not yet confirmed by the owner); DSP costs 785 / 1320 and 550 / 930; Listen = value 14 / 16 and 14 / 15. No DSP code. With every other block it needs NAM_DB_PACK",
+   "what": "Adriatic Swell Key and Vintage Swell Key, mono and stereo, in Delay -> Sidechain (SDK_TEST1.md): copies of the stock composites (0x6000fa, 0x60004e, 0x6000fb, 0x60004f); the key takes the input's place in front of the swell's detector, as in Autoswell; delay lines and hidden tempo sync slots (25, 26) stock; preset ids 455..458 of the stock Legacy models Analog Chorus, Analog Flanger, Barberpole, Bias Tremolo; DSP costs 785 / 1320 and 550 / 930; Listen = value 14 / 16 and 14 / 15. No DSP code. With every other block it needs NAM_DB_PACK",
    "needs": [
     "NAM_SIDECHAIN",
     "NAM_KEY_PAIRS",
@@ -16494,7 +16494,7 @@
    "group": "experimental",
    "read_at": "helix-floor/floor/build_floor2.py:103",
    "offline_evidence": "tests/test_floor_sidechain.py",
-   "floor_evidence": ""
+   "floor_evidence": "HDF1 (6a481565) 2026-12-25: PASSED, both sides alike on Extended, mono and Authentic as before (HDF_TEST1.md)"
   }
  ],
  "stages": [
