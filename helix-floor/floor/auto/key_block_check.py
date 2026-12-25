@@ -92,6 +92,8 @@ def main(argv=None):
     ap.add_argument("--level", type=float, default=-20.0, help="the tones' level for --tones, dBFS (a loud one opens the filter fully)")
     ap.add_argument("--noise", action="store_true", help="the same made noise on Guitar, whole and without the lows: Key Self, Key Guitar, "
                     "stock; and Aux dry, left against right")
+    ap.add_argument("--loads", type=int, metavar="N", help="does it hang: an empty path, then the block, N times with the stock model, "
+                    "then N times with ours (Key = Guitar), at the same pace; no sound")
     a = ap.parse_args(argv)
     if PAIR not in ac.KEYS:
         ap.error("set HX_KEYS=pairs: these blocks have the 14-item Key list")
@@ -157,6 +159,23 @@ def main(argv=None):
                     for x, y in (("ours", "stock"), ("ours", "cuts + stock"), ("cuts + stock", "stock")):
                         print(f"{pid} {tag}, {x} - {y}: " + ", ".join(f"{m:+.1f} +- {e:.1f}" for m, e in compare(takes[x], takes[y]))
                               + " dB", flush=True)
+                    continue
+                if a.loads:
+                    import time
+                    pid, twin, _ = models[0]
+                    ours = put(pid, key="Guitar", at=at, source="Guitar")
+                    for name in ("stock", "ours"):
+                        slow = 0.0
+                        for k in range(a.loads):
+                            t = time.monotonic()
+                            if name == "stock":
+                                put(twin, params=ours[:at], source="Guitar")
+                            else:
+                                put(pid, key="Guitar", at=at, source="Guitar")
+                            fl.paths(("Guitar", "XLR"), ("None", "None"))
+                            slow = max(slow, time.monotonic() - t)
+                            if k % 10 == 9:
+                                print(f"{time.strftime('%H:%M:%S')} {tag} {name}: {k + 1} loads, the slowest {slow:.1f} s", flush=True)
                     continue
                 if a.noise:
                     ac.REC_N = 3 * ac.RATE
