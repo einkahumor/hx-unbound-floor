@@ -15,8 +15,8 @@ pack words (58, 59, 62, 63, 120, 121, 123..125, 129..132), markers (57, 60), old
 122), Headphones Monitor 4..11 (158) and Key Listen Output (120) there.
 
 Custom blocks: the preset ids our builds add (build logs, "Table 1: ... preset id"; stock 3.80.0 leaves them free):
-NAM 380, Hard Gate Key 382 / 383 (518 since the 2026-12-24 builds), NAM Lite 16 516, NAM Lite 14 572, NAM Pedal 768; the rest of stock's free list
-(381, 517, 518) and anything past the stock table (833 ids) count as custom too.
+NAM 380, Hard Gate Key 382 / 383 (518 since the 2026-12-24 builds), NAM Lite 16 516, NAM Lite 14 572, NAM Pedal 768, Noise Gate Key
+381 / 605; the rest of stock's free list (517) and anything past the stock table (833 ids) count as custom too.
 
 Exit: 0 nothing custom left (check: nothing to do); 1 something to change (check) or a write that didn't take
 (apply); 2 refused (unsaved edits, custom block in the preset).
@@ -35,7 +35,7 @@ STOCK = {57: 0, 58: 1023, 59: 0, 60: 1023, 61: 0, 62: 1023, 63: 100, 74: 1, 118:
          123: 0, 124: 1, 125: 0, 129: 0, 130: 8, 131: 9, 132: 0}
 HPM = 158
 HPM_STOCK = {4: 1, 5: 2, 6: 3, 7: 1, 8: 1, 9: 2, 10: 3, 11: 1}      # as pi_settings.py: the same main output
-CUSTOM_IDS = {380, 381, 382, 383, 516, 517, 518, 572, 768}
+CUSTOM_IDS = {380, 381, 382, 383, 516, 517, 518, 572, 605, 768}
 STOCK_IDS_END = 833
 
 
