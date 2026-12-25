@@ -16057,7 +16057,7 @@
     "NAM_555"
    ],
    "group": "experimental",
-   "read_at": "helix-floor/floor/stage_sidechain.py:58",
+   "read_at": "helix-floor/floor/stage_sidechain.py:59",
    "offline_evidence": "tests/test_floor_sidechain.py",
    "floor_evidence": ""
   },
@@ -16072,7 +16072,7 @@
     "NAM_555"
    ],
    "group": "experimental",
-   "read_at": "helix-floor/floor/stage_sidechain.py:59",
+   "read_at": "helix-floor/floor/stage_sidechain.py:60",
    "offline_evidence": "tests/test_floor_sidechain.py",
    "floor_evidence": ""
   },
@@ -16117,7 +16117,7 @@
     "NAM_555"
    ],
    "group": "experimental",
-   "read_at": "helix-floor/floor/stage_sidechain.py:62",
+   "read_at": "helix-floor/floor/stage_sidechain.py:63",
    "offline_evidence": "tests/test_floor_sidechain.py",
    "floor_evidence": ""
   },
@@ -16145,7 +16145,7 @@
     "NAM_555"
    ],
    "group": "experimental",
-   "read_at": "helix-floor/floor/stage_sidechain.py:65",
+   "read_at": "helix-floor/floor/stage_sidechain.py:67",
    "offline_evidence": "helix-floor/floor/test_key_title.py",
    "floor_evidence": ""
   },
@@ -16160,7 +16160,7 @@
     "NAM_555"
    ],
    "group": "experimental",
-   "read_at": "helix-floor/floor/stage_sidechain.py:63",
+   "read_at": "helix-floor/floor/stage_sidechain.py:64",
    "offline_evidence": "tests/test_floor_sidechain.py",
    "floor_evidence": ""
   },
@@ -16175,7 +16175,23 @@
     "NAM_555"
    ],
    "group": "experimental",
-   "read_at": "helix-floor/floor/stage_sidechain.py:64",
+   "read_at": "helix-floor/floor/stage_sidechain.py:65",
+   "offline_evidence": "tests/test_floor_sidechain.py",
+   "floor_evidence": ""
+  },
+  {
+   "name": "NAM_KEY_PAIRS",
+   "default": "off",
+   "what": "Stereo keys and the owner's 14-item Key list (SKP_TEST1.md): KeyTap (key_tap.py) instead of InputTap: a left tap 0x100 and a right tap 0x209 in the same dead code (57 of 59 instructions), rows 0x2000d8 / 0x200198; one Key knob writes both. Keys: Self, Guitar, Aux, Mic, Return 1..4, Return 1-2, 3-4, USB 1-2, 3-4, 5-6, 7-8. Wiring per model: stage_sidechain.Pairs (gates and Deluxe Comp Mono take the two sides' mix; Deluxe Comp Stereo a filtered key per side into its stock maximum). DSP costs 250 / 353, 285 / 325, 320 / 497",
+   "needs": [
+    "NAM_SIDECHAIN",
+    "NAM_KEY_LISTEN"
+   ],
+   "excludes": [
+    "NAM_555"
+   ],
+   "group": "experimental",
+   "read_at": "helix-floor/floor/stage_sidechain.py:66",
    "offline_evidence": "tests/test_floor_sidechain.py",
    "floor_evidence": ""
   }

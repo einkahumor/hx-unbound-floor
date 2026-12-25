@@ -43,8 +43,9 @@ def _run(pm, dm, entry, audio, key):
     return abs(ssim.b2f(mem[OUT + 15])), bool(touched & set(range(IN, IN + 32)))
 
 
-def member(pm, dm, typ, x):
-    """One call of a member without state whose output buffer is its input buffer."""
+def member(pm, dm, typ, x, words=()):
+    """One call of a member whose output buffer is its first input buffer. x: its input buffers, one after the other;
+    words: its state words (linear gains), DM and PM alike. -> those buffers after the call."""
     (row,) = [k for k in range(ROWS) if dm.get(REGISTRY + 8 * k) == typ]
     s = ssim.Sim()
     s.pm.update(pm)
@@ -53,6 +54,8 @@ def member(pm, dm, typ, x):
         s.set(0x20 + k, v)
     for reg, v in ((0x16, 0x9000), (0x17, 0x9000), (0x40, STATE), (0x41, IN), (0x42, IN), (0x48, PMEM)):
         s.set(reg, v)
+    for k, v in enumerate(words):
+        s.dm[STATE + k] = s.dm[PMEM + k] = ssim.f2b(v)
     for k, v in enumerate(x):
         s.dm[IN + k] = ssim.f2b(v)
     s.call(dm[REGISTRY + 8 * row + PROCESS], limit=5000)

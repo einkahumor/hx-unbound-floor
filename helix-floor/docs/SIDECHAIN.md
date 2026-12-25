@@ -24,6 +24,8 @@ block family on one new DSP primitive, **InputTap**. Plan: nam-lite `helix-floor
   | 8, 9 | Digital L, R (the S/PDIF / AES input) | | |
 
   Presets store the index, so this order is final: new sources are only ever added at the end.
+  **`NAM_KEY_PAIRS=1` has the owner's new list (2026-12-25) instead:** 0..7 the same, then Return 1-2, Return 3-4,
+  USB 1-2, USB 3-4, USB 5-6, USB 7-8; no Digital, Variax or single USB channels (`SKP_TEST1.md`).
 - **Preset id 382**, DSP cost **140** (Hard Gate: 115).
 
 ### Key filters: Low Cut / High Cut (`NAM_KEY_FILTERS=1`, step 2, needs `NAM_SIDECHAIN=1`)
@@ -229,5 +231,9 @@ four kinds of broken InputTap code, five of broken Key Listen code and seven of 
   - `NAM_KEY_NOISE`: Noise Gate Key and Stereo (built: NGK1, `NGK_TEST1.md`);
   - `NAM_KEY_COMP`: Deluxe Comp Key and Stereo (built: DCK1, `DCK_TEST1.md`), the first model with a `Front`: a new
     first member that makes the raw key buffer, for stock blocks that rectify or filter their input right away;
+  - `NAM_KEY_PAIRS`: a stereo key on one Key knob, and the new Key list, on all six models (built: SKP1,
+    `SKP_TEST1.md`). Needs Key Listen. New blocks are made for this one only: a `Pairs` instead of a `Front`;
+  - next (the owner, 2026-12-25): Mutant Filter, Mystery Filter and Autofilter on ids of Legacy blocks, then
+    Autoswell, then Horizon Gate;
   - then more keyed blocks (owner's ranking 2026-12-15: last of seven items).
 - **HX Edit:** HX Unbound's editor doesn't list Hard Gate Key yet.

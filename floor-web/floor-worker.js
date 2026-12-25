@@ -102,6 +102,7 @@ var SOURCES = [
   "helix-floor/floor/listen_store_arm.py",
   "helix-floor/floor/key_title_arm.py",
   "helix-floor/floor/input_tap.py",
+  "helix-floor/floor/key_tap.py",
   "helix-floor/floor/graph_lib.py",
   "helix-floor/floor/model_blob.py",
   "helix-floor/floor/stage_dsp_opt.py",

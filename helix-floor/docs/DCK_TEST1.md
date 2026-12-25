@@ -1,6 +1,7 @@
 # DCK1: Deluxe Comp Key, mono and stereo (`NAM_KEY_COMP=1`)
 
-Status: **built offline, not flashed.** Tag code DCK. Third block with a sidechain, after Hard Gate and Noise Gate. Test NGK1 first.
+Status: **replaced by SKP1 (`SKP_TEST1.md`) before any flash: don't flash DCK1.** SKP1 has these blocks with the new Key
+list and a stereo key. Third block with a sidechain, after Hard Gate and Noise Gate.
 
 ## What changed
 

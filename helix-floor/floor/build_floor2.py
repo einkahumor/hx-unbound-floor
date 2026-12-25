@@ -80,6 +80,8 @@ def main():
         "NAM_KEY_NOISE=1 needs NAM_SIDECHAIN=1"      # + Noise Gate Key, and Stereo with NAM_KEY_STEREO (docs/NGK_TEST1.md)
     assert os.environ.get("NAM_KEY_COMP") != "1" or os.environ.get("NAM_SIDECHAIN") == "1", \
         "NAM_KEY_COMP=1 needs NAM_SIDECHAIN=1"       # + Deluxe Comp Key, and Stereo with NAM_KEY_STEREO (docs/DCK_TEST1.md)
+    assert os.environ.get("NAM_KEY_PAIRS") != "1" or os.environ.get("NAM_KEY_LISTEN") == "1", \
+        "NAM_KEY_PAIRS=1 needs NAM_KEY_LISTEN=1"     # the two-sided key and its 14-item list (docs/SIDECHAIN.md)
     # TEST HGS1D: Clear Listen shows the public set's result and a read-back (clear_listen_arm.DIAG, docs/HGS_TEST1D.md)
     assert os.environ.get("NAM_CL_DIAG") != "1" or listen, "NAM_CL_DIAG=1 needs NAM_KEY_LISTEN=1"
     # TEST HGT1: picker Hard Gate / Hard Gate Stereo, title Hard Gate Key, the stereo icon (key_title_arm.py, docs/HGT_TEST1.md)

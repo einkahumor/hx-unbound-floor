@@ -850,3 +850,160 @@ def test_rectifier_in_place(stock):
     pm, dm = gl.ldr_view(gl.e2_words(sc.e2_payload(data)))
     x = [(-1) ** k * (k + 1) / 20 for k in range(16)]
     assert ns.member(pm, dm, sc.ABS, x) == pytest.approx([abs(v) for v in x], abs=1e-6)
+
+
+# ---- NAM_KEY_PAIRS=1: the two-sided key and its 14-item list (key_tap.py, stage_sidechain.Pairs; docs/SKP_TEST1.md)
+KP_ENV = {**CK_ENV, "NAM_KEY_PAIRS": "1"}
+KP_MODELS = [sc.MONO, sc.STEREO, sc.NOISE, sc.NOISE_ST, sc.COMP, sc.COMP_ST]
+
+
+@pytest.fixture(scope="module")
+def built_kp(built_ck):
+    d = built_ck[0]
+    log_sc = run(FLOOR / "stage_sidechain.py", d / "s2.l6ia", d / "kp3.l6ia", env=KP_ENV)
+    log_main = run(FLOOR / "stage_main.py", d / "kp3.l6ia", d / "kp4.l6ia", env=KP_ENV)
+    log_g = run(FLOOR / "stage_sidechain.py", "--graphs", d / "kp4.l6ia", d / "kp5.l6ia", env=KP_ENV)
+    return d, log_sc, log_main, log_g
+
+
+def test_pair_list_is_fixed():
+    """The owner's list (2026-12-25). Presets store the number: it only ever grows at its end."""
+    import key_tap as kt
+    assert kt.KEYS[:14] == ["Self", "Guitar", "Aux", "Mic", "Return 1", "Return 2", "Return 3", "Return 4",
+                            "Return 1-2", "Return 3-4", "USB 1-2", "USB 3-4", "USB 5-6", "USB 7-8"]
+    left, right = kt.MAPS["L"], kt.MAPS["R"]
+    assert kt.KEYS[:8] == it.KEYS[:8] and all(left[k] == right[k] == it.MAP[k] for k in range(1, 8))
+    single = {n: it.MAP[k] for k, n in enumerate(it.KEYS) if k}
+    for k, name in enumerate(kt.KEYS[8:14], 8):                       # each half = that single input's channel
+        kind, (a, b) = name.split()[0], name.split()[1].split("-")
+        assert (left[k], right[k]) == (single[f"{kind} {a}"], single[f"{kind} {b}"]), name
+
+
+def test_key_tap_fits_its_regions():
+    import key_tap as kt
+    _, syms, code, (na, nb) = kt.assemble()
+    assert na <= it.A_HI - it.A_LO and nb <= it.B_HI - it.B_LO
+    assert all(it.A_LO <= a < it.A_HI or it.B_LO <= a < it.B_HI for a in code)
+    rows = kt.rows()
+    assert rows[it.TAP_REC] == it.NEW_REC[:5] + [syms["TAPL"]] + it.NEW_REC[6:]
+    assert rows[it.TAIL_REC] == [it.TAIL_ID] + it.NEW_REC[1:5] + [syms["TAPR"]] + it.NEW_REC[6:]
+
+
+@pytest.mark.parametrize("old,new", [
+    ("TAPR:   R4 = 1;", "TAPR:   R4 = 0;"),                           # the right tap plays the left half
+    ("TAPL:   R4 = 0;", "TAPL:   R4 = 1;"),                           # and the other way round
+    ("R2 = R2 + R2;               // a pair", "R2 = PASS R2;               // a pair"),
+    ("IF LE RTS (LR);", "IF LT RTS (LR);"),                           # Self plays zeros
+    ("R3 = 27;", "R3 = 28;"),                                         # Guitar from the wrong link channel
+    ("LCNTR = 16", "LCNTR = 15"),
+])
+def test_key_tap_simulator_catches(stock, monkeypatch, old, new):
+    import graph_lib as gl
+    import key_tap as kt
+    import patch_amp as pa
+    data, _ = pa.load_l6ia_from_any(stock)
+    pm, dm = gl.ldr_view(gl.e2_words(sc.e2_payload(data)))
+    assert kt.SRC.count(old) == 1
+    monkeypatch.setattr(kt, "SRC", kt.SRC.replace(old, new))
+    _, _, code, _ = kt.assemble()
+    fails, _, _ = kt.simulate({**pm, **code}, dm)
+    assert fails, f"{old!r} -> {new!r} not caught"
+
+
+def test_pair_layouts():
+    """Two taps on neighbouring paths; one filter pair for a summed key, one per side for Deluxe Comp Stereo; every
+    stock member kept, in order; the knobs where they were."""
+    def lay(m, pairs=True):
+        return sc.Layout(True, True, True, m, pairs)
+    assert [lay(m).cost for m in KP_MODELS] == [250, 353, 285, 325, 320, 497]
+    for m in KP_MODELS:
+        x, was = lay(m), lay(m, False)
+        assert x.tap_paths == [4, 5] and x.types[3:5] == [it.TAP_ID, it.TAIL_ID] and x.dropped == set()
+        assert x.filter_paths == ([[6, 8], [7, 9]] if m is sc.COMP_ST else [[7], [8]])
+        assert (x.key_slot, x.n_par, x.listen_slot, x.port) == (was.key_slot, was.n_par, was.listen_slot, was.port)
+        assert [f[1:] for f in x.filters] == [f[1:] for f in was.filters]
+    with pytest.raises(AssertionError):
+        sc.Layout(True, False, model=sc.MONO, pairs=True)
+
+
+def test_pairs_need_key_listen(built_kp):
+    d = built_kp[0]
+    r = subprocess.run([sys.executable, str(FLOOR / "stage_sidechain.py"), str(d / "s2.l6ia"), str(d / "x.l6ia")],
+                       capture_output=True, text=True, env={**os.environ, "NAM_SIDECHAIN": "1", "NAM_KEY_FILTERS": "1",
+                                                            "NAM_KEY_PAIRS": "1"})
+    assert r.returncode and "NAM_KEY_PAIRS=1 needs NAM_KEY_LISTEN=1" in r.stdout + r.stderr
+
+
+def test_pair_stage_and_check(built_kp):
+    d, log_sc, log_main, _ = built_kp
+    assert "simulator PASS (both taps" in log_sc and "14 keys: Self, Guitar, Aux, Mic, Return 1" in log_sc
+    for pid, cost in ((382, 250), (383, 353), (381, 285), (605, 325), (435, 320), (436, 497)):
+        assert f"preset id {pid}, DSP cost {cost}" in log_main, pid
+    assert "preset id 436" in run(FLOOR / "stage_sidechain.py", "--check", d / "kp5.l6ia", env=KP_ENV)
+    r = subprocess.run([sys.executable, str(FLOOR / "stage_sidechain.py"), "--check", str(d / "kp5.l6ia")],
+                       capture_output=True, text=True, env={**os.environ, **CK_ENV})
+    assert r.returncode                                                # the other list's checks refuse this image
+
+
+def test_pair_signal_paths(built_kp):
+    """What each detector hears: a pair (kL left, kR right), a single source (K), Self; and what Key Listen plays."""
+    import graph_lib as gl
+    import patch_amp as pa
+    data, _ = pa.load_l6ia_from_any(str(built_kp[0] / "kp5.l6ia"))
+    w = gl.e2_words(pa.get_entry_swapped(data, 5))
+    b0, db = gl.blob(w, 0), pa.parse_entry3_full(pa.get_entry_swapped(data, 4))
+    comp = {m: (lambda b: b[b[2] + 1])(gl.blob(w, pa.find_model(db, m.name)['blob_index'])) for m in KP_MODELS}
+    pair = {"L": "kL", "R": "kR"}
+    eq = lambda x: f"eq(eq({x}))"
+    for m in (sc.MONO, sc.STEREO, sc.NOISE, sc.NOISE_ST):              # one detector signal: the two sides' mix
+        sides = "L" if m.n_buf == 2 else "LR"
+        gate = lambda key: [f"level({hex(m.core)}({x},{key}))" for x in sides]
+        own = "L" if sides == "L" else "mix(L,R)"
+        assert sc.walk(b0, m.comp)[0] == gate(own), m.name             # stock
+        for key, hears in ((pair, "mix(kL,kR)"), ("K", "K"), (None, own)):
+            assert sc.walk(b0, comp[m], key, {0}) == (gate(eq(hears)), eq(hears)), (m.name, key)
+            assert sc.walk(b0, comp[m], key) == (gate(eq(hears)), None)
+    dc = lambda x, det: f"level(mix({x},comp({x},{det})))"
+    for key, hears in ((pair, "mix(kL,kR)"), ("K", "K"), (None, "L")):
+        assert sc.walk(b0, comp[sc.COMP], key, {2}) == ([dc("L", f"abs({eq(hears)})")], eq(hears))
+    for key, (a, b) in ((pair, ("kL", "kR")), ("K", "KK"), (None, "LR")):   # Stereo: the louder side, as stock
+        out, heard = sc.walk(b0, comp[sc.COMP_ST], key, {2})
+        assert out in [[dc(x, f"max(abs({eq(p)}),abs({eq(q)}))") for x in "LR"] for p, q in ((a, b), (b, a))]
+        assert heard in (eq(a) if a == b else f"mix({eq(a)},{eq(b)})", f"mix({eq(b)},{eq(a)})")
+        assert sc.walk(b0, comp[sc.COMP_ST], key)[1] is None
+
+
+def test_pair_knobs(built_kp):
+    """Key writes both taps, each cut every filter of its kind; the stock knobs reach the same member types."""
+    import graph_lib as gl
+    import model_blob as mb
+    import patch_amp as pa
+    data, _ = pa.load_l6ia_from_any(str(built_kp[0] / "kp5.l6ia"))
+    w = gl.e2_words(pa.get_entry_swapped(data, 5))
+    b0, db = gl.blob(w, 0), pa.parse_entry3_full(pa.get_entry_swapped(data, 4))
+    for m in KP_MODELS:
+        got, n = [], sc.Layout(True, True, model=m).key_slot
+        for name in (m.src, m.name):
+            blob = gl.blob(w, pa.find_model(db, name)['blob_index'])
+            t, x = gl.table(b0, blob[blob[2] + 1]), mb.Blob.load(blob)
+            assert not mb.stock_rules(x)
+            got.append(sorted((s, t[p[0] - 1][6] if p[0] else -1, pid) for p, pid, _, _, ss in sc.writers_of(x) for s in ss))
+        new = [g for g in got[1] if g not in got[0]]
+        each = 2 if m is sc.COMP_ST else 1
+        assert [g for g in got[1] if g[0] < n] == got[0], m.name
+        assert new == [(n, it.TAP_ID, 1), (n, it.TAIL_ID, 1)] + [(n + 1, sc.BIQUAD, 2)] * each + \
+            [(n + 2, sc.BIQUAD, 2)] * each + [(n + 3, -1, sc.Layout(True, True, model=m).port)], m.name
+        keys = pa.find_model(db, m.name)['params'][n - 1 + 0]
+        assert keys['name'] == "Key"
+
+
+def test_stock_mix_over_its_first_input(stock):
+    """The stock mix (0x89) writing over its first input, as the taps' mix does: every sample a / 2 + b / 2."""
+    import graph_lib as gl
+    import noise_core_sim as ns
+    import patch_amp as pa
+    data, _ = pa.load_l6ia_from_any(stock)
+    pm, dm = gl.ldr_view(gl.e2_words(sc.e2_payload(data)))
+    a, b = [(k + 1) / 20 for k in range(16)], [(-1) ** k * k / 7 for k in range(16)]
+    got = ns.member(pm, dm, sc.SUM, a + b, words=[0.5] * 4)
+    assert got == pytest.approx([(x + y) / 2 for x, y in zip(a, b)] + b, abs=1e-6)

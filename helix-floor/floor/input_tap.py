@@ -92,6 +92,11 @@ z1:     DM(I2, 1) = R0;
 """
 
 
+def rows():
+    """{registry row address: its 8 words}, as key_tap.rows()."""
+    return {TAP_REC: NEW_REC}
+
+
 def assemble():
     secs, syms = sasm.assemble(SRC, "input_tap.asm")
     code = {s.addr + k: w for s in secs for k, w in enumerate(s.words)}
@@ -134,8 +139,9 @@ ST_T, OUT_T, ST_R, OUT_R = 0x10000, 0x10200, 0x11000, 0x11200
 SKIP = {0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x10, 0x1c, 0x2c}      # R0..R5, I0, I12, M12: InputTap's scratch
 
 
-def simulate(pm, dm, seed=15):
-    """pm / dm: the image's loader view with InputTap in. Returns (failures, most instructions a call, Self's)."""
+def simulate(pm, dm, seed=15, entries=((A_LO, MAP, ""),)):
+    """pm / dm: the image's loader view with InputTap in. entries: (entry address, index map, name) of each tap
+    (KeyTap has two). Returns (failures, most instructions a call, Self's)."""
     _frac_ops()
     rnd = random.Random(seed)
     f2b = ssim.f2b
@@ -179,7 +185,7 @@ def simulate(pm, dm, seed=15):
     base.update({0xc74db: CODEC, 0xc74dc: USBB, 0xc7e9e: SPD, 0xc7ea0: VAR, 0xc74d3: FRAME})
     idxs = list(range(-3, 40)) + [0x7fffffff, 0x80000000]
     n_self = 0
-    for dsp in (0, 1):
+    for dsp, (tap, chans, side) in [(d, e) for d in (0, 1) for e in entries]:
         mem = dict(base)
         mem[DSPID] = dsp
         for ix in idxs:
@@ -189,21 +195,21 @@ def simulate(pm, dm, seed=15):
                 m_t = dict(mem)
                 m_t.update({ST_T: ix & 0xffffffff, ST_T + 1: 0x5a5a5a5a, ST_T + 2: env_t[0], ST_T + 3: env_t[1]})
                 m_t.update({OUT_T + k: f2b(-9.0) for k in range(16)})
-                s_t, ws_t, n = run(A_LO, m_t, ST_T, OUT_T)
+                s_t, ws_t, n = run(tap, m_t, ST_T, OUT_T)
                 got = [s_t.dm.get(OUT_T + k) for k in range(16)]
                 env_t = [s_t.dm[ST_T + 2], s_t.dm[ST_T + 3]]
-                tag = f"DSP{dsp} index {ix} cycle {cyc}"
+                tag = f"DSP{dsp} {side}index {ix} cycle {cyc}"
                 check(s_t.dm[ST_T] == ix & 0xffffffff, f"{tag}: the index word changed")
                 signed = ix - (1 << 32) if ix & 0x80000000 else ix
                 if signed <= 0:                                      # Self (and nonsense below it): nothing at all
                     check(not ws_t, f"{tag}: Self wrote {sorted(map(hex, ws_t))}")
                     n_self = max(n_self, n)
                     continue
-                if ix not in MAP:
+                if ix not in chans:
                     check(got == [0] * 16, f"{tag}: not silent")
                     check(ws_t <= set(range(OUT_T, OUT_T + 16)), f"{tag}: writes {sorted(map(hex, ws_t))}")
                     continue
-                ch, rd, rch = MAP[ix]
+                ch, rd, rch = chans[ix]
                 m_r = dict(mem)
                 m_r.update({OUT_R + k: f2b(-9.0) for k in range(16)})
                 if dsp == 1:
