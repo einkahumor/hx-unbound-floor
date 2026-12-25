@@ -190,9 +190,9 @@ def tempo(put, fl, rig, u, models):
                 rig.send("press:knob1")
                 fl.keep(0.5)
                 now = uc.path_a(u.get_blob(), 0)[0][2]
-                ok = [bool(was[-2]), bool(now[-2]), now[-1]] == [False, True, 6]
+                ok = [was[-3], now[-3], now[-2]] == [False, True, 6]      # (the last one is Trails)
                 results.append(ok)
-                print(f"{'PASS' if ok else 'FAIL'}  {name}: knob 1 pressed: tempo sync {was[-2]} -> {now[-2]}, note {now[-1]} (6 = 1/4)", flush=True)
+                print(f"{'PASS' if ok else 'FAIL'}  {name}: knob 1 pressed: tempo sync {was[-3]} -> {now[-3]}, note {now[-2]} (6 = 1/4)", flush=True)
                 for how in ("set", "tapped"):
                     if how == "set":
                         fl.setting(cc.TEMPO_ID, 100.0)

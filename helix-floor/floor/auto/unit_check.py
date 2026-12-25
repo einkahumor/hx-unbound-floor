@@ -466,7 +466,7 @@ OTHERS = {   # the later key blocks (2026-12-25): --expect name: (what, mono, st
     "tsh": ("Transient Shaper Key (NAM_KEY_TRANSIENT)", 586, 587, 10, 6, 2, 4),
     "ddl": ("Ducked Delay Key (NAM_KEY_DELAY)", 431, 434, 15, 11, 3, 3)}
 MORE = ("tbc", "ddl")                                 # the stereo block has one knob more before Key (Detector; Scale)
-HIDDEN = {"ddl": [False, 6]}                          # values after Key Listen that no page shows: tempo sync off, 1/4
+HIDDEN = {"ddl": [False, 6, False]}                   # values after Key Listen that no knob shows: tempo sync off, 1/4; Trails off
 HGK_KIND = 1
 HGK_PARAMS = [-50.0, -60.0, 0.01, 0.01, 0.0, 0, 19.9, 20100.0, 0]   # the picker's defaults on CE1: Open .. Level,
 #                                                    Key (int, Self), Low Cut, High Cut (Off), Key Listen (int, Off)
