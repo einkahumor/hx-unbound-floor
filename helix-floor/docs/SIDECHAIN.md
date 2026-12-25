@@ -31,7 +31,8 @@ block family on one new DSP primitive, **InputTap**. Plan: nam-lite `helix-floor
   Off), the EQ "Low and High Cut" block's ranges and labels (short "Hi Cut"). KF1..HPD1 showed them as "Key Low
   Cut" / "Key High Cut", and the Key list showed "S/PDIF L/R"; the owner renamed both on 2026-12-15 (SCL1, labels
   only: presets store the parameter names `KeyLowCut` / `KeyHighCut` and the Key index, which stay). They filter only the key, whichever source it comes from
-  (Self too), never the audio. Both at Off: the gate behaves as without them.
+  (Self too), never the audio. Both at Off, the filters still run at 19.9 Hz and 20.1 kHz: Self then differs from stock below
+  100 Hz. `NAM_KEY_CUT_OFF=1` takes them out of the graph at Off, as Line 6's block does (built: KCO1, `KCO_TEST1.md`).
 - DSP cost **195** (nam-lite GK11: + 55 for the two biquads). Parameters are now 8 (slots 7 and 8).
 - These are nam-lite GK11's filters (passed on the unit 2026-11-24): two stock biquads (primitive `0x102`, copies of
   the EQ block's member 2, 12 dB/oct) as members 3 (high-pass, type 4) and 4 (low-pass, type 3), buffer 1 → 1 after
@@ -108,6 +109,17 @@ block family on one new DSP primitive, **InputTap**. Plan: nam-lite `helix-floor
   move of the composite header table, so with the flag the mono composite sits 7 words later (same content); with
   the flag off the output is byte-identical to SCL1. The Listen guards' table (`listen_table_arm.MODELS`) gets the
   row (518, 8): every guard covers both models, and Listen On on one turns the other's Off.
+
+### Noise Gate Key (`NAM_KEY_NOISE=1`, needs `NAM_SIDECHAIN=1`; [NGK_TEST1.md](NGK_TEST1.md))
+
+- Items after Hard Gate's in the folder: **Noise Gate**, and with `NAM_KEY_STEREO=1` **Noise Gate Stereo**. The stock
+  Noise Gate (Threshold, Decay, Level) with whatever the build gives Hard Gate Key: Key, the key filters, Key Listen.
+- **Preset ids 381 and 605**, DSP cost **240 / 280** with filters and Listen. The added knobs come right after the
+  model's own, so here they are slots 4..7 and Listen is value 6 (`Layout.key_slot`, `listen_table_arm.MODELS`).
+- How: Noise Gate's composites have Hard Gate's members and buffers with another core (`0x2720`), so the same insertion
+  works. The core listens to its second input and leaves it unchanged (`noise_core_sim.py`, stock code in the
+  simulator). No new DSP code.
+- With `NAM_KEY_TITLE=1` the block's title reads "Noise Gate Key" (`key_title_arm.py`: one title per model).
 
 ## How it works
 
@@ -187,12 +199,46 @@ four kinds of broken InputTap code, five of broken Key Listen code and seven of 
 
 ## Limits and next steps
 
-- **Preset ids:** ids must be ≤ 832, and only 10 are free in stock. NAM takes 380, 383, 516, 517, 572 and 768, Hard
-  Gate Key 382 and Hard Gate Key Stereo 518. That leaves 381 and 605 for further Sidechain models.
+- **Preset ids:** ids must be ≤ 832, and only 10 are free in stock. NAM takes 380, 516, 572 and 768, and Hard Gate
+  Key takes 382, Hard Gate Key Stereo 383, Noise Gate Key 381 and 605. Current main's NAM blocks also take 383 and
+  517, so there Hard Gate Key Stereo moves to 518 and no free id is left.
+  - **A larger range is not worth it:** 833 is also the firmware's "no model" value (`movw #0x341` in about 20 places), some
+    30 compares test 832, and the per-model tables (`0x284c8758`, `0x284e575c`, `0x283c6ae8`) and a stored record of
+    0x122 bytes per id have 833 entries.
+  - **Instead, ids of stock Legacy models** (`RECLAIM`; the owner 2026-12-25: legacy effects may go, the delays last).
+    Deluxe Comp Key takes 435 and 436 (Vetta Comp, Vetta Juice); the envelope filters 442, 443 and 449..452 (Q Filter,
+    Seeker, Tron Down, Tron Up, Voice Box, V Tron); Autoswell 415 and 416 (Blue Comp, Blue Comp Treb); Horizon Gate
+    430 and 433 (Red Comp, Tube Comp); Kinky Comp 418 and 419 (Buzz Saw, Classic Dist) and Rochester Comp 420 and 421
+    (Colordrive, Facial Fuzz); LA Studio Comp 422 and 423 (Fuzz Pi, Heavy Dist) and Red Squeeze 424 and 425 (Jet
+    Fuzz, Jumbo Fuzz), all confirmed by the owner; 3-Band Comp 426 and
+    427 (L6 Distortion, L6 Drive), confirmed. The stock model's Table 1 row goes and its item leaves
+    the Legacy list, edited in place; its database entry, blob and Table 2 row stay. A preset with that model opens with
+    the new one. The Legacy folders hold 107 effects (and 41 cabs). In no compare or range test of the code: 399..443,
+    445..447, 449..473, 475, 658, 659, 661 (399..413 and 661 are delays). Tested: 444, 448, 474, 660, and 618..653 as a range;
+    the reverbs 238..249 are too small to tell.
+  - **Hidden stock models** are kept for now: 21 stock models are in no browser list. Eight are the DSP
+    flow's own, and three are old versions that old presets may name (325..327). Of the other ten, 570 / 571 are tested
+    as loopers and 577..579 as poly pitch models. **568, 569, 586, 587 and 606 are in no compare.** 586 / 587 are Transient
+    Shaper Mono / Stereo (DSP cost 2150 / 3950), never released: the owner may want to try it. 578, 579, 568 / 569 look
+    like early versions of 12-String (620), Poly Sustain (613) and Glitch Delay (614 / 615).
 - **Planned steps** (each its own flag and build):
   - `NAM_KEY_FILTERS`: Key Low/High Cut (built: KF1);
   - `NAM_KEY_LISTEN`: Key Listen with all its guards, headphones only (built: KL1);
   - `NAM_KEY_LISTEN_OUT`: Listen output routing (built: KLO1);
   - `NAM_KEY_STEREO`: Hard Gate Key Stereo (HGS1);
+  - `NAM_KEY_NOISE`: Noise Gate Key and Stereo (built: NGK1, `NGK_TEST1.md`);
+  - `NAM_KEY_COMP`: Deluxe Comp Key and Stereo (built: DCK1, `DCK_TEST1.md`), the first model with a `Front`: a new
+    first member that makes the raw key buffer, for stock blocks that rectify or filter their input right away;
+  - `NAM_KEY_PAIRS`: a stereo key on one Key knob, and the new Key list, on all six models (built: SKP1,
+    `SKP_TEST1.md`). Needs Key Listen. New blocks are made for this one only: a `Pairs` instead of a `Front`;
+  - `NAM_KEY_ENVF`: Mutant Filter, Mystery Filter and Autofilter Key in Filter -> Sidechain (built: EFK1,
+    `EFK_TEST1.md`). Needs `NAM_KEY_PAIRS` and `NAM_TABLES_SDRAM`;
+  - `NAM_KEY_SWELL`, `NAM_KEY_HORIZON`: Autoswell and Horizon Gate Key (built: AHK1, `AHK_TEST1.md`). Same needs;
+  - `NAM_KEY_ROCHESTER`, `NAM_KEY_KINKY`: Rochester Comp and Kinky Comp Key (built: RKS1, RKK1, `RKK_TEST1.md`). Same
+    needs. The key goes in after their tone filters, and Rochester's delay line is copied with it;
+  - `NAM_KEY_STUDIO`, `NAM_KEY_SQUEEZE`: LA Studio Comp and Red Squeeze Key (built: LRS1, LRA1, `LRS_TEST1.md`). Same
+    needs. Two stock models on one pair of composites; the stereo key's sides go in at two places (`side_key`);
+  - `NAM_KEY_3BAND`: 3-Band Comp Key (built: TBC1, TBA1, `TBC_TEST1.md`). Same needs. The key goes through its own copy of the
+    crossover filters, on the same knobs. With it `NAM_3BAND_FIX`, a fix of a fault in the stock stereo block;
   - then more keyed blocks (owner's ranking 2026-12-15: last of seven items).
 - **HX Edit:** HX Unbound's editor doesn't list Hard Gate Key yet.

@@ -76,8 +76,6 @@ SC_ROWS = 12 + 44 + 48                       # a Sidechain/Key model's bytes in 
 def sc_bytes():
     """What the Sidechain/Key models add to the tables (less the Table 1 row of each stock model the build gives up)."""
     return SC_ROWS * len(sidechain.LAYS) - 12 * len(sidechain.gone_ids())
-
-
 SEG0 = (0x10000000, 0x11870)
 # NAM_TABLES_SDRAM=1: seg2 (SDRAM, loaded with the program) starts with a byte-identical copy of stock Entry 2 that no
 # code reads (FINDINGS.md, "Where the relocated tables go"). The tables go there, clear of its first 4 KB.
@@ -217,11 +215,11 @@ def tables(im, src_ni, new_ni, n_params, xeno_ni=None, extras=(), sc_db=None):
     assert new_ni not in [r[0] for r in rows]
     src = next(r for r in rows if r[0] == src_ni)
     gone = sidechain.reclaimed(im, sys.modules[__name__], sc_db, rows) if sc_db is not None else []
-    if gone:                                  # the stock Legacy models whose DSP code Key Listen takes
+    if gone:                                  # stock Legacy models whose preset ids Sidechain models take over
         rows = [r for r in rows if r[1] not in gone]
         t1 = bytearray(b"".join(struct.pack('<IHHI', *r) for r in rows))
         n1 -= len(gone)
-        log.append(f"Table 1: rows of the stock Legacy models on preset ids {gone} removed, and their browser items (stage_sidechain.LISTEN_GONE)")
+        log.append(f"Table 1: rows of the stock Legacy models on preset ids {gone} removed, and their browser items (stage_sidechain.RECLAIM)")
     free = sorted(set(range(1, 833)) - {r[1] for r in rows})
     pid = free[0]
     if E555:                                  # Xenomorph Fuzz Mono's row leaves Table 1 (its code stays)
@@ -323,14 +321,14 @@ def tables(im, src_ni, new_ni, n_params, xeno_ni=None, extras=(), sc_db=None):
     log.append(f"new folder '{fname}' = subcategory {nsub} of category {cat}, {len(folder_item) // 48} item(s)")
     sc_folder = None
     if sc_db is not None:                     # NAM_SIDECHAIN=1: the Sidechain/Key rows after the NAM ones, their folder
-        r1, r2, slist, sc_folder, slog = sidechain.e0_rows(im, sys.modules[__name__], sc_db, free, pids)
+        r1, r2, slists, sc_folder, slog = sidechain.e0_rows(im, sys.modules[__name__], sc_db, free, pids)
         nsc = len(sidechain.LAYS)
         assert len(r1) == 12 * nsc and len(r2) == 44 * nsc
         t1 += r1
         n1 += nsc
         t2 += r2
         n2x += nsc
-        lists.append(slist)
+        lists += slists
         log += slog
     return pids, (rd_cnt, n1 + 1, bytes(t1)), (rd2, n2 + n2x, bytes(t2)), lists, (cat, nsub, fb), log, sc_folder
 
@@ -473,8 +471,9 @@ def key_modules(im, sc_folder, log):
     ktitle = kla = None
     if sidechain.KEY_TITLE:                            # Sidechain/Key's title and stereo icon (the picker names:
         import key_title_arm                           # stage_sidechain.item_name)
-        ktitle = key_title_arm.apply(im, put, log, [x.model.pid for x in sidechain.LAYS],
-                                     [x.model.pid for x in sidechain.LAYS if x.model is sidechain.STEREO])
+        ktitle = key_title_arm.apply(im, put, log, [(x.model.pid, sidechain.names_in(im, sys.modules[__name__], x.model)[2])
+                                                   for x in sidechain.LAYS],
+                                     [x.model.pid for x in sidechain.LAYS if x.model.folder == 1])
     if listen:                                         # Key Listen's guards
         import key_listen_arm
         base = at
@@ -709,8 +708,7 @@ def build_e0(e0, src_ni, new_ni, n_params, xeno_ni=None, names=None, extras=(), 
         im.wr(BLIST_CNT_TAB + 4 * idx, struct.pack('<I', cnt))
     im.wr(SUBCAT_CNT + 4 * cat, struct.pack('<I', nsub + 1))
     im.wr(SUBCAT_NAMES + 104 * cat + 26 * nsub, fb)
-    if sc_folder:                                      # NAM_SIDECHAIN=1: Dynamics' "Sidechain/Key"
-        scat, ssub, sfb = sc_folder
+    for scat, ssub, sfb in sc_folder or ():            # NAM_SIDECHAIN=1: Dynamics' "Sidechain/Key" (NAM_KEY_ENVF: Filter's too)
         assert scat != cat
         im.wr(SUBCAT_CNT + 4 * scat, struct.pack('<I', ssub + 1))
         im.wr(SUBCAT_NAMES + 104 * scat + 26 * ssub, sfb)
@@ -854,7 +852,7 @@ def verify(e0, src_ni, new_ni, addrs, xeno_ni=None, extras=(), sc_ni=None):
     nx = len(extras)
     nsc = 0 if sc_ni is None else len(sc_ni)            # NAM_SIDECHAIN: the Sidechain/Key rows after the NAM ones
     n_t1 = (823 if E555 else 824 + nx) + nsc
-    if nsc:                                            # (less the rows of the stock models the build gives up: tables())
+    if nsc:                                            # (less the Legacy models' rows whose ids they take: tables())
         n_t1 -= len(sidechain.gone_ids())
     ours = [new_ni] + [x[0] for x in extras]            # NAM A2 Lite's and the extra models' name indexes, in order
     im = Image(e0)
@@ -960,7 +958,7 @@ def verify(e0, src_ni, new_ni, addrs, xeno_ni=None, extras=(), sc_ni=None):
     for idx, cnt, va in la:
         assert im.u32(BLIST_PTR_TAB + 4 * idx) == va and im.u32(BLIST_CNT_TAB + 4 * idx) == cnt
         mis = [struct.unpack_from('<I', im.rd(va + 48 * k, 48), 4)[0] for k in range(cnt)]
-        if nsc and idx == 4 * sidechain.FOLDER[0] + 3:  # (the Sidechain/Key folder: sidechain.check_e0 below)
+        if nsc and idx in [4 * c + 3 for c, _ in sidechain.folders()]:  # (the Sidechain/Key folder: sidechain.check_e0 below)
             continue
         if E555:                                       # (the Distortion list lost Xenomorph; NAM is in the folder)
             assert xeno_ni not in mis and (new_ni in mis or idx // 4 == 2)

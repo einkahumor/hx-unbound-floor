@@ -49,6 +49,7 @@ import patch_amp as pa  # noqa: E402
 import graph_lib as gl  # noqa: E402
 import model_blob as mb  # noqa: E402
 import input_tap as it  # noqa: E402
+import key_tap as kt  # noqa: E402
 import key_listen as kl  # noqa: E402
 import key_listen_out as klo  # noqa: E402
 from stage_kernel import E2_MAX  # noqa: E402
@@ -60,22 +61,116 @@ KEY_FILTERS = os.environ.get("NAM_KEY_FILTERS") == "1"
 KEY_LISTEN = kl.ENABLED
 KEY_LISTEN_OUT = klo.ENABLED                   # step 4: Listen Output routing (key_listen_out.py)
 KEY_STEREO = os.environ.get("NAM_KEY_STEREO") == "1"   # Hard Gate Key Stereo (docs/HGK_STEREO_PLAN.md, HGS1)
+KEY_NOISE = os.environ.get("NAM_KEY_NOISE") == "1"     # Noise Gate Key (+ Stereo with NAM_KEY_STEREO; docs/NGK_TEST1.md)
+KEY_COMP = os.environ.get("NAM_KEY_COMP") == "1"       # Deluxe Comp Key (+ Stereo with NAM_KEY_STEREO; docs/DCK_TEST1.md)
+KEY_PAIRS = os.environ.get("NAM_KEY_PAIRS") == "1"     # a stereo key from two taps, the 14-item list (key_tap.py, class Pairs)
+KEY_ENVF = os.environ.get("NAM_KEY_ENVF") == "1"       # + the envelope filters: Mutant, Mystery, Autofilter (docs/EFK_TEST1.md)
+KEY_SWELL = os.environ.get("NAM_KEY_SWELL") == "1"     # + Autoswell (docs/AHK_TEST1.md)
+KEY_HORIZON = os.environ.get("NAM_KEY_HORIZON") == "1" # + Horizon Gate (docs/AHK_TEST1.md)
+KEY_ROCHESTER = os.environ.get("NAM_KEY_ROCHESTER") == "1"     # + Rochester Comp (docs/RKK_TEST1.md)
+KEY_KINKY = os.environ.get("NAM_KEY_KINKY") == "1"     # + Kinky Comp (docs/RKK_TEST1.md)
+KEY_STUDIO = os.environ.get("NAM_KEY_STUDIO") == "1"     # + LA Studio Comp (docs/LRS_TEST1.md)
+KEY_SQUEEZE = os.environ.get("NAM_KEY_SQUEEZE") == "1"     # + Red Squeeze (docs/LRS_TEST1.md)
+KEY_3BAND = os.environ.get("NAM_KEY_3BAND") == "1"     # + 3-Band Comp (docs/TBC_TEST1.md)
+KEY_CUT_OFF = os.environ.get("NAM_KEY_CUT_OFF") == "1"     # the key's cuts leave the graph at Off (docs/KCO_TEST1.md)
 KEY_TITLE = os.environ.get("NAM_KEY_TITLE") == "1"     # picker names Model.picker; title / icon: key_title_arm.py (HGT1)
 FOLDER = (3, "Sidechain" if KEY_TITLE else "Sidechain/Key")   # category 3 = Dynamics (Mono, Stereo, Legacy): its 4th
 #                                              folder (NAM_KEY_TITLE, HGT1: "Sidechain", owner 2026-12-16)
 # Preset id: fixed (saved presets name it). Ids must be <= 832 (a reverse map of 833 entries, FINDINGS.md); stock
 # leaves 380..383, 516..518, 572, 605, 768 free; NAM takes 380 (A2 Lite), 383 / 517 (A2 Full), 516, 572 (Lite 16 / 14), 768 (Pedal).
-# The two stock Legacy filters whose DSP code (primitive 0x449) holds ListenRead / ListenOut (key_listen.py), by preset id:
-# every build with Key Listen is without them. Their Table 1 rows go (the names have no preset id) and their items leave the
-# browser list; the database entries, blobs and Table 2 rows stay.
+# With those gone, a model takes the id of a stock Legacy model (RECLAIM; the owner 2026-12-25: legacy effects may go,
+# the delays last): the stock model's Table 1 row goes, so its name has no preset id, and its item leaves the browser
+# list; its database entry, blob and Table 2 row stay. An id may be here only if the code never tests it (the test
+# test_reclaimed_ids_are_safe; docs/SIDECHAIN.md has the others that qualify).
+RECLAIM = {435: "HD2_DM4VettaComp", 436: "HD2_DM4VettaJuice",
+           442: "HD2_FM4QFilter", 443: "HD2_FM4Seeker", 449: "HD2_FM4TronDown", 450: "HD2_FM4TronUp",
+           451: "HD2_FM4VoiceBox", 452: "HD2_FM4VTron",
+           415: "HD2_DM4BlueComp", 416: "HD2_DM4BlueCompTreb", 430: "HD2_DM4RedComp", 433: "HD2_DM4TubeComp",
+           418: "HD2_DM4BuzzSaw", 419: "HD2_DM4ClassicDistortion", 420: "HD2_DM4ColorDrive", 421: "HD2_DM4FacialFuzz",
+           422: "HD2_DM4FuzzPi", 423: "HD2_DM4HeavyDistortion", 424: "HD2_DM4JetFuzz", 425: "HD2_DM4JumboFuzz",
+           426: "HD2_DM4Line6Distortion", 427: "HD2_DM4Line6Drive"}
+# The two Legacy filters whose DSP code (primitive 0x449) holds ListenRead / ListenOut (key_listen.py): every build with Key
+# Listen is without them. With NAM_KEY_ENVF=1 their ids are Key blocks'; without it no model has them.
 LISTEN_GONE = {451: "HD2_FM4VoiceBox", 452: "HD2_FM4VTron"}
+COST_PRE = 10                                 # Front's added copy or sum (one 16-sample loop)
 COST_TAP, COST_FILT = 25, 55                  # InputTap at most 315 instructions a call (~0.2% of a DSP, ~19 units
 #                                                of 9,000), rounded up with a margin; the two biquads + 55 (GK11:
 #                                                Hard Gate 115 -> 170). Key Listen: kl.COST_ADD.
 CORE, LEVEL, SUM = 0x23f0, 0x80, 0x89
+COMP_CORE, ABS, MAX = 0x271a, 0x239d, 0x239e    # Deluxe Comp's core: [audio, detector]; |x|; the larger of two (sample)
+NOISE_CORE = 0x2720                            # Noise Gate's core: inputs [audio, key] as Hard Gate's
 TAP_MEMBER = 2                                 # after member 1, whose output list is the key buffer in every model
 TAP_PATH = TAP_MEMBER + 1                      # paths are 1-based member numbers
-N_SRC_PAR, KEY_SLOT, KEY_NAME = 5, 6, "Key"
+KEY_NAME = "Key"
+# A model's added knobs follow its n_src stock ones: Key, Low Cut, High Cut, Key Listen (Layout.key_slot, .filters,
+# .listen_slot). Hard Gate: 5 stock knobs, so Key 6, the cuts 7 / 8, Listen 9 (FILTERS and kl.SLOT say the same).
+
+
+class Front:
+    """For a stock model without a raw key buffer (Deluxe Comp: member 1 already writes |audio|). A new member 1 makes
+    one: a copy of a stock gate's (`src` = that gate: Hard Gate Mono's self copy or Hard Gate Stereo's L + R sum)
+    from the block's input to buffer `key`. drop = the stock members left out; rewire = {stock member: its new
+    (in buffers, out buffers)}: the first one kept reads the key buffer. Key Listen's ListenWrite then sits right
+    after the key filters, because the stock members after them write over the key buffer."""
+    def __init__(self, src, key, drop, rewire):
+        self.src, self.key, self.drop, self.rewire = src, [key], drop, rewire
+
+
+class Step:
+    """A member a Pairs layout adds: what = cp (copy), mix (two buffers, `gain` dB each), tap (side = L / R), filter
+    (side = 0 high-pass, 1 low-pass), lw (ListenWrite), lmix (a mix only Key Listen hears: on while it is On), twin (a second
+    copy of stock member `side`, a filter: with its settings, and on its knobs)."""
+    def __init__(self, what, ins, outs, side=None, gain=-6.0):
+        self.what, self.ins, self.outs, self.side, self.gain = what, ins, outs, side, gain
+
+
+HALF = -6.0206                                 # dB: two equal signals mix to the same signal (stock's -6.0: + 0.02 dB)
+
+
+def cp(a, b):
+    return Step("cp", [a], [b])
+
+
+def taps(a, b):
+    return [Step("tap", [], [a], "L"), Step("tap", [], [b], "R")]
+
+
+def filt(*bufs):
+    return [Step("filter", [b], [b], j) for b in bufs for j in (0, 1)]
+
+
+def lw(b):
+    return Step("lw", [b], [])
+
+
+def mono_key(a, b, src=0):
+    """The block's input (buffer src) into a and b, a tap on each, their mix in a, filtered: one raw key."""
+    return [cp(src, a), cp(src, b)] + taps(a, b) + [Step("mix", [a, b], [a], gain=HALF)] + filt(a) + [lw(a)]
+
+
+def stereo_key(a, b, c, left=0, right=1):
+    """The left input (buffer left) into a and the right one into b, a tap and the filters on each: a key per side. Key Listen plays
+    their mix (buffer c)."""
+    return [cp(left, a), cp(right, b)] + taps(a, b) + filt(a, b) + [Step("lmix", sorted([a, b]), [c]), lw(c)]
+
+
+def side_key(src, b, side):
+    """One side of a stereo_key, for a stock block that has its two sides' signals at different places of its member list:
+    the signal in buffer src into b, that side's tap, the filters."""
+    return [cp(src, b), Step("tap", [], [b], side)] + filt(b)
+
+
+def twins(*rows):
+    """[(stock member, buffer in, buffer out)] -> its twins: the key's own copy of a stock filter (3-Band Comp's crossovers)."""
+    return [Step("twin", [a], [b], k) for k, a, b in rows]
+
+
+class Pairs:
+    """NAM_KEY_PAIRS: how a model takes the two-sided key. head = the members after the stock member 0 (Steps, and stock
+    members by number), then come the stock members head doesn't name, in order: none is left out. rewire = {stock
+    member: its new (in buffers, out buffers)}; n_buf = the composite's buffers (stock: the highest one used + 1)."""
+    def __init__(self, head, rewire, n_buf):
+        self.head, self.rewire, self.n_buf = head, rewire, n_buf
 
 
 class Model:
@@ -84,27 +179,277 @@ class Model:
     L + R sum -> [2]). io = the stock composite's members (type, kind, in buffers, out buffers), checked first;
     tree = the stock model blob's tree / sub-list paths; meter = the path its op 2 node (gain reduction) reads;
     folder = the stock model's Dynamics folder (0 Mono, 1 Stereo), whose browser item is copied.
-    picker = the folder item's name with NAM_KEY_TITLE=1 (HGT1; the title then shows TITLE, key_title_arm.py)."""
-    def __init__(self, src, name, display, short, pid, src_cost, comp, n_buf, io, tree, meter, folder, picker=None):
+    picker = the folder item's name with NAM_KEY_TITLE=1 (HGT1; the title then shows TITLE, key_title_arm.py);
+    n_src = the stock model's number of parameters; core, level = its core's and Level's member types;
+    title = the block's title with NAM_KEY_TITLE=1 (one for the mono and the stereo model);
+    front = a Front, when member 1's output is not a raw key; ports = the stock composite's root ports (Key Listen
+    takes the next one); pairs = a Pairs, for NAM_KEY_PAIRS=1 (front is for builds without it);
+    cat = the browser category (3 Dynamics, 9 Filter), whose folder "Sidechain" gets the model; meter = None: no op 2
+    node, a list: one node per path; src_pid = the stock model's preset id, for the models after the first six: they
+    take the two-sided key only, their rows need the tables in SDRAM, and a build may give them real-gear names;
+    delays = the composite's delay-line records, {its number from 1, kind, 0, words}: a member's word 19 names one;
+    swaps = {tree entry: type}: the types the model's own blob puts in place of its composite's (a tree row's word 1)."""
+    def __init__(self, src, name, display, short, pid, src_cost, comp, n_buf, io, tree, meter, folder, picker=None,
+                 n_src=5, core=CORE, level=LEVEL, title="Hard Gate Key", front=None, ports=0, pairs=None, cat=3, src_pid=None,
+                 delays=0, swaps=None):
+        self.n_src, self.core, self.level, self.title = n_src, core, level, title
         self.src, self.name, self.display, self.short = src, name, display, short
         self.picker = picker or display
         self.pid, self.src_cost, self.comp, self.n_buf = pid, src_cost, comp, n_buf
         self.io, self.tree, self.meter, self.folder = io, tree, meter, folder
+        self.meters = [] if meter is None else list(meter) if isinstance(meter, (list, tuple)) else [meter]
         self.types = [t for t, _, _, _ in io]
         self.kinds = [k for _, k, _, _ in io]
-        self.key = io[1][3]                    # the key buffer
-        assert len(short) <= 16 and len(display) <= 25 and len(self.picker) <= 25 and io[0][1] == 4 and io[-1][1] == 8
+        self.front, self.ports, self.pairs, self.cat, self.src_pid = front, ports, pairs, cat, src_pid
+        self.key = front.key if front else io[1][3]    # the key buffer
+        self.delays, self.swaps = delays, swaps or {}
+        assert len(short) <= 16 and len(display) <= 25 and len(self.picker) <= 25 and io[0][1] == 4
+        assert self.kinds.count(8) == 1 and (io[-1][1] == 8 or not front and pairs)    # (Horizon Gate: detectors after it)
 
 
 # Preset ids: fixed (saved presets name them). Hard Gate Key Stereo: 518 (383 in HGS1 / HGT1; that is NAM A2 Full's now).
 MONO = Model("HD2_GateHardGateMono", "HD2_GateHardGateKeyMono", "Hard Gate Key", "Hard Gate Key", 382, 115,
              0x6000e0, 2, [(0, 4, [], [0]), (0, 1, [0], [1]), (CORE, 0, [0, 1], [0]), (LEVEL, 0, [0], [0]),
-                           (0, 8, [0], [])], [3, 4], 3, 0, "Hard Gate")
+                           (0, 8, [0], [])], [3, 4], 3, 0, "Hard Gate",
+             pairs=Pairs([1] + mono_key(1, 2)[1:], {}, 3))     # (member 1 is mono_key's first copy)
 STEREO = Model("HD2_GateHardGateStereo", "HD2_GateHardGateKeyStereo", "Hard Gate Key Stereo", "Hard Gate Key St", 518,
                218, 0x600035, 5, [(0, 4, [], [0, 1]), (SUM, 0, [0, 1], [2]), (CORE, 0, [1, 2], [1]),
                                   (LEVEL, 0, [1], [1]), (0, 1, [0], [3]), (0, 1, [2], [4]), (CORE, 0, [3, 4], [3]),
                                   (LEVEL, 0, [3], [3]), (0, 1, [3], [0]), (0, 8, [0, 1], [])], [2, 3, 4, 7, 8], 7, 1,
-               "Hard Gate Stereo")
+               "Hard Gate Stereo", pairs=Pairs([cp(0, 3), cp(1, 4)] + taps(3, 4) + [1] + filt(2) + [lw(2)], {1: ([3, 4], [2])}, 5))
+# NAM_KEY_NOISE=1: Noise Gate, the same members as Hard Gate with another core and 3 parameters (Threshold, Decay,
+# Level); the stereo one's blob doesn't name the L + R sum (path 2). Preset ids 381 and 605: the last two free ones.
+NOISE = Model("HD2_GateNoiseGateMono", "HD2_GateNoiseGateKeyMono", "Noise Gate Key", "Noise Gate Key", 381, 150,
+              0x6000ed, 2, [(NOISE_CORE,) + x[1:] if x[0] == CORE else x for x in MONO.io], [3, 4], 3, 0, "Noise Gate",
+              3, NOISE_CORE, title="Noise Gate Key", pairs=MONO.pairs)
+NOISE_ST = Model("HD2_GateNoiseGateStereo", "HD2_GateNoiseGateKeyStereo", "Noise Gate Key Stereo", "NoiseGate Key St",
+                 605, 190, 0x600042, 5, [(NOISE_CORE,) + x[1:] if x[0] == CORE else x for x in STEREO.io],
+                 [3, 4, 7, 8], 7, 1, "Noise Gate Stereo", 3, NOISE_CORE, title="Noise Gate Key", pairs=STEREO.pairs)
+# NAM_KEY_COMP=1: Deluxe Comp. Stock mono: |audio| -> [1], two filters on it (off: root ports 0, 1), the core on
+# [audio, 1], Mix, Level. Here: audio -> [1], InputTap, the key filters, ListenWrite, then |x| in place and the rest.
+# Stock stereo: |R| -> [2], |L| -> [3], the larger -> [3]. Here one key for both sides, as Hard Gate Stereo: L + R
+# (-6 dB each) -> [3], InputTap .., |x| in place, the rest; so with Key = Self a wide signal is detected lower than
+# in the stock block (the same when L = R). Preset ids: RECLAIM.
+_CP, _BQ, _MIX = 0x0, 0x102, 0x89
+COMP = Model("HD2_CompressorDeluxeCompMono", "HD2_CompressorDeluxeCompKeyMono", "Deluxe Comp Key", "Deluxe Comp Key",
+             435, 175, 0x6000ca, 2,
+             [(0, 4, [], [0]), (ABS, 0, [0], [1]), (_BQ, 0, [1], [1]), (_BQ, 0, [1], [1]), (COMP_CORE, 0, [0, 1], [1]),
+              (_MIX, 0, [0, 1], [0]), (LEVEL, 0, [0], [0]), (0, 8, [0], [])],
+             [3, 4, 5, 6, 7], 5, 0, "Deluxe Comp", 7, COMP_CORE, title="Deluxe Comp Key",
+             front=Front(MONO, 1, (), {1: ([1], [1])}), ports=2, pairs=Pairs(mono_key(1, 2), {1: ([1], [1])}, 3))
+COMP_ST = Model("HD2_CompressorDeluxeCompStereo", "HD2_CompressorDeluxeCompKeyStereo", "Deluxe Comp Key Stereo",
+                "DeluxeCmp Key St", 436, 297, 0x60001f, 6,
+                [(0, 4, [], [0, 1]), (ABS, 0, [1], [2]), (ABS, 0, [0], [3]), (_CP, 1, [2], [4]), (MAX, 0, [3, 4], [3]),
+                 (_BQ, 0, [3], [3]), (_BQ, 0, [3], [2]), (_CP, 1, [2], [3]), (_CP, 1, [3], [2]), (_CP, 1, [1], [4]),
+                 (_CP, 1, [3], [5]), (COMP_CORE, 0, [4, 5], [4]), (_CP, 1, [1], [3]), (_MIX, 0, [3, 4], [3]),
+                 (LEVEL, 0, [3], [3]), (_CP, 1, [2], [1]), (COMP_CORE, 0, [0, 1], [1]), (_MIX, 0, [0, 1], [0]),
+                 (LEVEL, 0, [0], [0]), (_CP, 1, [3], [1]), (0, 8, [0, 1], [])],
+                [6, 7, 12, 14, 15, 17, 18, 19], 17, 1, "Deluxe Comp Stereo", 7, COMP_CORE, title="Deluxe Comp Key",
+                front=Front(STEREO, 3, (1, 3, 4), {2: ([3], [3])}), ports=2,
+                pairs=Pairs(stereo_key(3, 2, 4), {1: ([2], [2]), 2: ([3], [3])}, 6))
+# NAM_KEY_ENVF=1: the three envelope filters. All share two composites. Stock mono: audio -> 0x81c (the sensitivity) ->
+# [1], the envelope 0x40d, the filter core on [audio, 1], then tone, mix and level. Stereo: the larger of L and R ->
+# [2], the same chain on it, a core per side. Here the taps and key filters come first, so 0x81c (mono) or the maximum
+# (stereo) reads the key: with Self that is the block's input, as stock. Buffers 3..5 are free until the cores.
+ENV, SENS, FCORE = 0x40d, 0x81c, 0x40e
+_FM = [(0, 4, [], [0]), (SENS, 0, [0], [1]), (ENV, 0, [1], [1]), (FCORE, 0, [0, 1], [1]), (0x2338, 0, [1], [1]),
+       (_MIX, 0, [0, 1], [1]), (_BQ, 0, [1], [1]), (_MIX, 0, [0, 1], [0]), (0x80, 0, [0], [0]), (0, 8, [0], [])]
+_FS = [(0, 4, [], [0, 1]), (MAX, 0, [0, 1], [2]), (SENS, 0, [2], [2]), (ENV, 0, [2], [2]), (FCORE, 0, [1, 2], [3]),
+       (0x2338, 0, [3], [3]), (_CP, 1, [1], [4]), (_CP, 1, [3], [5]), (_MIX, 0, [4, 5], [4]), (_BQ, 0, [4], [4]),
+       (_CP, 1, [1], [3]), (_MIX, 0, [3, 4], [3]), (0x80, 0, [3], [3]), (_CP, 1, [2], [1]), (FCORE, 0, [0, 1], [1]),
+       (0x2338, 0, [1], [1]), (_MIX, 0, [0, 1], [1]), (_BQ, 0, [1], [1]), (_MIX, 0, [0, 1], [0]), (0x80, 0, [0], [0]),
+       (_CP, 1, [3], [1]), (0, 8, [0, 1], [])]
+
+
+def _filters(src, disp, short, n_src, mono, stereo):
+    """A stock filter's two models. mono, stereo = (preset id, the stock one's id, its DSP cost, blob paths, meter path)."""
+    out = []
+    for st, (pid, src_pid, cost, tree, meter) in enumerate((mono, stereo)):
+        w = ("Mono", "Stereo")[st]
+        out.append(Model(f"HD2_Filter{src}{w}", f"HD2_Filter{src}Key{w}", f"{disp} Key" + " Stereo" * st, short[st], pid,
+                         cost, (0x6000dc, 0x60002e)[st], (2, 6)[st], (_FM, _FS)[st], tree, meter, st,
+                         disp + " Stereo" * st, n_src, FCORE, 0x80, title=f"{disp} Key", cat=9, src_pid=src_pid,
+                         pairs=Pairs(stereo_key(3, 4, 5), {1: ([3, 4], [2])}, 6) if st else
+                         Pairs(mono_key(1, 2), {1: ([1], [1])}, 3)))
+    return out
+
+
+ENVF = _filters("MutantFilter", "Mutant Filter", ("Mutant Filt Key", "MutantFlt Key St"), 7,
+                (449, 137, 179, [2, 3, 4, 5, 8, 9], 5), (450, 139, 263, [3, 4, 5, 6, 12, 13, 15, 16, 19, 20], 16)) + \
+    _filters("MysterFilter", "Mystery Filter", ("Mystery Filt Key", "MystryFlt Key St"), 7,
+             (442, 138, 181, [2, 3, 4, 6, 7, 8, 9], None),
+             (443, 140, 261, [3, 4, 5, 9, 10, 12, 13, 15, 17, 18, 19, 20], None)) + \
+    _filters("AutoFilter", "Autofilter", ("Autofilter Key", "AutofilterKey St"), 11,
+             (451, 300, 280, [2, 3, 4, 5, 8, 9], 5), (452, 301, 425, [3, 4, 5, 6, 12, 13, 15, 16, 19, 20], 16))
+# NAM_KEY_SWELL=1: Autoswell. Stock mono: audio -> a 40 Hz high-pass (a plain copy while root port 0 is 0) -> [1], the
+# swell 0x2717 makes the gain of it, 0x233 multiplies the audio by it, Level. Stereo: L + R (0x2391, a plain sum) -> [2],
+# one gain for both sides. Here the key takes the audio's place in front of that; the stereo one filters each side,
+# because the plain sum would be 6 dB louder in Key Listen. Preset ids: RECLAIM (Blue Comp, Blue Comp Treb).
+SWELL_CORE, MUL, ADD = 0x2717, 0x233, 0x2391
+SWELL = Model("HD2_CompressorAutoSwellMono", "HD2_CompressorAutoSwellKeyMono", "Autoswell Key", "Autoswell Key", 415, 180,
+              0x6000fd, 2, [(0, 4, [], [0]), (_BQ, 0, [0], [1]), (_CP, 1, [0], [1]), (SWELL_CORE, 0, [1], [1]),
+                            (MUL, 0, [0, 1], [0]), (LEVEL, 0, [0], [0]), (0, 8, [0], [])],
+              [2, 4, 5, 6], None, 0, "Autoswell", 6, SWELL_CORE, title="Autoswell Key", ports=4, src_pid=361,
+              pairs=Pairs(mono_key(2, 3), {1: ([2], [1]), 2: ([2], [1])}, 4))
+SWELL_ST = Model("HD2_CompressorAutoSwellStereo", "HD2_CompressorAutoSwellKeyStereo", "Autoswell Key Stereo",
+                 "Autoswell Key St", 416, 215, 0x600055, 5,
+                 [(0, 4, [], [0, 1]), (ADD, 0, [0, 1], [2]), (_BQ, 0, [2], [2]), (SWELL_CORE, 0, [2], [2]),
+                  (MUL, 0, [1, 2], [1]), (LEVEL, 0, [1], [1]), (_CP, 1, [0], [3]), (_CP, 1, [2], [4]), (MUL, 0, [3, 4], [3]),
+                  (LEVEL, 0, [3], [3]), (_CP, 1, [3], [0]), (0, 8, [0, 1], [])],
+                 [2, 3, 4, 5, 6, 9, 10], None, 1, "Autoswell Stereo", 6, SWELL_CORE, title="Autoswell Key", src_pid=362,
+                 pairs=Pairs(stereo_key(3, 4, 5), {1: ([3, 4], [2])}, 6))
+# NAM_KEY_HORIZON=1: Horizon Gate. The audio goes through a low-pass and a gain; a gain (Sensitivity), two filters and
+# the level meter 0x23a4 run on another copy, and the knob map turns the meter's reading into that low-pass and gain.
+# The stereo one has such a chain per side. Here the key takes the place of that copy, right key -> right chain. The
+# chains come after the output member; SINK ends each. Preset ids: RECLAIM (Red Comp, Tube Comp).
+METER, SINK = 0x23a4, 0
+_HD = lambda a, b: [(LEVEL, 0, [a], [b]), (_BQ, 0, [b], [b]), (_BQ, 0, [b], [b]), (METER, 0, [b], [b]), (SINK, 0, [b], [])]
+HORIZON = Model("HD2_GateHorizonGateMono", "HD2_GateHorizonGateKeyMono", "Horizon Gate Key", "Horizon Gate Key", 430, 300,
+                0x60013c, 2, [(0, 4, [], [0]), (_BQ, 0, [0], [1]), (LEVEL, 0, [1], [1]), (0, 8, [1], [])] + _HD(0, 0),
+                [2, 3, 5, 6, 7, 8], 8, 0, "Horizon Gate", 4, METER, title="Horizon Gate Key", src_pid=597,
+                pairs=Pairs(mono_key(2, 3), {4: ([2], [0])}, 4))
+HORIZON_ST = Model("HD2_GateHorizonGateStereo", "HD2_GateHorizonGateKeyStereo", "Horizon Gate Key Stereo",
+                   "HorizGate Key St", 433, 500, 0x60009f, 4,
+                   [(0, 4, [], [0, 1])] + _HD(1, 2) + [(_BQ, 0, [1], [1]), (LEVEL, 0, [1], [1]), (_BQ, 0, [0], [2]),
+                    (LEVEL, 0, [2], [2]), (_CP, 1, [1], [3]), (0, 8, [2, 3], [])] + _HD(0, 0),
+                   [2, 3, 4, 5, 7, 8, 9, 10, 13, 14, 15, 16], (16, 5), 1, "Horizon Gate Stereo", 4, METER,
+                   title="Horizon Gate Key", src_pid=598,
+                   pairs=Pairs(stereo_key(4, 5, 6), {1: ([5], [2]), 12: ([4], [0])}, 7))
+# NAM_KEY_KINKY=1, NAM_KEY_ROCHESTER=1: Kinky Comp and Rochester Comp. Both: tone filters, a copy of their output for the
+# compressor (wet), then the detector on the same buffer: a gain (0x81c), filters, |x|, a gain, the core. The key goes in
+# after the tone filters, where the detector starts, so with Self the detector hears them as in stock and another key
+# comes in as it is. Rochester's wet path has a 2 ms delay (0x2396, a delay-line record), so its detector is 2 ms ahead.
+# Stereo: the larger of the two sides' detectors works both, as stock. Preset ids: RECLAIM (Buzz Saw .. Facial Fuzz).
+KINKY_CORE, DELAY = 0x2719, 0x2396
+KINKY = Model("HD2_CompressorKinkyCompMono", "HD2_CompressorKinkyCompKeyMono", "Kinky Comp Key", "Kinky Comp Key", 418, 535,
+              0x600118, 4, [(0, 4, [], [0]), (_BQ, 0, [0], [1]), (_BQ, 0, [1], [1])] + [(_BQ, 0, [0], [0])] * 3 +
+              [(LEVEL, 0, [0], [2]), (SENS, 0, [0], [0]), (_BQ, 0, [0], [0]), (_BQ, 0, [0], [0]), (ABS, 0, [0], [0]),
+               (LEVEL, 0, [0], [0]), (_CP, 1, [0], [3]), (KINKY_CORE, 0, [2, 3], [2]), (_BQ, 0, [2], [2]),
+               (_MIX, 0, [1, 2], [1]), (LEVEL, 0, [1], [1]), (0, 8, [1], [])],
+              [2, 3, 4, 5, 6, 7, 9, 10, 12, 14, 15, 16, 17], 14, 0, "Kinky Comp", 5, KINKY_CORE, title="Kinky Comp Key",
+              src_pid=476, pairs=Pairs([1, 2, 3, 4, 5, 6] + mono_key(4, 5), {7: ([4], [0])}, 6),
+              swaps={9: 0x2711, 14: 0x2710})
+KINKY_ST = Model("HD2_CompressorKinkyCompStereo", "HD2_CompressorKinkyCompKeyStereo", "Kinky Comp Key Stereo",
+                 "KinkyComp Key St", 419, 1010, 0x600080, 8,
+                 [(0, 4, [], [0, 1]), (_BQ, 0, [1], [2]), (_BQ, 0, [2], [2]), (_BQ, 0, [2], [2]), (LEVEL, 0, [2], [3]),
+                  (_BQ, 0, [0], [4]), (_BQ, 0, [4], [4]), (_BQ, 0, [4], [4]), (LEVEL, 0, [4], [5]),
+                  (SENS, 0, [4], [4]), (_BQ, 0, [4], [4]), (_BQ, 0, [4], [4]), (ABS, 0, [4], [4]),
+                  (SENS, 0, [2], [2]), (_BQ, 0, [2], [2]), (_BQ, 0, [2], [2]), (ABS, 0, [2], [2]),
+                  (_CP, 1, [4], [6]), (_CP, 1, [2], [7]), (MAX, 0, [6, 7], [6]), (LEVEL, 0, [6], [2]), (_CP, 1, [2], [4]),
+                  (KINKY_CORE, 0, [3, 4], [3]), (_BQ, 0, [3], [3]), (_BQ, 0, [1], [1]), (_BQ, 0, [1], [1]), (_CP, 1, [3], [2]),
+                  (_MIX, 0, [1, 2], [1]), (LEVEL, 0, [1], [1]), (_BQ, 0, [0], [0]), (_BQ, 0, [0], [0]), (LEVEL, 0, [6], [6]),
+                  (KINKY_CORE, 0, [5, 6], [5]), (_BQ, 0, [5], [5]), (_CP, 1, [0], [4]), (_MIX, 0, [4, 5], [4]),
+                  (LEVEL, 0, [4], [4]), (_CP, 1, [4], [0]), (0, 8, [0, 1], [])],
+                 [2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 15, 16, 21, 23, 24, 25, 26, 28, 29, 30, 31, 32, 33, 34, 36, 37], 33, 1,
+                 "Kinky Comp Stereo", 5, KINKY_CORE, title="Kinky Comp Key", src_pid=477,
+                 pairs=Pairs([1, 2, 3, 4, 5, 6, 7, 8] + stereo_key(6, 7, 8, 4, 2), {9: ([6], [4]), 13: ([7], [2])}, 9),
+                 swaps={11: 0x2711, 15: 0x2711, 23: 0x2710, 33: 0x2710})
+ROCHESTER = Model("HD2_CompressorRochesterCompMono", "HD2_CompressorRochesterCompKeyMono", "Rochester Comp Key",
+                  "Rochester Key", 420, 450, 0x600128, 4,
+                  [(0, 4, [], [0])] + [(_BQ, 0, [0], [0])] * 3 +
+                  [(DELAY, 0, [0], [1]), (LEVEL, 0, [1], [2]), (SENS, 0, [0], [0]), (_BQ, 0, [0], [0]), (ABS, 0, [0], [0]),
+                   (LEVEL, 0, [0], [0]), (_CP, 1, [0], [3]), (COMP_CORE, 0, [2, 3], [2]), (_BQ, 0, [2], [2]),
+                   (_MIX, 0, [1, 2], [1]), (LEVEL, 0, [1], [1]), (0, 8, [1], [])],
+                  [2, 3, 4, 5, 6, 8, 10, 12, 13, 14, 15], 12, 0, "Rochester Comp", 8, COMP_CORE, title="Rochester Comp Key",
+                  src_pid=557, pairs=Pairs([1, 2, 3, 4, 5] + mono_key(4, 5), {6: ([4], [0])}, 6), delays=1)
+ROCHESTER_ST = Model("HD2_CompressorRochesterCompStereo", "HD2_CompressorRochesterCompKeyStereo", "Rochester Comp Key Stereo",
+                     "Rochester Key St", 421, 900, 0x600093, 8,
+                     [(0, 4, [], [0, 1])] + [(_BQ, 0, [1], [1])] * 3 + [(DELAY, 0, [1], [2]), (LEVEL, 0, [2], [3])] +
+                     [(_BQ, 0, [0], [0])] * 3 + [(DELAY, 0, [0], [4]), (LEVEL, 0, [4], [5]),
+                      (SENS, 0, [0], [0]), (_BQ, 0, [0], [0]), (ABS, 0, [0], [0]),
+                      (SENS, 0, [1], [1]), (_BQ, 0, [1], [1]), (ABS, 0, [1], [1]), (MAX, 0, [0, 1], [0]), (LEVEL, 0, [0], [1]),
+                      (_CP, 1, [3], [6]), (_CP, 1, [1], [7]), (COMP_CORE, 0, [6, 7], [6]), (_BQ, 0, [6], [6]), (_CP, 1, [6], [3]),
+                      (_MIX, 0, [2, 3], [2]), (LEVEL, 0, [2], [2]), (LEVEL, 0, [0], [0]), (_CP, 1, [0], [6]),
+                      (COMP_CORE, 0, [5, 6], [5]), (_BQ, 0, [5], [5]), (_MIX, 0, [4, 5], [4]), (LEVEL, 0, [4], [4]),
+                      (_CP, 1, [4], [1]), (0, 8, [1, 2], [])],
+                     [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 16, 19, 22, 23, 25, 26, 27, 29, 30, 31, 32], 29, 1,
+                     "Rochester Comp Stereo", 8, COMP_CORE, title="Rochester Comp Key", src_pid=558,
+                     pairs=Pairs(list(range(1, 11)) + stereo_key(6, 7, 8), {11: ([6], [0]), 14: ([7], [1])}, 9), delays=2)
+# NAM_KEY_STUDIO=1, NAM_KEY_SQUEEZE=1: LA Studio Comp and Red Squeeze, two stock models on one pair of composites (their
+# blobs swap other types in). Each Key model has its own copy. The same places as Kinky Comp: tone filters, whose output
+# the sound (through a clipper) and the detector share; the key goes in where the detector starts. Stereo: stock works
+# the right side's detector through (4..8) before the left side's tone filters (9..11), so each side's key goes in at its
+# own place, the right one first, and the stock members keep their order. Preset ids: RECLAIM (Fuzz Pi .. Jumbo Fuzz).
+CLIP, WAVE = 0x23f3, 0x832
+_LA_DET = lambda i, o: [(SENS, 0, [i], [o])] + [(_BQ, 0, [o], [o])] * 3 + [(ABS, 0, [o], [o])]
+_LA_OUT = lambda b: [(LEVEL, 0, [b], [b]), (WAVE, 0, [b], [b])] + [(_BQ, 0, [b], [b])] * 4
+_LA_MONO = dict(comp=0x6000cb, n_buf=5, io=[
+    (0, 4, [], [0]), (_BQ, 0, [0], [1]), (_BQ, 0, [1], [1]), (_BQ, 0, [1], [1])] + _LA_DET(1, 2) + [
+    (LEVEL, 0, [2], [2]), (_CP, 1, [1], [3]), (_CP, 1, [1], [4]), (CLIP, 0, [3, 4], [3]), (LEVEL, 0, [3], [3]),
+    (_CP, 1, [3], [1]), (KINKY_CORE, 0, [1, 2], [1])] + _LA_OUT(1) + [
+    (_MIX, 0, [0, 1], [0]), (LEVEL, 0, [0], [0]), (0, 8, [0], [])], meter=16, folder=0,
+    pairs=Pairs([1, 2, 3] + mono_key(5, 6, 1), {4: ([5], [2])}, 7))
+_LA_STEREO = dict(comp=0x60001e, n_buf=8, io=[
+    (0, 4, [], [0, 1]), (_BQ, 0, [1], [2]), (_BQ, 0, [2], [2]), (_BQ, 0, [2], [2])] + _LA_DET(2, 3) + [
+    (_BQ, 0, [0], [4]), (_BQ, 0, [4], [4]), (_BQ, 0, [4], [4])] + _LA_DET(4, 5) + [
+    (_CP, 1, [3], [6]), (MAX, 0, [5, 6], [5]), (LEVEL, 0, [5], [3]), (_CP, 1, [2], [6]), (_CP, 1, [2], [7]),
+    (CLIP, 0, [6, 7], [6]), (LEVEL, 0, [6], [6]), (_CP, 1, [6], [2]), (KINKY_CORE, 0, [2, 3], [2])] + _LA_OUT(2) + [
+    (_MIX, 0, [1, 2], [1]), (LEVEL, 0, [1], [1]), (_CP, 1, [4], [3]), (CLIP, 0, [3, 4], [3]), (LEVEL, 0, [3], [3]),
+    (LEVEL, 0, [5], [5]), (_CP, 1, [5], [4]), (KINKY_CORE, 0, [3, 4], [3])] + _LA_OUT(3) + [
+    (_CP, 1, [0], [2]), (_MIX, 0, [2, 3], [2]), (LEVEL, 0, [2], [2]), (_CP, 1, [2], [0]), (0, 8, [0, 1], [])],
+    meter=40, folder=1, pairs=Pairs([1, 2, 3] + side_key(2, 9, "R") + list(range(4, 12)) + side_key(4, 8, "L") +
+                                      [Step("lmix", [8, 9], [10]), lw(10)], {4: ([9], [3]), 12: ([8], [5])}, 11))
+STUDIO = Model("HD2_CompressorLAStudioCompMono", "HD2_CompressorLAStudioCompKeyMono", "LA Studio Comp Key", "LA Studio Key", 422,
+               578, picker="LA Studio Comp", n_src=6, core=KINKY_CORE, title="LA Studio Comp Key", src_pid=120, swaps={13: MAX},
+               tree=[2, 3, 4, 5, 6, 7, 8, 10, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24], **_LA_MONO)
+STUDIO_ST = Model("HD2_CompressorLAStudioCompStereo", "HD2_CompressorLAStudioCompKeyStereo", "LA Studio Comp Key Stereo",
+                  "LA Studio Key St", 423, 1080, picker="LA Studio Comp Stereo", n_src=6, core=KINKY_CORE, title="LA Studio Comp Key", src_pid=125,
+                  swaps={23: MAX, 36: MAX},
+                  tree=[2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 20, 23, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34, 36, 37,
+                        38, 40, 41, 42, 43, 44, 45, 46, 48, 49], **_LA_STEREO)
+SQUEEZE = Model("HD2_CompressorRedSqueezeMono", "HD2_CompressorRedSqueezeKeyMono", "Red Squeeze Key", "Red Squeeze Key", 424,
+                897, picker="Red Squeeze", n_src=3, core=KINKY_CORE, title="Red Squeeze Key", src_pid=121, swaps={6: 0x2711, 16: 0x2710, 18: 0x225},
+                tree=[2, 3, 4, 6, 7, 8, 10, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23], **_LA_MONO)
+SQUEEZE_ST = Model("HD2_CompressorRedSqueezeStereo", "HD2_CompressorRedSqueezeKeyStereo", "Red Squeeze Key Stereo",
+                   "Red Sqz Key St", 425, 1223, picker="Red Squeeze Stereo", n_src=3, core=KINKY_CORE, title="Red Squeeze Key", src_pid=126,
+                   swaps={6: 0x2711, 14: 0x2711, 26: 0x2710, 40: 0x2710, 28: 0x225, 42: 0x225},
+                   tree=[2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15, 16, 20, 23, 24, 26, 27, 28, 29, 30, 31, 32, 33, 36, 37, 38, 40, 41,
+                         42, 43, 44, 45, 46, 48], **_LA_STEREO)
+# NAM_KEY_3BAND=1: 3-Band Comp. Stock splits the sound in three (high: two high-passes at Hi X; mid: two low-passes at Hi X, two
+# high-passes at Lo X; low: two low-passes at Lo X), and each band's compressor hears its own band. The key takes the same way: after
+# Low Cut and High Cut (and Key Listen) it goes through twins of the crossover filters, on the same knobs, and each band of it feeds that
+# band's detector. Stereo: a key per side; the stock Detector knob links the sides as before. Line 6's stereo blob leaves the left low
+# band's first filter (member 27) without a knob, at 1000 Hz, and writes the right one's (30) twice. The twins take whatever writers the
+# stock blob in the image has: with NAM_3BAND_FIX=1 (stage_3band_fix.py, run before) both blocks are right, without it both are as
+# Line 6's, and Key = Self is the stock block either way. Preset ids: RECLAIM (L6 Distortion, L6 Drive).
+MIX4, MUTE = 0x236, 0x225
+_3B_BAND = lambda i, b, n: [(_BQ, 0, [i], [b])] + [(_BQ, 0, [b], [b])] * (n - 1)
+_3B_MONO = [(0, 4, [], [0]), (LEVEL, 0, [0], [0])] + \
+    _3B_BAND(0, 1, 2) + [(ABS, 0, [1], [2]), (COMP_CORE, 0, [1, 2], [1])] + \
+    _3B_BAND(0, 2, 4) + [(ABS, 0, [2], [3]), (COMP_CORE, 0, [2, 3], [2])] + \
+    _3B_BAND(0, 3, 2) + [(ABS, 0, [3], [4]), (COMP_CORE, 0, [3, 4], [3])] + \
+    [(MUTE, 0, [0], [0]), (_CP, 1, [0], [4]), (MIX4, 0, [1, 2, 3, 4], [1]), (LEVEL, 0, [1], [1]), (0, 8, [1], [])]
+_3B_CP = lambda *ab: [(_CP, 1, [a], [b]) for a, b in ab]
+_3B_STEREO = [(0, 4, [], [0, 1]),
+    (LEVEL, 0, [1], [1]), (MUTE, 0, [1], [2])] + _3B_BAND(1, 3, 2) + [(ABS, 0, [3], [4]),
+    (LEVEL, 0, [0], [0]), (MUTE, 0, [0], [5])] + _3B_BAND(0, 6, 2) + [(ABS, 0, [6], [7])] + _3B_CP((4, 8)) + [
+    (MAX, 0, [7, 8], [7])] + _3B_CP((7, 4)) + \
+    _3B_BAND(0, 8, 4) + [(ABS, 0, [8], [9])] + _3B_BAND(1, 10, 4) + [(ABS, 0, [10], [11])] + _3B_CP((9, 12), (11, 13)) + [
+    (MAX, 0, [12, 13], [9])] + \
+    _3B_BAND(0, 0, 2) + [(ABS, 0, [0], [12])] + _3B_BAND(1, 1, 2) + [(ABS, 0, [1], [13]), (MAX, 0, [12, 13], [12])] + \
+    _3B_CP((9, 14), (9, 14), (9, 11), (12, 9), (12, 9), (12, 13), (1, 12)) + [
+    (COMP_CORE, 0, [12, 13], [12]), (COMP_CORE, 0, [3, 4], [3]), (COMP_CORE, 0, [10, 11], [10])] + \
+    _3B_CP((3, 15), (10, 16), (12, 17), (2, 18)) + [(MIX4, 0, [15, 16, 17, 18], [15]), (LEVEL, 0, [15], [15]),
+    (COMP_CORE, 0, [6, 7], [6])] + _3B_CP((8, 13)) + [(COMP_CORE, 0, [13, 14], [13])] + _3B_CP((9, 1)) + [
+    (COMP_CORE, 0, [0, 1], [0])] + _3B_CP((6, 2), (13, 3), (0, 4)) + [
+    (MIX4, 0, [2, 3, 4, 5], [2]), (LEVEL, 0, [2], [2])] + _3B_CP((15, 3)) + [(0, 8, [2, 3], [])]
+BAND3 = Model("HD2_Compressor3BandCompMono", "HD2_Compressor3BandCompKeyMono", "3-Band Comp Key", "3-Band Comp Key", 426, 400,
+              0x6000fe, 5, _3B_MONO, [2, 3, 4, 6, 7, 8, 9, 10, 12, 13, 14, 16, 17, 19, 20], [16, 12, 6], 0, "3-Band Comp", n_src=12,
+              core=COMP_CORE, title="3-Band Comp Key", src_pid=367,
+              pairs=Pairs([1] + mono_key(5, 6) + twins((2, 5, 6), (3, 6, 6), (6, 5, 7), (7, 7, 7), (8, 7, 7), (9, 7, 7),
+                                                       (12, 5, 5), (13, 5, 5)),
+                          {4: ([6], [2]), 10: ([7], [3]), 14: ([5], [4])}, 8))
+BAND3_ST = Model("HD2_Compressor3BandCompStereo", "HD2_Compressor3BandCompKeyStereo", "3-Band Comp Key Stereo", "3-Band Key St",
+                 427, 800, 0x600056, 19, _3B_STEREO,
+                 [2, 3, 4, 5, 7, 8, 9, 10, 15, 16, 17, 18, 20, 21, 22, 23, 28, 29, 31, 32, 42, 43, 44, 49, 50, 51, 53, 55, 59, 60],
+                 [55, 53, 51], 1, "3-Band Comp Stereo", n_src=13, core=COMP_CORE, title="3-Band Comp Key", ports=1, src_pid=368,
+                 pairs=Pairs([1] + side_key(1, 20, "R") + twins((3, 20, 21), (4, 21, 21)) + [2, 3, 4, 5, 6] +
+                             side_key(0, 19, "L") + [Step("lmix", [19, 20], [21]), lw(21)] +
+                             twins((8, 19, 21), (9, 21, 21), (14, 19, 22), (15, 22, 22), (16, 22, 22), (17, 22, 22),
+                                   (19, 20, 23), (20, 23, 23), (21, 23, 23), (22, 23, 23),
+                                   (27, 19, 19), (28, 19, 19), (30, 20, 20), (31, 20, 20)),
+                             {5: ([21], [4]), 10: ([21], [7]), 18: ([22], [9]), 23: ([23], [11]), 29: ([19], [12]),
+                              32: ([20], [13])}, 24))
 # the mono model's names, as before the per-model refactor (tests, stage_main)
 SRC_MODEL, NAME, DISPLAY, SHORT, MODEL_PID = MONO.src, MONO.name, MONO.display, MONO.short, MONO.pid
 SRC_COST, GATE, GATE_TYPES, GATE_KINDS = MONO.src_cost, MONO.comp, MONO.types, MONO.kinds
@@ -119,34 +464,105 @@ F = lambda x: struct.unpack('<I', struct.pack('<f', x))[0]
 # donor's, unchanged: "Low Cut" / "High Cut" (short "Hi Cut"). The Entry 4 names stay, so presets keep their values.
 FILTERS = ((4, 4, 19.9, 7, "KeyLowCut", "LowCut"),
            (5, 3, 20100.0, 8, "KeyHighCut", "HighCut"))
+# NAM_KEY_CUT_OFF=1: a cut's biquads run only while the knob isn't Off, each cut on its own root port, as in the donor.
+# Without it they always run, at 19.9 Hz and 20.1 kHz: Key = Self then differs from stock below 100 Hz, and an envelope
+# filter moves with that (measured on the unit, 2026-12-25). The donor's comparisons, node for node (verify_donor_off):
+# per cut, [(op, its number, None = none)] fed by the knob, and the op that takes them and feeds the port's writer.
+CUT_ON = (([(68, 20.0), (64, 20.0)], 88), ([(64, 20000.0)], 78))
+CMP_NODE, JOIN_NODE = [1, 3, 1, 1, 0, 0], [1, 1, 0, 0, 0, 0]       # (a node's words after its op)
+PORT_NODE = [WRITE_OP, 0, 3, 3, 3, 0, 0]
+
+
+def verify_donor_off(words):
+    """CUT_ON is what the stock Low and High Cut block's blob holds: knob -> comparisons -> join -> root ports 0, 1 (Low
+    Cut's two biquads) and 3, 4 (High Cut's), all on while the port is 1."""
+    x = mb.Blob.load(words)
+    nodes, edges = gl.map_tables(x.pm)
+    pm = x.pm
+    slot = {r[0]: r[2] for r in (pm[pm[6] + 4 * k: pm[6] + 4 * k + 4] for k in range(pm[21]))}
+    for j, (tests, join) in enumerate(CUT_ON):
+        (n,) = [k for k, nd in enumerate(nodes) if nd[3] == join]
+        assert nodes[n][4:] == JOIN_NODE
+        src = sorted((e[3], e[0]) for e in edges if e[1] == n)
+        assert [(nodes[s][3], pm[nodes[s][0]]) for _, s in src] == [(op, F(v)) for op, v in tests]
+        for a, s in src:
+            assert nodes[s][4:] == CMP_NODE and [slot[e[0]] for e in edges if e[1] == s] == [j + 1], "not the cut's knob"
+        outs = [nodes[e[1]] for e in edges if e[0] == n]
+        assert all(o[3:] == PORT_NODE and x.value(pm[o[0]]) == [0] and pm[o[0] + 2] == 0 for o in outs)
+        assert sorted(pm[o[0] + 1] for o in outs) == [[0, 1], [3, 4]][j]
 
 
 class Layout:
     """Member layout of a Sidechain/Key model (Hard Gate Key unless `model` says otherwise): step 1 (SC), with the
     key filters (KF), with Key Listen too (KL). `out` (KLO, Listen Output) changes no member: only the Listen code
     in Entry 2 (lx) and the system graphs. Members: the stock 0, 1, InputTap, the filters, the stock 2 .. last - 1,
-    ListenWrite, the stock output."""
-    def __init__(self, kf, listen=False, out=False, model=MONO):
+    ListenWrite, the stock output. With a Front: the stock 0, the front's member 1, InputTap, the filters,
+    ListenWrite, the stock 1 .. last without front.drop. plan = that list: a stock member's number, or a name.
+    pairs (NAM_KEY_PAIRS, needs Key Listen): Pairs' members instead; plan = stock numbers and Steps.
+    tap_paths, filter_paths: the paths of the taps, and of the filters each cut knob sets."""
+    def __init__(self, kf, listen=False, out=False, model=MONO, pairs=False, off=False):
         assert kf or not listen, "Key Listen builds on the key filters (Listen = value 8)"
         assert listen or not out, "Listen Output builds on Key Listen: NAM_KEY_LISTEN_OUT=1 needs NAM_KEY_LISTEN=1"
-        self.kf, self.listen, self.out, self.model = kf, listen, out, model
+        assert listen or not pairs, "the two-sided key builds on Key Listen: NAM_KEY_PAIRS=1 needs NAM_KEY_LISTEN=1"
+        self.kf, self.listen, self.out, self.model, self.pairs = kf, listen, out, model, pairs
+        self.tap = kt if pairs else it
+        assert pairs or model.src_pid is None, f"{model.display} takes the two-sided key only (NAM_KEY_PAIRS=1)"
         self.lx = klo if out else kl                   # the Entry 2 part: ListenRead, or ListenOut and its control
-        self.filters = FILTERS if kf else ()
+        ns = model.n_src
+        self.key_slot, self.listen_slot = ns + 1, ns + 4
+        self.filters = tuple(fl[:3] + (ns + 2 + j,) + fl[4:] for j, fl in enumerate(FILTERS)) if kf else ()
         n, nl, t, N = len(self.filters), int(listen), model.types, len(model.io)
-        self.types = t[:TAP_MEMBER] + [it.TAP_ID] + [BIQUAD] * n + t[TAP_MEMBER:-1] + [kl.LW_ID] * nl + t[-1:]
-        self.slot_move = {p: p + 1 + n for p in range(TAP_PATH, N)}   # (tree slot / path = member + 1)
-        self.slot_move[N] = N + 1 + n + nl                            # the output
-        self.member_move = [k if k < TAP_MEMBER else self.slot_move[k + 1] - 1 for k in range(N)]
-        self.core_paths = [self.slot_move[k + 1] for k, x in enumerate(t) if x == CORE]
-        self.level_paths = [self.slot_move[k + 1] for k, x in enumerate(t) if x == LEVEL]
+        fr, lw = model.front, ["lw"] * nl
+        if pairs:
+            head = model.pairs.head
+            self.plan = [0] + head + [k for k in range(1, N) if k not in head]
+        elif fr:
+            self.plan = [0, "pre", "tap"] + ["filter"] * n + lw + [k for k in range(1, N) if k not in fr.drop]
+        else:
+            self.plan = [0, 1, "tap"] + ["filter"] * n + list(range(TAP_MEMBER, N - 1)) + lw + [N - 1]
+        assert pairs or self.plan[TAP_MEMBER] == "tap"
+        new = {"pre": fr and fr.src.io[1][0], "tap": it.TAP_ID, "filter": BIQUAD, "lw": kl.LW_ID, "cp": 0, "mix": SUM,
+               "lmix": SUM}
+        self.types = [t[k] if isinstance(k, int) else t[k.side] if getattr(k, "what", "") == "twin" else kt.IDS[k.side] if getattr(k, "what", "") == "tap" else
+                      new[getattr(k, "what", k)] for k in self.plan]
+        self.member_move = [self.plan.index(k) if k in self.plan else None for k in range(N)]
+        self.slot_move = {k + 1: j + 1 for k, j in enumerate(self.member_move) if j not in (k, None)}   # (tree slot /
+        #                                                                                   path = member + 1)
+        self.dropped = {k + 1 for k, j in enumerate(self.member_move) if j is None}
+        self.port = model.ports                        # Key Listen's root port: the first free one
+        assert pairs or not off, "NAM_KEY_CUT_OFF=1 needs NAM_KEY_PAIRS=1"
+        self.cut_ports = [model.ports + 1 + j for j in range(n)] if off else []      # then one per cut
+        self.core_paths = [self.slot_move.get(k + 1, k + 1) for k, x in enumerate(t) if x == model.core]
+        self.level_paths = [self.slot_move.get(k + 1, k + 1) for k, x in enumerate(t) if x == model.level]
         self.core_path, self.level_path = self.core_paths[0], self.level_paths[0]
-        self.lw_member = N + n if listen else None
-        self.cost = model.src_cost + COST_TAP + COST_FILT * int(kf) + kl.COST_ADD * nl
-        self.n_par = N_SRC_PAR + 1 + n + nl
+        what = [getattr(k, "what", k) for k in self.plan]
+        self.lw_member = what.index("lw") if listen else None
+        self.tap_paths = [k + 1 for k, x in enumerate(what) if x == "tap"]
+        if pairs:                                      # the left tap first, wherever they are
+            self.tap_paths.sort(key=lambda p: self.plan[p - 1].side)
+        self.twins = [(k + 1, p.side) for k, p in enumerate(self.plan) if getattr(p, "what", "") == "twin"]   # (path, its
+        fp = [k + 1 for k, x in enumerate(what) if x == "filter"]                              #                stock member)
+        self.filter_paths = [fp[j::2] for j in range(n)]
+        self.filters = tuple((fp[j],) + fl[1:] for j, fl in enumerate(self.filters))
+        self.cost = model.src_cost + COST_TAP + COST_FILT * int(kf) + kl.COST_ADD * nl + COST_PRE * bool(fr)
+        if pairs:                                      # (a copy or a mix: as Front's)
+            self.cost = model.src_cost + COST_TAP * 2 + COST_FILT * (len(fp) // 2) + kl.COST_ADD + \
+                COST_PRE * sum(what.count(x) for x in ("cp", "mix", "lmix")) + COST_FILT * len(self.twins) // 2
+        self.n_par = ns + 1 + n + nl
 
 
-LAY = Layout(KEY_FILTERS, KEY_LISTEN, KEY_LISTEN_OUT)
-LAYS = [LAY] + ([Layout(KEY_FILTERS, KEY_LISTEN, KEY_LISTEN_OUT, STEREO)] if KEY_STEREO else [])   # mono first
+LAY = Layout(KEY_FILTERS, KEY_LISTEN, KEY_LISTEN_OUT, pairs=KEY_PAIRS, off=KEY_CUT_OFF)
+MODELS = [MONO] + [STEREO] * KEY_STEREO + [NOISE] * KEY_NOISE + [NOISE_ST] * (KEY_NOISE and KEY_STEREO) + \
+    [COMP] * KEY_COMP + [COMP_ST] * (KEY_COMP and KEY_STEREO) + \
+    [m for m in ENVF if KEY_ENVF and (KEY_STEREO or not m.folder)] + \
+    [SWELL] * KEY_SWELL + [SWELL_ST] * (KEY_SWELL and KEY_STEREO) + \
+    [HORIZON] * KEY_HORIZON + [HORIZON_ST] * (KEY_HORIZON and KEY_STEREO) + \
+    [ROCHESTER] * KEY_ROCHESTER + [ROCHESTER_ST] * (KEY_ROCHESTER and KEY_STEREO) + \
+    [KINKY] * KEY_KINKY + [KINKY_ST] * (KEY_KINKY and KEY_STEREO) + \
+    [STUDIO] * KEY_STUDIO + [STUDIO_ST] * (KEY_STUDIO and KEY_STEREO) + \
+    [SQUEEZE] * KEY_SQUEEZE + [SQUEEZE_ST] * (KEY_SQUEEZE and KEY_STEREO) + \
+    [BAND3] * KEY_3BAND + [BAND3_ST] * (KEY_3BAND and KEY_STEREO)                                 # the folders' order
+LAYS = [LAY] + [Layout(KEY_FILTERS, KEY_LISTEN, KEY_LISTEN_OUT, m, KEY_PAIRS, KEY_CUT_OFF) for m in MODELS[1:]]
 COST = LAY.cost
 SLOT_MOVE = LAY.slot_move
 N_STOCK_BLOBS = 863                            # Floor 3.80.0: blobs 0..862 (stage_model.N_MODELS)
@@ -231,13 +647,14 @@ def apply_e2(e2, lay=LAY):
     w = gl.e2_words(e2)
     pm, dm = gl.ldr_view(w)
     check_stock_e2(pm, dm)
-    secs, syms, code, (na, nb) = it.assemble()
+    secs, syms, code, (na, nb) = lay.tap.assemble()
     ldr = []
     for s in secs:
         assert s.kind == "pm"
         ldr += pack48(s.addr, s.words)
-    ours = {it.TAP_REC: it.NEW_REC}
-    ldr += pa.pack_init_l32(it.TAP_REC, it.NEW_REC)
+    ours = dict(lay.tap.rows())
+    for rec, row in ours.items():
+        ldr += pa.pack_init_l32(rec, row)
     nl = 0
     if lay.listen:                                     # Key Listen: ListenWrite / ListenRead (Out) and their rows
         lb, lcode, lrows = lay.lx.e2_blocks(pm, dm, pack48, pa.pack_init_l32)
@@ -254,12 +671,13 @@ def apply_e2(e2, lay=LAY):
 def check_e2(e2, lay=LAY):
     """InputTap's code and row as built, and the simulator on this Entry 2. Returns the simulator's numbers."""
     pm, dm = gl.ldr_view(gl.e2_words(e2))
-    _, _, code, _ = it.assemble()
+    _, _, code, _ = lay.tap.assemble()
     pad = {a for a in range(it.A_LO, it.A_HI) if a not in code} | {a for a in range(it.B_LO, it.B_HI) if a not in code}
     assert all(pm.get(a) == v for a, v in code.items()), "InputTap's code is not as built"
-    assert [dm.get(it.TAP_REC + k) for k in range(8)] == it.NEW_REC, "InputTap's registry row is not as built"
-    assert [dm.get(it.TAIL_REC + k) for k in range(8)] == it.STOCK_RECS[it.TAIL_REC], "0x209's row changed"
-    fails, n_max, n_self = it.simulate(pm, dm)
+    rows = {it.TAIL_REC: it.STOCK_RECS[it.TAIL_REC], **lay.tap.rows()}      # (0x209's row: stock, or the right tap's)
+    for rec, row in rows.items():
+        assert [dm.get(rec + k) for k in range(8)] == row, f"registry row {rec:#x} is not as built"
+    fails, n_max, n_self = lay.tap.simulate(pm, dm)
     assert not fails, "InputTap simulator: " + "; ".join(fails[:5]) + (f" (+{len(fails) - 5})" if len(fails) > 5 else "")
     if lay.listen:
         n_l, n_lmax = lay.lx.check_e2(pm, dm)
@@ -280,14 +698,21 @@ def other_graph_users(data, ids):
     return hits
 
 
+def port_of(b0, r):
+    """A member's enable, {2, list, 0} -> {2 * root port (+ 1: on while the port is 0), 0}: its first word."""
+    assert r[1] == 3 and b0[r[2]] == 2 and b0[r[2] + 2] == 0 and b0[b0[r[2] + 1] + 1] == 0, "a member's enable list"
+    return b0[b0[r[2] + 1]]
+
+
 def check_stock_gate(b0, m=MONO):
     """The stock composite of model m as its spec says: header, member types / kinds, every member's buffers (mono:
     the self tap -> buffer 1 -> the core's key; stereo: the L + R sum -> buffer 2 -> both cores' keys)."""
     _, h = gl.header(b0, m.comp)
-    assert h[:3] == [0, m.n_buf, len(m.io)] and h[4] == 0, f"{m.src}'s header {h}"
+    assert h[:3] == [m.ports, m.n_buf, len(m.io)] and h[4] == m.delays, f"{m.src}'s header {h}"
     g = gl.table(b0, m.comp)
     assert [r[6] for r in g] == m.types and [r[4] for r in g] == m.kinds, f"{m.src}'s members"
-    assert all(r[0] == r[5] == k and r[1] == 0 for k, r in enumerate(g)), "member indices / connections"
+    assert all(r[0] == r[5] == k and (r[1] == 0 or port_of(b0, r) < 2 * m.ports) for k, r in enumerate(g)), \
+        "member indices / connections"
     assert [(gl.io(b0, r, 7), gl.io(b0, r, 9)) for r in g] == [(i, o) for _, _, i, o in m.io], f"{m.src}'s buffers"
     return h, g
 
@@ -335,7 +760,10 @@ def add_block(b0, nb, lay):
     with the key filters, two biquads as members 3, 4; with Key Listen, ListenWrite before the output). The stock
     table and lists are copied as one relocated block (as patch_amp.clone_composite_in_blob0), the table longer,
     InputTap's init list [1, 0] after the lists. No existing composite changes. -> the composite's header."""
+    if lay.pairs:
+        return add_block_pairs(b0, nb, lay)
     h, g = check_stock_gate(b0, lay.model)
+    fr = lay.model.front
     nf = len(lay.filters)
     nl = int(lay.listen)
     tab0, tab_end, src_end = h[3], h[3] + 20 * len(g), h[5] + 4 * h[4]
@@ -347,25 +775,40 @@ def add_block(b0, nb, lay):
     # stereo: member 1 is the sum, whose init list holds its gains, so the first member with an empty one)
     e = next(k for k, r in enumerate(g) if k and r[1] == 0 and gl.init_list(b0, r) == [])
     dst = len(nb)
-    lists_at = dst + 20 * (len(g) + 1 + nf + nl)
+    lists_at = dst + 20 * len(lay.plan)
     rel = lambda ref: ref - tab_end + lists_at
+    for r in g:
+        if r[1]:                                       # an enable names its list by address: move that too
+            at = r[2] - tab_end + 1
+            assert tab_end <= lists[at] < src_end, "an enable list outside the composite's block"
+            lists[at] = rel(lists[at])
     tap_init = lists_at + len(lists)
     extra = [1, 0]                                     # InputTap's init list
+    ref = lambda words: (extra.extend(words), tap_init + len(extra) - len(words))[1]    # a new list -> its address
+    out_ref, rewired, pre = rel(g[1][10]), {}, None    # member 1's output list: the key buffer
+    if fr:                                             # the front: its member 1 from the gate, this model's buffers
+        out_ref = ref(fr.key)
+        _, gg = check_stock_gate(b0, fr.src)
+        src = gg[1]
+        pre = list(src)
+        assert src[1] == 0 and gl.io(b0, src, 7) == lay.model.io[0][3], "the front member does not read the block's input"
+        init = gl.init_list(b0, src)
+        pre[8], pre[10] = ref(gl.io(b0, src, 7)), out_ref
+        pre[2] = pre[12] = ref(init)
+        rewired = {k: (ref(i), ref(o)) for k, (i, o) in fr.rewire.items()}
     lw = []
     if nl:                                             # ListenWrite (GK30's member): key buffer 1 -> bus 11, one DM
         tmpl = stereo_write_template(b0)               # word, enabled by root port 0 ({2 * port, 0}, as GK3's Peek)
-        lw_init, port = tap_init + 2, tap_init + 4
-        en = port + 2
-        extra += [1, kl.LBUS, 2 * kl.PORT, 0, 2, port, 0]
+        lw_init = ref([1, kl.LBUS])
+        en = ref([2, ref([2 * lay.port, 0]), 0])
         r = list(tmpl)
         r[6] = kl.LW_ID
         r[1], r[2] = 3, en
-        r[7], r[8] = 1, rel(g[1][10])                  # in: the key buffer (member 1's out list)
-        r[9], r[10] = 0, rel(g[1][10])
+        r[7], r[8] = 1, out_ref                        # in: the key buffer (member 1's out list)
+        r[9], r[10] = 0, out_ref
         r[12] = lw_init
         lw = [r]
     end = tap_init + len(extra)
-    out_ref = rel(g[1][10])                            # member 1's output list: the key buffer
     tap = [TAP_MEMBER, 0, end, 0, 0, TAP_MEMBER, it.TAP_ID, 0, out_ref, 1, out_ref, 1, tap_init,
            it.DM_WORDS, 0, 0, 0, 0, 0, 0]              # (the link receive's shape: no inputs, one output, pid 1)
     filt = []
@@ -377,18 +820,179 @@ def add_block(b0, nb, lay):
             r[8], r[10] = out_ref, out_ref
             r[12] = rel(g[e][12])
             filt.append(r)
-    members = []
-    for r in g[:TAP_MEMBER] + [tap] + filt + g[TAP_MEMBER:-1] + lw + g[-1:]:
-        r = list(r)
-        if r[6] not in (it.TAP_ID, BIQUAD, kl.LW_ID):
+    members, new = [], {"pre": [pre], "tap": [tap], "filter": filt, "lw": lw}
+    for p in lay.plan:
+        if isinstance(p, int):                         # a stock member: its lists moved with the block
+            r = list(g[p])
             for col in (2, 8, 10, 12):
                 r[col] = rel(r[col])
+            if p in rewired:
+                r[8], r[10] = rewired[p]
+        else:
+            r = new[p].pop(0)
         k = len(members)
         r[0] = r[5] = k
         members.append(r)
     nb += [x for r in members for x in r] + lists + extra
     assert len(nb) == end
     return [h[0] + nl, h[1], len(members), dst, h[4], end, h[6]]
+
+
+def step_member(b0, lay, s):
+    """A Step's record from its stock template, without its lists: (record, init list, the root port that turns it on, None = it always
+    runs)."""
+    if s.what == "cp":                                 # Hard Gate Mono's self copy
+        return list(gl.table(b0, MONO.comp)[1]), [], None
+    if s.what in ("mix", "lmix"):                      # Hard Gate Stereo's L + R sum: its init list holds the gains
+        r = list(gl.table(b0, STEREO.comp)[1])
+        assert r[6] == SUM and gl.init_list(b0, r) == [1, F(-6.0), 2, F(-6.0)]
+        return r, [1, F(s.gain), 2, F(s.gain)], lay.port if s.what == "lmix" else None
+    if s.what == "tap":                                # (the link receive's shape: no inputs, one output, pid 1)
+        return [0, 0, 0, 0, 0, 0, kt.IDS[s.side], 0, 0, 1, 0, 1, 0, kt.DM_WORDS] + [0] * 6, [1, 0], None
+    if s.what == "filter":
+        return biquad_template(b0), [], lay.cut_ports[s.side] if lay.cut_ports else None
+    if s.what == "twin":
+        r = list(gl.table(b0, lay.model.comp)[s.side])
+        assert r[1] == r[4] == r[19] == 0 and r[6] == BIQUAD and r[7] == r[9] == 1, "a twin is a copy of a plain stock filter"
+        return r, gl.init_list(b0, r), None
+    assert s.what == "lw"
+    r = stereo_write_template(b0)
+    r[6] = kl.LW_ID
+    return r, [1, kl.LBUS], lay.port
+
+
+def delay_records(b, h, g):
+    """A composite's delay-line records (header words 4, 5) as one list, checked: numbered 1.., each named by members only
+    through word 19."""
+    out = b[h[5]: h[5] + 4 * h[4]]
+    assert [r for r in out[0::4]] == list(range(1, h[4] + 1)) and not any(out[2::4]), f"delay records {out}"
+    assert {r[19] for r in g} - {0} == set(range(1, h[4] + 1)), "a delay record no member names, or the other way round"
+    return out
+
+
+def add_block_pairs(b0, nb, lay):
+    """add_block for Pairs: the stock block's lists copied as one relocated block, the new table before them, the new
+    members' lists after them, then the stock delay-line records (they hold no address, and a member names one by
+    its number). Every member gets its own in, out and init list; a rewired one new in and out lists."""
+    m = lay.model
+    h, g = check_stock_gate(b0, m)
+    tab_end, src_end = h[3] + 20 * len(g), h[5]
+    assert all(tab_end <= r[col] <= src_end for r in g for col in (2, 8, 10, 12)), "a list outside the composite's block"
+    delays = delay_records(b0, h, g)
+    dst = len(nb)
+    words, at0 = list(b0[tab_end: src_end]), dst + 20 * len(lay.plan)
+    for r in g:
+        if r[1]:                                       # an enable names its list by address: move that too
+            words[r[2] - tab_end + 1] += at0 - tab_end
+
+    def ref(new):
+        words.extend(new)
+        return at0 + len(words) - len(new)
+    members = []
+    for k, p in enumerate(lay.plan):
+        if isinstance(p, int):
+            r = list(g[p])
+            for col in (2, 8, 10, 12):
+                r[col] += at0 - tab_end
+            if p in m.pairs.rewire:
+                r[8], r[10] = (ref(x) for x in m.pairs.rewire[p])
+        else:
+            r, init, port = step_member(b0, lay, p)
+            r[7], r[8], r[9], r[10] = len(p.ins), ref(p.ins), len(p.outs), ref(p.outs)
+            r[11], r[12] = len(init) // 2, ref(init)
+            r[1], r[2] = (3, ref([2, ref([2 * port, 0]), 0])) if port is not None else (0, ref([]))
+        r[0] = r[5] = k
+        members.append(r)
+    nb += [x for r in members for x in r] + words + delays
+    return [h[0] + 1 + len(lay.cut_ports), m.pairs.n_buf, len(members), dst, h[4], len(nb) - len(delays), h[6]]
+
+
+def walk(b0, comp, key=None, ports=()):
+    """What a composite computes, as text: each member in order on its buffers. A member with an enable runs when its
+    root port says so (ports: the ones that are 1). key: the taps' signal, or {"L": left tap's, "R": right tap's}
+    (None = Self: the buffers stay). Two equal signals mix to that signal. -> ([outputs], what ListenWrite reads); a
+    member that only reads (Horizon Gate's: the end of a level meter's chain) adds what it reads to the outputs."""
+    key = key if isinstance(key, dict) else {"L": key, "R": key}
+    buf, out, ends, heard = {}, None, [], None
+    names = {ABS: "abs", MAX: "max", BIQUAD: "eq", SUM: "mix", COMP_CORE: "comp", LEVEL: "level"}
+    side = {i: s for s, i in kt.IDS.items()}
+    for r in gl.table(b0, comp):
+        i, o = gl.io(b0, r, 7), gl.io(b0, r, 9)
+        if r[1]:
+            word = port_of(b0, r)
+            if (word >> 1 in ports) == bool(word & 1):
+                continue
+        if r[4] == 4:
+            buf.update(zip(o, "LR"))
+        elif r[4] == 8:
+            out = [buf[k] for k in i]
+        elif not o and r[6] == SINK:
+            ends.append(buf[i[0]])
+        elif r[6] in side:
+            buf[o[0]] = key[side[r[6]]] or buf[o[0]]
+        elif r[6] == kl.LW_ID:
+            heard = buf[i[0]]
+        else:
+            a = [buf[k] for k in i]
+            same = r[6] == SUM and len(set(a)) == 1
+            assert r[6] or len(a) == 1
+            buf[o[0]] = f"{names.get(r[6], hex(r[6]))}({','.join(a)})" if r[6] and not same else a[0]
+    return out + ends, heard
+
+
+def verify_pairs(b0, nb, comp, lay):
+    """A Pairs composite: the stock members in order, unchanged but for their place and the rewired buffers; each new
+    member its template on its Step's buffers; and with Key = Self the outputs are the stock block's, computed the
+    same way (key filters aside), whatever the root ports say. NAM_KEY_CUT_OFF: with both cuts Off, exactly stock's."""
+    m, pr = lay.model, lay.model.pairs
+    old, new = gl.table(b0, m.comp), gl.table(nb, comp)
+    ho, hn = gl.header(b0, m.comp)[1], gl.header(nb, comp)[1]
+    assert [r[6] for r in new] == lay.types and all(r[0] == r[5] == k for k, r in enumerate(new))
+    n_port = ho[0] + 1 + len(lay.cut_ports)
+    assert hn[:3] == [n_port, pr.n_buf, len(new)] and lay.port == ho[0] and hn[4] == ho[4] == m.delays and \
+        hn[6] == ho[6], hn
+    assert delay_records(nb, hn, new) == delay_records(b0, ho, old), "the delay-line records"
+    assert [p for p in lay.plan if isinstance(p, int) and p] == sorted(range(1, len(old))) and not lay.dropped, \
+        "a stock member is missing or out of order"
+    bufs = [x for r in new for k in (7, 9) for x in gl.io(nb, r, k)]
+    for r in new:                                      # (a member finds its further buffers after its first one)
+        for x in (gl.io(nb, r, 7), gl.io(nb, r, 9)):
+            assert x == list(range(x[0], x[0] + len(x))) if x else True, f"member {r[0]}: buffers {x} not neighbours"
+    assert max(bufs) + 1 == pr.n_buf >= m.n_buf, "the buffer count is not the highest buffer used + 1"
+    add = [0, 0, 0]
+    lists = (0, 1, 2, 5, 7, 8, 9, 10, 11, 12)          # (what the checks below compare)
+    for p, r in zip(lay.plan, new):
+        io = (gl.io(nb, r, 7), gl.io(nb, r, 9))
+        if isinstance(p, int):
+            a = old[p]
+            init, want = gl.init_list(b0, a), pr.rewire.get(p) or (gl.io(b0, a, 7), gl.io(b0, a, 9))
+            assert r[1] == a[1] and (not a[1] or port_of(nb, r) == port_of(b0, a)), f"member {p}'s enable"
+        else:
+            a, init, port = step_member(b0, lay, p)
+            want = (p.ins, p.outs)
+            add = [x + y for x, y in zip(add, a[13:16])]
+            assert r[1] == (0 if port is None else 3) and (port is None or port_of(nb, r) == 2 * port), f"{p.what}'s enable"
+        assert io == tuple(want) and gl.init_list(nb, r) == init, f"member {p}: buffers {io}, init list"
+        assert [r[c] for c in range(20) if c not in lists] == [a[c] for c in range(20) if c not in lists], f"member {p}"
+    assert sums(nb, comp) == [a + b for a, b in zip(sums(b0, m.comp), add)]
+    for n in range(1 << n_port):
+        ports = {k for k in range(n_port) if n >> k & 1}
+        a, b = walk(b0, m.comp, ports=ports)[0], walk(nb, comp, ports=ports)[0]
+        flat = [strip_eq(x) for x in b]
+        assert flat == [strip_eq(x) for x in a], f"ports {ports}: Self gives {b}, stock {a}"
+        assert not lay.cut_ports or ports & set(lay.cut_ports) or b == a, f"both cuts Off: Self gives {b}, stock {a}"
+
+
+def strip_eq(s):
+    """walk()'s text without its filters: eq(x) -> x."""
+    while "eq(" in s:
+        i = s.index("eq(")
+        depth, j = 1, i + 3
+        while depth:
+            depth += {"(": 1, ")": -1}.get(s[j], 0)
+            j += 1
+        s = s[:i] + s[i + 3: j - 1] + s[j:]
+    return s
 
 
 def verify_composites(b0, nb, comps, cap, lays=LAYS):
@@ -400,8 +1004,8 @@ def verify_composites(b0, nb, comps, cap, lays=LAYS):
         "an existing composite header changed"
     assert nb[0xf] == n + len(lays) and comps == [0x600000 + n + j for j in range(len(lays))]
     for comp, lay in zip(comps, lays):
-        verify_one(b0, nb, comp, lay)
-    assert gl.users_of(nb, (it.TAP_ID, it.TAIL_ID)) == [(c, TAP_MEMBER) for c in comps]
+        (verify_pairs if lay.pairs else verify_one)(b0, nb, comp, lay)
+    assert gl.users_of(nb, (it.TAP_ID, it.TAIL_ID)) == [(c, p - 1) for c, x in zip(comps, lays) for p in sorted(x.tap_paths)]
 
 
 def verify_composite(b0, nb, comp, cap, lay=LAY):
@@ -412,29 +1016,45 @@ def verify_one(b0, nb, comp, lay):
     m = lay.model
     old, new = gl.table(b0, m.comp), gl.table(nb, comp)
     nf, nl = len(lay.filters), int(lay.listen)
-    key = gl.io(b0, old[1], 9)
-    assert key == m.key
+    key, fr = m.key, m.front
+    assert key == (gl.io(nb, new[1], 9) if fr else gl.io(b0, old[1], 9))
     assert [r[6] for r in new] == lay.types
     assert all(r[0] == r[5] == k for k, r in enumerate(new))
     hn, ho = gl.header(nb, comp)[1], gl.header(b0, m.comp)[1]
     assert hn[0] == ho[0] + nl and hn[1] == ho[1] and hn[2] == len(new), f"header {hn}"
+    assert [k for k, j in enumerate(lay.member_move) if j is None] == list(fr.drop if fr else ())
     for k, j in enumerate(lay.member_move):
+        if j is None:
+            continue
         a, b = old[k], new[j]
         assert [a[c] for c in range(20) if c not in (0, 2, 5, 8, 10, 12)] == \
             [b[c] for c in range(20) if c not in (0, 2, 5, 8, 10, 12)], f"member {k} changed"
-        assert gl.io(b0, a, 7) == gl.io(nb, b, 7) and gl.io(b0, a, 9) == gl.io(nb, b, 9), f"member {k}'s buffers"
+        assert (gl.io(nb, b, 7), gl.io(nb, b, 9)) == \
+            ((fr.rewire if fr else {}).get(k) or (gl.io(b0, a, 7), gl.io(b0, a, 9))), f"member {k}'s buffers"
+        if a[1]:
+            assert port_of(b0, a) == port_of(nb, b), f"member {k}'s enable"
         assert gl.init_list(b0, a) == gl.init_list(nb, b), f"member {k}'s init list"
     t = new[TAP_MEMBER]
     assert t[4] == 0 and t[1] == 0 and gl.io(nb, t, 7) == [] and gl.io(nb, t, 9) == key
     assert gl.init_list(nb, t) == [1, 0] and t[13:] == [it.DM_WORDS, 0, 0, 0, 0, 0, 0]
     extra = [it.DM_WORDS, 0, 0]
+    if fr:                                             # the front's member 1 is the gate's, on this model's buffers
+        a, b = gl.table(b0, fr.src.comp)[1], new[1]
+        cols = [c for c in range(20) if c not in (0, 2, 5, 8, 10, 12)]
+        assert [a[c] for c in cols] == [b[c] for c in cols] and gl.init_list(b0, a) == gl.init_list(nb, b)
+        assert gl.io(nb, b, 7) == m.io[0][3]
+        extra = [extra[i] + b[13 + i] - sum(old[k][13 + i] for k in fr.drop) for i in range(3)]
+        rd = [k for k in range(1, len(old)) if k not in fr.drop and k in fr.rewire]
+        assert rd and rd[0] == next(k for k in range(1, len(old)) if k not in fr.drop) and fr.rewire[rd[0]][0] == key, \
+            "the first stock member kept does not read the key buffer"
     if nl:                                             # ListenWrite: key in, nothing out, bus 11, root port 0
         r, tw = new[lay.lw_member], stereo_write_template(b0)
         assert r[6] == kl.LW_ID and gl.io(nb, r, 7) == key and gl.io(nb, r, 9) == [] and gl.init_list(nb, r) == [1, kl.LBUS]
-        assert r[1] == 3 and nb[r[2]] == 2 and nb[r[2] + 2] == 0 and nb[nb[r[2] + 1]: nb[r[2] + 1] + 2] == [2 * kl.PORT, 0]
+        assert port_of(nb, r) == 2 * lay.port and not any(x[1] and port_of(nb, x) >> 1 == lay.port for x in new if x is not r)
         assert r[3:5] == tw[3:5] and r[11] == tw[11] and r[13:] == tw[13:] == [1, 0, 0, 0, 0, 0, 0]
-        assert lay.lw_member == len(new) - 2 and new[-1][4] == 8, "ListenWrite is not right before the output"
-        extra = [extra[0] + 1, 0, 0]
+        assert lay.lw_member == (TAP_MEMBER + 1 + nf if fr else len(new) - 2) and new[-1][4] == 8, \
+            "ListenWrite is not right before the output (with a front: right after the key filters)"
+        extra = [extra[0] + 1] + extra[1:]
     if nf:
         tmpl = biquad_template(b0)
         for j in range(nf):
@@ -444,38 +1064,47 @@ def verify_one(b0, nb, comp, lay):
             assert gl.io(nb, r, 7) == gl.io(nb, r, 9) == key, "a key filter is not key buffer -> key buffer"
         extra = [extra[i] + nf * tmpl[13 + i] for i in range(3)]
     for k, x in enumerate(m.types):                    # every core still takes [audio, the key or its copy]
-        if x == CORE:
+        if x == m.core:
             assert gl.io(nb, new[lay.member_move[k]], 7) == m.io[k][2], "a core's inputs changed"
     assert sums(nb, comp) == [a + b for a, b in zip(sums(b0, m.comp), extra)]
 
 
 # ---------------------------------------------------------------- Entry 5, the model blob
+def added_paths(lay):
+    """The new members the model blob names: the taps, the filters, the twins."""
+    return lay.tap_paths + [p for ps in zip(*lay.filter_paths) for p in ps] + [p for p, _ in lay.twins]
+
+
 def key_blob(words, comp, lay=LAY):
     """The stock model's blob (Hard Gate Mono's, or Stereo's) on the new composite, with InputTap's entries and the
     Key input (and with the key filters: their tree / sub-list entries, init records and two float inputs writing
-    their pid 2; with Key Listen, an int input writing root port 0)."""
+    their pid 2; with Key Listen, an int input writing root port 0). Pairs: the Key input writes both taps, and a cut
+    knob every filter of its kind, as a stock stereo block's knob writes both cores."""
     SLOT_MOVE, m = lay.slot_move, lay.model
     x = mb.Blob.load(words)
     assert x.tree[0][:2] == [0, m.comp] and x.tree[0][3] == len(x.tree) - 1
-    assert sorted(t[0] for t in x.tree[1:]) == m.tree and all(t[1] == 0xffffffff and t[3] == 0 for t in x.tree[1:])
+    assert sorted(t[0] for t in x.tree[1:]) == m.tree and all(t[3] == 0 for t in x.tree[1:])
+    assert {t[0]: t[1] for t in x.tree[1:] if t[1] != 0xffffffff} == m.swaps, "the types this model's blob swaps in"
+    assert not lay.dropped & set(m.tree), "the blob names a member the new composite leaves out"
     x.tree[0][1] = comp
     for t in x.tree[1:]:
         t[0] = SLOT_MOVE.get(t[0], t[0])               # (paths before InputTap stay: the stereo sum, path 2)
-    x.tree.append([TAP_PATH, 0xffffffff, 0, 0])
-    for fl in lay.filters:
-        x.tree.append([fl[0], 0xffffffff, 0, 0])
+    added = added_paths(lay)
+    assert not {k + 1 for _, k in lay.twins} & set(m.swaps), "a twin of a member whose type the blob swaps"
+    x.tree += [[p, 0xffffffff, 0, 0] for p in added]
     x.tree[0][3] = len(x.tree) - 1
 
     def remap(ref):
         v = x.value(ref)
-        assert len(v) == 1
+        assert len(v) == 1 and v[0] not in lay.dropped
         return x.array([SLOT_MOVE.get(v[0], v[0])])
     pm = x.pm
     nodes, edges = gl.map_tables(pm)
     writers = [k for k, nd in enumerate(nodes) if nd[3] == WRITE_OP]
     readers = [k for k, nd in enumerate(nodes) if nd[3] == READ_OP]     # op 2: {1, path, ...}, the core's meter
-    assert len(readers) == 1 and x.value(pm[nodes[readers[0]][0] + 1]) == [m.meter], "the op 2 node does not read the core"
-    assert sorted(x.map_refs) == sorted([nodes[k][0] for k in writers] + [nodes[readers[0]][0] + 1]), \
+    assert [x.value(pm[nodes[k][0] + 1]) for k in readers] == [[p] for p in m.meters], \
+        "the op 2 node does not read the core"
+    assert sorted(x.map_refs) == sorted([nodes[k][0] for k in writers] + [nodes[k][0] + 1 for k in readers]), \
         "a map ref that is neither a writer's path nor the op 2 node's"
     for k in x.map_refs:
         pm[k] = remap(pm[k])
@@ -485,50 +1114,89 @@ def key_blob(words, comp, lay=LAY):
         s[0] = remap(s[0])
     ords = sorted(x.value(s[1])[0] for s in x.sub)
     assert ords == list(range(1, len(x.sub) + 1)), f"sub list ordinals {ords}"
-    x.sub.append([x.array([TAP_PATH]), x.array([len(x.sub) + 1])])
-    for fl in lay.filters:
-        x.sub.append([x.array([fl[0]]), x.array([len(x.sub) + 1])])
+    for p in added:
+        x.sub.append([x.array([p]), x.array([len(x.sub) + 1])])
     # the map: an int input on the Key slot -> a writer of InputTap's pid 1 (a member parameter, kind 1)
     assert gl.pmap_sizes(pm) == pm[12:18], "the map's sizes do not follow its tables"
     nA, nC, nD, nE = pm[18], pm[20], pm[21], pm[22]
     ct = [pm[pm[4] + 4 * k: pm[4] + 4 * k + 4] for k in range(nC)]
     dt = [pm[pm[6] + 4 * k: pm[6] + 4 * k + 4] for k in range(nD)]
     et = [pm[pm[8] + 4 * k: pm[8] + 4 * k + 4] for k in range(nE)]
-    assert sorted(r[2] for r in dt) == list(range(1, N_SRC_PAR + 1)), "slot map is not slots 1..5"
-    assert pm[23] == len(x.sub) - 1 - len(lay.filters) == len(m.tree), "map word 23 is not the gate's sub-list count"
+    assert sorted(r[2] for r in dt) == list(range(1, m.n_src + 1)), f"slot map is not slots 1..{m.n_src}"
+    assert pm[23] == len(x.sub) - len(added) == len(m.tree), "map word 23 is not the gate's sub-list count"
     wtp = next(nodes[k] for k in writers if pm[nodes[k][0] + 2] == 1)
-    data = len(pm)
-    pm += [x.array([TAP_PATH]), 1, 1]                 # writer data: {path [3], pid 1, a member parameter}
-    x.map_refs.append(data)
-    x.reloc_order.append(("m", data))
-    i, wi = len(nodes), len(nodes) + 1
-    nodes.append([nodes[0][0], 0, i, INT_INPUT_OP, 1, 2, 0, 0, 1, 0])   # (nam-lite build 3's Key input)
-    dt.append([i, len(et), KEY_SLOT, 0])
-    et.append([i, len(et), len(et), 0])
-    nodes.append([data, 0, wi] + list(wtp[3:]))
-    ct.append([i, wi, 0, 0])
+
+    # a twin has its stock member's knobs: a writer of its own next to each of that member's, on the same source node (an
+    # edge goes in after the source's last: the edges stay grouped by source, as in every stock blob)
+    twin_pins = []
+    for p, k in lay.twins:
+        src = [SLOT_MOVE.get(k + 1, k + 1)]
+        twin_pins += [[x.array([p]), r[1], x.value_array(x.value(r[2])), r[3]] for r in x.pins if x.value(r[0]) == src]
+        for wi in [i for i in writers if x.value(pm[nodes[i][0]]) == src]:
+            at, new = len(pm), len(nodes)
+            pm.extend([x.array([p])] + pm[nodes[wi][0] + 1: nodes[wi][0] + 3])
+            x.map_refs.append(at)
+            x.reloc_order.append(("m", at))
+            nodes.append([at, 0, new] + list(nodes[wi][3:]))
+            for e in [r for r in ct if r[1] == wi]:
+                ct.insert(1 + max(j for j, r in enumerate(ct) if r[0] == e[0]), [e[0], new] + e[2:])
+
+    def knob_to(paths, pid, slot, node):
+        """An input node (the words after its index) on a knob slot, and a writer of member parameter pid per path."""
+        at = []
+        for p in paths:
+            at.append(len(pm))
+            pm.extend([x.array([p]), pid, 1])          # writer data: {path, pid, a member parameter}
+            x.map_refs.append(at[-1])
+            x.reloc_order.append(("m", at[-1]))
+        i = len(nodes)
+        nodes.append([node[0], 0, i] + list(node[1:]))
+        dt.append([i, len(et), slot, 0])
+        et.append([i, len(et), len(et), 0])
+        for a in at:
+            wi = len(nodes)
+            nodes.append([a, 0, wi] + list(wtp[3:]))
+            ct.append([i, wi, 0, 0])
+        return i
+
+    def port_data(port):
+        """A writer's data for a root port: {root, port, 0}, the port of the whole block (kind 0)."""
+        at = len(pm)
+        pm.extend([x.array([0]), port, 0])
+        x.map_refs.append(at)
+        x.reloc_order.append(("m", at))
+        return at
+
+    def off_to(i, tests, join, port):
+        """The donor's way out at Off: input node i -> its comparisons -> join -> a writer of the root port."""
+        data = [len(pm) + k for k in range(len(tests))]
+        pm.extend(F(v) for _, v in tests)
+        none = len(pm)                                 # (a node without data points at the next one's, as in the donor)
+        at, k = port_data(port), len(nodes)
+        for n, (op, _) in enumerate(tests):
+            nodes.append([data[n], 0, k + n, op] + CMP_NODE)
+        ct.extend([i, k + n, 0, 0] for n in range(len(tests)))
+        j = k + len(tests)
+        nodes.append([none, 0, j, join] + JOIN_NODE)
+        ct.extend([k + n, j, 0, n] for n in range(len(tests)))
+        nodes.append([at, 0, j + 1] + PORT_NODE)
+        ct.append([j, j + 1, 0, 0])
+    knob_to(lay.tap_paths, 1, lay.key_slot, [nodes[0][0], INT_INPUT_OP, 1, 2, 0, 0, 1, 0])   # (nam-lite build 3's Key input)
     if lay.filters:                                    # GK11's knob map: a float input per filter -> its pid 2
         fin = next(nd for nd in nodes if nd[3] == FLOAT_INPUT_OP)
-        for path, typ, hz, knob, *_ in lay.filters:
-            data = len(pm)
-            pm += [x.array([path]), 2, 1]              # writer data: {path, pid 2, a member parameter} (the EQ's)
-            x.map_refs.append(data)
-            x.reloc_order.append(("m", data))
-            i, wi = len(nodes), len(nodes) + 1
-            nodes.append([fin[0], 0, i] + list(fin[3:]))
-            dt.append([i, len(et), knob, 0])
-            et.append([i, len(et), len(et), 0])
-            nodes.append([data, 0, wi] + list(wtp[3:]))
-            ct.append([i, wi, 0, 0])
+        for j, (paths, (_, typ, hz, knob, *_)) in enumerate(zip(lay.filter_paths, lay.filters)):
+            i = knob_to(paths, 2, knob, [fin[0]] + list(fin[3:]))    # (pid 2: the frequency, as the EQ's)
+            if lay.cut_ports:
+                off_to(i, *CUT_ON[j], lay.cut_ports[j])
     if lay.listen:                                     # GK30's Listen map: an int input on slot 9 -> root port 0
         root_ref = x.array([0])
         data = len(pm)
-        pm += [root_ref, kl.PORT, 0]                   # writer data: {root, port 0, 0} (as GK3's Key writer)
+        pm += [root_ref, lay.port, 0]                  # writer data: {root, port 0, 0} (as GK3's Key writer)
         x.map_refs.append(data)
         x.reloc_order.append(("m", data))
         i, wi = len(nodes), len(nodes) + 1
         nodes.append([nodes[0][0], 0, i, INT_INPUT_OP, 1, 2, 0, 0, 1, 0])
-        dt.append([i, len(et), kl.SLOT, 0])
+        dt.append([i, len(et), lay.listen_slot, 0])
         et.append([i, len(et), len(et), 0])
         nodes.append([data, 0, wi, WRITE_OP, 0, 3, 3, 3, 0, 0])
         ct.append([i, wi, 0, 0])
@@ -544,15 +1212,18 @@ def key_blob(words, comp, lay=LAY):
     gl.member_table(pm, len(x.sub))
     pm[12:18] = gl.pmap_sizes(pm)
     root = x.array([0])
-    pins = [[root, KEY_SLOT, x.value_array([0]), 1], [x.array([TAP_PATH]), 1, x.value_array([0]), 1]]
-    for path, typ, hz, knob, *_ in lay.filters:        # (Key = Self, InputTap pid 1 = 0) the filters' pids, Off
-        p = x.array([path])
-        pins += [[p, 1, x.value_array([typ]), 1], [p, 2, x.value_array([F(hz)]), 1],
-                 [p, 3, x.value_array([0]), 1], [p, 4, x.value_array([F(Q)]), 1]]
+    pins = [[root, lay.key_slot, x.value_array([0]), 1]]
+    pins += [[x.array([p]), 1, x.value_array([0]), 1] for p in lay.tap_paths]
+    for paths, (_, typ, hz, knob, *_) in zip(lay.filter_paths, lay.filters):     # (Key = Self, the taps' pid 1 = 0) the
+        for p in map(lambda q: x.array([q]), paths):                             # filters' pids, Off
+            pins += [[p, 1, x.value_array([typ]), 1], [p, 2, x.value_array([F(hz)]), 1],
+                     [p, 3, x.value_array([0]), 1], [p, 4, x.value_array([F(Q)]), 1]]
     for path, typ, hz, knob, *_ in lay.filters:        # the knobs' root defaults
         pins.append([root, knob, x.value_array([F(hz)]), 1])
     if lay.listen:                                     # Key Listen = Off, root port 0 = 0 (GK30's defaults)
-        pins += [[root, kl.SLOT, x.value_array([0]), 1], [root, kl.PORT, x.value_array([0]), 2]]
+        pins += [[root, lay.listen_slot, x.value_array([0]), 1], [root, lay.port, x.value_array([0]), 2]]
+    pins += [[root, port, x.value_array([0]), 2] for port in lay.cut_ports]      # (the cuts start at Off)
+    pins += twin_pins
     for r in pins:
         x.reloc_order.append(("p", len(x.pins)))
         x.pins.append(r)
@@ -572,49 +1243,89 @@ def writers_of(x):
     return out
 
 
+def added_writers(lay, stock=()):
+    """The writers key_blob adds, as writers_of gives them: the twins' (as their stock members' in the stock model's writers,
+    stock), the Key's (one per tap), the cuts', Key Listen's."""
+    out = [([p],) + w[1:] for p, k in lay.twins for w in stock if w[0] == [k + 1]]
+    out += [([p], 1, 1, [INT_INPUT_OP], [lay.key_slot]) for p in lay.tap_paths]
+    for j, (ps, fl) in enumerate(zip(lay.filter_paths, lay.filters)):
+        out += [([p], 2, 1, [FLOAT_INPUT_OP], [fl[3]]) for p in ps]
+        if lay.cut_ports:
+            out.append(([0], lay.cut_ports[j], 0, [CUT_ON[j][1]], []))
+    return out + [([0], lay.port, 0, [INT_INPUT_OP], [lay.listen_slot])] * int(lay.listen)
+
+
+def verify_cut_off(x, lay):
+    """Each cut's port hangs on its own knob through the donor's nodes, and the map's edges stay grouped by their source,
+    in order, as in all 862 stock blobs."""
+    pm = x.pm
+    nodes, edges = gl.map_tables(pm)
+    slot = {r[0]: r[2] for r in (pm[pm[6] + 4 * k: pm[6] + 4 * k + 4] for k in range(pm[21]))}
+    assert [e[0] for e in edges] == sorted(e[0] for e in edges) and [n[2] for n in nodes] == list(range(len(nodes)))
+    for port, (tests, join), fl in zip(lay.cut_ports, CUT_ON, lay.filters):
+        (w,) = [k for k, nd in enumerate(nodes) if nd[3] == WRITE_OP and pm[nd[0] + 1: nd[0] + 3] == [port, 0]
+                and x.value(pm[nd[0]]) == [0]]
+        (jn,) = [e[0] for e in edges if e[1] == w]
+        src = sorted((e[3], e[0]) for e in edges if e[1] == jn)
+        assert nodes[w][3:] == PORT_NODE and nodes[jn][3:] == [join] + JOIN_NODE and [a for a, _ in src] == list(range(len(tests)))
+        assert [(nodes[s][3:], pm[nodes[s][0]]) for _, s in src] == [([op] + CMP_NODE, F(v)) for op, v in tests]
+        assert all([slot.get(e[0]) for e in edges if e[1] == s] == [fl[3]] for _, s in src), "not the cut's knob"
+
+
 def verify_key_blob(old_words, new_words, nb0, comp, lay=LAY):
-    SLOT_MOVE, nf, m = lay.slot_move, len(lay.filters), lay.model
+    SLOT_MOVE, m = lay.slot_move, lay.model
+    added = added_paths(lay)
     old, new = mb.Blob.load(old_words), mb.Blob.load(new_words)
     assert new.dump() == new_words, "the new blob does not round-trip"
     assert not mb.stock_rules(new), f"the blob breaks the stock array rules: {mb.stock_rules(new)}"
     types = [r[6] for r in gl.table(nb0, comp)]
     assert types == lay.types
     assert new.tree[0][1] == comp and sorted(t[0] for t in new.tree[1:]) == \
-        sorted([TAP_PATH] + [SLOT_MOVE.get(p, p) for p in m.tree] + [fl[0] for fl in lay.filters])
+        sorted([SLOT_MOVE.get(p, p) for p in m.tree] + added)
+    assert {t[0]: t[1] for t in new.tree[1:] if t[1] != 0xffffffff} == {SLOT_MOVE.get(p, p): y for p, y in m.swaps.items()}
     wo, wn = writers_of(old), writers_of(new)
     nl = int(lay.listen)
-    assert len(wn) == len(wo) + 1 + nf + nl
     for (po, pid, kd, so, sl), (pn, qid, kn, sn, sm) in zip(wo, wn):
         assert (pid, kd, so, sl) == (qid, kn, sn, sm) and pn == [SLOT_MOVE.get(po[0], po[0])]
         if po != [0]:
             assert types[pn[0] - 1] == m.types[po[0] - 1], f"writer {po} -> {pn} now hits another type"
-    assert wn[len(wo)] == ([TAP_PATH], 1, 1, [INT_INPUT_OP], [KEY_SLOT]) and types[TAP_PATH - 1] == it.TAP_ID
-    for w, (path, typ, hz, knob, *_) in zip(wn[len(wo) + 1:], lay.filters):
-        assert w == ([path], 2, 1, [FLOAT_INPUT_OP], [knob]) and types[path - 1] == BIQUAD, w
+    assert wn[len(wo):] == added_writers(lay, wo), wn[len(wo):]
+    src = [e[0] for e in gl.map_tables(new.pm)[1]]
+    assert src == sorted(src), "the map's edges are not grouped by their source"
+    for p, k in lay.twins:                             # a twin and its stock member: the same type
+        assert types[p - 1] == m.types[k] == BIQUAD
+    assert [types[p - 1] for p in lay.tap_paths] == [it.TAP_ID, it.TAIL_ID][:len(lay.tap_paths)]
+    assert all(types[p - 1] == BIQUAD for ps in lay.filter_paths for p in ps)
     if nl:
-        assert wn[-1] == ([0], kl.PORT, 0, [INT_INPUT_OP], [kl.SLOT]), wn[-1]
+        assert not any(p == [0] and pid == lay.port and kd == 0 for p, pid, kd, _, _ in wo), "Key Listen's port is taken"
+    if lay.cut_ports:
+        assert not any(p == [0] and pid in lay.cut_ports and kd == 0 for p, pid, kd, _, _ in wo), "a cut's port is taken"
+        verify_cut_off(new, lay)
     v = new.value
     pins_o = [(old.value(r[0]), r[1], old.value(r[2]), r[3]) for r in old.pins]
     pins_n = [(v(r[0]), r[1], v(r[2]), r[3]) for r in new.pins]
     assert pins_n[:len(pins_o)] == [([SLOT_MOVE.get(p[0], p[0])], pid, val, k) for p, pid, val, k in pins_o]
-    want = [([0], KEY_SLOT, [0], 1), ([TAP_PATH], 1, [0], 1)]
-    for path, typ, hz, knob, *_ in lay.filters:
-        want += [([path], 1, [typ], 1), ([path], 2, [F(hz)], 1), ([path], 3, [0], 1), ([path], 4, [F(Q)], 1)]
+    want = [([0], lay.key_slot, [0], 1)] + [([p], 1, [0], 1) for p in lay.tap_paths]
+    for paths, (_, typ, hz, knob, *_) in zip(lay.filter_paths, lay.filters):
+        for p in paths:
+            want += [([p], 1, [typ], 1), ([p], 2, [F(hz)], 1), ([p], 3, [0], 1), ([p], 4, [F(Q)], 1)]
     want += [([0], knob, [F(hz)], 1) for path, typ, hz, knob, *_ in lay.filters]
     if nl:
-        want += [([0], kl.SLOT, [0], 1), ([0], kl.PORT, [0], 2)]
+        want += [([0], lay.listen_slot, [0], 1), ([0], lay.port, [0], 2)]
+    want += [([0], port, [0], 2) for port in lay.cut_ports]
+    want += [([p],) + r[1:] for p, k in lay.twins for r in pins_o if r[0] == [k + 1]]
     assert pins_n[len(pins_o):] == want
     ns0 = len(old.sub)
     assert [(v(a), v(b)) for a, b in new.sub] == \
         [([SLOT_MOVE.get(old.value(a)[0], old.value(a)[0])], old.value(b)) for a, b in old.sub] + \
-        [([TAP_PATH], [ns0 + 1])] + [([fl[0]], [ns0 + 2 + j]) for j, fl in enumerate(lay.filters)]
+        [([p], [ns0 + 1 + j]) for j, p in enumerate(added)]
     rd = [(v(new.pm[nd[0] + 1])) for nd in gl.map_tables(new.pm)[0] if nd[3] == READ_OP]
-    assert rd == [[SLOT_MOVE[m.meter]]], "the op 2 node (gain-reduction meter) does not read the core"
+    assert rd == [[SLOT_MOVE.get(p, p)] for p in m.meters], "the op 2 node (gain-reduction meter) does not read the core"
     pm = new.pm
     D = [pm[pm[6] + 4 * k: pm[6] + 4 * k + 4] for k in range(pm[21])]
     assert sorted(r[2] for r in D) == list(range(1, lay.n_par + 1)), "slot map"
     ns = len(new.sub)
-    assert pm[23] == ns == len(m.tree) + 1 + nf and pm[10] == pm[8] + 4 * pm[22] and len(pm) == pm[10] + 8 * ns \
+    assert pm[23] == ns == len(m.tree) + len(added) and pm[10] == pm[8] + 4 * pm[22] and len(pm) == pm[10] + 8 * ns \
         and not any(pm[pm[10]:]), "the member table is not an empty table of 8 x word 23 after the E table"
 
 
@@ -651,6 +1362,9 @@ def apply_e5(data, e5, src_blobs, lays=LAYS):
     w = gl.e2_words(e5)
     b0 = gl.blob(w, 0)
     check_unused_types(data, lays[0].listen)
+    if any(lay.cut_ports for lay in lays):
+        db = pa.parse_entry3_full(pa.get_entry_swapped(data, 4))
+        verify_donor_off(gl.blob(w, pa.find_model(db, EQ_DONOR)['blob_index']))
     assert len({lay.listen for lay in lays}) == 1 and len({lay.model.name for lay in lays}) == len(lays)
     nb0, comps = add_composites(b0, lays)
     verify_composites(b0, nb0, comps, BLOB0_CAP, lays)
@@ -672,18 +1386,32 @@ def apply_e5(data, e5, src_blobs, lays=LAYS):
 
 
 # ---------------------------------------------------------------- Entry 4 (the model database)
+def add_model_with_room(room):
+    """stage_model's Floor copy of patch_amp.add_model_entry3, with `room` bytes free after the strings, before the
+    model table: Key Listen Output adds two strings there later. The table sits on a 512-byte edge, so a build whose
+    strings had that room already comes out the same."""
+    import inspect
+    from stage_model import N_MODELS
+    src = inspect.getsource(pa.add_model_entry3).replace("864", str(N_MODELS))
+    a = "_align(new_str_off + len(section), 0x200)"
+    assert src.count(a) == 1
+    ns = {}
+    exec(compile(src.replace(a, f"_align(new_str_off + len(section) + {room}, 0x200)"), "<add_model_entry3 + room>", "exec"),
+         pa.__dict__, ns)
+    return ns["add_model_entry3"]
+
+
 def apply_e4(e4, blob_index, lay=LAY):
-    from stage_model import _floor_copy
-    add_model_entry3 = _floor_copy(pa.add_model_entry3)
+    add_model_entry3 = add_model_with_room(klo.STR_ROOM if lay.out else 0)
     db = pa.parse_entry3_full(e4)
     S = db['strings']
-    mod = lay.model
+    mod, ns = lay.model, lay.model.n_src
     m = pa.find_model(db, mod.src)
     assert m['name'] == mod.src and not any(x['name'] == mod.name for x in db['models'])
     d = m['words']
-    assert (d[6], d[7]) == (N_SRC_PAR, N_SRC_PAR) and [p['slot'] for p in m['params']] == list(range(1, N_SRC_PAR + 1))
-    states = [struct.unpack_from('<5I', e4, d[10] + 20 * k) for k in range(N_SRC_PAR)]
-    assert len({s[1] for s in states}) == 1 and [s[4] for s in states] == list(range(N_SRC_PAR))
+    assert (d[6], d[7]) == (ns, ns) and [p['slot'] for p in m['params']] == list(range(1, ns + 1))
+    states = [struct.unpack_from('<5I', e4, d[10] + 20 * k) for k in range(ns)]
+    assert len({s[1] for s in states}) == 1 and [s[4] for s in states] == list(range(ns))
     assert "KeyState" in S and "displayType" in S and "list" in S
     params = []
     for p in m['params']:
@@ -692,8 +1420,8 @@ def apply_e4(e4, blob_index, lay=LAY):
                 (struct.unpack_from('<3I', e4, raw[1] + 12 * k) for k in range(raw[0]))]
         st = next(S[s[2]] for s in states if S[s[2]] == p['name'] + 'State')
         params.append({'name': p['name'], 'type': p['type'], 'raw': raw, 'meta': meta, 'state': st})
-    key_meta = [("displayType", 7, "list")] + [(str(k), 7, s) for k, s in enumerate(it.KEYS)]
-    params.append({'name': KEY_NAME, 'type': 2, 'raw': [0, 0, 0, 2, KEY_SLOT, 0, it.N_IDX - 1, 0],
+    key_meta = [("displayType", 7, "list")] + [(str(k), 7, s) for k, s in enumerate(lay.tap.KEYS)]
+    params.append({'name': KEY_NAME, 'type': 2, 'raw': [0, 0, 0, 2, lay.key_slot, 0, lay.tap.N_IDX - 1, 0],
                    'meta': key_meta, 'state': 'KeyState'})
     if lay.filters:
         dn = {p['name']: p for p in pa.find_model(db, EQ_DONOR)['params']}
@@ -705,7 +1433,7 @@ def apply_e4(e4, blob_index, lay=LAY):
         raw[4] = knob
         params.append({'name': name, 'type': d['type'], 'raw': raw, 'meta': meta, 'state': name + 'State'})
     if lay.listen:
-        params.append(kl.param())
+        params.append(kl.param(lay.listen_slot))
     new, model_id, groups = add_model_entry3(e4, m, mod.name, mod.display, blob_index, params)
     # states as the gate's (its own word 1, one per map input in E-table order), the Key's after them
     db2 = pa.parse_entry3_full(new)
@@ -713,9 +1441,9 @@ def apply_e4(e4, blob_index, lay=LAY):
     nm = pa.find_model(db2, mod.name)
     e = bytearray(new)
     st_new = b"".join(struct.pack('<5I', *s) for s in states) + \
-        struct.pack('<5I', 0, states[0][1], S2.index("KeyState"), 2, N_SRC_PAR)
+        struct.pack('<5I', 0, states[0][1], S2.index("KeyState"), 2, ns)
     for j, fl in enumerate(lay.filters):              # (map inputs in E-table order: the gate's, Key, the filters)
-        st_new += struct.pack('<5I', 0, states[0][1], S2.index(fl[4] + "State"), 3, N_SRC_PAR + 1 + j)
+        st_new += struct.pack('<5I', 0, states[0][1], S2.index(fl[4] + "State"), 3, ns + 1 + j)
     if lay.listen:                                    # then Key Listen (an int list, as Key)
         st_new += struct.pack('<5I', 0, states[0][1], S2.index(kl.NAME + "State"), 2, lay.n_par - 1)
     assert nm['words'][6] == lay.n_par
@@ -733,37 +1461,37 @@ def verify_e4(old, new, blob_index, lay=LAY):
     for ma, mbb in zip(a['models'], b['models']):
         assert noff(ma['params']) == noff(mbb['params']), ma['name']
     assert b['strings'][:len(a['strings'])] == a['strings']
-    mod = lay.model
+    mod, ns = lay.model, lay.model.n_src
     g, k = pa.find_model(b, mod.src), pa.find_model(b, mod.name)
     assert k['name'] == mod.name and k['blob_index'] == blob_index and len(b['models']) == len(a['models']) + 1
     assert [p['name'] for p in k['params']] == [p['name'] for p in g['params']] + [KEY_NAME] + \
         [fl[4] for fl in lay.filters] + [kl.NAME] * int(lay.listen)
     if lay.listen:
         q = k['params'][-1]
-        assert q['slot'] == kl.SLOT and q['type'] == 2 and q['meta'] == {
+        assert q['slot'] == lay.listen_slot and q['type'] == 2 and q['meta'] == {
             'displayName': kl.DISPLAY, 'displayNameShort': kl.SHORT, 'displayType': 'list', '0': 'Off', '1': 'On'}
         assert struct.unpack('<3I', struct.pack('<3f', q['min'], q['max'], q['default'])) == (0, 1, 0)
     for p, q in zip(g['params'], k['params']):
         assert {x: p[x] for x in p if x != 'off'} == {x: q[x] for x in q if x != 'off'}, p['name']
     dn = {p['name']: p for p in pa.find_model(b, EQ_DONOR)['params']}
-    for q, (path, typ, hz, knob, name, src) in zip(k['params'][N_SRC_PAR + 1:], lay.filters):
+    for q, (path, typ, hz, knob, name, src) in zip(k['params'][ns + 1:], lay.filters):
         d = dn[src]
         assert q['slot'] == knob and (q['type'], q['min'], q['max'], q['default']) == \
             (d['type'], d['min'], d['max'], d['default']), name
         assert q['meta'] == d['meta'], q['meta']
         assert struct.unpack('<f', struct.pack('<f', hz))[0] == d['default']
-    kp = k['params'][N_SRC_PAR]
-    assert kp['slot'] == KEY_SLOT and kp['type'] == 2 and kp['meta'] == \
-        {'displayType': 'list', **{str(j): s for j, s in enumerate(it.KEYS)}}
-    assert struct.unpack('<3I', struct.pack('<3f', kp['min'], kp['max'], kp['default'])) == (0, it.N_IDX - 1, 0)
+    kp = k['params'][ns]
+    assert kp['slot'] == lay.key_slot and kp['type'] == 2 and kp['meta'] == \
+        {'displayType': 'list', **{str(j): s for j, s in enumerate(lay.tap.KEYS)}}
+    assert struct.unpack('<3I', struct.pack('<3f', kp['min'], kp['max'], kp['default'])) == (0, lay.tap.N_IDX - 1, 0)
     S = b['strings']
     gw, kw = g['words'], k['words']
     meta = lambda e, dd: [(S[x], t, S[v] if t == 7 else v) for x, t, v in
                           (struct.unpack_from('<3I', e, dd[1] + 12 * j) for j in range(dd[0]))]
     assert meta(new, kw) == [(x, t, mod.display if x == 'displayName' else v) for x, t, v in meta(new, gw)]
     st = lambda dd: [struct.unpack_from('<5I', new, dd[10] + 20 * j) for j in range(dd[6])]
-    assert st(kw)[:N_SRC_PAR] == st(gw) and st(kw)[N_SRC_PAR] == (0, st(gw)[0][1], S.index("KeyState"), 2, N_SRC_PAR)
-    assert st(kw)[N_SRC_PAR + 1:] == [(0, st(gw)[0][1], S.index(fl[4] + "State"), 3, N_SRC_PAR + 1 + j)
+    assert st(kw)[:ns] == st(gw) and st(kw)[ns] == (0, st(gw)[0][1], S.index("KeyState"), 2, ns)
+    assert st(kw)[ns + 1:] == [(0, st(gw)[0][1], S.index(fl[4] + "State"), 3, ns + 1 + j)
                                       for j, fl in enumerate(lay.filters)] + \
         ([(0, st(gw)[0][1], S.index(kl.NAME + "State"), 2, lay.n_par - 1)] if lay.listen else [])
     return k
@@ -775,22 +1503,57 @@ def item_name(mod):
     return mod.picker if KEY_TITLE else mod.display
 
 
+def folders(lays=LAYS):
+    """[(browser category, its layouts)], in the order the categories first come. Each category's 4th folder, free in
+    stock, gets FOLDER's name."""
+    cats = list(dict.fromkeys(x.model.cat for x in lays))
+    return [(c, [x for x in lays if x.model.cat == c]) for c in cats]
+
+
+def extra_table_bytes(lays=LAYS):
+    """The room the models after the first six (src_pid) take in the tables (Table 1 12, Table 2 44, item 48 bytes each,
+    less the Table 1 row of the stock model whose id each takes): with them the tables need NAM_TABLES_SDRAM=1."""
+    return sum(104 - 12 * (x.model.pid in RECLAIM) for x in lays if x.model.src_pid)
+
+
+def names_in(im, smain, mod):
+    """(item name, short name, title) of a model in this image. With real-gear names (NAM_NAMES) the stock model's menu
+    item has another name than stock ("Mu-Tron III" for Mutant Filter): then ours follow it."""
+    item, short, title = item_name(mod), mod.short, mod.title
+    if mod.src_pid is None:
+        return item, short, title
+    idx, stock = 4 * mod.cat + mod.folder, mod.title[:-len(" Key")]
+    lp, lc = im.u32(smain.BLIST_PTR_TAB + 4 * idx), im.u32(smain.BLIST_CNT_TAB + 4 * idx)
+    (it_,) = [x for x in (im.rd(lp + 48 * k, 48) for k in range(lc)) if struct.unpack_from('<H', x, 12)[0] == mod.src_pid]
+    real = it_[14:40].split(b'\0')[0].decode('latin1').split(" (")[0]      # (less NAM_COST_LABELS' " (3%)")
+    if real == stock:
+        return item, short, title
+    assert item.startswith(stock)
+    short = real + " Key" + (" St" if mod.folder and len(real) <= 9 else "")
+    if len(short) > 16:                                # (16 characters under the block: "Xotic SP Key" for Xotic SP Comp)
+        short = real.removesuffix(" Comp") + " Key" + " St" * mod.folder
+    assert len(short) <= 16 and len(real + item[len(stock):]) <= 25, f"'{real}' leaves no room for Key"
+    return real + item[len(stock):], short, real + " Key"
+
+
 def gone_ids(lays=LAYS):
-    """The preset ids of the stock models a build with these layouts gives up: with Key Listen LISTEN_GONE's."""
-    return list(LISTEN_GONE) if any(lay.listen for lay in lays) else []
+    """The preset ids whose stock Legacy models a build with these layouts gives up: RECLAIM's that the layouts take, and
+    with Key Listen LISTEN_GONE's (their DSP code holds ListenOut)."""
+    pids = [lay.model.pid for lay in lays if lay.model.pid in RECLAIM]
+    return pids + [p for p in LISTEN_GONE if p not in pids and any(lay.listen for lay in lays)]
 
 
 def reclaimed(im, smain, db, rows, lays=LAYS):
-    """gone_ids(), each checked: stock 3.80.0's Table 1 gives it to the model
-    LISTEN_GONE names, and only a Legacy folder shows that model. Their items leave those browser lists, in place (the
+    """The preset ids of RECLAIM that these layouts give up (gone_ids), each checked: stock 3.80.0's Table 1 gives it to the model
+    RECLAIM names, and only a Legacy folder shows that model. Their items leave those browser lists, in place (the
     list keeps its address: no room is needed), before stage_main.tables() copies any list."""
     use = gone_ids(lays)
     if not use:
         return []
     nis = set()
     for pid in use:
-        ni = pa.find_model(db, LISTEN_GONE[pid])['words'][2]
-        assert [r[0] for r in rows if r[1] == pid] == [ni], f"preset id {pid} is not {LISTEN_GONE[pid]}'s"
+        ni = pa.find_model(db, RECLAIM[pid])['words'][2]
+        assert [r[0] for r in rows if r[1] == pid] == [ni], f"preset id {pid} is not {RECLAIM[pid]}'s"
         nis.add(ni)
     found = set()
     for idx in range(pa.E0_BLIST_SLOTS):
@@ -800,28 +1563,29 @@ def reclaimed(im, smain, db, rows, lays=LAYS):
         if len(keep) == len(items):
             continue
         name = im.rd(smain.SUBCAT_NAMES + 104 * (idx // 4) + 26 * (idx % 4), 26).split(b'\0')[0]
-        assert name == b"Legacy" and keep, f"list ({idx // 4},{idx % 4}) {name} shows a model of LISTEN_GONE"
+        assert name == b"Legacy" and keep, f"list ({idx // 4},{idx % 4}) {name} shows a model of RECLAIM"
         found |= {struct.unpack_from('<I', x, 4)[0] for x in items if x not in keep}
         im.wr(lp, b"".join(keep).ljust(48 * lc, b'\0'))
         im.wr(smain.BLIST_CNT_TAB + 4 * idx, struct.pack('<I', len(keep)))
-    assert found == nis, "a model of LISTEN_GONE is in no Legacy folder"
+    assert found == nis, "a model of RECLAIM is in no Legacy folder"
     return use
 
 
 def e0_rows(im, smain, db, free, taken, lays=LAYS):
-    """The Sidechain/Key models' Table 1 and Table 2 rows (in layout order) and the new folder holding their items:
-    (t1 rows, t2 rows, (list index, count, items), (category, folder index, name bytes), log). Each row and item
+    """The Sidechain/Key models' Table 1 and Table 2 rows (in layout order) and the new folders holding their items, one
+    per category: (t1 rows, t2 rows, [(list index, count, items)], [(category, folder index, name bytes)], log). Each row and item
     is a copy of its stock model's (Table 2's keeps the stereo bit, word 20 bit 16). Called by stage_main.tables()
     when NAM_SIDECHAIN=1."""
     tab1 = im.u32(smain.TAB1_BASE_PTRS[0])
     rows = [struct.unpack('<IHHI', im.rd(tab1 + 12 * i, 12)) for i in range(823)]
     tab2 = im.u32(smain.TAB2_BASE_PTR)
-    cat, fname = FOLDER
-    t1, t2, items, log = b"", b"", b"", []
+    fname = FOLDER[1]
+    t1, t2, items, log = b"", b"", {}, []
     pids = [lay.model.pid for lay in lays]
     assert len(set(pids)) == len(pids)
     for lay in lays:
         mod = lay.model
+        cat, (iname, short, _) = mod.cat, names_in(im, smain, mod)
         g_ni = pa.find_model(db, mod.src)['words'][2]
         k = pa.find_model(db, mod.name)
         assert k['name'] == mod.name, "run stage_sidechain first"
@@ -833,9 +1597,9 @@ def e0_rows(im, smain, db, free, taken, lays=LAYS):
         assert g1[3] == mod.src_cost, f"{mod.src}'s DSP cost is {g1[3]}"
         t1 += struct.pack('<IHHI', ni, pid, 0, lay.cost)
         (row,) = [bytearray(im.rd(tab2 + 44 * i, 44)) for i in range(823) if im.u32(tab2 + 44 * i) == g_ni]
-        assert struct.unpack_from('<3I', row, 24) == (N_SRC_PAR,) * 3
+        assert struct.unpack_from('<3I', row, 24) == (mod.n_src,) * 3
         struct.pack_into('<I', row, 0, ni)
-        row[4:20] = mod.short.encode('latin1')[:16].ljust(16, b'\0')
+        row[4:20] = short.encode('latin1')[:16].ljust(16, b'\0')
         struct.pack_into('<3I', row, 24, n_par, n_par, n_par)
         t2 += bytes(row)
         idx = 4 * cat + mod.folder                     # the stock model's folder: its browser item
@@ -844,17 +1608,21 @@ def e0_rows(im, smain, db, free, taken, lays=LAYS):
         bt, _, ci, u12 = struct.unpack_from('<IIiH', item, 0)
         assert ci == -1 and u12 == g1[1] and struct.unpack_from('<2I', item, 40) == (1, 0)
         struct.pack_into('<IIiH', item, 0, bt, ni, ci, pid)
-        item[14:40] = item_name(mod).encode('latin1')[:25].ljust(26, b'\0')
-        items += bytes(item)
+        item[14:40] = iname.encode('latin1')[:25].ljust(26, b'\0')
+        items[cat] = items.get(cat, b"") + bytes(item)
         log.append(f"sidechain: Table 1 row: {mod.display} preset id {pid}, DSP cost {lay.cost} ({mod.src} "
-                   f"{mod.src_cost}); Table 2 row ({n_par} parameters) '{mod.short}', word 20 {struct.unpack_from('<I', row, 20)[0]:#x}")
-    nsub = im.u32(smain.SUBCAT_CNT + 4 * cat)
-    assert nsub == 3 and not im.u32(smain.BLIST_PTR_TAB + 4 * (4 * cat + nsub)), "Dynamics' 4th folder is taken"
-    assert not any(im.rd(smain.SUBCAT_NAMES + 104 * cat + 26 * nsub, 26))
+                   f"{mod.src_cost}); Table 2 row ({n_par} parameters) '{short}', word 20 {struct.unpack_from('<I', row, 20)[0]:#x}")
     fb = fname.encode('latin1')[:25].ljust(26, b'\0')
-    n = len(lays)
-    log[-1] += f"; new folder '{fname}' = subcategory {nsub} of category {cat}, {n} item{'s' if n > 1 else ''}"
-    return t1, t2, (4 * cat + nsub, n, items), (cat, nsub, fb), log
+    lists, subs = [], []
+    for cat, own in folders(lays):
+        nsub = im.u32(smain.SUBCAT_CNT + 4 * cat)
+        assert nsub == 3 and not im.u32(smain.BLIST_PTR_TAB + 4 * (4 * cat + nsub)), f"category {cat}'s 4th folder is taken"
+        assert not any(im.rd(smain.SUBCAT_NAMES + 104 * cat + 26 * nsub, 26))
+        n = len(own)
+        log[-1] += f"; new folder '{fname}' = subcategory {nsub} of category {cat}, {n} item{'s' if n > 1 else ''}"
+        lists.append((4 * cat + nsub, n, items[cat]))
+        subs.append((cat, nsub, fb))
+    return t1, t2, lists, subs, log
 
 
 def check_e0(im, smain, nis, lays=LAYS):
@@ -862,7 +1630,7 @@ def check_e0(im, smain, nis, lays=LAYS):
     indexes (or one, for one layout)."""
     nis = [nis] if isinstance(nis, int) else list(nis)
     assert len(nis) == len(lays)
-    cat, fname = FOLDER
+    fname = FOLDER[1]
     tab1 = im.u32(smain.TAB1_BASE_PTRS[0])
     n1 = smain.pa._decode_thumb_movw(im.rd(smain.TAB1_CNT_INSN, 4))[1]
     rows = [struct.unpack('<IHHI', im.rd(tab1 + 12 * i, 12)) for i in range(n1)]
@@ -874,15 +1642,23 @@ def check_e0(im, smain, nis, lays=LAYS):
         assert [r for r in rows if r[0] == ni] == [(ni, pid, 0, lay.cost)] and [r[1] for r in rows].count(pid) == 1
         assert t2.count(ni) == 1
         row = im.rd(tab2 + 44 * t2.index(ni), 44)
-        assert row[4:20].split(b'\0')[0] == lay.model.short.encode()
-    assert im.u32(smain.SUBCAT_CNT + 4 * cat) == 4
-    assert im.rd(smain.SUBCAT_NAMES + 104 * cat + 26 * 3, 26).split(b'\0')[0] == fname.encode()
-    lp, lc = im.u32(smain.BLIST_PTR_TAB + 4 * (4 * cat + 3)), im.u32(smain.BLIST_CNT_TAB + 4 * (4 * cat + 3))
-    assert lc == len(lays)
-    assert [struct.unpack_from('<IIiH', im.rd(lp + 48 * j, 48), 0)[1:] for j in range(lc)] == \
-        [(ni, -1, lay.model.pid) for ni, lay in zip(nis, lays)]
-    assert all(im.rd(lp + 48 * j + 14, 26).startswith(item_name(lay.model).encode())     # (NAM_COST_LABELS adds a cost)
-               for j, lay in enumerate(lays))
+        assert row[4:20].split(b'\0')[0] == names_in(im, smain, lay.model)[1].encode()
+    pid_of = {r[0]: r[1] for r in rows}
+    for idx in range(pa.E0_BLIST_SLOTS):               # every menu item's model has its Table 1 row (RECLAIM's have none)
+        lp, lc = im.u32(smain.BLIST_PTR_TAB + 4 * idx), im.u32(smain.BLIST_CNT_TAB + 4 * idx)
+        for k in range(lc if lp else 0):
+            _, ni, ci, u12 = struct.unpack_from('<IIiH', im.rd(lp + 48 * k, 48))
+            assert ni in pid_of and (ci != -1 or pid_of[ni] == u12), f"list ({idx // 4},{idx % 4}) item {k}: model {ni:#x}"
+    ni_of = dict(zip((x.model.name for x in lays), nis))
+    for cat, own in folders(lays):
+        assert im.u32(smain.SUBCAT_CNT + 4 * cat) == 4
+        assert im.rd(smain.SUBCAT_NAMES + 104 * cat + 26 * 3, 26).split(b'\0')[0] == fname.encode()
+        lp, lc = im.u32(smain.BLIST_PTR_TAB + 4 * (4 * cat + 3)), im.u32(smain.BLIST_CNT_TAB + 4 * (4 * cat + 3))
+        assert lc == len(own)
+        assert [struct.unpack_from('<IIiH', im.rd(lp + 48 * j, 48), 0)[1:] for j in range(lc)] == \
+            [(ni_of[x.model.name], -1, x.model.pid) for x in own]
+        assert all(im.rd(lp + 48 * j + 14, 26).startswith(names_in(im, smain, x.model)[0].encode())
+                   for j, x in enumerate(own))                                               # (NAM_COST_LABELS adds a cost)
 
 
 # ---------------------------------------------------------------- the stage
@@ -896,7 +1672,12 @@ def apply(data, lays=LAYS):
     db = pa.parse_entry3_full(e4)
     src_blobs = [pa.find_model(db, x.model.src)['blob_index'] for x in lays]
     new5, comps, ks, (l0, l1) = apply_e5(data, e5, src_blobs, lays)
-    log = [f"sidechain: InputTap {it.TAP_ID:#x} at {it.A_LO:#x} ({na} instructions) + {it.B_LO:#x} ({nb}); registry row "
+    tap = lay.tap
+    log = [f"sidechain: KeyTap {it.TAP_ID:#x} / {it.TAIL_ID:#x} (left / right) at {it.A_LO:#x} ({na} instructions) + "
+           f"{it.B_LO:#x} ({nb}); {tap.N_IDX} keys: {', '.join(tap.KEYS)}; Entry 2 {n_old:#x} -> {n_new:#x} bytes",
+           f"sidechain: simulator PASS (both taps, every key + out-of-range, both DSPs, 4 cycles; at most {n_max} "
+           f"instructions a call, Self {n_self})"] if lay.pairs else [
+           f"sidechain: InputTap {it.TAP_ID:#x} at {it.A_LO:#x} ({na} instructions) + {it.B_LO:#x} ({nb}); registry row "
            f"{it.TAP_REC:#x} -> {[hex(x) for x in it.NEW_REC]}; Entry 2 {n_old:#x} -> {n_new:#x} bytes ({E2_MAX - n_new} spare)",
            f"sidechain: simulator PASS ({it.N_IDX} keys + out-of-range, both DSPs, 4 cycles; at most {n_max} "
            f"instructions a call, Self {n_self})"]
@@ -906,12 +1687,13 @@ def apply(data, lays=LAYS):
         old4 = new4
         new4, model_id, groups, ni = apply_e4(old4, k, x)
         verify_e4(old4, new4, k, x)
-        log += [f"sidechain: composite {comp:#x} = {m.src} ({m.comp:#x}) with InputTap as member {TAP_MEMBER} (key "
-                f"buffer {m.key[0]}; {len(x.types)} members, DSP cost {x.cost})"
+        where = f"KeyTaps as members {' and '.join(str(p - 1) for p in x.tap_paths)} (" if x.pairs else \
+            f"InputTap as member {TAP_MEMBER} (key buffer {m.key[0]}; "
+        log += [f"sidechain: composite {comp:#x} = {m.src} ({m.comp:#x}) with {where}{len(x.types)} members, DSP cost {x.cost})"
                 + (f"; Blob 0 {l0:#x} -> {l1:#x} words" if x is lays[-1] else ""),
-                f"sidechain: model blob {k} ({m.src}'s blob {src_blob}, renumbered; Key slot {KEY_SLOT} -> InputTap pid 1)",
+                f"sidechain: model blob {k} ({m.src}'s blob {src_blob}, renumbered; Key slot {x.key_slot} -> InputTap pid 1)",
                 f"sidechain: model DB '{m.display}' ({m.name}) = model {model_id} on blob {k}, name index {ni}, groups {groups}"]
-    if lay.filters:
+    if lay.filters and not lay.pairs:
         log.append(f"sidechain: key filters (NAM_KEY_FILTERS): members 3 high-pass, 4 low-pass ({BIQUAD:#x}, buffer 1 -> 1), "
                    f"core / Level / output -> 5 / 6 / {lay.slot_move[5]}; knobs {', '.join(fl[4] for fl in lay.filters)} (the EQ's labels) on slots "
                    f"{', '.join(str(fl[3]) for fl in lay.filters)} -> pid 2; DSP cost {lay.cost}")
@@ -929,7 +1711,7 @@ def apply(data, lays=LAYS):
                    f"flags at the 0.5 edge, dirty L / M registers; at most {lsim[1]} instructions a call)")
     if lay.listen:
         log.append(f"sidechain: key listen: ListenWrite = member {lay.lw_member} (output -> {lay.lw_member + 1}), root port "
-                   f"{kl.PORT}; slot {kl.SLOT} '{kl.DISPLAY}' (Off / On) -> root port {kl.PORT}; DSP cost {lay.cost}; "
+                   f"{lay.port}; slot {lay.listen_slot} '{kl.DISPLAY}' (Off / On) -> root port {lay.port}; DSP cost {lay.cost}; "
                    f"system graphs: stage_sidechain.py --graphs")
     return {E_DSP: new2, E_DB: new4, E_GL: new5}, log
 
@@ -1020,7 +1802,6 @@ def check_image(path, lays=LAYS):
     db = pa.parse_entry3_full(pa.get_entry_swapped(data, E_DB))
     w = gl.e2_words(pa.get_entry_swapped(data, E_GL))
     b0 = gl.blob(w, 0)
-    nf = len(lay.filters)
     nl = int(lay.listen)
     ks, comps = [], []
     for x_lay in lays:
@@ -1032,13 +1813,12 @@ def check_image(path, lays=LAYS):
         assert len(k['params']) == x_lay.n_par
         x = mb.Blob.load(kb)
         wr = writers_of(x)
-        assert not mb.stock_rules(x) and wr[-1 - nf - nl] == ([TAP_PATH], 1, 1, [INT_INPUT_OP], [KEY_SLOT])
-        assert wr[len(wr) - nf - nl: len(wr) - nl] == [([fl[0]], 2, 1, [FLOAT_INPUT_OP], [fl[3]]) for fl in lay.filters]
-        if nl:
-            assert wr[-1] == ([0], kl.PORT, 0, [INT_INPUT_OP], [kl.SLOT])
+        want = added_writers(x_lay, writers_of(mb.Blob.load(gl.blob(w, pa.find_model(db, x_lay.model.src)['blob_index'])))
+                             if x_lay.twins else ())
+        assert not mb.stock_rules(x) and wr[-len(want):] == want
         ks.append(k)
         comps.append(comp)
-    assert gl.users_of(b0, (it.TAP_ID, it.TAIL_ID)) == [(c, TAP_MEMBER) for c in comps]
+    assert gl.users_of(b0, (it.TAP_ID, it.TAIL_ID)) == [(c, p - 1) for c, x in zip(comps, lays) for p in sorted(x.tap_paths)]
     if nl:
         check_listen_users(b0, lays)
         d0 = gl.table(b0, kl.DSP0)[kl.D0_RD]
@@ -1073,8 +1853,14 @@ def check_image(path, lays=LAYS):
 def main():
     assert ENABLED or not KEY_FILTERS, "NAM_KEY_FILTERS=1 needs NAM_SIDECHAIN=1"
     assert ENABLED or not KEY_STEREO, "NAM_KEY_STEREO=1 needs NAM_SIDECHAIN=1"
+    assert ENABLED or not KEY_NOISE, "NAM_KEY_NOISE=1 needs NAM_SIDECHAIN=1"
     assert KEY_FILTERS or not KEY_LISTEN, "NAM_KEY_LISTEN=1 needs NAM_KEY_FILTERS=1"
     assert KEY_LISTEN or not KEY_LISTEN_OUT, "NAM_KEY_LISTEN_OUT=1 needs NAM_KEY_LISTEN=1"
+    assert KEY_LISTEN or not KEY_PAIRS, "NAM_KEY_PAIRS=1 needs NAM_KEY_LISTEN=1"
+    assert KEY_PAIRS or not KEY_CUT_OFF, "NAM_KEY_CUT_OFF=1 needs NAM_KEY_PAIRS=1"
+    assert KEY_PAIRS or not (KEY_ENVF or KEY_SWELL or KEY_HORIZON or KEY_ROCHESTER or KEY_KINKY or KEY_STUDIO or
+                         KEY_SQUEEZE or KEY_3BAND), \
+        "NAM_KEY_ENVF, _SWELL, _HORIZON, _ROCHESTER, _KINKY, _STUDIO, _SQUEEZE and _3BAND need NAM_KEY_PAIRS=1"
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if "--check" in sys.argv:
         print(check_image(args[0]))

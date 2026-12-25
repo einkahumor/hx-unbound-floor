@@ -51,14 +51,14 @@ var REFERENCE = {        // mix -> MD5 of its PC build (build_floor2.py <stock> 
   "PMNLCIV": "7c74d840e4b2669e4a8dbef502b3f8f1",
   "SMNLFIV": "b1004f8ce8625fbbcdcbfc6522cda18f",
   "SPMNU": "e6d620b2b124ddfec55f429590b1669b",
-  "SPMNUK": "6a60bb6df1b54202aaeaca4ee30ec33a",
+  "SPMNUK": "7890754fbd54b90ee50289260c407bdf",
   "SPMNUH": "d29c45f9f34718ffb55a0d6d9edd7cfe",
-  "SPMNUKOH": "1b08c23157c18148e95ccf6e385979a6",
-  "SPDNUKOH": "f5fa86974e95ecc22981e29ae910f84e",
-  "SPWNUKOH": "2fcabc4a96c108f690402a7aadf98258",
-  "SPMNLCIVUKOH": "f63f49d63aa98ca91a511f5d6aa599df",
+  "SPMNUKOH": "62dd779d91875af109da7c46a8bc83e0",
+  "SPDNUKOH": "baf896e835c5448e583fba50ac49b3a7",
+  "SPWNUKOH": "7633f680875e85db8c4dd7781a62b28b",
+  "SPMNLCIVUKOH": "676f36fe4adce8e66b8f30f74062e041",
   "SMNLFIVU": "c4f54c875298e381298a2cf0bb288d5e",
-  "SPMNLCIVUKOH5": "3e0ba2880aff77810a0cff905906cc70",
+  "SPMNLCIVUKOH5": "7700b754668188127af1e7c541a50b7d",
   "SMNLFIVU5": "42e87c3f88107fc94d4961132b6097b8",
 };
 var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor (short-list mixes only), before the tag
@@ -68,7 +68,7 @@ var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor
 // when REFERENCE was made.
 // tests/test_floor_web_build.py fails when they change: rebuild the table with helix-floor/scripts/builder_references.py
 // <stock .hxf> (the short list: about 5 minutes).
-var INPUTS_SHA256 = "1b2158d3cc7b779f75adfc52408b5f91400c376e2f8a0a78f259c45c51687188";
+var INPUTS_SHA256 = "a345c3a834faf9563b365f25b0fc4442b6e5b0d23f51a18718e686f34b70d9a3";
 
 // Every build: the faster two-NAM kernel layout, the DSP rewrites, the editor's screen mirror, the stopped-clock fix,
 // the model tables in SDRAM, the metronome (helix-floor/floor/stage_metro.py; Off until it is switched on in Global
@@ -99,7 +99,8 @@ var TOGGLE_ENV = {
   full: {},                                          // NAM Full (build_floor2.py --mix: its --full image)
   filter: { NAM_IR_FILTER: "1" },                    // IR/NAM filter: knob 1 of IR and NAM blocks keeps to slots of their kind
   live: { NAM_BRIDGE_PORT: "1", NAM_BLOCK_LOOK: "1" },  // live look: HX Edit Unbound's tools beside HX Edit, per-block looks
-  key: { NAM_SIDECHAIN: "1", NAM_KEY_FILTERS: "1", NAM_KEY_LISTEN: "1", NAM_KEY_STEREO: "1", NAM_KEY_TITLE: "1" },
+  key: { NAM_SIDECHAIN: "1", NAM_KEY_FILTERS: "1", NAM_KEY_LISTEN: "1", NAM_KEY_STEREO: "1", NAM_KEY_TITLE: "1",
+         NAM_KEY_PAIRS: "1", NAM_KEY_CUT_OFF: "1" },   // (the 14-item Key list with stereo keys; the key's cuts really off at Off)
   keyout: { NAM_KEY_LISTEN_OUT: "1" },               // Key Listen Output (Global Settings > Ins/Outs, page 3)
   phones: { NAM_PHONES_MENU: "1" },                  // Headphones Monitor + Return 3/4 (never the Digital In: NAM_PHONES_DIGITAL)
   input: { NAM_INPUT_EXT: "1" },                     // an expression pedal over USB, for tests (screen_mirror.py PEDAL)
@@ -181,6 +182,7 @@ var SOURCES = [
   "helix-floor/floor/listen_store_arm.py",
   "helix-floor/floor/key_title_arm.py",
   "helix-floor/floor/input_tap.py",
+  "helix-floor/floor/key_tap.py",
   "helix-floor/floor/graph_lib.py",
   "helix-floor/floor/model_blob.py",
   "helix-floor/floor/stage_phones_menu.py",          // Headphones Monitor

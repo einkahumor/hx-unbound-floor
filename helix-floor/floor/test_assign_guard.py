@@ -97,10 +97,17 @@ def main():
     ok = 0
     on_i, on_f, on_hi, off = (b"\x02\x01\x00\x00\x00", b"\x03\x00\x00\x80\x3f", b"\x02\x00\x00\x00\x01",
                               b"\x02\x00\x00\x00\x00")
-    # 1. MODELS as built (Hard Gate Key, Listen = 8; NAM_KEY_STEREO also Hard Gate Key Stereo, 518 / 8)
+    # 1. MODELS as built (Hard Gate Key, Listen = 8; NAM_KEY_STEREO: 518 / 8; NAM_KEY_NOISE: Noise Gate Key, Listen = 6;
+    #    NAM_KEY_COMP: Deluxe Comp Key, Listen = 10; NAM_KEY_ENVF: Mutant / Mystery Filter Key 10, Autofilter Key 14;
+    #    NAM_KEY_SWELL: Autoswell Key 9; NAM_KEY_HORIZON: Horizon Gate Key 7; NAM_KEY_ROCHESTER:
+    #    Rochester Comp Key 11; NAM_KEY_KINKY: Kinky Comp Key 8; NAM_KEY_STUDIO: LA Studio
+    #    Comp Key 9; NAM_KEY_SQUEEZE: Red Squeeze Key 6; NAM_KEY_3BAND: 3-Band Comp Key 15, Stereo 16)
     hg = lt.MODELS
     HG = hg[0][1]                                      # Hard Gate Key's preset id (382)
-    assert hg[0][1:] == (HG, 8) and all(i == 8 for _, _, i in hg)
+    listen = {"HardGate": 8, "NoiseGate": 6, "DeluxeComp": 10, "MutantFilter": 10, "MysterFilter": 10, "AutoFilter": 14,
+              "AutoSwell": 9, "HorizonGate": 7, "RochesterComp": 11, "KinkyComp": 8,
+              "LAStudioComp": 9, "RedSqueeze": 6, "3BandCompKeyMono": 15, "3BandCompKeyStereo": 16}
+    assert hg[0][1:] == (HG, 8) and all([i] == [v for k, v in listen.items() if k in n] for n, _, i in hg)
     OTHER = next(p for p in range(HG + 1, 0x10000) if p not in [r[1] for r in hg])   # a model not in the table
     blocks = {0: model_item(HG, 9, 8, 0), 3: model_item(HG, 9, 8, 1), 4: model_item(OTHER, 9),
               6: model_item(HG, 5), 8: model_item(HG, 9, 8, 1, typ=7), 12: model_item(HG, 12, 8, 1),
@@ -129,6 +136,69 @@ def main():
         for val in (on_i, on_f):
             got, copies = run(sc2, blk, param(), val, sb, result=blk)
             assert got == (val[:1] + bytes(4) if hit else val), (blk, val, got)
+            ok += 1
+    # 1c. a NAM_KEY_NOISE build: Noise Gate Key's Listen (value 6) can't be set On; its other values, and Hard Gate
+    #     Key's value 6 (Low Cut), can
+    sc4 = sc2 + [("HD2_GateNoiseGateKeyMono", 381, 6), ("HD2_GateNoiseGateKeyStereo", 605, 6)]
+    sd = {0: model_item(382, 9, 8, 1), 1: model_item(381, 7, 6, 1), 2: model_item(605, 7, 6, 1), 3: model_item(123, 7, 6, 1)}
+    for blk, b, hit in ((0, 8, True), (0, 6, False), (1, 6, True), (1, 5, False), (2, 6, True), (2, 3, False), (3, 6, False)):
+        for val in (on_i, on_f):
+            got, _ = run(sc4, blk, param(b=b), val, sd, result=blk)
+            assert got == (val[:1] + bytes(4) if hit else val), (blk, b, val, got)
+            ok += 1
+    # 1d. a NAM_KEY_COMP build: Deluxe Comp Key's Listen (value 10) can't be set On; its value 8 (Low Cut) can
+    sc6 = sc4 + [("HD2_CompressorDeluxeCompKeyMono", 435, 10), ("HD2_CompressorDeluxeCompKeyStereo", 436, 10)]
+    se = {0: model_item(435, 11, 10, 1), 1: model_item(436, 11, 10, 1), 2: model_item(119, 11, 10, 1), 3: model_item(382, 9, 8, 1)}
+    for blk, b, hit in ((0, 10, True), (0, 8, False), (1, 10, True), (1, 6, False), (2, 10, False), (3, 8, True)):
+        for val in (on_i, on_f):
+            got, _ = run(sc6, blk, param(b=b), val, se, result=blk)
+            assert got == (val[:1] + bytes(4) if hit else val), (blk, b, val, got)
+            ok += 1
+    # 1e. a NAM_KEY_ENVF build: Autofilter Key's Listen (value 14) and Mutant Filter Key's (10) can't be set On;
+    #     Autofilter Key's value 10 (Level) can
+    scf = sc6 + [("HD2_FilterMutantFilterKeyMono", 449, 10), ("HD2_FilterAutoFilterKeyMono", 451, 14),
+                 ("HD2_FilterAutoFilterKeyStereo", 452, 14)]
+    sf = {0: model_item(449, 11, 10, 1), 1: model_item(451, 15, 14, 1), 2: model_item(452, 15, 14, 1), 3: model_item(300, 15, 14, 1)}
+    for blk, b, hit in ((0, 10, True), (0, 9, False), (1, 14, True), (1, 10, False), (2, 14, True), (2, 13, False), (3, 14, False)):
+        for val in (on_i, on_f):
+            got, _ = run(scf, blk, param(b=b), val, sf, result=blk)
+            assert got == (val[:1] + bytes(4) if hit else val), (blk, b, val, got)
+            ok += 1
+    # 1f. a NAM_KEY_SWELL + NAM_KEY_HORIZON build: Autoswell Key's Listen (value 9) and Horizon Gate Key's (7) can't be
+    #     set On; Autoswell Key's value 7 (Low Cut) can
+    sch = scf + [("HD2_CompressorAutoSwellKeyMono", 415, 9), ("HD2_GateHorizonGateKeyMono", 430, 7),
+                 ("HD2_GateHorizonGateKeyStereo", 433, 7)]
+    sg = {0: model_item(415, 10, 9, 1), 1: model_item(430, 8, 7, 1), 2: model_item(433, 8, 7, 1), 3: model_item(597, 8, 7, 1)}
+    for blk, b, hit in ((0, 9, True), (0, 7, False), (1, 7, True), (1, 6, False), (2, 7, True), (2, 5, False), (3, 7, False)):
+        for val in (on_i, on_f):
+            got, _ = run(sch, blk, param(b=b), val, sg, result=blk)
+            assert got == (val[:1] + bytes(4) if hit else val), (blk, b, val, got)
+            ok += 1
+    # 1g. a NAM_KEY_ROCHESTER + NAM_KEY_KINKY build: Rochester Comp Key's Listen (value 11) and Kinky Comp Key's (8)
+    #     can't be set On; Rochester Comp Key's value 8 (Key) can
+    srk = sch + [("HD2_CompressorRochesterCompKeyMono", 420, 11), ("HD2_CompressorKinkyCompKeyMono", 418, 8),
+                 ("HD2_CompressorKinkyCompKeyStereo", 419, 8)]
+    sk = {0: model_item(420, 12, 11, 1), 1: model_item(418, 9, 8, 1), 2: model_item(419, 9, 8, 1), 3: model_item(557, 12, 11, 1)}
+    for blk, b, hit in ((0, 11, True), (0, 8, False), (1, 8, True), (1, 7, False), (2, 8, True), (2, 5, False), (3, 11, False)):
+        for val in (on_i, on_f):
+            got, _ = run(srk, blk, param(b=b), val, sk, result=blk)
+            assert got == (val[:1] + bytes(4) if hit else val), (blk, b, val, got)
+            ok += 1
+    # 1h. a NAM_KEY_STUDIO + NAM_KEY_SQUEEZE build: LA Studio Comp Key's Listen (value 9) and Red Squeeze Key's (6)
+    sls = srk + [("HD2_CompressorLAStudioCompKeyStereo", 423, 9), ("HD2_CompressorRedSqueezeKeyMono", 424, 6)]
+    sl = {0: model_item(423, 10, 9, 1), 1: model_item(424, 7, 6, 1), 2: model_item(121, 7, 6, 1)}
+    for blk, b, hit in ((0, 9, True), (0, 6, False), (1, 6, True), (1, 5, False), (2, 6, False)):
+        for val in (on_i, on_f):
+            got, _ = run(sls, blk, param(b=b), val, sl, result=blk)
+            assert got == (val[:1] + bytes(4) if hit else val), (blk, b, val, got)
+            ok += 1
+    # 1i. a NAM_KEY_3BAND build: Listen is value 15 on 3-Band Comp Key and 16 on the stereo one, whose 15 (High Cut) can be set
+    sbs = sls + [("HD2_Compressor3BandCompKeyMono", 426, 15), ("HD2_Compressor3BandCompKeyStereo", 427, 16)]
+    sb = {0: model_item(426, 16, 15, 1), 1: model_item(427, 17, 16, 1), 2: model_item(368, 17, 16, 1)}
+    for blk, b, hit in ((0, 15, True), (0, 14, False), (1, 16, True), (1, 15, False), (2, 16, False)):
+        for val in (on_i, on_f):
+            got, _ = run(sbs, blk, param(b=b), val, sb, result=blk)
+            assert got == (val[:1] + bytes(4) if hit else val), (blk, b, val, got)
             ok += 1
     # 2. several models: each block's own Listen index only
     many = [("a", 122, 8), ("b", 300, 12), ("c", 7, 3), ("d", 127, 8)]
