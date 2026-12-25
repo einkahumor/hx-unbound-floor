@@ -65,6 +65,10 @@ FOLDER = (3, "Sidechain" if KEY_TITLE else "Sidechain/Key")   # category 3 = Dyn
 #                                              folder (NAM_KEY_TITLE, HGT1: "Sidechain", owner 2026-12-16)
 # Preset id: fixed (saved presets name it). Ids must be <= 832 (a reverse map of 833 entries, FINDINGS.md); stock
 # leaves 380..383, 516..518, 572, 605, 768 free; NAM takes 380 (A2 Lite), 516, 572 (Lite 16 / 14), 768 (Pedal).
+# The two stock Legacy filters whose DSP code (primitive 0x449) holds ListenRead / ListenOut (key_listen.py), by preset id:
+# every build with Key Listen is without them. Their Table 1 rows go (the names have no preset id) and their items leave the
+# browser list; the database entries, blobs and Table 2 rows stay.
+LISTEN_GONE = {451: "HD2_FM4VoiceBox", 452: "HD2_FM4VTron"}
 COST_TAP, COST_FILT = 25, 55                  # InputTap at most 315 instructions a call (~0.2% of a DSP, ~19 units
 #                                                of 9,000), rounded up with a margin; the two biquads + 55 (GK11:
 #                                                Hard Gate 115 -> 170). Key Listen: kl.COST_ADD.
@@ -164,6 +168,65 @@ def check_stock_e2(pm, dm):
     assert ids.count(it.TAP_ID) == 1 and ids.count(it.TAIL_ID) == 1
 
 
+def pack48(addr, words):
+    """A loader block of 48-bit instructions: the count is the true one and only the data is padded to an even number, as
+    stock's two odd blocks. (patch_amp.pack_init_l48 counts the padding: KeyTap's 21 instructions became 22, and the zero
+    fell on the first instruction of the next stock primitive, 0x46f, which 16 delays run. Fixed 2026-12-25.)"""
+    words = [int(x) for x in words]
+    raw = b"".join(x.to_bytes(6, 'little') for x in words + [0] * (len(words) & 1))
+    return [5, len(words), addr, *struct.unpack('<%dI' % (len(raw) // 4), raw)]
+
+
+def swapped_types(w):
+    """{type: {blob index}} of the types that Entry 5's model blobs swap in for a graph member's own (a tree row's word 1):
+    a primitive no graph names can still be in use, as 0x20f is by the wahs."""
+    out = {}
+    for k in range(1, w[2]):
+        try:
+            tree = mb.Blob.load(gl.blob(w, k)).tree
+        except (AssertionError, IndexError):           # (stock has one that is no model: NO_ASSET)
+            continue
+        for t in tree:
+            if t[1] != 0xffffffff:
+                out.setdefault(t[1], set()).add(k)
+    return out
+
+
+def check_unused_types(data, listen):
+    """No graph and no model blob of this file uses the types whose code or rows we take; 0x449's code only the models of
+    LISTEN_GONE do."""
+    w = gl.e2_words(pa.get_entry_swapped(data, E_GL))
+    b0, swaps = gl.blob(w, 0), swapped_types(w)
+    assert {0x20f, 0x102} <= set(swaps) and len(swaps[0x20f]) == 20, "the wahs' filter is not where stock has it"
+    ids = (it.TAP_ID, it.TAIL_ID) + ((kl.LW_ID, kl.LR_ID) if listen else ())
+    assert not set(ids) & set(swaps), f"a model blob swaps in {[hex(x) for x in set(ids) & set(swaps)]}"
+    assert not gl.users_of(b0, ids) and not other_graph_users(data, ids), "a graph uses a type we take"
+    if listen:
+        assert kl.OLD_ID not in swaps and not other_graph_users(data, (kl.OLD_ID,))
+        comps = {c for c, _ in gl.users_of(b0, (kl.OLD_ID,))}
+        assert not [r for c in range(b0[0xf]) for r in gl.table(b0, 0x600000 + c) if r[6] in comps], "nested"
+        db = pa.parse_entry3_full(pa.get_entry_swapped(data, E_DB))
+        users = {m['name'] for m in db['models'] if m['blob_index'] and gl.blob(w, m['blob_index'])[0:1] and
+                 root_type(w, m['blob_index']) in comps}
+        assert users == set(LISTEN_GONE.values()), f"0x449's code runs in {sorted(users)}"
+
+
+def root_type(w, k):
+    try:
+        return mb.Blob.load(gl.blob(w, k)).tree[0][1]
+    except (AssertionError, IndexError):
+        return None
+
+
+def check_only_ours(old, new, code, rows):
+    """Entry 2 before and after: nothing else than our instructions and registry rows changed."""
+    (pm0, dm0), (pm1, dm1) = gl.ldr_view(gl.e2_words(old)), gl.ldr_view(gl.e2_words(new))
+    mine = {r + k for r in rows for k in range(8)}
+    other = [a for a in pm0.keys() | pm1.keys() if pm0.get(a) != pm1.get(a) and a not in code]
+    other += [a for a in dm0.keys() | dm1.keys() if dm0.get(a) != dm1.get(a) and a not in mine]
+    assert not other, f"Entry 2 changed outside our code and rows: {[hex(a) for a in sorted(other)[:6]]}"
+
+
 def apply_e2(e2, lay=LAY):
     w = gl.e2_words(e2)
     pm, dm = gl.ldr_view(w)
@@ -172,16 +235,20 @@ def apply_e2(e2, lay=LAY):
     ldr = []
     for s in secs:
         assert s.kind == "pm"
-        ldr += pa.pack_init_l48(s.addr, s.words)
+        ldr += pack48(s.addr, s.words)
+    ours = {it.TAP_REC: it.NEW_REC}
     ldr += pa.pack_init_l32(it.TAP_REC, it.NEW_REC)
     nl = 0
     if lay.listen:                                     # Key Listen: ListenWrite / ListenRead (Out) and their rows
-        lb, nl = lay.lx.e2_blocks(pm, dm, pa.pack_init_l48, pa.pack_init_l32)
+        lb, lcode, lrows = lay.lx.e2_blocks(pm, dm, pack48, pa.pack_init_l32)
         ldr += lb
+        nl = len(lcode)
+        code, ours = {**code, **lcode}, {**ours, **lrows}
     _, fin = gl.ldr_blocks(w)
     w2 = w[:fin] + ldr + w[fin:]
     new = struct.pack('<%dI' % len(w2), *w2)
     assert len(new) <= E2_MAX, f"Entry 2 {len(new):#x} > {E2_MAX:#x}"
+    check_only_ours(e2, new, code, ours)
     return new, (na, nb, nl), len(e2), len(new)
 
 
@@ -198,7 +265,7 @@ def check_e2(e2, lay=LAY):
     if lay.listen:
         n_l, n_lmax = lay.lx.check_e2(pm, dm)
         return n_max, n_self, len(pad), (n_l, n_lmax)
-    assert [dm.get(kl.LW_REC + k) for k in range(8)] == kl.STOCK_RECS[kl.LW_REC], "0x20f's row changed"
+    assert all([dm.get(a + k) for k in range(8)] == kl.STOCK_RECS[a] for a in (kl.LW_REC, kl.OLD_REC, kl.WAH_REC))
     return n_max, n_self, len(pad), None
 
 
@@ -584,13 +651,8 @@ def apply_e5(data, e5, src_blobs, lays=LAYS):
     from stage_model import BLOB0_CAP
     w = gl.e2_words(e5)
     b0 = gl.blob(w, 0)
-    hits = other_graph_users(data, (it.TAP_ID, it.TAIL_ID))
-    assert not hits, f"InputTap's ids are used by the I/O pair graphs: {hits[:4]}"
+    check_unused_types(data, lays[0].listen)
     assert len({lay.listen for lay in lays}) == 1 and len({lay.model.name for lay in lays}) == len(lays)
-    if lays[0].listen:
-        hits = other_graph_users(data, (kl.LW_ID, kl.LR_ID))
-        assert not hits, f"ListenWrite / ListenRead's ids are used by the I/O pair graphs: {hits[:4]}"
-        assert not gl.users_of(b0, (kl.LW_ID, kl.LR_ID)), "ListenWrite / ListenRead's ids are already used in Blob 0"
     nb0, comps = add_composites(b0, lays)
     verify_composites(b0, nb0, comps, BLOB0_CAP, lays)
     out = gl.replace_blob(w, 0, nb0)
@@ -714,6 +776,39 @@ def item_name(mod):
     return mod.picker if KEY_TITLE else mod.display
 
 
+def gone_ids(lays=LAYS):
+    """The preset ids of the stock models a build with these layouts gives up: with Key Listen LISTEN_GONE's."""
+    return list(LISTEN_GONE) if any(lay.listen for lay in lays) else []
+
+
+def reclaimed(im, smain, db, rows, lays=LAYS):
+    """gone_ids(), each checked: stock 3.80.0's Table 1 gives it to the model
+    LISTEN_GONE names, and only a Legacy folder shows that model. Their items leave those browser lists, in place (the
+    list keeps its address: no room is needed), before stage_main.tables() copies any list."""
+    use = gone_ids(lays)
+    if not use:
+        return []
+    nis = set()
+    for pid in use:
+        ni = pa.find_model(db, LISTEN_GONE[pid])['words'][2]
+        assert [r[0] for r in rows if r[1] == pid] == [ni], f"preset id {pid} is not {LISTEN_GONE[pid]}'s"
+        nis.add(ni)
+    found = set()
+    for idx in range(pa.E0_BLIST_SLOTS):
+        lp, lc = im.u32(smain.BLIST_PTR_TAB + 4 * idx), im.u32(smain.BLIST_CNT_TAB + 4 * idx)
+        items = [im.rd(lp + 48 * k, 48) for k in range(lc if lp else 0)]
+        keep = [x for x in items if struct.unpack_from('<I', x, 4)[0] not in nis]
+        if len(keep) == len(items):
+            continue
+        name = im.rd(smain.SUBCAT_NAMES + 104 * (idx // 4) + 26 * (idx % 4), 26).split(b'\0')[0]
+        assert name == b"Legacy" and keep, f"list ({idx // 4},{idx % 4}) {name} shows a model of LISTEN_GONE"
+        found |= {struct.unpack_from('<I', x, 4)[0] for x in items if x not in keep}
+        im.wr(lp, b"".join(keep).ljust(48 * lc, b'\0'))
+        im.wr(smain.BLIST_CNT_TAB + 4 * idx, struct.pack('<I', len(keep)))
+    assert found == nis, "a model of LISTEN_GONE is in no Legacy folder"
+    return use
+
+
 def e0_rows(im, smain, db, free, taken, lays=LAYS):
     """The Sidechain/Key models' Table 1 and Table 2 rows (in layout order) and the new folder holding their items:
     (t1 rows, t2 rows, (list index, count, items), (category, folder index, name bytes), log). Each row and item
@@ -823,14 +918,14 @@ def apply(data, lays=LAYS):
                    f"{', '.join(str(fl[3]) for fl in lay.filters)} -> pid 2; DSP cost {lay.cost}")
     if lay.out:
         log.append(f"sidechain: key listen output (NAM_KEY_LISTEN_OUT): ListenWrite {kl.LW_ID:#x} / ListenOut "
-                   f"{klo.LO_ID:#x} + its control ({nl} instructions at {kl.DEAD_LO:#x}, 0x104's code from "
-                   f"{kl.KEEP_104:#x} stock); rows {kl.LW_REC:#x}, {klo.LO_REC:#x} (1 DM word); Key Listen Output in "
+                   f"{klo.LO_ID:#x} + its control ({nl} instructions at {kl.AREA_W[0]:#x} and {kl.AREA_R[0]:#x}, "
+                   f"0x20f's and 0x104's code stock); rows {kl.LW_REC:#x}, {klo.LO_REC:#x} (1 DM word); Key Listen Output in "
                    f"{klo.LOUT_A:#x} (mono bus 11); simulator PASS (every output read x Listen Output value x flags, the "
                    f"phones' hand-over of DSP0's feed from the frame, two blocks, control; M / L registers dirty; at "
                    f"most {lsim[1]} instructions a call)")
     elif lay.listen:
         log.append(f"sidechain: key listen (NAM_KEY_LISTEN): ListenWrite {kl.LW_ID:#x} / ListenRead {kl.LR_ID:#x} "
-                   f"({nl} instructions at {kl.DEAD_LO:#x}, 0x104's code from {kl.KEEP_104:#x} stock); rows "
+                   f"({nl} instructions at {kl.AREA_W[0]:#x} and {kl.AREA_R[0]:#x}, 0x20f's and 0x104's code stock); rows "
                    f"{kl.LW_REC:#x}, {kl.LR_REC:#x}; simulator PASS (blocks on either DSP, DSP0's feed from the frame, "
                    f"flags at the 0.5 edge, dirty L / M registers; at most {lsim[1]} instructions a call)")
     if lay.listen:

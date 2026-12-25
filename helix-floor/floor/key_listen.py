@@ -8,13 +8,17 @@ of two DSP1 receive members, so Key Listen needs no DSP1 members and does not de
 The listen feed is stereo bus 11 (no stock graph uses it): left = the key (summed over listening blocks), right =
 the "listening" flag (1.0 per listening block).
 
-Entry 2 (DSP code), two primitives in the place of two stock ones no graph uses (0x20f, 0x105: ISA 0x8ea06..0x8ea4e;
-0x104's code from 0x8ea4e stays stock: Entry 6 uses 0x104, and GK32 overwrote it and did not boot):
-  ListenWrite 0x20f  adds the key buffer into bus 11 left and 1.0 into bus 11 right
+Entry 2 (DSP code), two primitives under two ids no graph and no model blob uses (0x838, 0x105), in the code of 0x105
+(ISA 0x8ea2d..0x8ea4e) and 0x449 (0x8d793..0x8d7c1: only the Legacy filters V Tron and Voice Box run it; builds with Key
+Listen have no such models any more, stage_sidechain.LISTEN_GONE). 0x104's code from 0x8ea4e stays stock: Entry 6 uses
+0x104, and GK32 overwrote it and did not boot. Up to 2026-12-25 ListenWrite was 0x20f, which no graph names, but the ten
+wahs' model blobs swap it in as their filter (a tree row's word 1): every build with Key Listen had broken wahs.
+  ListenWrite 0x838  adds the key buffer into bus 11 left and 1.0 into bus 11 right
   ListenRead  0x105  the stock stereo read of its bus (the headphone bus 10), then: key = bus 11 + DSP0's feed (link
                      channels 2 / 3 in this DSP's frame, DM(0xc74d3) + 32 / + 48), flag the same; where the flag
                      is >= 0.5, both channels = the key; bus 11 zeroed (its only reader on DSP1)
-  registry rows 0x200590 / 0x200598 take the stock stereo write / read rows' functions (state = bus number)
+  registry rows 0x2000e8 / 0x200598 take the stock stereo write / read rows' functions (state = bus number);
+  0x449's row 0x200268 enters at ListenRead's RTS: should anything still run it, it does nothing
 Entry 5, Blob 0 (stage_sidechain.py):
   Hard Gate Key  ListenWrite of buffer 1 (the key after the key filters) before the output member, enabled by
                  root port 0 (the composite's first root port, header word 0 = 1, as nam-lite GK3's Peek)
@@ -39,12 +43,15 @@ import ssim  # noqa: E402
 ENABLED = os.environ.get("NAM_KEY_LISTEN") == "1"
 # ---- Entry 2
 REG = 0x200000
-LW_ID, LR_ID = 0x20f, 0x105
-LW_REC, LR_REC = 0x200590, 0x200598
-DEAD_LO, KEEP_104, DEAD_HI, DEAD_CRC = 0x8ea06, 0x8ea4e, 0x8ea66, 0x6fb593f1    # 0x20f, 0x105, 0x104's code, stock
-CRC_104 = 0xbf7a3595                                                 # 0x104's code 0x8ea4e..0x8ea66, stock
-ROW_104 = 0x2005a0
-STOCK_RECS = {LW_REC: [0x20f, 0x61636e, 0x0, 0x0, 0x616253, 0x8ea06, 0x9, 0x6],
+LW_ID, LR_ID, OLD_ID = 0x838, 0x105, 0x449
+LW_REC, LR_REC, OLD_REC = 0x2000e8, 0x200598, 0x200268
+AREA_W, AREA_R = (0x8ea2d, 0x8ea4e), (0x8d793, 0x8d7c1)              # 0x105's code (33 instructions), 0x449's (46)
+AREA_CRC = {AREA_W: 0xc510254c, AREA_R: 0x0c85ebf6}                  # stock
+KEEP = {(0x8ea06, 0x8ea2d): 0x6022be32, (0x8ea4e, 0x8ea66): 0xbf7a3595}   # 0x20f's code (the wahs), 0x104's: stays stock
+WAH_REC, WAH_ROW = 0x200590, [0x20f, 0x61636e, 0x0, 0x0, 0x616253, 0x8ea06, 0x9, 0x6]
+STOCK_RECS = {LW_REC: [0x838, 0x60d1bc, 0x0, 0x0, 0x60d0f6, 0x8d0dd, 0x8, 0x4],
+              OLD_REC: [0x449, 0x61050f, 0x0, 0x0, 0x610292, 0x8d793, 0x12, 0x6],
+              WAH_REC: WAH_ROW,
               LR_REC: [0x105, 0x616497, 0x0, 0x0, 0x6163cc, 0x8ea2d, 0x4, 0x3],
               0x200318: [0x261a, 0x610f68, 0x0, 0x0, 0x610f4f, 0x8d953, 0x1, 0x0],   # stereo read
               0x2003e0: [0x25e8, 0x611b94, 0x0, 0x0, 0x611b7b, 0x8dc37, 0x1, 0x0]}   # stereo write
@@ -60,7 +67,7 @@ LINK_L, LINK_R = 2, 3                                                # DSP0's me
 RECV = 0x8da35                                                       # the stock link receive (0x232b)
 MODE1_SAVE = 0xe3d33                                                 # the stock read's MODE1 save word
 SRC = f"""
-.section pm {DEAD_LO:#x}
+.section pm {AREA_W[0]:#x}
 LW:     B12 = {LBUS_A:#x};     // ListenWrite: bus 11 left += key, right += 1.0 (I1 = the key buffer)
         L12 = 0;
         M12 = 1;
@@ -77,6 +84,7 @@ lw1:    PM(I12, M12) = R1;
         F1 = F1 + F2;
 lw2:    PM(I12, M12) = R1;
         RTS (LR);
+.section pm {AREA_R[0]:#x}
 LR:     CALL {S_READ:#x};      // ListenRead: the stock read of bus 10 -> I2 (32 words: left 16, right 16)
         I2 = B2;
         L2 = 0;
@@ -114,7 +122,7 @@ LR:     CALL {S_READ:#x};      // ListenRead: the stock read of bus 10 -> I2 (32
         IF GE R4 = PASS R0;
         DM(I2, M2) = R3;
 lr1:    DM(I3, M3) = R4;
-        RTS (LR);
+ldone:  RTS (LR);
 """
 # ---- Entry 5
 DSP0, DSP1 = 0x600000, 0x600001
@@ -133,30 +141,59 @@ def pm_crc(pm, a, n):
     return zlib.crc32(b"".join(pm[a + k].to_bytes(6, 'little') for k in range(n))) & 0xffffffff
 
 
+def place(src, name):
+    """Assembled: {address: instruction}, symbols; one section in each of the two areas, and it fits."""
+    secs, syms = sasm.assemble(src, name)
+    assert [s.kind for s in secs] == ["pm"] * 2 and [s.addr for s in secs] == [AREA_W[0], AREA_R[0]]
+    for s, (lo, hi) in zip(secs, (AREA_W, AREA_R)):
+        assert lo + len(s.words) <= hi, f"the Listen code does not fit: {len(s.words)} of {hi - lo}"
+    return {s.addr + k: int(x) for s in secs for k, x in enumerate(s.words)}, syms
+
+
 def assemble():
-    """-> (the PM section, symbols); the code ends before 0x104's."""
-    secs, syms = sasm.assemble(SRC, "key_listen.asm")
-    (s,) = secs
-    assert s.kind == "pm" and s.addr == DEAD_LO and s.addr + len(s.words) <= KEEP_104, \
-        f"the Listen code does not fit: {len(s.words)} of {KEEP_104 - DEAD_LO}"
-    return s, syms
+    """-> ({address: instruction}, symbols)."""
+    return place(SRC, "key_listen.asm")
 
 
 def rows(syms):
     return {LW_REC: [LW_ID] + STOCK_RECS[0x2003e0][1:5] + [syms["LW"]] + STOCK_RECS[0x2003e0][6:],
-            LR_REC: [LR_ID] + STOCK_RECS[0x200318][1:5] + [syms["LR"]] + STOCK_RECS[0x200318][6:]}
+            LR_REC: [LR_ID] + STOCK_RECS[0x200318][1:5] + [syms["LR"]] + STOCK_RECS[0x200318][6:],
+            OLD_REC: old_row(syms)}
+
+
+def old_row(syms):
+    return STOCK_RECS[OLD_REC][:5] + [syms["LDONE"]] + STOCK_RECS[OLD_REC][6:]
+
+
+def pack(code, pack_l48):
+    """Loader blocks of {address: instruction}, one per run."""
+    out, at = [], sorted(code)
+    starts = [a for a in at if a - 1 not in code]
+    for a in starts:
+        n = next(k for k in range(1, len(code) + 1) if a + k not in code)
+        out += pack_l48(a, [code[a + k] for k in range(n)])
+    return out
+
+
+def check_kept(pm, dm):
+    """The code next to ours that stock still runs: 0x20f's (the wahs' filter) with its row, and 0x104's."""
+    for (lo, hi), crc in KEEP.items():
+        assert pm_crc(pm, lo, hi - lo) == crc, f"the stock code at {lo:#x}..{hi:#x} changed"
+    assert [dm.get(WAH_REC + k) for k in range(8)] == WAH_ROW, "0x20f's row (the wahs' filter) is not stock"
 
 
 # ---------------------------------------------------------------- Entry 2
 def check_stock_e2(pm, dm):
-    assert pm_crc(pm, DEAD_LO, DEAD_HI - DEAD_LO) == DEAD_CRC, "the code at 0x8ea06..0x8ea66 is not stock"
+    for (lo, hi), crc in AREA_CRC.items():
+        assert pm_crc(pm, lo, hi - lo) == crc, f"the code at {lo:#x}..{hi:#x} is not stock"
+    check_kept(pm, dm)
     for a, crc in S_CRC.items():
         assert pm_crc(pm, a, 24) == crc, f"the stock stereo bus code at {a:#x} is not stock"
     for a, rec in STOCK_RECS.items():
         assert [dm.get(a + k) for k in range(8)] == rec, f"registry row at {a:#x} is not stock"
     regs = {REG + 8 * k: [dm.get(REG + 8 * k + j, 0) for j in range(8)] for k in range(2256 // 8)}
-    inside = [hex(r[0]) for a, r in regs.items() if DEAD_LO <= r[5] < DEAD_HI and a not in (LW_REC, LR_REC, ROW_104)]
-    assert not inside, f"other rows run code in 0x8ea06..0x8ea66: {inside}"
+    inside = {r[0] for r in regs.values() if any(lo <= r[5] < hi for lo, hi in AREA_CRC)}
+    assert inside == {LR_ID, OLD_ID}, f"rows that run the code we replace: {[hex(x) for x in inside]}"
     ids = [r[0] for r in regs.values()]
     assert ids.count(LW_ID) == 1 and ids.count(LR_ID) == 1
     assert dm.get(SBUS_N_AT) == SBUS_N, "the stereo bus count is not 12"
@@ -165,23 +202,23 @@ def check_stock_e2(pm, dm):
 def e2_blocks(pm, dm, pack_l48, pack_l32):
     """The loader blocks that put the Listen code and its two rows in (after check_stock_e2)."""
     check_stock_e2(pm, dm)
-    s, syms = assemble()
-    ldr = pack_l48(s.addr, s.words)
+    code, syms = assemble()
+    ldr = pack(code, pack_l48)
     for a, rec in rows(syms).items():
         ldr += pack_l32(a, rec)
-    return ldr, len(s.words)
+    return ldr, code, rows(syms)
 
 
 def check_e2(pm, dm):
-    """The Listen code and rows as built, 0x104's code and row stock, and the simulator. -> (instructions, most a call)."""
-    s, syms = assemble()
-    assert [pm.get(s.addr + k) for k in range(len(s.words))] == list(s.words), "the Listen code is not as built"
+    """The Listen code and rows as built, the stock code beside it, and the simulator. -> (instructions, most a call)."""
+    code, syms = assemble()
+    assert all(pm.get(a) == x for a, x in code.items()), "the Listen code is not as built"
     for a, rec in rows(syms).items():
         assert [dm.get(a + k) for k in range(8)] == rec, f"registry row {a:#x} is not as built"
-    assert pm_crc(pm, KEEP_104, DEAD_HI - KEEP_104) == CRC_104, "0x104's code is not stock"
+    check_kept(pm, dm)
     for a, crc in S_CRC.items():
         assert pm_crc(pm, a, 24) == crc, f"the stock stereo bus code at {a:#x} changed (DSP_OPT?)"
-    return len(s.words), simulate(pm, dm, syms)
+    return len(code), simulate(pm, dm, syms)
 
 
 def simulate(pm, dm, syms):

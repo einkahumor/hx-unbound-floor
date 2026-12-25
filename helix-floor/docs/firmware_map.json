@@ -6297,6 +6297,62 @@
    "evidence_note": "2026-11-01: result NO, bootloader ignores the note (FINDINGS.md:492)"
   },
   {
+   "id": "sharc-registry-0x100",
+   "space": "sharc",
+   "addr": "0x2000d8",
+   "len": 8,
+   "stock": "primitive registry record of 0x100, which no graph and no model blob uses",
+   "becomes": "InputTap (input_tap.py) in 0x100's and 0x209's code, ISA 0x8d0a5..0x8d0cb and 0x8d3c1..0x8d3d6",
+   "owner": "sidechain",
+   "when": "NAM_SIDECHAIN=1",
+   "installed": "build",
+   "source": "helix-floor/docs/LISTEN_FIX_2026-12-25.md",
+   "evidence": "CODE",
+   "evidence_note": ""
+  },
+  {
+   "id": "sharc-registry-0x838",
+   "space": "sharc",
+   "addr": "0x2000e8",
+   "len": 8,
+   "stock": "primitive registry record of 0x838, which no graph and no model blob uses (its code is shared: only the id is free)",
+   "becomes": "ListenWrite (key_listen.py) in 0x105's code, ISA 0x8ea2d..0x8ea4e; with NAM_KEY_LISTEN_OUT=1 also ListenOut's control",
+   "owner": "sidechain",
+   "when": "NAM_KEY_LISTEN=1",
+   "installed": "build",
+   "source": "helix-floor/docs/LISTEN_FIX_2026-12-25.md",
+   "evidence": "CODE",
+   "evidence_note": "until 2026-12-25 ListenWrite was 0x20f, the ten wahs' filter (their model blobs swap it in)"
+  },
+  {
+   "id": "sharc-registry-0x105",
+   "space": "sharc",
+   "addr": "0x200598",
+   "len": 8,
+   "stock": "primitive registry record of 0x105, which no graph and no model blob uses",
+   "becomes": "ListenRead / ListenOut (key_listen.py, key_listen_out.py) in 0x449's code, ISA 0x8d793..0x8d7c1",
+   "owner": "sidechain",
+   "when": "NAM_KEY_LISTEN=1",
+   "installed": "build",
+   "source": "helix-floor/docs/LISTEN_FIX_2026-12-25.md",
+   "evidence": "CODE",
+   "evidence_note": ""
+  },
+  {
+   "id": "sharc-registry-0x449",
+   "space": "sharc",
+   "addr": "0x200268",
+   "len": 8,
+   "stock": "primitive registry record of 0x449: only the Legacy filters V Tron and Voice Box run it",
+   "becomes": "enters at ListenRead's RTS; both models are gone from Table 1 and the browser (stage_sidechain.LISTEN_GONE)",
+   "owner": "sidechain",
+   "when": "NAM_KEY_LISTEN=1",
+   "installed": "build",
+   "source": "helix-floor/docs/LISTEN_FIX_2026-12-25.md",
+   "evidence": "CODE",
+   "evidence_note": ""
+  },
+  {
    "id": "sharc-registry-0x128",
    "space": "sharc",
    "addr": "0x200088",
@@ -16079,7 +16135,7 @@
   {
    "name": "NAM_KEY_LISTEN",
    "default": "off",
-   "what": "Key Listen on Hard Gate Key: hear the key (after Key Low / High Cut) on the headphones; ListenWrite / ListenRead (bus 11, DSP0 -> link 2 / 3 -> DSP1's headphone read) and nam-lite GK30's guards (save, load, flow, clipboard, exclusive, assignments, Clear Listen, warning)",
+   "what": "Key Listen on Hard Gate Key: hear the key (after Key Low / High Cut) on the headphones; ListenWrite / ListenRead (bus 11, DSP0 -> link 2 / 3 -> DSP1's headphone read) and nam-lite GK30's guards (save, load, flow, clipboard, exclusive, assignments, Clear Listen, warning). Its DSP code takes that of the Legacy filters V Tron and Voice Box (preset ids 452, 451): both models leave the build (docs/LISTEN_FIX_2026-12-25.md)",
    "needs": [
     "NAM_KEY_FILTERS"
    ],
