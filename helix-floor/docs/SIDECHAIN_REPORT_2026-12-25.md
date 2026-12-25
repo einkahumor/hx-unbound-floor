@@ -1,6 +1,6 @@
 # Sidechain work, 2026-12-24 to 25: tests, fixes, what we learned
 
-Branch `claude/pensive-wright-en0ye8`. Written 02:20 UTC on 2026-12-25; the "On the Floor" part says how far testing got.
+Branch `claude/pensive-wright-en0ye8`. State when the test queue was paused, 02:22 UTC on 2026-12-25.
 "Offline" = checked on the computer with the stock firmware file. "On the Floor" = checked on the unit.
 
 ## In short
@@ -9,6 +9,8 @@ Branch `claude/pensive-wright-en0ye8`. Written 02:20 UTC on 2026-12-25; the "On 
 - **On the Floor: only Noise Gate has been tested, and it passed.** Everything after it is offline only.
 - The Key knob now takes stereo sources. Digital and Variax are out of the list.
 - 12 Legacy effects gave up their numbers. 65 more could.
+- **The queue is paused.** The Floor now runs KLO2, a build of the other session that is not checked yet. SKP1 is next, when
+  you are back.
 
 ## The blocks
 
@@ -42,7 +44,7 @@ Each has the stock knobs plus Key, Low Cut, High Cut and Key Listen. In the othe
 |---|---|---|---|
 | NGK1 | Noise Gate | `85427284` | **passed**, as the other session's build `0da8e75d` |
 | DCK1 | Deluxe Comp, old Key list | `f3ae80bc` | never flashed; SKP1 replaces it |
-| SKP1 | Deluxe Comp, stereo keys, new Key list | `2a595f7a` | next; the other session's build is `f5856d01` |
+| SKP1 | Deluxe Comp, stereo keys, new Key list | `2a595f7a` | not flashed; ready as the other session's build `f5856d01` |
 | ASK1 | SKP1 + Autoswell | `20db29ba` | not flashed |
 | HZK1 | SKP1 + Horizon Gate | `0b71d576` | not flashed |
 | EFK1 | SKP1 + the three filters | `ee7c79e2` | not flashed; do it when you're at the unit |
@@ -58,7 +60,10 @@ The other session flashes and tests; these are its results.
   Hard Gate Stereo keyed from Guitar, Mic, Return 1, USB 1 and USB 5. Also fine: titles, stereo icon, Clear Listen, and Key
   Listen on one block at a time.
   Not checked: Low Cut, High Cut and Key Listen by ear; saving and reloading; snapshots.
-- **SKP1:** waiting for its turn. No preset on the unit uses Vetta Comp or Vetta Juice, so nothing gets replaced.
+- **KLO2** (02:02 to 02:21 UTC, `053d3703`): the other session's own build, which adds Key Listen Output. It starts and answers
+  over USB. Its checks have not run, so whether the output setting works there is not known yet.
+- **SKP1: not flashed.** It is built and its checks are ready. No named preset on the unit uses Vetta Comp or Vetta Juice.
+  Presets still called "New Preset" were not opened, so look there if you ever used either.
 
 ## Offline tests
 
@@ -125,7 +130,8 @@ script sent 8 assignments within 30 ms and the last two got lost. An older build
 
 ## What's next
 
-1. Test SKP1, then ASK1 or HZK1, then EFK1, then AHK1.
+1. Check KLO2, then test SKP1, then ASK1 or HZK1, then EFK1, then AHK1. The other session knows about SKP1, but not yet about the
+   later builds: my message to it did not go out.
 2. By ear: Low Cut, High Cut, Key Listen, and saving and reloading.
 3. More blocks, if you want them:
    - fairly easy: Rochester Comp and Kinky Comp (the key goes in after their tone filters);
