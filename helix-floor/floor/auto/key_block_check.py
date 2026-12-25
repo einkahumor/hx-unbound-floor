@@ -21,6 +21,8 @@ than 1 dB and by more than 3 standard errors.
 19.9 Hz when it is Off, stock's cut block switches its filters out there. Without the lows ours is stock to 0.1 dB.
 --split: tbc only: each band of the key works only that band of the sound, one side only its own with Detector at 0, and the
 stock stereo block's left and right have the same low band (Line 6's fault, NAM_3BAND_FIX).
+--shaper: tsh only: hits (4 a second) on the sound itself with Key Self, Attack and Sustain at both ends; then hits on the key
+against Aux's steady noise: the noise must move with the key's hits, each side by itself in stereo, and not with other sources.
 --moves: the block added, bypassed twice, removed and added again while a steady tone (Guitar) or nothing plays: the loudest
 millisecond above 4 kHz, ours and stock's. A click ours makes and stock doesn't (6 dB over it, above -70 dBFS) fails.
 The scratch preset's edit buffer only; nothing is saved. Exit: 0 all pass, 1 not, 2 stopped."""
@@ -47,7 +49,13 @@ BLOCKS = {   # name: (kind, Key's index, ((preset id, stock twin's id, stereo), 
     "kin": ("comp", 5, ((418, 476, False), (419, 477, True))),
     "las": ("comp", 6, ((422, 120, False), (423, 125, True))),
     "rsq": ("comp", 3, ((424, 121, False), (425, 126, True))),
-    "tbc": ("comp", 12, ((426, 367, False), (427, 368, True)))}     # (427: Detector at 12, Key at 13; put() knows)
+    "tbc": ("comp", 12, ((426, 367, False), (427, 368, True))),
+    "opt": ("comp", 4, ((428, 651, False), (429, 652, True))),
+    "ddl": ("comp", 11, ((431, 77, False), (434, 85, True))),        # the key turns the repeats down: heard alone (KNOBS)
+    "tsh": ("shaper", 6, ((586, None, False), (587, None, True)))}   # no stock block in a menu: --shaper only
+KEY_AT = {427: 13, 434: 12}                    # the stereo blocks with a knob more before Key (Detector, Scale)
+_DUCK = [0.1, 0.0, 60.0, 10300.0, 1.0, 0.0], [0.49, 1.0, 0.05, 0.1]      # Time .. Level; Threshold, Ducking, attack, release
+KNOBS = {431: _DUCK[0] + _DUCK[1], 434: _DUCK[0] + [1.0] + _DUCK[1]}     # 100 ms, no feedback, only the repeats
 PAIR, LEFT, RIGHT = "USB 3-4", "USB 3", "USB 4"
 XLR = ("XLR L", "XLR R")
 
@@ -165,6 +173,70 @@ def split(put, fl):
     return results.count(False), len(results)
 
 
+HITS = 4                                       # a second
+
+
+def hits(play, seconds=None, cards=None, made=ac.tones):
+    """audio_check.tones(), every tone as drum-like hits: 1 ms up, then falling by 1/e in 40 ms."""
+    out = made(play, seconds or ac.PLAY_S, cards)
+    for a in out.values():
+        t = np.arange(len(a)) % (ac.RATE // HITS) / ac.RATE
+        a *= (np.minimum(1, t / 0.001) * np.exp(-t / 0.04))[:, None]
+    return out
+
+
+def folded(x, lo, hi):
+    """The level (dB) between lo and hi Hz in steps of 5 ms over one hit's time, the mean of all hits, from its loudest step on."""
+    f = np.fft.rfftfreq(len(x), 1 / ac.RATE)
+    y = np.fft.irfft(np.fft.rfft(x) * ((f >= lo) & (f < hi)), len(x)) ** 2
+    step, per = ac.RATE // 200, 200 // HITS
+    y = y[:len(y) // (step * per) * step * per].reshape(-1, per, step).mean((0, 2))
+    return 10 * np.log10(np.roll(y, -int(y.argmax())) + 1e-20)
+
+
+def shaper(put, fl, models):
+    """Transient Shaper Key's own checks (ODT1) -> (failed, checks)."""
+    results, made = [], ac.tones
+
+    def say(name, ok, detail):
+        results.append(ok)
+        print(f"{'PASS' if ok else 'FAIL'}  {name}: {detail}", flush=True)
+
+    def take(play, lo=1000, hi=16000):
+        rec = ac.play_and_record(play, fl.keep)
+        return {o: folded(rec[o], lo, hi) for o in XLR}
+    ac.REC_N, ac.tones = 3 * ac.RATE, hits
+    try:
+        for pid, _, stereo in models:
+            name = f"{pid} tsh{' stereo' if stereo else ''}"
+            got = {}
+            for knobs in ((0.0, 0.0), (30.0, 0.0), (-30.0, 0.0), (0.0, 30.0), (0.0, -30.0)):
+                put(pid, params=[*knobs, 0.0, 0.5, 1.0, 0.0], key="Self", at=6, source="Guitar")
+                got[knobs] = take(["Guitar"], 200, 2000)["XLR L"]
+            hit = {k: v[0] for k, v in got.items()}
+            tail = {k: v[20:24].mean() for k, v in got.items()}              # 100 to 120 ms after the hit
+            say(f"{name}, Key Self, Attack +30 / 0 / -30", hit[30, 0] - hit[-30, 0] >= 6,
+                f"the hit at {hit[30, 0]:.1f} / {hit[0, 0]:.1f} / {hit[-30, 0]:.1f} dBFS")
+            say(f"{name}, Key Self, Sustain +30 / 0 / -30", tail[0, 30] - tail[0, -30] >= 6,
+                f"100 ms later {tail[0, 30]:.1f} / {tail[0, 0]:.1f} / {tail[0, -30]:.1f} dBFS")
+            for knobs in ((30.0, 0.0), (-30.0, 0.0)):
+                put(pid, params=[*knobs, 0.0, 0.5, 1.0, 0.0], key=PAIR, at=6)
+                rest = take([s for s in ac.SOURCES if s not in (LEFT, RIGHT)])
+                swing = {o: rest[o].max() - rest[o].min() for o in XLR}
+                say(f"{name}, Attack {knobs[0]:+.0f}, Key {PAIR}, hits on every other source", max(swing.values()) <= 2.5,
+                    ", ".join(f"{o} {v:.1f}" for o, v in swing.items()) + " dB of swing")
+                for tone, mine in ((LEFT, XLR[:1]), (RIGHT, XLR[1:])):
+                    x = take([tone])
+                    swing = {o: x[o].max() - x[o].min() for o in XLR}
+                    ok = all(swing[o] >= 4 if o in mine or not stereo else swing[o] <= 2.5 for o in XLR)
+                    say(f"{name}, Attack {knobs[0]:+.0f}, Key {PAIR}, hits on {tone}", ok,
+                        ", ".join(f"{o} {v:.1f}" for o, v in swing.items())
+                        + f" dB of swing (expected: {'only ' + mine[0] if stereo else 'both'})")
+    finally:
+        ac.REC_N, ac.tones = ac.RATE, made
+    return results.count(False), len(results)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("blocks", nargs="+", choices=list(BLOCKS))
@@ -181,10 +253,13 @@ def main(argv=None):
     ap.add_argument("--cutknobs", action="store_true", help="hgk only: Low Cut 1 kHz keeps a 311 Hz key from opening the gate, High "
                     "Cut 1 kHz a 2 kHz one on either side; at Off both open it; each from a loaded preset, no knob touched")
     ap.add_argument("--split", action="store_true", help="tbc only: the key's three bands, its sides, and the stock block's low band")
+    ap.add_argument("--shaper", action="store_true", help="tsh only: hits on the sound and on the key, Attack and Sustain at both ends")
     ap.add_argument("--moves", action="store_true", help="clicks when the block is added, bypassed and removed, against stock")
     a = ap.parse_args(argv)
     if a.split and a.blocks != ["tbc"]:
         ap.error("--split: tbc only")
+    if a.shaper != (a.blocks == ["tsh"]):
+        ap.error("--shaper: tsh, alone, and tsh only so")
     if a.cutknobs and a.blocks != ["hgk"]:
         ap.error("--cutknobs: hgk only")
     if PAIR not in ac.KEYS:
@@ -202,7 +277,8 @@ def main(argv=None):
         def put(pid, params=None, key=None, at=None, source="Aux", first=None):
             """The block alone on path 1, its knobs as given, Key = key (parameter `at`). -> its knobs as they read back."""
             fl.paths((source, "XLR"), ("None", "None"))
-            at = 13 if pid == 427 and at is not None else at
+            at = KEY_AT.get(pid, at) if at is not None else at
+            params = params or KNOBS.get(pid)
             u.add_block(uc.wire_slot(0, 0), pid)
             if first:                                          # another block in front of it (slot 1; ours goes to 2)
                 u.add_block(uc.wire_slot(0, 1), pid)
@@ -300,6 +376,9 @@ def main(argv=None):
                     continue
                 if a.split:
                     failed, n = split(put, fl)
+                    continue
+                if a.shaper:
+                    failed, n = shaper(put, fl, models)
                     continue
                 if a.moves:
                     ac.REC_N = 4 * ac.RATE

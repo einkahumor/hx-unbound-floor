@@ -461,7 +461,12 @@ OTHERS = {   # the later key blocks (2026-12-25): --expect name: (what, mono, st
     "kin": ("Kinky Comp Key (NAM_KEY_KINKY)", 418, 419, 9, 5, 2, 3),
     "las": ("LA Studio Comp Key (NAM_KEY_STUDIO)", 422, 423, 10, 6, 2, 4),
     "rsq": ("Red Squeeze Key (NAM_KEY_SQUEEZE)", 424, 425, 7, 3, 2, 1),
-    "tbc": ("3-Band Comp Key (NAM_KEY_3BAND)", 426, 427, 16, 12, 3, 4)}      # (stock Legacy models have these ids elsewhere)
+    "tbc": ("3-Band Comp Key (NAM_KEY_3BAND)", 426, 427, 16, 12, 3, 4),      # (stock Legacy models have these ids elsewhere)
+    "opt": ("Ampeg Opto Comp Key (NAM_KEY_OPTO)", 428, 429, 8, 4, 2, 2),
+    "tsh": ("Transient Shaper Key (NAM_KEY_TRANSIENT)", 586, 587, 10, 6, 2, 4),
+    "ddl": ("Ducked Delay Key (NAM_KEY_DELAY)", 431, 434, 15, 11, 3, 3)}
+MORE = ("tbc", "ddl")                                 # the stereo block has one knob more before Key (Detector; Scale)
+HIDDEN = {"ddl": [False, 6]}                          # values after Key Listen that no page shows: tempo sync off, 1/4
 HGK_KIND = 1
 HGK_PARAMS = [-50.0, -60.0, 0.01, 0.01, 0.0, 0, 19.9, 20100.0, 0]   # the picker's defaults on CE1: Open .. Level,
 #                                                    Key (int, Self), Low Cut, High Cut (Off), Key Listen (int, Off)
@@ -1057,7 +1062,11 @@ def other_gate(ctx, got, tag, word, mono, stereo, count, key, knob, box, page=2)
     Key Listen), the titles (screens), Key Listen (knob `knob` on page `page`, value in `box`) exclusive with the hard gate's."""
     for slot in (mono, stereo):
         mid, on, params = got[slot]
-        more = slot == stereo and tag == "tbc"           # (3-Band Comp's stereo block has one knob more, Detector)
+        more, hidden = slot == stereo and tag in MORE, HIDDEN.get(tag, [])
+        if hidden:
+            if params[-len(hidden):] != hidden:
+                raise Fail(f"slot {slot} ({mid}): the hidden values read {params[-len(hidden):]}, expected {hidden}")
+            params = params[:-len(hidden)]
         if len(params) != count + more or not on or params[key + more] != 0 or params[-1] != 0 or \
                 [round(x, 1) for x in params[key + more + 1:key + more + 3]] != [19.9, 20100.0]:
             raise Fail(f"slot {slot} ({mid}): on={on} params {params}")
