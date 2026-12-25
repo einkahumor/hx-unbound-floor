@@ -33,6 +33,7 @@ GAIN = 260                                           # Volume/Pan > Gain, mono: 
 SWITCHES = [1, 2, 3, 4, 5, 7, 8, 9, 10, 11]          # Stomp Mode Switches = 10 (setting 19 true); FS6 MODE, FS12 TAP
 SWITCHES_8 = [2, 3, 4, 5, 8, 9, 10, 11]              # 8 Switches: FS1 / FS7 are Up / Down (banks, presets or snapshots,
 #                                                     setting 20) in Stomp mode too: never pressed (CE1 2026-12-22, f5)
+ASSIGN_GAP = 0.3                                          # seconds between footswitch assignments over USB
 LAYOUT_ID, SELECT_ID = 19, 17                        # Stomp Mode Switches; Stomp Select: 0 Off, 1 Touch, 2 Press, 3 both
 
 
@@ -129,6 +130,8 @@ class Rig:
         self.add(self.slots.values())
         for fs, slot in self.slots.items():
             self.req(56, {98: slot, 102: fs - 1})
+            self.events(ASSIGN_GAP)                       # (sent within 30 ms, the last two of 8 read back right and are
+        self.events(0.5)                                  # gone 0.5 s later: switch_hunt.py, TAG1 / HGK1, 2026-12-25)
         for fs, slot in self.slots.items():               # (33 takes the number 1-based, answers 0-based)
             bound = [b[69][98] for b in self.req(33, {102: fs}).get(67) or [] if 69 in b]
             if bound != [slot]:
