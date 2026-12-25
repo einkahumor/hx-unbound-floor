@@ -55,7 +55,8 @@ BLOCKS = {   # name: (kind, Key's index, ((preset id, stock twin's id, stereo), 
     "tbc": ("comp", 12, ((426, 367, False), (427, 368, True))),
     "opt": ("comp", 4, ((428, 651, False), (429, 652, True))),
     "ddl": ("comp", 11, ((431, 77, False), (434, 85, True))),        # the key turns the repeats down: heard alone (KNOBS)
-    "tsh": ("shaper", 6, ((586, None, False), (587, None, True)))}   # no stock block in a menu: --shaper only
+    "tsh": ("shaper", 6, ((586, None, False), (587, None, True))),   # no stock block in a menu: --shaper only
+    "dfk": ("flanger", 13, ((453, 304, False), (454, 305, True)))}   # the key moves a delay, not a level: --flanger only
 KEY_AT = {427: 13, 434: 12}                    # the stereo blocks with a knob more before Key (Detector, Scale)
 _DUCK = [0.1, 0.0, 60.0, 10300.0, 1.0, 0.0], [0.49, 1.0, 0.05, 0.1]      # Time .. Level; Threshold, Ducking, attack, release
 KNOBS = {431: _DUCK[0] + _DUCK[1], 434: _DUCK[0] + [1.0] + _DUCK[1]}     # 100 ms, no feedback, only the repeats
@@ -220,6 +221,116 @@ def tempo(put, fl, rig, u, models):
     return results.count(False), len(results)
 
 
+LFO, ENVELOPE, MANUAL = 0, 1, 2                 # Dynamix Flanger's Ctl Select
+
+
+def comb(x, lo=0.15, hi=12.0):
+    """(ms, how far it stands out, in deviations): the delay a flanger adds to a steady noise, from the cepstrum (150 Hz to 12 kHz)."""
+    n = len(x)
+    f = np.fft.rfftfreq(n, 1 / ac.RATE)
+    p = np.abs(np.fft.rfft(x * np.hanning(n))) ** 2
+    k = max(3, int(20 / f[1]))
+    p = np.log(np.convolve(p, np.ones(k) / k, "same") + 1e-20)     # 20 Hz wide: the noise's own ripple goes
+    w = (f >= 150) & (f <= 12000)
+    s = np.zeros(len(f))
+    q = np.log(f[w])                                               # its slope and bow (pink noise, the inputs) taken off
+    s[w] = (p[w] - np.polyval(np.polyfit(q, p[w], 4), q)) * np.hanning(w.sum())
+    c = np.abs(np.fft.irfft(s, n))
+    a, b = int(lo * ac.RATE / 1000), int(hi * ac.RATE / 1000)
+    i = a + int(np.argmax(c[a:b]))
+    return 1000 * i / ac.RATE, float(c[i] / np.std(c[b:4 * b]))
+
+
+def track(x, ms=40, hop=10):
+    """comb()'s delay every `hop` ms, over windows of `ms`."""
+    n, h = ms * ac.RATE // 1000, hop * ac.RATE // 1000
+    return np.array([comb(x[i:i + n])[0] for i in range(0, len(x) - n, h)])
+
+
+def rate(tr, hop=10):
+    """The sweep's rate in Hz: the strongest line of the delay's track, 0.2 to 20 Hz."""
+    y = np.array([np.median(tr[max(0, i - 2):i + 3]) for i in range(len(tr))])
+    m = 16 * len(y)
+    s, f = np.abs(np.fft.rfft((y - y.mean()) * np.hanning(len(y)), m)), np.fft.rfftfreq(m, hop / 1000)
+    w = (f >= 0.2) & (f <= 20)
+    return float(f[w][np.argmax(s[w])])
+
+
+def flanger(put, fl, rig, models):
+    """Dynamix Flanger Key's own checks (DFK2) -> (failed, checks). The sound is Aux's steady noise throughout."""
+    import control_check as cc
+    results = []
+
+    def say(name, ok, detail):
+        results.append(ok)
+        print(f"{'PASS' if ok else 'FAIL'}  {name}: {detail}", flush=True)
+
+    def knobs(ctl, speed=0.3, sync=None):                          # Env Lag short, so that a second is enough for it to settle
+        return [speed, ctl, 0.66, 0.418, 0.5, -1.0, False, 1.0, 0.01, False, 0.01, 40.0, 0]
+
+    def delays(play):
+        rec = ac.play_and_record(play, fl.keep)
+        return {o: comb(rec[o]) for o in XLR}
+
+    def sweep(play):
+        ac.REC_N = 8 * ac.RATE
+        try:
+            rec = ac.play_and_record(play, fl.keep)
+        finally:
+            ac.REC_N = ac.RATE
+        tr = track(rec["XLR L"])
+        return rate(tr), np.percentile(tr, 10), np.percentile(tr, 90)
+
+    def show(d):
+        return " / ".join(f"{d[o][0]:.2f} ({d[o][1]:.0f})" for o in XLR)
+    others = [s for s in ac.SOURCES if s not in (LEFT, RIGHT, "Aux")]
+    made = ac.tones
+    ac.tones = lambda play, seconds=None, cards=None: made(play, seconds or (12.0 if ac.REC_N > ac.RATE else ac.PLAY_S), cards)
+    try:
+        for pid, twin, stereo in models:
+            name = f"{pid} dfk{' stereo' if stereo else ''}"
+            for word, ctl in (("Envelope", ENVELOPE), ("Manual", MANUAL)):
+                put(pid, params=knobs(ctl), key="Self", at=13)
+                x = delays([])
+                put(twin, params=knobs(ctl))
+                y = delays([])
+                say(f"{name}, {word}, Key Self against stock's {twin}", all(min(x[o][1], y[o][1]) >= 15 and abs(x[o][0] - y[o][0]) <= 0.1 for o in XLR),
+                    f"delay {show(x)} ms, stock {show(y)}")
+            put(pid, params=knobs(LFO), key="Self", at=13)
+            x = sweep([])
+            put(twin, params=knobs(LFO))
+            y = sweep([])
+            say(f"{name}, LFO, Key Self against stock's {twin}", abs(x[0] - y[0]) <= 0.1 and max(abs(x[1] - y[1]), abs(x[2] - y[2])) <= 0.5,
+                f"{x[0]:.2f} Hz, {x[1]:.2f} to {x[2]:.2f} ms; stock {y[0]:.2f} Hz, {y[1]:.2f} to {y[2]:.2f} ms")
+            put(pid, params=knobs(ENVELOPE), key=PAIR, at=13)
+            quiet, rest = delays([]), delays(others)
+            say(f"{name}, Envelope, Key {PAIR}, silent, then every other source", all(abs(quiet[o][0] - rest[o][0]) <= 0.1 for o in XLR),
+                f"delay {show(quiet)}, then {show(rest)} ms")
+            for tone in (LEFT, RIGHT):
+                x = delays([tone])
+                say(f"{name}, Envelope, Key {PAIR}, {tone}", all(abs(x[o][0] - quiet[o][0]) >= 0.3 for o in XLR),
+                    f"delay {show(quiet)} -> {show(x)} ms (both sides move)")
+            put(pid, params=knobs(MANUAL), key=PAIR, at=13)
+            x, y = delays([]), delays([LEFT, RIGHT])
+            say(f"{name}, Manual, Key {PAIR}, silent, then loud", all(abs(x[o][0] - y[o][0]) <= 0.1 for o in XLR), f"delay {show(x)}, then {show(y)} ms")
+            put(pid, params=knobs(LFO), key=PAIR, at=13)
+            x, y = sweep([]), sweep([LEFT, RIGHT])
+            say(f"{name}, LFO, Key {PAIR}, silent, then loud", abs(x[0] - y[0]) <= 0.1 and max(abs(x[1] - y[1]), abs(x[2] - y[2])) <= 0.5,
+                f"{x[0]:.2f} Hz, {x[1]:.2f} to {x[2]:.2f} ms, then {y[0]:.2f} Hz, {y[1]:.2f} to {y[2]:.2f} ms")
+            for bpm in (120.0, 90.0):                              # tempo sync on, 1/4: ours and stock's
+                fl.setting(cc.TEMPO_ID, bpm)
+                got = {}
+                for p in (pid, twin):
+                    n = 17 if p == pid else 13                     # (Key, cuts and Key Listen are in between on ours)
+                    put(p, params=knobs(LFO), **({"key": "Self", "at": 13} if p == pid else {}), more={n: 6, n + 1: True})
+                    got[p] = sweep([])[0]
+                say(f"{name}, LFO at 1/4, {bpm:.0f} BPM", abs(got[pid] - got[twin]) <= 0.1, f"{got[pid]:.2f} Hz, stock {got[twin]:.2f} Hz "
+                    f"({bpm / 60:.2f} beats a second)")
+    finally:
+        ac.REC_N, ac.tones = ac.RATE, made
+    return results.count(False), len(results)
+
+
 HITS = 4                                       # a second
 
 
@@ -301,6 +412,7 @@ def main(argv=None):
                     "Cut 1 kHz a 2 kHz one on either side; at Off both open it; each from a loaded preset, no knob touched")
     ap.add_argument("--split", action="store_true", help="tbc only: the key's three bands, its sides, and the stock block's low band")
     ap.add_argument("--shaper", action="store_true", help="tsh only: hits on the sound and on the key, Attack and Sustain at both ends")
+    ap.add_argument("--flanger", action="store_true", help="dfk only: the delay the key moves, by Ctl Select, against stock, and the tempo")
     ap.add_argument("--tempo", action="store_true", help="ddl only: Time with a note value follows the tempo, ours and stock's")
     ap.add_argument("--moves", action="store_true", help="clicks when the block is added, bypassed and removed, against stock")
     a = ap.parse_args(argv)
@@ -308,6 +420,8 @@ def main(argv=None):
         ap.error("--split: tbc only")
     if a.shaper != (a.blocks == ["tsh"]):
         ap.error("--shaper: tsh, alone, and tsh only so")
+    if a.flanger != (a.blocks == ["dfk"]):
+        ap.error("--flanger: dfk, alone, and dfk only so")
     if a.tempo and a.blocks != ["ddl"]:
         ap.error("--tempo: ddl only")
     if a.cutknobs and a.blocks != ["hgk"]:
@@ -324,7 +438,7 @@ def main(argv=None):
         rig = cc.Rig(u)
         fl = ac.Floor(rig)
 
-        def put(pid, params=None, key=None, at=None, source="Aux", first=None):
+        def put(pid, params=None, key=None, at=None, source="Aux", first=None, more=None):
             """The block alone on path 1, its knobs as given, Key = key (parameter `at`). -> its knobs as they read back."""
             fl.paths((source, "XLR"), ("None", "None"))
             at = KEY_AT.get(pid, at) if at is not None else at
@@ -338,6 +452,8 @@ def main(argv=None):
             magic, sec = hx_ctl.decode_preset(blob)
             p = sec[0][22][uc.PATH_A[slot]][20][11][4]
             for k, v in enumerate(params or []):
+                p[k] = v
+            for k, v in (more or {}).items():                  # values by their place, the hidden ones too
                 p[k] = v
             if at is not None:
                 p[at] = ac.KEYS.index(key)
@@ -432,6 +548,9 @@ def main(argv=None):
                     continue
                 if a.shaper:
                     failed, n = shaper(put, fl, models)
+                    continue
+                if a.flanger:
+                    failed, n = flanger(put, fl, rig, models)
                     continue
                 if a.moves:
                     ac.REC_N = 4 * ac.RATE

@@ -44,3 +44,19 @@ def test_comp():
     assert not kb.judge_comp(both(down), both(OPEN), both(OPEN))
     assert "expected -2" in kb.judge_comp(both(OPEN), both(OPEN), both(OPEN))[0]
     assert "other sources" in kb.judge_comp(both(down), both([v - 3 for v in OPEN]), both(OPEN))[0]
+
+
+def test_flanger_delay_and_rate():
+    r, rate = np.random.default_rng(1), kb.ac.RATE
+
+    def flanged(ms, n):
+        s = np.fft.rfft(r.standard_normal(n))
+        s[1:] /= np.sqrt(np.fft.rfftfreq(n, 1 / rate)[1:])                          # pink, as the noise on Aux
+        x, t = np.fft.irfft(s, n), np.arange(n)
+        return x - np.interp(t - np.broadcast_to(ms, n) * rate / 1000, t, x)
+    for ms in (0.25, 1.0, 5.0, 9.0):
+        at, far = kb.comb(flanged(ms, rate))
+        assert abs(at - ms) < 0.05 and far > 30
+    assert kb.comb(flanged(0.0, rate) + r.standard_normal(rate))[1] < 15             # no flanger: nothing stands out
+    n = 8 * rate
+    assert abs(kb.rate(kb.track(flanged(3 + 2 * np.sin(2 * np.pi * 1.5 * np.arange(n) / rate), n))) - 1.5) < 0.1

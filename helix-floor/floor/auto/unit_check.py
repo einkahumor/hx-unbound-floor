@@ -464,9 +464,11 @@ OTHERS = {   # the later key blocks (2026-12-25): --expect name: (what, mono, st
     "tbc": ("3-Band Comp Key (NAM_KEY_3BAND)", 426, 427, 16, 12, 3, 4),      # (stock Legacy models have these ids elsewhere)
     "opt": ("Ampeg Opto Comp Key (NAM_KEY_OPTO)", 428, 429, 8, 4, 2, 2),
     "tsh": ("Transient Shaper Key (NAM_KEY_TRANSIENT)", 586, 587, 10, 6, 2, 4),
-    "ddl": ("Ducked Delay Key (NAM_KEY_DELAY)", 431, 434, 15, 11, 3, 3)}
+    "ddl": ("Ducked Delay Key (NAM_KEY_DELAY)", 431, 434, 15, 11, 3, 3),
+    "dfk": ("Dynamix Flanger Key (NAM_KEY_FLANGER)", 453, 454, 17, 13, 3, 5)}
 MORE = ("tbc", "ddl")                                 # the stereo block has one knob more before Key (Detector; Scale)
-HIDDEN = {"ddl": [False, 6, False]}                   # values after Key Listen that no knob shows: tempo sync off, 1/4; Trails off
+HIDDEN = {"ddl": [False, 6, False],                   # values after Key Listen that no knob shows: tempo sync off, 1/4; Trails off
+          "dfk": [6, False]}                          # 1/4, tempo sync off (stock's order here)
 HGK_KIND = 1
 HGK_PARAMS = [-50.0, -60.0, 0.01, 0.01, 0.0, 0, 19.9, 20100.0, 0]   # the picker's defaults on CE1: Open .. Level,
 #                                                    Key (int, Self), Low Cut, High Cut (Off), Key Listen (int, Off)
