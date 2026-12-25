@@ -10,7 +10,9 @@ After this report I found two faults of mine in the builds below (`LISTEN_FIX_20
 - **Ten stock wahs are broken in every build with Key Listen**, SKP1 and NGK1 included. The tests on the Floor didn't cover wahs.
 - **16 delays have one damaged instruction in every build with stereo keys.** It may or may not be audible.
 
-Both are fixed in the code, and new builds are ready. ASK1, HZK1 and EFK1 were not flashed. The fix also takes the Legacy filters
+Both are fixed in the code. The fixed SKP1 is on the Floor since 04:54 UTC, as the other session's SKP2 (`8a1f0209`): 26 unit checks
+and 16 of 16 sound checks passed. **Wahs, delays and Key Listen were not checked by sound yet**, so the fix itself is not confirmed.
+The other builds were not flashed; the queue is halted for the night. The fix also takes the Legacy filters
 V Tron and Voice Box out of every build with Key Listen.
 
 **Also new since the report:** Rochester Comp and Kinky Comp have a key, mono and stereo, built offline (`RKK_TEST1.md`). They take
@@ -18,6 +20,8 @@ the numbers of the Legacy distortions Colordrive, Facial Fuzz, Buzz Saw and Clas
 
 After those: LA Studio Comp and Red Squeeze, mono and stereo, built offline (`LRS_TEST1.md`). They take the numbers of the Legacy
 distortions Fuzz Pi, Heavy Dist, Jet Fuzz and Jumbo Fuzz, until you say otherwise.
+
+**Your presets:** none of the 10 named ones uses a number that any of these blocks takes. Presets still called "New Preset" were not opened.
 
 ## In short
 
@@ -155,7 +159,8 @@ script sent 8 assignments within 30 ms and the last two got lost. An older build
 
 ## What's next
 
-1. Test the wah fix first (SKP1 rebuilt), then ASK1 or HZK1, EFK1, AHK1, RKK1, LRA1, all rebuilt.
+1. On the SKP2 that is on the Floor now: two wahs on each path, Vintage Digital and Bucket Brigade next to a stereo-keyed block, and Key
+   Listen, by sound (`LISTEN_FIX_2026-12-25.md`). Then ASK2, HZK2 and EFK2. AHK1, RKK1 and LRA1 need your OK first.
 2. By ear: Low Cut, High Cut, Key Listen. Also saving and reloading, and Key = Self next to the stock block.
 3. More blocks, if you want them (Rochester Comp, Kinky Comp, LA Studio Comp and Red Squeeze are built now):
    - hard: 3-Band Comp and Dynamix Flanger;

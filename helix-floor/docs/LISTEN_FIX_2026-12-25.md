@@ -44,6 +44,21 @@ MD5s of my builds; the other session's mixes have their own.
 | EFK1 | `ee7c79e2` | `fc1c5a87` |
 | AHK1 | `7d32b5b4` | `339e9228` |
 
+The other session's builds with this fix (its own mix, merged from 2e5daf9): NGK2 `e1f1789b`, SKP2 `8a1f0209`, ASK2 `62792291`,
+HZK2 `9c53e86f`, EFK2 `d95fe0b1`.
+
+## On the unit so far: SKP2 (2026-12-25, flashed 04:35 to 04:54 UTC)
+
+The other session's results. **The fix itself is not confirmed yet: no wah, no delay and no Key Listen was checked by sound.**
+
+- Passed: 26 unit checks, 2 skipped (tag, titles, the 14 Key names, Key Listen on one block at a time, Clear Listen).
+- Passed: 16 of 16 sound checks (Headphones Monitor 1..7; Hard Gate mono and stereo, Deluxe Comp Stereo and Noise Gate Stereo
+  on several keys).
+- Filter > Legacy starts with Q Filter and ends with Comet Trails; both load.
+- The other session found the delay fault in the old files with its own script (`primitive_audit.py`, in its branch): one word at
+  0x8d3d6 differs from the base build in SKP1 and EFK1, and no longer in the fixed files.
+- ASK2, HZK2 and EFK2 wait for checks 1 and 2 below.
+
 ## Check on the unit
 
 1. Each of two wahs (Fassel, Weeper) on path 1 and on path 2: sounds like stock, and the headphones play the normal mix.
