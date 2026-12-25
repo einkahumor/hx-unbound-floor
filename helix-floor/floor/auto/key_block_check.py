@@ -23,6 +23,8 @@ than 1 dB and by more than 3 standard errors.
 stock stereo block's left and right have the same low band (Line 6's fault, NAM_3BAND_FIX).
 --shaper: tsh only: hits (4 a second) on the sound itself with Key Self, Attack and Sustain at both ends; then hits on the key
 against Aux's steady noise: the noise must move with the key's hits, each side by itself in stereo, and not with other sources.
+ODT1 (2026-12-25): the stereo block (587) fails on the right, and has to: in Line 6's hidden block Attack and Sustain are linked to the
+left side's gains only (the right's op 24 nodes have no knob). Attack -30 takes little off such short hits (0.3 dB, noise 2 dB).
 --tempo: ddl only, ours and stock's: a press on knob 1 gives Time a note value, and the echo follows the tempo, set and tapped.
 --moves: the block added, bypassed twice, removed and added again while a steady tone (Guitar) or nothing plays: the loudest
 millisecond above 4 kHz, ours and stock's. A click ours makes and stock doesn't (6 dB over it, above -70 dBFS) fails.
@@ -86,12 +88,19 @@ def judge_filter(with_key, without, silence):
     return bad
 
 
-def judge_comp(with_key, without, silence):
-    """The key turns a band of the noise down by 2 dB or more (3-Band Comp: only the key's own), the other sources nothing (1 dB)."""
+OWN_SIDE = (429, 434)                          # a detector per side with no link, as stock: USB 3 works the left only, USB 4 the right
+
+
+def judge_comp(with_key, without, silence, sides=XLR):
+    """The key turns a band of the noise down by 2 dB or more (3-Band Comp: only the key's own), the other sources nothing (1 dB).
+    sides: the outputs this key works on; the others stay (1 dB)."""
     bad = []
     for o in XLR:
         down = max(a - b for a, b in zip(without[o][:-1], with_key[o][:-1]))
-        if down < 2:
+        if o not in sides:
+            if moved(with_key[o], without[o]) > 1:
+                bad.append(f"{o}: the other side's key moves it ({moved(with_key[o], without[o]):.1f} dB)")
+        elif down < 2:
             bad.append(f"{o}: {-down:+.1f} dB with the key, expected -2 or less")
         if moved(without[o], silence[o]) > 1:
             bad.append(f"{o}: other sources move it ({moved(without[o], silence[o]):.1f} dB)")
@@ -548,7 +557,7 @@ def main(argv=None):
                     continue
                 for pid, twin, stereo in models:
                     for key, sides in (("Guitar", {"Guitar": XLR}), (PAIR, {LEFT: XLR, RIGHT: XLR})):
-                        if pid == 433 and key == PAIR:
+                        if pid in (433, *OWN_SIDE) and key == PAIR:
                             sides = {LEFT: XLR[:1], RIGHT: XLR[1:]}
                         put(pid, key=key, at=at)
                         without = heard([s for s in ac.SOURCES if s not in sides and s != "Aux"])
@@ -556,7 +565,7 @@ def main(argv=None):
                         for tone, outs in sides.items():
                             x = heard([tone])
                             bad = judge_gate(x, without, outs, 6 if pid == 430 and key == PAIR else 15) if kind == "gate" else \
-                                (judge_filter if kind == "filter" else judge_comp)(x, without, silence)
+                                judge_filter(x, without, silence) if kind == "filter" else judge_comp(x, without, silence, outs)
                             say(f"{pid} {tag}{' stereo' if stereo else ''}, Key {key}, {tone}", bad, ("key", x), ("no key", without))
                     ours = put(pid, key="Self", at=at)
                     x = heard([])
