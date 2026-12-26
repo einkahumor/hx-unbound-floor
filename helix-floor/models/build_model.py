@@ -312,6 +312,11 @@ def dsp_rewrites(floor, model, name):
         still = {F[p] for p in range(g["first"], g["end"]) if F[p] == M[p + off]}
         for p, v in g["set"]:
             near = {s.get(p + k, F.get(p + k)) for k in (-1, 1)}
+            t = relink.dsp_opt_port.word_jump(v, s.get(p + 1, F.get(p + 1)), s.get(p + 2, F.get(p + 2))) if off else None
+            if t and t >= 0x80000 and g["first"] <= relink.dsp_opt_port.pm_parcel(t) < g["end"]:
+                assert off % 3 == 0 and (t + off // 3) >> 16 == t >> 16, f"{g['name']}: the jump at {p:#x} does not move in one parcel"
+                new.append([p + off, v + off // 3])                          # a jump inside the routine itself moves with it
+                continue
             if v in moved and near & {0x9, 0xE}:
                 v = moved[v]
             else:
