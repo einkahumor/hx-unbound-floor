@@ -346,11 +346,11 @@ class Floor:
 
     def keep(self, seconds):
         """Wait and keep the USB session alive (the stream's sleep polls, and polling sends the heartbeats)."""
-        gap = time.monotonic() - getattr(self, "alive", time.monotonic())
+        ed = self.u.open().ed
+        gap = time.monotonic() - getattr(getattr(ed, "st", None), "last_tx", time.monotonic())   # requests count too
         if gap > 3:                                                     # (measured 2026-12-26: 3 s is fine, 4 s is not)
             self.say(f"NOTE the unit heard nothing from this program for {gap:.1f} s: it drops a session after 4")
-        self.u.open().ed.idle(seconds)
-        self.alive = time.monotonic()
+        ed.idle(seconds)
 
     def setting(self, sid, value):
         import functools
