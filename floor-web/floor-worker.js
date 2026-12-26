@@ -40,26 +40,28 @@ var SPLASH = "helix-floor/floor/splash/unbound_boot.png";
 var REFERENCE = {        // mix -> MD5 of its PC build (build_floor2.py <stock> --mix <mix>): builder_references.py writes it
   "": "468d46db7cfd151ae71e8fc4ad8783fe",
   "M": "bc37980f220f1bc169e66a05fe8740e8",
-  "SPMN": "2d4f1846d784503d6c89fe4baa39613b",
+  "SPMN": "87660889913a9f45aa99aaa5549c25cf",
   "C": "4a4bab5ee4fce8f03d220a3a6abb8301",
   "SPMC": "4cfd26f77c5f7b7a43f7b6be0d92c025",
   "F": "0eadb8790dc2d10150fae2ebac432ff2",
-  "SMNLF": "a941b52110d920d531150379f8d7de6b",
+  "SMNLF": "b1216fc4e632a3c801f7e6fbe0dc5abb",
   "SPMLI": "7c7f1045df65adbb28f9aabd9e8b5f52",
-  "MNLFI": "01481243573d8d4e42ce0a73abdb073f",
-  "SPMNLV": "55965029c55012b256aedde7f61152e0",
-  "PMNLCIV": "7c74d840e4b2669e4a8dbef502b3f8f1",
-  "SMNLFIV": "b1004f8ce8625fbbcdcbfc6522cda18f",
-  "SPMNU": "e6d620b2b124ddfec55f429590b1669b",
-  "SPMNUK": "7890754fbd54b90ee50289260c407bdf",
-  "SPMNUH": "d29c45f9f34718ffb55a0d6d9edd7cfe",
-  "SPMNUKOH": "62dd779d91875af109da7c46a8bc83e0",
-  "SPDNUKOH": "baf896e835c5448e583fba50ac49b3a7",
-  "SPWNUKOH": "7633f680875e85db8c4dd7781a62b28b",
-  "SPMNLCIVUKOH": "676f36fe4adce8e66b8f30f74062e041",
-  "SMNLFIVU": "c4f54c875298e381298a2cf0bb288d5e",
-  "SPMNLCIVUKOH5": "7700b754668188127af1e7c541a50b7d",
-  "SMNLFIVU5": "42e87c3f88107fc94d4961132b6097b8",
+  "MNLFI": "dc68c39b176abf99ae3e49746f62e337",
+  "SPMNLV": "64dd269557efd042ecd046132438147c",
+  "PMNLCIV": "931ddfaaf42f1b540a5b13e7281f1dd4",
+  "SMNLFIV": "4f4ea838cf2ccf7af6fe9dc62c8d31c0",
+  "SPMNU": "873f2556f934844efc643b620f92d869",
+  "SPMNUK": "1452d6fd7c5eb83d3aeb349d7bfb323d",
+  "SPMNUH": "94839ed8a35a0e502fe3c8fb24eb824d",
+  "SPMNUKOH": "ac76eb4bb3568526b336de2ac6c4b6df",
+  "SPDNUKOH": "c1ec64c227f4f2e9fd35e78c3eb21cb1",
+  "SPWNUKOH": "86bf6059835db641fd52b33d6d400964",
+  "SPMNLCIVUKOH": "fe3bb02fc2bfc1203a994f57706f3dd6",
+  "SMNLFIVU": "767a179e71ccbad1279490c11e292a9e",
+  "SPMNLCIVUKOH5": "0f2824154b92cb300c8271033b7b50a8",
+  "SMNLFIVU5": "58a7b2e8a7a24cf60c0f864102992fb0",
+  "SPMNUKB": "9c5888d0641cbf114570405fb972e7d1",
+  "SPMNLCIVUKBOH5": "c1ee18bc8607dfff8120a7da95138afe",
 };
 var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor (short-list mixes only), before the tag
   // none: the 3-Band Comp fix changed every mix; SPMN (cf799a52...) and SPMNU (126cfb46...) ran on a Floor without it
@@ -68,7 +70,7 @@ var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor
 // when REFERENCE was made.
 // tests/test_floor_web_build.py fails when they change: rebuild the table with helix-floor/scripts/builder_references.py
 // <stock .hxf> (the short list: about 5 minutes).
-var INPUTS_SHA256 = "a345c3a834faf9563b365f25b0fc4442b6e5b0d23f51a18718e686f34b70d9a3";
+var INPUTS_SHA256 = "3ee859e0f671f878025d5f616bdf56defe1cba9ae4c1d5c04c2c301d7c0ddedc";
 
 // Every build: the faster two-NAM kernel layout, the DSP rewrites, the editor's screen mirror, the stopped-clock fix,
 // the model tables in SDRAM, the metronome (helix-floor/floor/stage_metro.py; Off until it is switched on in Global
@@ -101,6 +103,10 @@ var TOGGLE_ENV = {
   live: { NAM_BRIDGE_PORT: "1", NAM_BLOCK_LOOK: "1" },  // live look: HX Edit Unbound's tools beside HX Edit, per-block looks
   key: { NAM_SIDECHAIN: "1", NAM_KEY_FILTERS: "1", NAM_KEY_LISTEN: "1", NAM_KEY_STEREO: "1", NAM_KEY_TITLE: "1",
          NAM_KEY_PAIRS: "1", NAM_KEY_CUT_OFF: "1" },   // (the 14-item Key list with stereo keys; the key's cuts really off at Off)
+  keymore: { NAM_KEY_NOISE: "1", NAM_KEY_COMP: "1", NAM_KEY_SWELL: "1", NAM_KEY_HORIZON: "1", NAM_KEY_ENVF: "1",
+             NAM_KEY_ROCHESTER: "1", NAM_KEY_KINKY: "1", NAM_KEY_STUDIO: "1", NAM_KEY_SQUEEZE: "1", NAM_KEY_3BAND: "1",
+             NAM_KEY_OPTO: "1", NAM_KEY_TRANSIENT: "1", NAM_KEY_DELAY: "1", NAM_KEY_FLANGER: "1", NAM_KEY_SWELL_DELAY: "1",
+             NAM_DB_PACK: "1" },                     // the other blocks with a key; the model database packed to make room for them
   keyout: { NAM_KEY_LISTEN_OUT: "1" },               // Key Listen Output (Global Settings > Ins/Outs, page 3)
   phones: { NAM_PHONES_MENU: "1" },                  // Headphones Monitor + Return 3/4 (never the Digital In: NAM_PHONES_DIGITAL)
   input: { NAM_INPUT_EXT: "1" },                     // an expression pedal over USB, for tests (screen_mirror.py PEDAL)
@@ -183,6 +189,7 @@ var SOURCES = [
   "helix-floor/floor/key_title_arm.py",
   "helix-floor/floor/input_tap.py",
   "helix-floor/floor/key_tap.py",
+  "helix-floor/floor/db_pack.py",
   "helix-floor/floor/graph_lib.py",
   "helix-floor/floor/model_blob.py",
   "helix-floor/floor/stage_phones_menu.py",          // Headphones Monitor
@@ -427,7 +434,7 @@ async function boot() {
 function mixOf(o) {
   return (o.splash ? "S" : "") + (o.pedal ? "P" : "") + (o.meter && o.focus ? "M" : o.meter ? "D" : o.focus ? "W" : "") +
     (o.names ? "N" : "") + (o.look ? "L" : "") + (o.store ? "C" : "") + (o.full ? "F" : "") + (o.filter ? "I" : "") +
-    (o.live ? "V" : "") + (o.usb ? "U" : "") + (o.key ? "K" : "") + (o.keyout ? "O" : "") + (o.phones ? "H" : "") + (o.input ? "5" : "");
+    (o.live ? "V" : "") + (o.usb ? "U" : "") + (o.key ? "K" : "") + (o.keymore ? "B" : "") + (o.keyout ? "O" : "") + (o.phones ? "H" : "") + (o.input ? "5" : "");
 }
 
 // The build's environment (build_floor2.py --mix sets the same: MIX_BASE_ENV, MIX_STORE, MIX_TOGGLE_ENV, MIX_FULL_DROPS)
@@ -491,6 +498,7 @@ async function build(stock, options, made) {
   if (options.look && !(options.meter && options.focus)) throw new Error("The new screens need the DSP meter and Focus View: switch both on too.");
   if (options.live && !(options.meter && options.focus)) throw new Error("Live look needs the DSP meter and Focus View: switch both on too.");
   if (options.full && (options.key || options.phones)) throw new Error("NAM Full can't be in one build with the hard gate or Headphones Monitor yet: switch one of them off.");
+  if (options.keymore && !options.key) throw new Error("More blocks with a key need the hard gate with a key: switch it on too.");
   if (options.keyout && !options.key) throw new Error("Key Listen Output needs the hard gate with a key: switch it on too.");
   if (options.look && options.pedal && options.filter && (options.names || options.live) && !options.store && !options.full)
     throw new Error("The new screens, NAM Pedal and Lite blocks and the IR/NAM filter, with real-gear names or live look, do not fit in the firmware's free room together without the NAM store: with the store their modules move into the larger space the store build makes, so switch the NAM store on (or one of them off).");
@@ -547,7 +555,9 @@ async function build(stock, options, made) {
     stage("Making room in the DSP memory", function (a, b) { return [F + "stage_slots2.py", a, b]; });
     stage("Adding the NAM model", function (a, b) { return [F + "stage_model.py", a, b]; });
     stage("Assembling the NAM kernel", function (a, b) { return [F + "stage_kernel.py", a, b]; });
-    if (options.key) stage("Adding the hard gate with a key", function (a, b) { return [F + "stage_sidechain.py", a, b]; });
+    function fix3() { stage("Fixing the stereo 3-Band Comp", function (a, b) { return [F + "stage_3band_fix.py", a, b]; }); }
+    if (options.keymore) fix3();                     // (first: 3-Band Comp with a key is a copy of it)
+    if (options.key) stage(options.keymore ? "Adding the blocks with a key" : "Adding the hard gate with a key", function (a, b) { return [F + "stage_sidechain.py", a, b]; });
     stage("Patching the main program", function (a, b) { return [F + "stage_main.py", a, b]; });
     try {
       var liveText = py.FS.readFile(cur + ".live.json", { encoding: "utf8" });
@@ -566,7 +576,7 @@ async function build(stock, options, made) {
     if (!live) throw new Error("The build left no addresses for the metronome (no .live.json).");
     stage("Adding the metronome", function (a, b) { return [F + "stage_metro.py", a, b, "--live", "/work/live.json"]; });
     stage("Adding browsing settings", function (a, b) { return [F + "stage_browse.py", a, b]; });
-    stage("Fixing the stereo 3-Band Comp", function (a, b) { return [F + "stage_3band_fix.py", a, b]; });
+    if (!options.keymore) fix3();
     if (options.key) {
       stage("Adding Key Listen", function (a, b) { return [F + "stage_sidechain.py", "--graphs", a, b]; });
       post({ type: "log", text: run(py.toPy([F + "stage_sidechain.py", "--check", cur])) });

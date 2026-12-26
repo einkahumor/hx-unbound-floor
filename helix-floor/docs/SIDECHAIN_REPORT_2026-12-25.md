@@ -1,16 +1,20 @@
 # Sidechain blocks: where we are, 2026-12-25
 
-Branch `claude/pensive-wright-en0ye8`. Covers 2026-12-24 evening to 2026-12-25, about 10:30 UTC.
+Branch `claude/pensive-wright-en0ye8`. Covers 2026-12-24 evening to 2026-12-25, about 22:43 UTC.
 "Offline" = checked on the computer with the stock firmware file. "On the Floor" = checked on the unit by the other session.
 
 ## In short
 
-- **13 effects have a sidechain key, each mono and stereo: 26 blocks.** Before this only Hard Gate had one.
-- **Five of them passed on the Floor:** Hard Gate, Noise Gate, Deluxe Comp, Autoswell, Horizon Gate.
-- The three filters work on the Floor, but their Low Cut wasn't fully off at Off. The fix is waiting to be flashed.
-- Rochester, Kinky, LA Studio, Red Squeeze and 3-Band Comp are offline only so far.
-- 22 Legacy effects gave up their numbers.
-- **Work on more dynamics blocks has stopped here,** as you asked.
+- **17 effects have a sidechain key, each mono and stereo: 34 blocks.** Before this only Hard Gate had one.
+- **All 17 passed on the Floor.** Dynamix Flanger and the stereo Transient Shaper came last, in build DFK2.
+- The stereo Transient Shaper needed a fix first: Line 6 never connected Attack and Sustain on its right side.
+- One more fix is being tested on the Floor: Gate Range in the stock stereo Horizon Drive, build HDF1.
+- **Two more effects are built, not on the Floor yet:** the delays Adriatic Swell and Vintage Swell, build SDK1. That makes 19 effects, 38 blocks.
+- The list of blocks in the firmware was nearly full. Packing it freed 106 KB; without that the two delays would not have fitted.
+- **A fault in looks only:** in the Sidechain lists the long stereo names are cut and run into the category name. Fixed offline in SLN1 and in SDK1.
+- Two other fixes passed there as well: the key's cuts at Off, and Line 6's fault in the stock stereo 3-Band Comp.
+- Saved Key values survive a power cycle. Not tested yet: snapshots, and listening by ear.
+- 28 Legacy effects gave up their numbers. The two delays would take four more.
 
 ## The blocks and their numbers
 
@@ -23,19 +27,25 @@ The number is what a preset uses to name the block. 9,000 DSP units = one path.
 | Deluxe Comp | 435, 436 | Vetta Comp, Vetta Juice | 320 (175) | 497 (297) | **passed** |
 | Autoswell | 415, 416 | Blue Comp, Blue Comp Treb | 325 (180) | 415 (215) | **passed** |
 | Horizon Gate | 430, 433 | Red Comp, Tube Comp | 445 (300) | 700 (500) | **passed** |
-| Mutant Filter (Mu-Tron III) | 449, 450 | Tron Down, Tron Up | 324 (179) | 463 (263) | key works; cut fix to test |
-| Mystery Filter (Korg A3) | 442, 443 | Q Filter, Seeker | 326 (181) | 461 (261) | key works; cut fix to test |
-| Autofilter | 451, 452 | Voice Box, V Tron | 425 (280) | 625 (425) | key works; cut fix to test |
-| Rochester Comp (Ashly CLX-52) | 420, 421 | Colordrive, Facial Fuzz | 595 (450) | 1100 (900) | offline |
-| Kinky Comp (Xotic SP Comp) | 418, 419 | Buzz Saw, Classic Dist | 680 (535) | 1210 (1010) | offline |
-| LA Studio Comp (LA-2A) | 422, 423 | Fuzz Pi, Heavy Dist | 723 (578) | 1280 (1080) | offline |
-| Red Squeeze (Dyna Comp) | 424, 425 | Jet Fuzz, Jumbo Fuzz | 1042 (897) | 1423 (1223) | offline |
-| 3-Band Comp | 426, 427 | L6 Distortion, L6 Drive | 765 (400) | 1440 (800) | offline |
+| Mutant Filter (Mu-Tron III) | 449, 450 | Tron Down, Tron Up | 324 (179) | 463 (263) | **passed** |
+| Mystery Filter (Korg A3) | 442, 443 | Q Filter, Seeker | 326 (181) | 461 (261) | **passed** |
+| Autofilter | 451, 452 | Voice Box, V Tron | 425 (280) | 625 (425) | **passed** |
+| Rochester Comp (Ashly CLX-52) | 420, 421 | Colordrive, Facial Fuzz | 595 (450) | 1100 (900) | **passed** |
+| Kinky Comp (Xotic SP Comp) | 418, 419 | Buzz Saw, Classic Dist | 680 (535) | 1210 (1010) | **passed** |
+| LA Studio Comp (LA-2A) | 422, 423 | Fuzz Pi, Heavy Dist | 723 (578) | 1280 (1080) | **passed** |
+| Red Squeeze (Dyna Comp) | 424, 425 | Jet Fuzz, Jumbo Fuzz | 1042 (897) | 1423 (1223) | **passed** |
+| 3-Band Comp | 426, 427 | L6 Distortion, L6 Drive | 765 (400) | 1440 (800) | **passed** |
+| Ampeg Opto Comp | 428, 429 | Octave Fuzz, Overdrive | 755 (600) | 1170 (950) | **passed** |
+| Ducked Delay (TC 2290) | 431, 434 | Screamer, Tube Drive | 431 (286) | 648 (448) | **passed** |
+| Transient Shaper (hidden in stock) | 586, 587 | none: its own stock numbers | 2295 (2150) | 4150 (3950) | **passed**, the stereo one in DFK2 |
+| Dynamix Flanger | 453, 454 | 80A Flanger, AC Flanger | 535 (390) | 730 (530) | **passed** |
+| Adriatic Swell | 455, 456 (proposed) | Analog Chorus, Analog Flanger | 785 (640) | 1320 (1120) | built, SDK1 |
+| Vintage Swell | 457, 458 (proposed) | Barberpole, Bias Tremolo | 550 (405) | 930 (730) | built, SDK1 |
 
-- The filters are in Filter > Sidechain, all others in Dynamics > Sidechain.
+- The filters are in Filter > Sidechain, Ducked Delay and the two swell delays in Delay > Sidechain, Dynamix Flanger in Modulation > Sidechain, all others in Dynamics > Sidechain.
 - In the other session's builds Hard Gate Stereo is 518.
 - A preset that uses a replaced Legacy effect opens with the new block in its place. None of your 10 named presets uses one of these
-  numbers, but 426 and 427 are not scanned yet, and presets called "New Preset" were not opened.
+  numbers (455 to 458 not checked yet). Presets called "New Preset" were not opened.
 
 ## How the key works in all of them
 
@@ -62,7 +72,12 @@ The number is what a preset uses to name the block. 9,000 DSP units = one path.
 | Kinky Comp | Same | An outside key skips the first tone filters. Sensitivity works on the sound and the key |
 | LA Studio Comp | Same | An outside key skips the first tone filters. Peak Reduction and Emphasis work on the key only |
 | Red Squeeze | Same | An outside key skips the first tone filters. Sensitivity works on the sound and the key |
-| 3-Band Comp | Left works left, right works right. With Detector on Link, its default, the louder side works both | The key is split in three bands, and each works only its own band of the sound. The two crossover knobs move the key's split too. The heaviest block: the stereo one takes 16% of a path |
+| 3-Band Comp | Left works left, right works right. With Detector on Link, its default, the louder side works both | The key is split in three bands, and each works only its own band of the sound. The two crossover knobs move the key's split too. The stereo one takes 16% of a path |
+| Ampeg Opto Comp | A separate detector per side, no link, as stock | Compression works on the sound and the key |
+| Ducked Delay | Left ducks left, right ducks right | The key turns the repeats down, not the dry sound. It has its own Low Cut and High Cut, so the key's are called Key Low Cut and Key High Cut. No meter |
+| Transient Shaper | Left shapes left. Right shapes right from DFK2 on: Line 6 never connected Attack and Sustain there | Turning Attack up works much more than turning it down. Attack and Sustain follow the key's hits, and can turn the sound up too. No meter. By far the heaviest: the stereo one takes 46% of a path |
+| Dynamix Flanger | The louder side moves the sweep of both channels | The key works only with Ctl Select on Envelope (the mono block starts on LFO). Env In, Env Lag, CV Decay and CV Dyn work on the key |
+| Adriatic Swell, Vintage Swell | Both sides mixed, one swell for both channels | An Autoswell in front of a delay. The key opens the block's input, so with a silent key there is no dry sound either; repeats already in the delay play on. No meter. The key first goes through the block's own filter |
 
 "Skips the first tone filters": with Self the detector hears your sound after those filters, as stock. Another key goes in after them, so
 shape it with Low Cut and High Cut.
@@ -75,13 +90,107 @@ shape it with Low Cut and High Cut.
 | SKP1 | + Deluxe Comp, stereo keys, new Key list | `19081b43` | **passed**, SKP2 `8a1f0209` |
 | ASK1 | SKP1 + Autoswell | `11482e59` | **passed**, ASK2 `62792291` |
 | HZK1 | SKP1 + Horizon Gate | `0852d4d3` | **passed**, HZK2 `9c53e86f` |
-| EFK1 | SKP1 + the three filters | `fc1c5a87` | keys work, two findings, EFK2 `d95fe0b1` |
-| KCO1 | EFK1 + the cut fix | `9e34477d` | next; you approved it |
-| KCA1 | every block but 3-Band Comp, + the cut fix | `dfdd760d` | after KCO1; you approved it |
-| TBA1 | KCA1 + 3-Band Comp + the fix of the stock one | `4295687a` | after KCA1; you approved it |
+| EFK1 | SKP1 + the three filters | `fc1c5a87` | keys work, cuts not off at Off, EFK2 `d95fe0b1` |
+| KCO1 | EFK1 + the cut fix | `9e34477d` | **passed**, `eaa5b452` |
+| KCA1 | every block but 3-Band Comp, + the cut fix | `dfdd760d` | **passed**, `a6fa1c3e` |
+| TBA1 | KCA1 + 3-Band Comp + the fix of the stock one | `4295687a` | **passed**, `12b8b4d3` |
+| ODT1 | TBA1 + Ampeg Opto Comp, Transient Shaper, Ducked Delay | `03349ad3` | **passed in part**, `92932b31`: not Transient Shaper Stereo |
+| DFK1 | ODT1 + Dynamix Flanger | `5f724eae` | skipped, DFK2 takes its place |
+| DFK2 | DFK1 + the fix of Transient Shaper Stereo | `80f301c6` | **passed**, `ec0f10e4` |
+| HDF1 | DFK2 + the fix of the stock stereo Horizon Drive | `5a842ad3` | flashed 22:09 to 22:27 UTC (`6a481565`), being tested |
+| SLN1 | HDF1 + short names in the lists | `e54f8e81` | skipped, SDK1 takes its place |
+| SDK1 | SLN1 + Adriatic Swell, Vintage Swell + the packed list of blocks | `445ef1ef` | not flashed yet |
 
-`TBC1` (`26084ac8`) is a smaller build with 3-Band Comp and SKP1's blocks, in case TBA1 fails. KCA1 was `24817ef1` before; only four
+`TBC1` (`26084ac8`) is a smaller build with 3-Band Comp and SKP1's blocks. It wasn't needed. KCA1 was `24817ef1` before; only four
 folder names changed.
+
+The real-gear name "Ampeg Octo Comp" was a typo and is now "Ampeg Opto Comp". It changes every build with real-gear names: TBA1 is now
+`6af197a0`, with nothing else different.
+
+## Results on the Floor: KCO1, KCA1, TBA1, ODT1
+
+Measured by the other session with test sounds, 2026-12-25. Its numbers, from its log.
+
+**KCO1: the cuts at Off**
+
+| Check | Result |
+|---|---|
+| Mutant Filter and Autofilter with Self against stock, noise from 5 Hz up | equal, 0.0 dB (before: up to 1.6 and 0.5 dB off) |
+| The same on noise from Aux, mono and stereo | passed: 1.4 dB apart at most, where single takes vary by 1.1 dB (before: up to 8.6 and 2.2 dB) |
+| Hard Gate: a cut set to 1 kHz, then back to Off | the gate closes, then opens fully again (69 dB), 6 of 6 |
+
+**KCA1: Rochester, Kinky, LA Studio, Red Squeeze**
+
+| Check | Result |
+|---|---|
+| The block answers its key (Guitar, USB 3, USB 4) | 22 of 24, then explained, see below |
+| Self against stock, all eight blocks | equal within 1 dB |
+| Clicks when Rochester is added, bypassed or removed | none beyond stock's |
+| Blocks left in the shortened Legacy folders | 7 of 7 play |
+
+The two misses were mono LA Studio with one side of USB 3-4 alone. A mono block hears one side 6 dB lower, and that was too quiet for the
+check. With the key 6 dB up, mono matched stereo within 0.4 dB.
+
+**TBA1: 3-Band Comp and the stock fix**
+
+| Check | Result |
+|---|---|
+| Answers its key, and Self against stock (within 1 dB) | 8 of 8 |
+| 60 Hz key, Lo X at 200 Hz | low band -15.8 dB, the others 0.1 dB or less |
+| 1 kHz key | mid band -15.7 dB |
+| 8 kHz key | high band -17.6 dB |
+| 250 Hz key, Lo X at 100 Hz, then at 500 Hz | moves from the mid band (-15.8 dB) to the low band (-18.1 dB) |
+| Stereo, key on one side, Detector on Separate | only that side goes down (-9.8 dB) |
+| Same, Detector on Link | both go down (-9.5 to -9.7 dB) |
+| Stock stereo block after the fix, low band, Lo X at 200 and 400 Hz | left and right equal, 0.0 dB; so is the new one |
+
+- The split check first failed twice at Lo X 100 Hz. The check measured the low band too high up; corrected, it passed.
+- Line 6's fault itself was read from the firmware. It wasn't measured on a build without the fix.
+- Mystery Filter answers its key, but was not part of the noise comparison with stock.
+- Hard Gate's noise comparison couldn't run. The unit has a saved default for the stock mono Hard Gate from an old build, and refuses to
+  add that block over USB. Presets that have it still load.
+
+**ODT1: Ampeg Opto Comp, Ducked Delay, Transient Shaper**
+
+| Check | Result |
+|---|---|
+| Titles and stereo icons of all 32 blocks | right |
+| Opto Comp and Ducked Delay, Self against stock, mono and stereo | equal within 1 dB |
+| Opto Comp with a key | turns down 8 to 18 dB; in stereo only the key's own side |
+| Ducked Delay with a key | the repeats go down 30 dB; in stereo only the key's own side |
+| Ducked Delay, tempo set and tapped | echo on the beat, as stock |
+| Transient Shaper mono, Self | Attack up: hits 4.4 dB louder. Attack down: 0.3 dB. Sustain: +15.5 and -5.2 dB, 100 ms after the hit |
+| Transient Shaper mono, outside key | Attack up: 5.7 to 6.1 dB at each hit. Attack down: about 2 dB |
+| Transient Shaper stereo, left side | works, 10 dB at each hit with an outside key |
+| **Transient Shaper stereo, right side** | **nothing, with any key and with Self** |
+| Key values saved, reloaded, and after a power cycle | all kept, in 4 of 4 blocks tried |
+| Key Listen on Opto Comp and Ducked Delay | works, and Off after the power cycle |
+| Sub Oct Fuzz, Bronze Master, Killer Z, Boost Comp | play |
+
+- The checks first marked four stereo results of Opto Comp and Ducked Delay as failed. They expected both sides to go down together, but
+  these blocks work each side by itself, as stock.
+- Not tried: Ducked Delay's trails, snapshots, and picking from the new Delay folder by hand.
+
+**DFK2: Dynamix Flanger, the fixed Transient Shaper Stereo** (from the other session's log, 20:51 to 21:49 UTC)
+
+| Check | Result |
+|---|---|
+| Standard checks of the unit | 41 of 41 pass |
+| Flanger, Key = Self against stock, on LFO, Envelope and Manual, mono and stereo | same as stock |
+| Flanger on Envelope, outside key | the delay goes from 0.31 to 9.67 ms with the key (stereo 5.1 ms), and stays put without one |
+| Flanger, a key on one side only | moves both sides, as planned |
+| Flanger on LFO or Manual, loud key | no effect, as planned |
+| Flanger, tempo sync at 1/4, 60 and 40 BPM | as stock |
+| Transient Shaper stereo | the right side works; in stereo each side follows its own key |
+| Transient Shaper, Attack down, outside key | about 2 to 3 dB, mono and stereo alike. Weak, as in ODT1 |
+| Opto Comp, Ducked Delay | 8 of 8 each, delay tempo 12 of 12 |
+| Key values saved and reloaded | all kept, in 3 of 3 blocks |
+| Hard Gate against stock, Self | 8 of 8. It couldn't run before; the old saved default is deleted now |
+
+- **How solid the flanger's 20 of 20 is:** 17 passed the test's own limits. The other three matched stock too, but the reading was less
+  clear than the limit asked for. The other session measured what plain noise scores, lowered the limits to just above that, and then they pass.
+- The first run misread the LFO speed, on the stock block too. That was the measurement.
+- Not run: power cycle, delay trails, snapshots.
 
 ## What we fixed
 
@@ -91,20 +200,34 @@ folder names changed.
 |---|---|---|
 | Ten stock wahs broke in every build with Key Listen | Offline | Fixed: 13 of 13 wahs filter |
 | One damaged instruction in 16 delays, in every build with stereo keys | Offline | Fixed: 7 of 7 delays have the right time |
-| Low Cut and High Cut at Off were still filters, at 19.9 Hz for the Low Cut. Mutant Filter was up to 8.6 dB off stock with Self | Measured on the Floor | The fix is in KCO1, not flashed yet |
+| Low Cut and High Cut at Off were still filters, at 19.9 Hz for the Low Cut. Mutant Filter was up to 8.6 dB off stock with Self | Measured on the Floor | Fixed: equal to stock in KCO1 |
 | Deluxe Comp Stereo with Self heard both sides added instead of the louder one | Offline | Fixed: in the SKP1 that passed |
-| LA Studio Comp and Red Squeeze had "Key" in their folder names, unlike the others | Offline | In the new KCA1 |
+| LA Studio Comp and Red Squeeze had "Key" in their folder names, unlike the others | Offline | Fixed: in the KCA1 that passed |
+
+**A fault of Line 6's in the hidden Transient Shaper, fixed in DFK2, passed on the Floor**
+
+- In the hidden stereo Transient Shaper, Attack and Sustain are connected on the left side only. The mono block has both connections. I
+  checked this in the stock file.
+- My offline tests missed it, because they compare our block with the stock one, and both have the fault.
+- The fix is those two connections. Everything else on the right side was already there and matches the mono block.
+- A new test compares every stereo block with its mono version. It finds this fault and the 3-Band one, and no other.
 
 **A fault of Line 6's, fixed in the stock block and the new one**
 
 - In the stock stereo 3-Band Comp, one of the left low band's two filters never got Lo X Freq and stayed at 1000 Hz.
 - Its setting went to the right side's filter twice instead. The mono block is right.
 - So the left low band reached further into the mids than the right one, at every setting below 1000 Hz.
-- The fix is one byte. **Presets with the stereo 3-Band Comp will sound a little different on the left.**
+- The fix is one byte, and passed on the Floor. **Presets with the stereo 3-Band Comp will sound a little different on the left.**
+
+**A fault of Line 6's in the stock stereo Horizon Drive, fixed offline in HDF1**
+
+- Gate Range reaches the right side's gate only. The left one stays on Authentic. Found in the stock file, then measured on
+  the Floor with DFK2: on Extended a quiet noise dropped 9.4 dB on the right (−59.1 to −68.5 dBFS) and not at all on the left.
+- The fix is one added link (`HDF_TEST1.md`). **Presets with this block on Extended will gate harder on the left.** On Authentic nothing changes.
 
 ## Offline tests
 
-- **Whole test suite with all 26 blocks: 350 passed, none failed, 8 skipped.** The skipped ones need Stomp files or tools that aren't on
+- **Whole test suite with all 34 blocks: 361 passed, none failed, 8 skipped.** The skipped ones need Stomp files or tools that aren't on
   this computer.
 - Builds without the new flags are byte for byte as before.
 - Every block's finished wiring was followed from input to output: the key reaches the detector and nothing else, and with Self and the
@@ -116,11 +239,19 @@ folder names changed.
 ## What's left
 
 **On the Floor**
-1. KCO1, then KCA1. The other session is on it.
-2. TBA1: 3-Band Comp and the stock fix (`TBC_TEST1.md`).
-3. By ear, for all blocks: Low Cut, High Cut, saving and reloading, snapshots.
-4. Not tried since the wah and delay fix: wahs on path 2, stereo delays, a delay next to a block with a stereo key.
-5. Scan your presets for 426 and 427.
+0. HDF1: the Horizon Drive fix (`HDF_TEST1.md`). Then SDK1: the short list names, the two swell delays and the packing (`SDK_TEST1.md`).
+1. Snapshots, and Ducked Delay's trails.
+2. By ear, for all blocks: Low Cut, High Cut and the feel of the key.
+3. Not tried since the wah and delay fix: wahs on path 2, stereo delays, a delay next to a block with a stereo key.
+
+**List names that are too long** (looks only)
+- The other session saw "Dynamix Flanger S Modul" and "Noise Gate Stereo Dynam" in the lists. The title of the block is right.
+- A list has room for 16 characters: none of Line 6's 1,065 names is longer. 15 of our 17 stereo names were (12 with real-gear names).
+- Fixed offline in SLN1: "Noise Gate St", "Dynamix Flngr St". All names: `SLN_TEST1.md`.
+
+**In the web builder**
+- Done by the other session, from its log at 16:20 UTC: the 3-Band fix is in every build of the page, and the 14-item Key list and the
+  cut fix are merged. Not pushed yet.
 
 **Not explained**
 - **The Floor hung once** (about 08:20 UTC) with the filter build on it and needed a power cycle. 50 loads with the stock Mutant Filter and
@@ -129,32 +260,41 @@ folder names changed.
   cables would show it.
 
 **Not started, only if you want them later**
-- Ampeg Opto Comp: should follow the same recipe, not studied closely.
-- Dynamix Flanger: hard. Feedbacker: not practical.
-- Transient Shaper, the hidden block: 2,150 units mono, 3,950 stereo.
+- Feedbacker: not practical. It is the only one left on the list.
+- Never on the list, found later: the delays **Adriatic Swell** and **Vintage Swell**. Built now, in SDK1.
+- Horizon Drive needs no key: its gate already sits after the drive and listens to the block's input. Horizon Gate with Key = Guitar does the
+  same for any drive or amp.
 
 None of this is merged into main.
 
 ## What we learned
 
-- **Numbers:** presets can name blocks only up to 832, and all are in use. So each new block costs a Legacy effect. About 54 more are safe
-  to take, 38 without the delays.
+- **Numbers:** presets can name blocks only up to 832, and all are in use. So each new block costs a Legacy effect. 49 more are safe
+  to take (counted again, with the two swell delays built), 33 without the delays.
 - **Most detectors need no new DSP code,** only new wiring. That goes for a key split in bands too: it is made of copies of stock filters.
+- **The list of blocks was nearly full too,** 3 KB left. Most of what we had added was Line 6's own old copy of the names, left unused at the
+  front. Packed, it would hold about 48 more blocks.
 - **The tight spot is the DSP program file:** 3.6 KB left. No block after the stereo keys has used any of it.
 - **"Unused" stock code must be checked in two places.** A block's own data can swap parts in that the wiring never names. That is how the
   wahs broke. The build now stops if that happens.
 - **Off should mean gone.** A filter at 20 Hz still changes what an envelope filter does.
-- **Line 6's own data has faults too.** Comparing left with right in a stereo block shows them.
+- **Tempo sync goes by name.** The Floor finds a delay's hidden sync values by their names, so they can move when the key's knobs come in.
+- **Line 6's own data has faults too.** Comparing left with right in a stereo block, or stereo with mono, shows them. I should have done
+  that before ODT1.
 - **Comparing with the stock block on the Floor finds what offline checks miss.** The cut fault passed all of mine.
 
 ## Decided by you
 
 - All numbers in the table above.
 - Digital and Variax are gone from the Key list. Presets from before SKP1 that use a Key after Return 4 need it set again.
-- Legacy effects may be sacrificed, the delays last. Hidden blocks: later.
-- KCO1 may be flashed after the hang test (done), KCA1 once KCO1 has passed, TBA1 once KCA1 has passed.
+- Legacy effects may be sacrificed, the delays last.
+- KCO1, KCA1 and TBA1 could be flashed one after the other, each once the one before had passed. Done.
 - 3-Band Comp's key is cut first and then split. Line 6's fault is fixed in both blocks.
-- After 3-Band Comp is in the queue: no more dynamics blocks for now.
+- After a stop at 3-Band Comp: go on with the three blocks of medium difficulty. Done.
+- Dynamix Flanger, and the fix of Transient Shaper Stereo, in one build.
+- Line 6's fault in the stereo Horizon Drive is fixed in the stock block, in the build after DFK2. HDF1 may be flashed.
+- The long list names are shortened in the build after HDF1. Your other session had made the same change; mine is the one that stays.
+- The two swell delays get a key, in one flash with the short names. Their numbers and the flash are not confirmed yet.
 
 Details per build: `NGK_TEST1.md`, `SKP_TEST1.md`, `AHK_TEST1.md`, `EFK_TEST1.md`, `RKK_TEST1.md`, `LRS_TEST1.md`, `KCO_TEST1.md`,
-`TBC_TEST1.md`. The wah and delay faults: `LISTEN_FIX_2026-12-25.md`.
+`TBC_TEST1.md`, `ODT_TEST1.md`, `DFK_TEST1.md`, `HDF_TEST1.md`, `SLN_TEST1.md`, `SDK_TEST1.md`. The wah and delay faults: `LISTEN_FIX_2026-12-25.md`.

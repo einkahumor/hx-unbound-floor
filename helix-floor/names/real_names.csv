@@ -420,8 +420,8 @@ HD2_DistXenomorphFuzzMono,Xenomorph Fuzz,Harm Antagonizr
 HD2_DistXenomorphFuzzStereo,Xenomorph Fuzz,Harm Antagonizr
 HD2_DistZeroAmpBassDIMono,ZeroAmp Bass DI,SansAmp Bass DI
 HD2_DistZeroAmpBassDIStereo,ZeroAmp Bass DI,SansAmp Bass DI
-HD2_CompressorOptoCompMono,Ampeg Opto Comp,Ampeg Octo Comp
-HD2_CompressorOptoCompStereo,Ampeg Opto Comp,Ampeg Octo Comp
+HD2_CompressorOptoCompMono,Ampeg Opto Comp,Ampeg Opto Comp
+HD2_CompressorOptoCompStereo,Ampeg Opto Comp,Ampeg Opto Comp
 HD2_DM4BlueComp,Blue Comp,Boss CS-1
 HD2_DM4BlueCompTreb,Blue Comp Treb,Boss CS-1 Treble
 HD2_DM4BoostComp,Boost Comp,MXR Micro Amp

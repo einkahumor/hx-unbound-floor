@@ -31,7 +31,7 @@ MIXES = {
     "plain": ({}, "a766925d0c94a7dd78a355a5dc8c3db2"),
     "web_MN": ({"NAM_PAIR": "1", "NAM_NOSENT": "1", "NAM_LB_B0": "2", "NAM_SCREEN_MIRROR": "1", "NAM_CLK_STOP": "1",
                 "NAM_DSP_COST": "3250", "NAM_DSP_METER": "1",
-                "NAM_FOCUS_VIEW": "1", "NAM_EMMC_ART": "1", "NAM_NAMES": str(NAMES)}, "12c0e613abd48f87462178a746394932"),
+                "NAM_FOCUS_VIEW": "1", "NAM_EMMC_ART": "1", "NAM_NAMES": str(NAMES)}, "81478d6466d856764b6a9270360dfbbd"),
 }
 TAIL = (sm.E2_COPY[1], 0x280A0000)      # a fake seg2 tail holding the literal and the stock list
 

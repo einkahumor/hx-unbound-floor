@@ -363,7 +363,7 @@ def test_fingerprint_covers_what_the_worker_fetches():
 def test_page_toggles_match_the_worker():
     page = (ROOT / "floor-web/index.html").read_text(encoding="utf-8")
     assert re.findall(r'data-opt="(\w+)" checked', page) == ["splash", "pedal", "meter", "focus", "names", "nam", "usb"]
-    floor = ["splash", "pedal", "meter", "focus", "names", "look", "store", "full", "filter", "live", "key", "keyout", "phones", "input"]
+    floor = ["splash", "pedal", "meter", "focus", "names", "look", "store", "full", "filter", "live", "key", "keymore", "keyout", "phones", "input"]
     assert re.findall(r'<input type="checkbox" data-opt="(\w+)"', page) == floor + ["nam", "usb"]   # (nam: HX Stomp and XL)
     assert sorted(o for o, _ in js_letters()) == sorted(floor + ["usb"])
     # live look: the bridge port (with its reply lock) and per-block looks together, behind one toggle that needs the meter
@@ -959,9 +959,10 @@ def test_worker_runs_each_mix():
         else:
             names = [Path(a[0]).name for a in b["runs"]]
             assert names == ["hxf.py", "stage_slots2.py", "stage_model.py", "stage_kernel.py"] + \
-                ["stage_sidechain.py"] * ("K" in mix) + ["stage_main.py"] + ["stage_phones_menu.py"] * ("H" in mix) + \
+                ["stage_3band_fix.py"] * ("B" in mix) + ["stage_sidechain.py"] * ("K" in mix) + ["stage_main.py"] + ["stage_phones_menu.py"] * ("H" in mix) + \
                 ["l6ia_verify.py", "stage_dsp_opt.py"] + ["stage_splash.py"] * ("S" in mix) + \
-                ["stage_look.py"] * ("L" in mix) + ["stage_metro.py", "stage_browse.py", "stage_3band_fix.py"] + \
+                ["stage_look.py"] * ("L" in mix) + ["stage_metro.py", "stage_browse.py"] + \
+                ["stage_3band_fix.py"] * ("B" not in mix) + \
                 ["stage_sidechain.py"] * 2 * ("K" in mix) + ["floor_hxf.py"] + ["usb_fix.py"] * ("U" in mix), (mix, names)
             assert len(steps) == 11 + sum(c in mix for c in "SLHU") + 2 * ("K" in mix)
         assert env == worker_env(mix), mix
@@ -970,8 +971,9 @@ def test_worker_runs_each_mix():
     bad = fake(["SPMNF", "LF"])
     assert "NAM Pedal" in bad[0]["result"]["error"] and bad[0]["runs"] == [] and bad[0]["fetched"] == []
     assert "meter" in bad[1]["result"]["error"] and bad[1]["runs"] == []
-    no = fake(["SMNFKU", "SMNFH", "SPMNO", "SPDNL", "WV"])
-    assert [b["result"]["error"][:20] for b in no] == ["NAM Full can't be in"] * 2 + ["Key Listen Output ne", "The new screens need",
+    no = fake(["SMNFKU", "SMNFH", "SPMNO", "SPMNB", "SPDNL", "WV"])
+    assert [b["result"]["error"][:20] for b in no] == ["NAM Full can't be in"] * 2 + ["Key Listen Output ne", "More blocks with a k",
+                                                       "The new screens need",
                                                        "Live look needs the "] and not any(b["runs"] for b in no)
 
 

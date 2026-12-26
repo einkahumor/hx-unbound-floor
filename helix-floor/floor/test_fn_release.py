@@ -199,7 +199,7 @@ FULL_ONLY_PLAIN_S4_MD5 = "75e19638db8837a771fd4f02cca9501a"   # the same with FU
 # the lite release (LITE_*) and the Full-only fallback (FULL_ONLY_*: FULL_ONLY_EXTRA, the Full-only's pins). The debug twin (the overlay, the blank
 # table) is the overlay's own pin: the overlay is not in the repository.
 LITE_RELEASE_S4_MD5 = "ecfb6a16f8766ff6e5c2e5cea515d0f5"
-LITE_RELEASE_MD5 = "7a2f85d0a26b7cb5e61f66b6c7dfb0bd"
+LITE_RELEASE_MD5 = "437f2357b498fdae4abc032531f840d5"
 FULL_ONLY_RELEASE_S4_MD5 = "6fa200cb17377442b95ba1bcf8b1c9c3"
 FULL_ONLY_RELEASE_MD5 = "11d33725319f83677880617654cc208b"
 # The same mix without NAM_IR_FILTER (the page's MNLF, filter option off): the release s4 (lite; FULL_ONLY_EXTRA)
@@ -1278,7 +1278,7 @@ def test_fn_run_stage():
 
 
 MAIN_LITE_MD5 = "680882894dcfe3e7d0a49fb9673dfbf0"   # the web builder's store mix with no other option, without the metronome and
-                                                     # browsing settings (METRONOME=0 BROWSE=0 NAM_3BAND_FIX=0 --mix C: BASE_ENV + the store + NAM_DSP_OPT=1, in the tables' hole)
+                                                     # browsing settings (METRONOME=0 BROWSE=0 --mix C: BASE_ENV + the store + NAM_DSP_OPT=1, in the tables' hole)
 # A fresh process that builds as the web builder does (floor-worker.js's DRIVER: setenv, run = runpy of one script),
 # with every way to start a process refused. argv: <floor> <repository> <stock .hxf> <folder> <plan json>; prints
 # "WORKER <json>": per build its error, the process starts attempted, s4 / .hxf MD5s, the simulator line, wall time and
@@ -1396,13 +1396,12 @@ print("WORKER " + json.dumps(res))
 
 def worker_env():
     """floor-worker.js's BASE_ENV with its store toggle, without the metronome and browsing settings (which only a --mix
-    build can have) and the 3-Band Comp fix: the Lite builds' environment, the mix C with METRONOME=0, BROWSE=0 and
-    NAM_3BAND_FIX=0."""
+    build can have): the Lite builds' environment, the mix C with METRONOME=0 and BROWSE=0."""
     src = open(os.path.join(WORKTREE, "floor-web", "floor-worker.js"), encoding="utf-8").read()
     body = re.search(r"var BASE_ENV = \{(.*?)\};", src, re.S)[1]
     store = re.search(r"var TOGGLE_ENV = \{.*?\n  store: \{([^}]*)\}", src, re.S)[1]
     env = dict(re.findall(r'(\w+): "([^"]*)"', body) + re.findall(r'(\w+): "([^"]*)"', store))
-    assert env.pop("METRONOME") == env.pop("BROWSE") == env.pop("NAM_3BAND_FIX") == "1"
+    assert env.pop("METRONOME") == env.pop("BROWSE") == "1"
     return env
 
 

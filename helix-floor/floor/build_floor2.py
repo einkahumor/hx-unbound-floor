@@ -218,9 +218,10 @@ if __name__ == "__main__" and sys.argv[1:2] == ["--store-env"]:     # (the Full-
 # test_full_mix_env holds them equal), the letters in mixOf's order. The options STORE_MIX also has (the screen mirror, the
 # clock-stop fix, the tuner trails fix, the DSP meter and Focus View, the pictures, the names, the faster DSP code) take their values from it:
 # STORE_MIX is the one definition: the Full-only mix is the page's MNLFI (test_full_mix_is_the_store_mix).
-MIX_LETTERS = "SPMDWNLCFIVUKOH5"
+MIX_LETTERS = "SPMDWNLCFIVUKBOH5"
 # Letters beside upstream's SPMNLCFIV (hx-unbound-for-all): D the DSP meter alone, W Focus View alone (M is both, as upstream
-# has it), U the USB fixes (models/usb_fix.py), K Hard Gate with a key (stage_sidechain.py), O Key Listen Output (needs K),
+# has it), U the USB fixes (models/usb_fix.py), K Hard Gate with a key (stage_sidechain.py), B more blocks with a key (needs K:
+# the set SDK1 had on the unit, 2026-12-26), O Key Listen Output (needs K),
 # H Headphones Monitor + Return 3/4 (stage_phones_menu.py), 5 the expression pedal over USB (editor command 0x51 class 6,
 # screen_mirror.PEDAL; a digit, as the for-all-ngk branch uses up the letters). A mix without them builds upstream's bytes.
 _STORE_ENV = store_env()
@@ -236,6 +237,10 @@ MIX_BASE_ENV = {"NAM_KERNEL": "nam_floor5", "NAM_MAX_BLOCKS": "16", "NAM_DIAG": 
                 "METRONOME": "1",            # the metronome (stage_metro.py): in every mix, Off until it is switched on
                 "BROWSE": "1",               # browsing settings (stage_browse.py): likewise, each at Default until changed
                 "NAM_3BAND_FIX": "1"}        # Line 6's fault in the stock stereo 3-Band Comp (stage_3band_fix.py)
+# B: every other block with a key, mono and stereo (docs/SIDECHAIN.md; the test branch hx-unbound-for-all-ngk had a letter for each)
+KEY_MORE = ("NAM_KEY_NOISE", "NAM_KEY_COMP", "NAM_KEY_SWELL", "NAM_KEY_HORIZON", "NAM_KEY_ENVF", "NAM_KEY_ROCHESTER", "NAM_KEY_KINKY",
+            "NAM_KEY_STUDIO", "NAM_KEY_SQUEEZE", "NAM_KEY_3BAND", "NAM_KEY_OPTO", "NAM_KEY_TRANSIENT", "NAM_KEY_DELAY",
+            "NAM_KEY_FLANGER", "NAM_KEY_SWELL_DELAY")
 MIX_TOGGLE_ENV = {"P": {"NAM_PEDAL": "1", "NAM_LAYERS": "1"},
                   "M": {k: _STORE_ENV[k] for k in ("NAM_DSP_METER", "NAM_FOCUS_VIEW", "NAM_EMMC_ART")},
                   "D": {"NAM_DSP_METER": "1"},
@@ -244,6 +249,7 @@ MIX_TOGGLE_ENV = {"P": {"NAM_PEDAL": "1", "NAM_LAYERS": "1"},
                   "U": {"NAM_USB_FIX": "1"},
                   "K": {k: "1" for k in ("NAM_SIDECHAIN", "NAM_KEY_FILTERS", "NAM_KEY_LISTEN", "NAM_KEY_STEREO", "NAM_KEY_TITLE",
                                          "NAM_KEY_PAIRS", "NAM_KEY_CUT_OFF")},   # (the 14-item Key list, cuts really off at Off)
+                  "B": {k: "1" for k in KEY_MORE + ("NAM_DB_PACK",)},     # (packed: the model database has no room for them else)
                   "O": {"NAM_KEY_LISTEN_OUT": "1"},
                   "H": {"NAM_PHONES_MENU": "1"},
                   "5": {"NAM_INPUT_EXT": "1"},
@@ -299,11 +305,12 @@ def our_mixes():
     without its output setting, Headphones Monitor, each alone on the default mix and all together on the fullest ones."""
     return ["U", "D", "W", "K", "KO", "H", "SPDN", "SPWN", "SPMNU", "SPDNU", "SPWNU", "SPMNUK", "SPMNUKO", "SPMNUH", "SPMNUKOH",
             "SPDNUKOH", "SPWNUKOH", "SPMNLUKOH", "SPMNLVUKOH", "SPMLIUKOH", "SPMNCUKOH", "SPDNCIUKOH", "SPMNLCIVUKOH",
-            "DFU", "WFU", "SMNLFIVU", "5", "SPMNU5", "SPMNUKOH5", "SPMNLCIVUKOH5", "SMNLFIVU5"]
+            "DFU", "WFU", "SMNLFIVU", "5", "SPMNU5", "SPMNUKOH5", "SPMNLCIVUKOH5", "SMNLFIVU5",
+            "KB", "SPMNUKB", "SPMNUKBOH", "SPMNLUKBOH", "SPMNCUKBOH", "SPMNLCIVUKBOH5"]
 
 
 def page_mixes():
-    """Every mix the web builder can build of upstream's options (all but D W U K O H 5: our_mixes), in its REFERENCE
+    """Every mix the web builder can build of upstream's options (all but D W U K B O H 5: our_mixes), in its REFERENCE
     table's order."""
     s3 = ["", "S", "P", "M", "SP", "SM", "PM", "SPM"]
     mixes = s3 + [m + "N" for m in s3]
@@ -330,6 +337,8 @@ def mix_check(mix):
         sys.exit("Live look needs the DSP meter and Focus View: switch both on too.")
     if "F" in mix and set("KH") & set(mix):
         sys.exit(NOT_WITH_FULL)
+    if "B" in mix and "K" not in mix:
+        sys.exit("More blocks with a key need the hard gate with a key: switch it on too.")
     if "O" in mix and "K" not in mix:
         sys.exit("Key Listen Output needs the hard gate with a key: switch it on too.")
     if needs_store(mix):
@@ -913,16 +922,18 @@ def key_flags():
     on = {k: os.environ.get("NAM_" + k) == "1" for k in ("SIDECHAIN", "KEY_FILTERS", "KEY_LISTEN", "KEY_LISTEN_OUT",
                                                          "KEY_STEREO", "KEY_TITLE", "KEY_NOISE", "KEY_COMP", "KEY_PAIRS",
                                                          "KEY_SWELL", "KEY_HORIZON", "KEY_ENVF", "KEY_ROCHESTER",
-                                                         "KEY_KINKY", "KEY_STUDIO", "KEY_SQUEEZE", "KEY_3BAND", "KEY_CUT_OFF")}
+                                                         "KEY_KINKY", "KEY_STUDIO", "KEY_SQUEEZE", "KEY_3BAND", "KEY_CUT_OFF",
+                                                         "KEY_OPTO", "KEY_TRANSIENT", "KEY_DELAY", "KEY_FLANGER", "KEY_SWELL_DELAY",
+                                                         "DB_PACK")}
     for k, needs in (("KEY_FILTERS", "SIDECHAIN"), ("KEY_STEREO", "SIDECHAIN"), ("KEY_TITLE", "SIDECHAIN"),
                      ("KEY_NOISE", "SIDECHAIN"), ("KEY_COMP", "SIDECHAIN"), ("KEY_PAIRS", "KEY_LISTEN"),
                      ("KEY_SWELL", "KEY_PAIRS"), ("KEY_HORIZON", "KEY_PAIRS"), ("KEY_ENVF", "KEY_PAIRS"),
                      ("KEY_ROCHESTER", "KEY_PAIRS"), ("KEY_KINKY", "KEY_PAIRS"), ("KEY_STUDIO", "KEY_PAIRS"),
                      ("KEY_SQUEEZE", "KEY_PAIRS"), ("KEY_3BAND", "KEY_PAIRS"), ("KEY_CUT_OFF", "KEY_PAIRS"),
+                     ("KEY_OPTO", "KEY_PAIRS"), ("KEY_TRANSIENT", "KEY_PAIRS"), ("KEY_DELAY", "KEY_PAIRS"),
+                     ("KEY_FLANGER", "KEY_PAIRS"), ("KEY_SWELL_DELAY", "KEY_PAIRS"), ("DB_PACK", "SIDECHAIN"),
                      ("KEY_LISTEN", "KEY_FILTERS"), ("KEY_LISTEN_OUT", "KEY_LISTEN")):
         assert not on[k] or on[needs], f"NAM_{k}=1 needs NAM_{needs}=1"
-    # (3-Band Comp Key copies the stock blob: it needs stage_3band_fix.py before stage_sidechain.py, as hx-unbound-for-all-ngk has it)
-    assert not on["KEY_3BAND"], "NAM_KEY_3BAND=1: build it on hx-unbound-for-all-ngk"
     return on["SIDECHAIN"], on["KEY_LISTEN"], on["KEY_LISTEN_OUT"]
 
 
@@ -1133,6 +1144,17 @@ def _main():
         fn6a_res = _fn6a_images_step(s3, b, sim)   # B3 / B4 on the staged Entry 2 (clean stage), then FN6c I1..I4
         fn6b_res = _fn6c_images_step(s3, b, fn6c_on)   # in place of FN6b's step (clean stage): image F's segment
         fn6a_models = _fn6a_models_step(s2)
+    # stock 3-Band Comp (stereo): one word of its model blob (stage_3band_fix.py, docs/TBC_TEST1.md). Late (below), or here, before
+    # stage_sidechain, where 3-Band Comp Key copies that blob
+    fix3 = os.environ.get("NAM_3BAND_FIX") == "1"
+    fix3_first = fix3 and os.environ.get("NAM_KEY_3BAND") == "1"
+    if fix3_first:
+        bf.run(os.path.join(HERE, "stage_3band_fix.py"), s3, s3 + ".fix3")
+        os.replace(s3 + ".fix3", s3)
+    fixh = os.environ.get("NAM_HDRIVE_FIX") == "1"   # stock Horizon Drive (stereo): Gate Range reaches the left side's gate too
+    if fixh:                                         # (stage_hdrive_fix.py, docs/HDF_TEST1.md; no mix has it)
+        bf.run(os.path.join(HERE, "stage_hdrive_fix.py"), s3, s3 + ".fixh")
+        os.replace(s3 + ".fixh", s3)
     if key:                                  # Dynamics -> Sidechain: Hard Gate Key, mono and stereo (stage_sidechain.py)
         bf.run(os.path.join(HERE, "stage_sidechain.py"), s3, s3 + ".sc")
         os.replace(s3 + ".sc", s3)
@@ -1296,7 +1318,7 @@ def _main():
     if os.environ.get("BROWSE") == "1":      # browsing settings (stage_browse.py), after the stages whose bytes its
         import stage_browse                  # sites must still not have touched
         print(stage_browse.apply_l6ia(s4, s4))
-    if os.environ.get("NAM_3BAND_FIX") == "1":   # the stock stereo 3-Band Comp: one word of its model blob (docs/TBC_TEST1.md)
+    if fix3 and not fix3_first:              # the stock stereo 3-Band Comp
         bf.run(os.path.join(HERE, "stage_3band_fix.py"), s4, s4 + ".fix3")
         os.replace(s4 + ".fix3", s4)
         assert "ALL OK" in bf.run(os.path.join(TOOLS, "l6ia_verify.py"), s4)
@@ -1306,6 +1328,10 @@ def _main():
         assert "ALL OK" in bf.run(os.path.join(TOOLS, "l6ia_verify.py"), s4)
     if key:                                  # InputTap and the Sidechain models as built, on the finished image
         bf.run(os.path.join(HERE, "stage_sidechain.py"), "--check", s4)
+    if fix3_first:
+        bf.run(os.path.join(HERE, "stage_3band_fix.py"), "--check", s4)
+    if fixh:
+        bf.run(os.path.join(HERE, "stage_hdrive_fix.py"), "--check", s4)
     if os.environ.get("NAM_USB_FIX") == "1":     # the USB stall and click fixes (docs/USB_FIX_MODELS.md): audio core only,
         import usb_fix_stage                 # after the metronome, which appends to that core's segment
         print(usb_fix_stage.apply_l6ia(s4, s4))
