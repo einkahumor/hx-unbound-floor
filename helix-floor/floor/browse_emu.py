@@ -75,6 +75,7 @@ VIEWS = ((0x2809372C, 0x28093728, 0x280936C8, 0x28093730),      # 0 home
          (0x28093780, 0x2809377C, 0x280936FC, 0x28093784))      # Global Settings
 # layer 1 (the block inspector: run only by home_wheel()) and layer 5 (the setlist inspector)
 COMMON_PAINT, INSPECTOR_HANDLER, MAIN_NODE, INSPECTOR_NODE = 0x2809378C, 0x280937B0, 0x28093700, 0x280937B4
+FIRST_VIEW = 0x20000000 + 0xFFF0                 # (LT: where the rig keeps the node of the view the rig does not run)
 UI_INIT = 0x2808AA94                              # the screen system: its locks and node pools
 INITS = ((0x280D36F0, GRID), (0x280D7488, HOME), (0x280D15CC, LIST), (0x280D0ADC, LIST_INSPECTOR),
          (0x280CC1BC, BROWSER))
@@ -154,9 +155,10 @@ TASK_CREATE, TASK_START, DELAY = 0x28156770, 0x28156AC8, 0x28156AF0
 FOOT_LOOP = 0x280A1F94                           # a return address Look A's delay hook runs its tick for
 SETTLE_TICKS = 3000
 # stock settings the views read: id: value (stored as a choice, tag 1)
+SETTING_STORE = 0x28150914                       # (registry, id, &{tag, value}, ..)
 STOCK_SETTINGS = {0x1B: 0, 0x49: 0, 0x68: 0, 0x80: 0, 0x88: 0, 0xCB: 0}
 if os.environ.get("HELIX_MODEL") == "lt":
-    STOCK_SETTINGS[0x4A] = 0                     # the LT's last home view (it has two): where the preset list goes back to
+    STOCK_SETTINGS[0x4A] = 0                     # the LT's home view, a number (it has two): where the preset list goes back to
 # what the tuner's view asks of the DSPs as it is shown, ticks and leaves: mute, trails, the meters off and on, the tuner
 # itself and its reading
 TUNER_DSP = (0x281474E0, 0x28147590, 0x2814E028, 0x2813AFBC, 0x2813B048, 0x28137E48, 0x2814D634, 0x2814CE3C)
@@ -189,7 +191,7 @@ class Rig(me.Floor):
         for word in S.PACK_WORDS:                # our settings at their defaults
             me.Floor.setting(self, word, 2, S.PACK_WORD)
         for sid, value in STOCK_SETTINGS.items():
-            me.Floor.setting(self, sid, 1, value)
+            me.Floor.setting(self, sid, 2 if sid == 0x4A else 1, value)
         self.put(me.TIMER, 0x10000000)
         for k, (node, handler, cls, name) in enumerate(APP_LISTENERS):
             mu.mem_write(TEXT + 16 * k, name + b"\0")
@@ -199,6 +201,8 @@ class Rig(me.Floor):
         self.call(UI_INIT, count=200_000_000)
         for at, data in INITS:
             self.call(at, data, count=40_000_000)
+        if os.environ.get("HELIX_MODEL") == "lt":                        # (one more view takes the pool's first node there)
+            self._register(VIEW_REG, self._nothing(), self._nothing(), 0, FIRST_VIEW)
         for paint, handler, data, var in VIEWS:
             self._register(VIEW_REG, self.get(paint), self.get(handler), self.get(data), self.get(var))
         self._register(LAYER_REG, self.get(COMMON_PAINT), self._nothing(), LAYER_MAIN, self.get(MAIN_NODE))
@@ -263,6 +267,12 @@ class Rig(me.Floor):
         self._at(FAVORITES, lambda u, a, s, _: self._back(u, NO_FAVORITES))
         for at in CALLS:
             self._at(at, self._called)
+        if os.environ.get("HELIX_MODEL") == "lt":                        # (it stores the home view each time it goes back to it)
+            def store(u, a, s, _):
+                sid, value = u.reg_read(UC_ARM_REG_R1), bytes(u.mem_read(u.reg_read(UC_ARM_REG_R2), 8))
+                u.mem_write(S.RECORDS + S.RECORD * sid + 8, value)
+                self._back(u)
+            self._at(SETTING_STORE, store)
         self._at(ASSIGN_BODY, self._assign)
         for at in HOOKABLE:
             self._at(at + 8, self._come_back)

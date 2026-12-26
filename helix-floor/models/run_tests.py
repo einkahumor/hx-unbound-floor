@@ -1,42 +1,70 @@
 #!/usr/bin/env python3
-"""Run floor/test_*.py that need only the stock file: on the Floor, then those that pass there on a model through its table.
+"""Run floor/test_*.py on the Floor, then those that pass there on a model through its table (build_model.py --run).
 
-  python run_tests.py FLOOR.hxf MODEL.hxf [part of a name ..]        -> one line a test that does not pass, and the count"""
+  python run_tests.py FLOOR.hxf MODEL.hxf [--builds DIR] [part of a name ..]      -> one line a file that does not pass, and the count
+
+A file with a main runs as a script, the others by pytest, where every test counts. --builds: tests that take a finished build get
+DIR/<floor|lt|rack>_look.hxf (a mix with Look A and N, built with BROWSE=0) and _meter.hxf (one with the meter and Focus View, no
+Look A), each with its .live.json beside it."""
+import collections
 import concurrent.futures
 import glob
 import os
+import re
 import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FLOOR = os.path.join(os.path.dirname(HERE), "floor")
+BUILD = os.path.join(HERE, "build_model.py")
+Got = collections.namedtuple("Got", "passed text")                           # passed: the names of the tests
 
 
-def one(args):
-    env = dict(os.environ, HX_FLOOR_HXF=args[0], PYTHONDONTWRITEBYTECODE="1")
+def one(job):
+    stock, test, model, builds = job
+    env = dict(os.environ, HX_FLOOR_HXF=stock, PYTHONDONTWRITEBYTECODE="1")
+    name = "lt" if model and "_LT_" in os.path.basename(stock) else "rack" if model else "floor"
+    for var, kind in (("BROWSE_IMAGE_HXF", "look"), ("BROWSE_METER_HXF", "meter")):
+        path = os.path.join(builds or "", f"{name}_{kind}.hxf")
+        if builds and os.path.exists(path):
+            env[var] = path
+    script = "__main__" in open(test, encoding="utf-8").read()
+    how = [test, stock] if script else ["pytest", "-q", "--tb=line", "-rp", test]
+    argv = [BUILD, "--run", stock] + how if model else how if script else ["-m"] + how
     try:
-        r = subprocess.run([sys.executable] + args[1], cwd=FLOOR, env=env, capture_output=True, text=True, timeout=900)
+        r = subprocess.run([sys.executable] + argv, cwd=FLOOR, env=env, capture_output=True, text=True, timeout=3000)
     except subprocess.TimeoutExpired:
-        return "too long"
-    lines = (r.stderr.strip() or r.stdout.strip() or "?").splitlines()
-    return None if not r.returncode else lines[-1][:170]
+        return Got(set(), "too long")
+    lines = [x for x in (r.stdout + "\n" + r.stderr).strip().splitlines() if x.strip()] or ["?"]
+    if script:
+        return Got(set() if r.returncode else {"main"}, lines[-1][:170])
+    done = set(re.findall(r"^PASSED \S*?::(.*)$", r.stdout, re.M))
+    tail = next((x for x in reversed(lines) if re.search(r"\d (passed|failed|error|skipped)", x)), lines[-1])
+    return Got(done, tail[:80])
 
 
 def main(floor, model, *parts):
-    floor, model = os.path.abspath(floor), os.path.abspath(model)
+    floor, model, parts, builds = os.path.abspath(floor), os.path.abspath(model), list(parts), None
+    if "--builds" in parts:
+        k = parts.index("--builds")
+        builds = os.path.abspath(parts[k + 1])
+        del parts[k:k + 2]
     tests = [t for t in sorted(glob.glob(os.path.join(FLOOR, "test_*.py"))) if not parts or any(p in os.path.basename(t) for p in parts)]
-    build = os.path.join(HERE, "build_model.py")
     with concurrent.futures.ThreadPoolExecutor(os.cpu_count() - 2) as pool:
-        base = dict(zip(tests, pool.map(one, [(floor, [t, floor]) for t in tests])))
-        good = [t for t in tests if base[t] is None]
-        its = dict(zip(good, pool.map(one, [(model, [build, "--run", model, t, model]) for t in good])))
+        base = dict(zip(tests, pool.map(one, [(floor, t, False, builds) for t in tests])))
+        good = [t for t in tests if base[t].passed]
+        its = dict(zip(good, pool.map(one, [(model, t, True, builds) for t in good])))
     for t in tests:
-        if base[t] is not None and parts:
-            print(f"(Floor) {os.path.basename(t)}: {base[t]}")
+        if t not in good and parts:
+            print(f"(Floor) {os.path.basename(t)}: {base[t].text}")
+    same = [t for t in good if base[t].passed <= its[t].passed]
     for t in good:
-        if its[t] is not None:
-            print(f"{os.path.basename(t)}: {its[t]}")
-    print(f"{len(tests)} tests, {len(good)} pass on the Floor here, {sum(v is None for v in its.values())} of those on the model")
+        if t not in same:
+            print(f"{os.path.basename(t)}: {len(base[t].passed & its[t].passed)} of {len(base[t].passed)}; {its[t].text}")
+            for x in sorted(base[t].passed - its[t].passed)[:60] if base[t].passed != {"main"} else ():
+                print(f"    {x[:150]}")
+    print(f"{len(tests)} files; {len(good)} run on the Floor here, {len(same)} of those do as well on the model; single tests: Floor "
+          f"{sum(len(base[t].passed) for t in good)}, model {sum(len(base[t].passed & its[t].passed) for t in good)}")
 
 
 if __name__ == "__main__":

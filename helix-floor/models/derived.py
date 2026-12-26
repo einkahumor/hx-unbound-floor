@@ -69,6 +69,22 @@ def runs(code, words):
     return seen
 
 
+def leaves(code, words):
+    """{offset: target} of the branches (b, bl, b<cond>, 4 bytes) that leave the module, both from its start: they reach the
+    stock code by the distance from the module's own place, no address stands in the bytes."""
+    ins, out = decode(code, words), {}
+    for at in runs(code, words):
+        i = ins[at]
+        if i.mnemonic.split(".")[0] in BRANCH and i.operands and i.operands[-1].type == arm.ARM_OP_IMM:
+            to = i.operands[-1].imm
+            to -= (to >> 31 & 1) << 32 if to > 0 else 0
+            if not 0 <= to < len(code):
+                assert i.size == 4, f"{at:#x}: {i.mnemonic} {i.op_str}: a short branch out of the module"
+                out[at] = to
+    return out
+
+
+BRANCH = {"b", "bl"} | {"b" + c for c in "eq ne hs lo mi pl vs vc hi ls ge lt gt le".split()}
 # How a compiled or written function starts.
 FIRST = ("push", "stmdb", "ldr", "ldrb", "ldrh", "movw", "mov", "movs", "sub", "cmp", "cbz", "cbnz", "adds", "subs", "uxtb", "uxth",
          "mrs", "cpsid", "lsls", "lsrs", "bic", "ubfx", "and", "str", "tst", "bl", "b", "add", "vpush", "vldr", "it")

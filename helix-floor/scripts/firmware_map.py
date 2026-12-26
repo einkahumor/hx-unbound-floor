@@ -5,6 +5,8 @@
   firmware_map.py doc                         rewrite the tables in FIRMWARE_MAP.md from the JSON
   firmware_map.py refs [--update]             the docs' file:line references against the files (check runs it too);
                                               --update records the lines now cited once each cite has been checked by hand
+  firmware_map.py refs --move                 rewrites the references whose cited lines stand unchanged at one other place
+                                              (lines were added above them); the rest stays for a check by hand
   firmware_map.py stock  STOCK.hxf [--update] the stock-image facts the map names (segments, hook sites, zero ranges,
                                               no stock code naming our RAM); --update writes the hook sites' hashes
   firmware_map.py measure STOCK.hxf [--update] [MIX ...]
@@ -601,6 +603,46 @@ def save_refs(record, path=REFS):
         f.write(head[:-2] + ',\n "cites": {\n' + rows + "\n }\n}\n")
 
 
+def move_refs(root=ROOT, docs=DOCS):
+    """The references whose cited lines read as recorded, but at another place in the same file (the nearest one), get that
+    place's line numbers in the docs. -> [what was not found, for a check by hand]."""
+    record = json.load(open(REFS, encoding="utf-8"))
+    cache, files, left, count = {}, repo_files(root), [], 0
+    for doc, text in ref_sources(docs).items():
+        lines = text.split("\n")
+
+        def cite(mo):
+            nonlocal count
+            path = mo["path"]
+            hit = [f for f in files if f == path or f.endswith("/" + path)]
+            hit = [path] if path in hit else hit
+            if len(hit) != 1:
+                return mo[0]
+            src, parts = ref_lines(root, hit[0], cache), []
+            for part in re.split(r"(,\s*)", mo["lines"]):
+                a, _, b = part.partition("-")
+                if not a.isdigit():
+                    parts.append(part)
+                    continue
+                a, b = int(a), int(b or a)
+                want = record["cites"].get(f"{hit[0]}:{a}" if a == b else f"{hit[0]}:{a}-{b}")
+                if want and ref_print(src, a, b)[0] != want[0]:
+                    at = sorted((n for n in range(1, len(src) - (b - a) + 1) if ref_print(src, n, n + b - a)[0] == want[0]),
+                                key=lambda n: abs(n - a))
+                    if at:
+                        a, b, count = at[0], at[0] + b - a, count + 1
+                    else:
+                        left.append(f"{doc}: {hit[0]}:{a}-{b} `{want[1]}`")
+                parts.append(f"{a}" if a == b else f"{a}-{b}")
+            return f"{path}:{''.join(parts)}"
+        new = "\n".join(CITE_RE.sub(cite, x) for x in lines)
+        if new != text:
+            with open(os.path.join(root, doc), "w", encoding="utf-8", newline="\n") as f:
+                f.write(new)
+    print(f"{count} references moved, {len(left)} left")
+    return left
+
+
 def refs_main(update):
     sources = ref_sources()
     record = json.load(open(REFS, encoding="utf-8")) if os.path.exists(REFS) else {"external": {}, "cites": {}}
@@ -1061,7 +1103,7 @@ def main():
     if a[:1] == ["check"]:
         bad = check(m) + doc_problems(m) + line_ref_problems()
     elif a[:1] == ["refs"]:
-        bad = refs_main("--update" in a)
+        bad = move_refs() if "--move" in a else refs_main("--update" in a)
     elif a[:1] == ["doc"]:
         text, bad = render_doc(m, open(DOC, encoding="utf-8").read())
         with open(DOC, "w", encoding="utf-8", newline="\n") as f:

@@ -359,8 +359,10 @@ def test_fingerprint_covers_what_the_worker_fetches():
     sys.path.insert(0, str(ROOT / "helix-floor/scripts"))
     import builder_references as br
     fetched = all_listed() | {re.search(rf'var {n} = "([^"]+)"', WORKER).group(1) for n in ("NAMES_CSV", "SPLASH")}
+    models = re.search(r"var MODEL_SOURCES = \[(.*?)\];.*?var MODEL_TABLES = \{(.*?)\};", WORKER, re.S)      # (LT and Rack)
+    fetched |= {f for part in models.groups() for f in re.findall(r'"([\w./-]+/[\w./-]+)"', part)}
     assert set(br.inputs()) == fetched
-    assert set(re.findall(r'(?<!function )\bput\((\w+)', WORKER)) <= {"SOURCES", "FULL_SOURCES", "NAMES_CSV", "SPLASH"}
+    assert set(re.findall(r'(?<!function )\bput\((\w+)', WORKER)) <= {"SOURCES", "FULL_SOURCES", "NAMES_CSV", "SPLASH", "f"}
     assert br.page_mixes() == page_mixes() and br.mixes() == [m for m, _ in reference()]
 
 
@@ -368,7 +370,7 @@ def test_page_toggles_match_the_worker():
     page = (ROOT / "floor-web/index.html").read_text(encoding="utf-8")
     assert re.findall(r'data-opt="(\w+)" checked', page) == ["splash", "pedal", "meter", "focus", "names", "nam", "fixes"]
     floor = ["splash", "pedal", "meter", "focus", "names", "look", "store", "full", "filter", "live", "key", "keymore", "keyout", "phones", "input"]
-    assert re.findall(r'<input type="checkbox" data-opt="(\w+)"', page) == floor + ["nam", "fixes"]   # (nam: HX Stomp and XL)
+    assert re.findall(r'<input type="checkbox" data-opt="(\w+)"', page) == ["unbound"] + floor + ["nam", "fixes"]     # (unbound: LT and Rack; nam: HX Stomp and XL)
     assert sorted(o for o, _ in js_letters()) == sorted(floor + ["fixes"])
     # live look: the bridge port (with its reply lock) and per-block looks together, behind one toggle that needs the meter
     assert 'live: { NAM_BRIDGE_PORT: "1", NAM_BLOCK_LOOK: "1" }' in WORKER
@@ -645,7 +647,7 @@ def test_full_refuses_pedal():
     the worker refuses the pair before any work, with FULL_HAS_PEDAL (the page unticks the other box,
     test_page_full_unticks_pedal; this is the backstop), and so does build_floor2.py --mix, with the same text."""
     body = re.search(r"async function build\(stock, options, made\) \{\r?\n(.*?)\n\}", WORKER, re.S)[1]
-    first = body.splitlines()[2].strip()                  # (after the tag's rule and the other models' way out)
+    first = body.splitlines()[3].strip()                  # (after the tag's rule and the other models' two ways out)
     m = re.fullmatch(r'if \(options\.full && options\.pedal\) throw new Error\("([^"]+)"\);', first)
     assert m and m[1] == FULL_HAS_PEDAL, first
     b = build_floor2()
@@ -739,9 +741,11 @@ def test_worker_refuses_what_needs_the_store_once():
     assert "clashNote" not in page and "function clash()" not in page and "can't be built" not in page
     b = build_floor2()
     note = re.search(r'<div class="status warnText noprint" id="storeNeeded" role="status" hidden>(.*?)</div>', page)[1]
+    note = re.sub(r'<span data-models="Helix_LT Helix_Rack">.*?</span>', "", note)                  # (no store there yet)
+    note = re.sub(r'<span data-models="Helix_Floor">(.*?)</span>', r"\1", note)
     assert note == b.NEEDS_STORE.replace("The new screens", "The new screens (Look A)"), note
     assert "function ready() { var n = needsStore(); document.getElementById(\"storeNeeded\").hidden = !n; " \
-        "buildBtn.disabled = busy || n && floorModel() || !model || nothing() || !tagOk() || !agree.checked;" in page
+        "buildBtn.disabled = busy || n && unbound() || !model || nothing() || !tagOk() || !agree.checked;" in page
     assert page.index('toggles.forEach(function (t) { t.addEventListener("change", ready); })') > \
         max(page.index('pedalOpt.addEventListener("change"'), page.index('fullOpt.addEventListener("change", setStore);'))
     assert "too many" not in WORKER and WORKER.count("throw new Error(\"The new screens, NAM Pedal") == 1

@@ -73,7 +73,7 @@ def test_the_places_we_patch_are_found(model, least):
     hooks, _ = relink.floor_places()
     found = [(at, n) for at, n, _ in hooks if relink.is_addr(at) and m(at)]
     assert len(found) >= least
-    assert sum(not m.same_shape(at, n) for at, n in found if m.F.rd(at, n)) <= 2
+    assert sum(not m.same_shape(at, n) for at, n in found if m.F.rd(at, n) and not m.veneer(at)) <= 2    # (a stub: by its goal)
 
 
 @pytest.mark.parametrize("model", ["LT", "Rack"])
@@ -101,3 +101,51 @@ def test_the_dsp_program_moved_in_stretches(model):
 def test_the_primitive_our_kernel_takes_is_there(model):
     floor, there = dsp(model).registry(0x128)
     assert floor == 0x200088 and there is not None          # (stage_kernel.HOOK_REC)
+
+
+def table(model):
+    import json
+    d = json.load(open(os.path.join(HERE, "..", "helix-floor", "models", model.lower() + ".json"), encoding="utf-8"))
+    return d, {int(k, 16): int(v if isinstance(v, str) else v[0], 16) for part in ("found", "by_hand") for k, v in d[part].items()}
+
+
+@pytest.mark.parametrize("model", ["LT", "Rack"])
+def test_code_stays_code_and_a_variable_a_variable(model):
+    """(Two literals in another order had put four of the Rack's variables into its code.)"""
+    m, (_, at) = arm(model), table(model)
+    assert not [f"{a:#x} -> {b:#x}" for a, b in at.items()
+                if (m.F.rd(a & ~1, 2) is None) != (m.M.rd(b & ~1, 2) is None) and a < 0x28600000]
+
+
+@pytest.mark.parametrize("model", ["LT", "Rack"])
+def test_both_screen_buffers_and_what_lies_behind_them(model):
+    """The stock's own things go on up to STOCK_END, past the second screen buffer: no module keeps the Floor's address of one."""
+    import build_model
+    m, (d, _) = arm(model), table(model)
+    first, size = build_model.FRAMES
+    there = m(first).at
+    seen = 0
+    for name, c in d["code"].items():
+        for old, new in c["at"].values():
+            old, new = int(old, 16), int(new, 16)
+            if first <= old < first + 2 * size:
+                assert new - old == there - first, (name, hex(old))
+                seen += old >= first + size
+            assert not first + size <= old < build_model.STOCK_END or new != old, (name, hex(old))
+    assert seen >= 10
+
+
+@pytest.mark.parametrize("model", ["LT", "Rack"])
+def test_a_branch_out_of_a_module_reaches_the_same_function(model):
+    """title_row.bin's three (the settings notice's way on into the stock), in the bytes the build installs."""
+    pytest.importorskip("capstone")
+    import build_model
+    import derived
+    path = os.path.join(HERE, "..", "helix-floor", "floor", "m4", "title_row.bin")
+    old = open(path, "rb").read()
+    new = build_model.Table(model.lower()).module("title_row.bin", old)
+    home, m = build_model.PLACE["title_row.bin"], arm(model)
+    was, now = derived.leaves(old, set()), derived.leaves(new[:len(old)], set())
+    now = {o: to for o, to in now.items() if not 0 <= to < len(new)}        # (a detour of ours at the end of the module)
+    assert len(was) == 3 and set(now) == set(was)
+    assert {o: home + to for o, to in now.items()} == {o: m(home + to | 1).at & ~1 for o, to in was.items()}

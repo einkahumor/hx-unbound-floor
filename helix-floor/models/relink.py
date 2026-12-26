@@ -57,7 +57,8 @@ LAYER_NODES = 0x281737D0
 STRUCTS = ((0x28185254, 0x281852B8), (0x2818C104, 0x2818C21C), (0x284E03C0, 0x284E8C80), (0x281EE44C, 0x281EE480),
            (0x10086280, 0x10086A30),                                          # the task table
            (0x2818DBDC, 0x2818F624), (0x281B88D4, 0x281B9428),                # the home view's data, the knob panel's widgets
-           (0x2819733C, 0x281973AC), (0x28180674, 0x281806CC), (0x281854A0, 0x281855B8))      # a title, a question's state, the tempo
+           (0x2819733C, 0x281973AC), (0x28180674, 0x281806CC), (0x281854A0, 0x281855B8),       # a title, a question's state, the tempo
+           (0x2971D764, 0x2971DBD4))                                          # the widgets of a full-screen view (the tuner's)
 
 
 def is_addr(v):
@@ -183,6 +184,8 @@ class Map:
         out = collections.defaultdict(dict)
 
         def add(v, w, n):
+            if (self.F.rd(v & ~1, 2) is None) != (self.M.rd(w & ~1, 2) is None):     # (two literals in another order: a
+                return                                                                # variable is no code)
             c = out[v].setdefault(w, [0, 0])
             c[0], c[1] = c[0] + 1, max(c[1], n)
         for a, (b, n) in self.code.items():

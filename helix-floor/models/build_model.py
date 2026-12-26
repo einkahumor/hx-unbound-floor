@@ -85,6 +85,9 @@ DATA = 0x28156D20                             # the Floor's image ends here: dat
 AUDIO = (0x20000000, 0x20010000)              # the audio core's program and memory: the same program but for the unit's letter
 
 
+STOCK_END = 0x29822B44                      # the Floor's: the first byte of SDRAM that no stock code names; ours from 0x29830000
+FRAMES = (0x285A3F50, 0xBB800)              # the two screen buffers, side by side: the first one's start, the bytes of one
+PLACE = {"title_row.bin": 0x28030000}        # where a module lies that branches to the stock code (title_row.HOME)
 LOOK = (0x1008CD00, 0x10092000)               # Look A's part of the local SRAM, and the 4 KB after it
 
 
@@ -148,7 +151,22 @@ def places(code):
     return out
 
 
-def exchange(code, changes, made={}):
+def rebranch(code, at, by):
+    """The branch at `at` (b.w, bl or b<cond>.w) reaching `by` bytes further."""
+    h, g = struct.unpack_from("<2H", code, at)
+    s, j1, j2 = h >> 10 & 1, g >> 13 & 1, g >> 11 & 1
+    if g & 0x9000 != 0x8000:                                                 # b.w, bl
+        off = s << 24 | (j1 ^ s ^ 1) << 23 | (j2 ^ s ^ 1) << 22 | (h & 0x3FF) << 12 | (g & 0x7FF) << 1
+        off += by - (s << 25)
+        b = branch_w(0, off + 4)
+        return struct.pack("<2H", struct.unpack("<H", b[:2])[0], struct.unpack("<H", b[2:])[0] | g & 0x4000)
+    off = (s << 20 | j2 << 19 | j1 << 18 | (h & 0x3F) << 12 | (g & 0x7FF) << 1) - (s << 21) + by
+    assert -1 << 20 <= off < 1 << 20, f"{at:#x}: too far for a branch with a condition"
+    return struct.pack("<2H", h & 0xFBC0 | (off >> 20 & 1) << 10 | off >> 12 & 0x3F,
+                       g & 0xD000 | (off >> 18 & 1) << 13 | (off >> 19 & 1) << 11 | off >> 1 & 0x7FF)
+
+
+def exchange(code, changes, made={}, leaves={}):
     """code with {offset: [old, new]} (an offset "a/b" is a movw / movt pair), and made: {offset: [old, new, the instruction]} of
     the `add.w rd, rn, #n` that make a routine's address from another's (derived.py): those load it behind the module's end. Two movw may share a movt, one of them with a jump
     to it (`movw; b movt`): where the two then differ in it, that one gets a movt of its own behind the module's end."""
@@ -189,6 +207,9 @@ def exchange(code, changes, made={}):
         if "/" not in at:
             assert struct.unpack_from("<I", code, int(at, 16))[0] == int(old, 16), f"{at}: another module than the table's"
             struct.pack_into("<I", b, int(at, 16), int(new, 16))
+    for at, (old, new) in leaves.items():                                    # (branches to the stock code: its place there)
+        o = int(at, 16)
+        b[o:o + 4] = rebranch(code, o, int(new, 16) - int(old, 16))
     if len(b) > len(code) and code[-4:] == code[:4]:                         # the browsing module ends with its mark: again
         b += bytes(-len(b) % 4) + code[-4:]
     return bytes(b)
@@ -216,7 +237,7 @@ class Table:
         c = self.code.get(name)
         assert c is None or c["sha"] == hashlib.sha256(code).hexdigest()[:16], f"{name} is newer than models/{self.name}.json"
         assert not (strict and c and c["unknown"]), f"{name} names addresses not known on the {self.name}: {', '.join(c['unknown'][:8])}"
-        return exchange(code, c["at"], c.get("made", {})) if c else code
+        return exchange(code, c["at"], c.get("made", {}), c.get("leaves", {})) if c else code
 
     def number(self, v):
         """An address (or a segment's length) anywhere: the model's."""
@@ -268,7 +289,7 @@ class Table:
         return Swap().visit(t)
 
 
-def install(table):
+def install(table, strict=True):
     """From here on every source of the repository is compiled through the table (imports, and scripts run by runpy)."""
     loader = importlib.machinery.SourceFileLoader
     get_code, run_path = loader.get_code, runpy.run_path
@@ -301,7 +322,7 @@ def install(table):
             return real_open(mine, mode, *a, **k)
         if mode == "rb" and name.endswith(".bin") and os.path.dirname(os.path.realpath(str(file))) == M4:
             with real_open(file, "rb") as f:
-                return io.BytesIO(table.module(name, f.read()))
+                return io.BytesIO(table.module(name, f.read(), strict))
         if "r" in mode and "b" not in mode and name.endswith(".json") and os.path.dirname(os.path.realpath(str(file))) == M4:
             with real_open(file, encoding="utf-8") as f:
                 return io.StringIO(table.symbols(f.read()))
@@ -557,7 +578,7 @@ def checksums(m, trees):
     for file, tree in trees.items():
         c = [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant)]
         texts = {v for v in c if type(v) is str and re.fullmatch("[0-9a-f]{32}", v)}
-        nums = sorted({v for v in c if is_addr(v) and v < 0x28600000} | homes) if texts else ()
+        nums = sorted({v for v in c if is_addr(v) and v < STOCK_END} | homes) if texts else ()
         for lo in nums if texts else ():
             for hi in nums:
                 b = m.F.rd(lo, hi - lo) if lo < hi <= lo + 0x80000 else None
@@ -740,14 +761,19 @@ def make_table(floor, model):
 
     def here(v):
         """A place of ours, or no address that a model could have elsewhere."""
-        return (AUDIO[0] <= v < AUDIO[1] or 0x28000000 <= v < copy_end - 0x1000 or cave <= v <= 0x10020000 or v >= 0x28600000 or f"{v:#x}" in keep
+        return (AUDIO[0] <= v < AUDIO[1] or 0x28000000 <= v < copy_end - 0x1000 or cave <= v <= 0x10020000 or v >= STOCK_END or f"{v:#x}" in keep
                 or v & 0xFFFFFF == 0 or f"{v & ~1:#x}" in keep)
 
     # Local SRAM after the stock code there (segment 1): the Floor's builds put modules right after it, up to LOOK, where Look A
     # begins. They come right after the model's; Look A stays in its place where that leaves it free.
     ends = [next(d + len(b) for d, b in p.segs if d >> 16 == 0x1008) for p in (m.F, m.M)]
 
+    frames = m(FRAMES[0]).at
+    assert m(FRAMES[0] + FRAMES[1]).at == frames + FRAMES[1], "the two screen buffers are not side by side there"
+
     def there(v):
+        if FRAMES[0] < v < FRAMES[0] + 2 * FRAMES[1]:
+            return v + frames - FRAMES[0]
         if ends[0] <= v < LOOK[0]:
             return v + ends[1] - ends[0]
         if LOOK[0] <= v < LOOK[1] and v not in hand_of(m):
@@ -820,7 +846,18 @@ def make_table(floor, model):
             elif w != v:
                 at[f"{o:#x}" if hi is None else f"{o:#x}/{hi:#x}"] = [f"{v:#x}", f"{w:#x}"]
         made, bad = made_addresses(b, at, there, here, sure, table)
+        far = {}
+        for o, to in sorted(derived.leaves(b, {o for kind, o, _, _ in its if kind == "word"}).items()):
+            assert name in PLACE, f"{name}: a branch at {o:#x} leaves the module: its place belongs in PLACE"
+            v = PLACE[name] + to
+            w = there(v)
+            if w is None or m.F.rd(v, 2) is None:
+                open_.append(f"{v:#x} (a branch at {o:#x})")
+            elif w != v:
+                far[f"{o:#x}"] = [f"{v:#x}", f"{w:#x}"]
         code[name] = {"sha": hashlib.sha256(b).hexdigest()[:16], "unknown": sorted(set(open_)) + bad, "at": at}
+        if far:
+            code[name]["leaves"] = far
         if made:
             code[name]["made"] = made
     for file, tree in sources().items():
@@ -926,7 +963,7 @@ def loose_jumps(stock, built):
 
 def whole_pages():
     """The tests map the Floor's memory in the emulator, to whole pages: a model's begins and ends inside one. Map the pages it
-    touches (once), and a page of data that a test writes to and did not map."""
+    touches (once), and a page that a test writes to, or puts a stub in, and did not map."""
     try:
         import unicorn.unicorn_py3.unicorn as u
     except ImportError:
@@ -947,7 +984,13 @@ def whole_pages():
                 raise ValueError(f"a write to {at:#x}: not mapped") from None
             mem_map(self, at, len(data))
             return stock_write(self, at, data, *a)
-    u.Uc.mem_map, u.Uc.mem_write = mem_map, mem_write
+    stock_hook = u.Uc.hook_add
+
+    def hook_add(self, kind, call, user_data=None, begin=1, end=0, *a, **k):
+        if begin == end and 0x28000000 <= begin < 0x2A000000:                # (a stub in place of a stock routine)
+            mem_map(self, begin, 2)
+        return stock_hook(self, kind, call, user_data, begin, end, *a, **k)
+    u.Uc.mem_map, u.Uc.mem_write, u.Uc.hook_add = mem_map, mem_write, hook_add
 
 
 # The mixes' letters that a model's build can have, and why not the others.
@@ -966,7 +1009,7 @@ def check_mix(model, mix):
 def main(argv):
     if argv[:1] == ["--table"]:
         return make_table(argv[1], argv[2])
-    run = argv[:1] == ["--run"]                                              # --run MODEL.hxf SCRIPT ARGS..: a test, say
+    run = argv[:1] == ["--run"]                                              # --run MODEL.hxf SCRIPT|pytest ARGS..: a test
     argv = argv[run:]
     md5 = hashlib.md5(open(argv[0], "rb").read()).hexdigest()
     if md5 not in MODELS:
@@ -978,13 +1021,16 @@ def main(argv):
         check_mix(table.name, argv[argv.index("--mix") + 1])
     if os.environ.get("METRONOME", "1") == "1":                              # (its mode is drawn on the Floor's strips and rings)
         os.environ["METRONOME"] = "0"
-    undo = install(table)
+    undo = install(table, not run)                                           # (a test may load a module that no build here has)
     script = os.path.join(FLOOR, "build_floor2.py")
     sys.path[:0] = [FLOOR] + [HERE] * (HERE not in sys.path)                 # (runpy in the page: HERE is not there)
     if run:
-        script = os.path.realpath(argv[1])
         whole_pages()
         os.environ["HX_FLOOR_HXF"] = argv[0]
+        if argv[1] == "pytest":                                              # (its own import hook would read the tests past ours)
+            import pytest
+            raise SystemExit(pytest.main(["--assert=plain", "-p", "no:cacheprovider", "-p", "no:xdist", *argv[2:]]))
+        script = os.path.realpath(argv[1])
         sys.path.insert(0, os.path.dirname(script))
         sys.argv = [script] + argv[2:]
         runpy.run_path(script, run_name="__main__")

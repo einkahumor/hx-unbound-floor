@@ -65,18 +65,33 @@ var REFERENCE = {        // mix -> MD5 of its PC build (build_floor2.py <stock> 
   "SPMNLCIVUKBOH5": "cb6d33169fa5a41b78f56d6600b95033",
 };
 var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor (short-list mixes only), before the tag
-  // none: the 3-Band Comp fix changed every mix; SPMN (cf799a52...) and SPMNU (126cfb46...) ran on a Floor without it
+  // (the 3-Band Comp fix changed every mix; SPMN (cf799a52...) and SPMNU (126cfb46...) ran on a Floor without it)
+  "SPMNLCIVUKBOH5": "cb6d33169fa5a41b78f56d6600b95033",      // ALL5, 2026-12-26
 };
 // The same for the Helix LT and Rack (models/build_model.py): not one of them has run on a unit yet.
 var MODEL_REFERENCE = {
-  Helix_LT: {},
-  Helix_Rack: {},
+  Helix_LT: {
+    "none": "b6ecf5167a0f5b53c3da97e6b6179fc8",
+    "U": "2bd08728c5ec3e7c658ab275cd3513a6",
+    "SPMNU": "d8837c31a104fd9f189d6eb3e4927c4b",
+    "SPMNLU": "ca53d7da69a33c02b27497d00b7708d6",
+    "SPMNLVU": "886e1b595e59744c84dcfe946430ddcb",
+    "SPMNUKBO": "2c9040e9a6d0774ef38a894b6532ac07",
+    "SMNLVUKBO": "b8b491f18beace910e86a616697ec481",
+  },
+  Helix_Rack: {
+    "none": "4c04825134d71e751d376d4bb51ac0d4",
+    "U": "64da07428c02e26094d50a398add4ef2",
+    "SPMNU": "ee5f166ba240c4d8e31c08f6f0ce283b",
+    "SPMNUKBO": "520760a4169ed25540de844f763513e1",
+    "SPMNIUKBOH5": "0ee081f7472a3296c1115a149a37c284",
+  },
 };
 // The fingerprint of what the builds read (SOURCES, FULL_SOURCES, NAMES_CSV, SPLASH, BASE_ENV, TOGGLE_ENV; build_floor2.py)
 // when REFERENCE was made.
 // tests/test_floor_web_build.py fails when they change: rebuild the table with helix-floor/scripts/builder_references.py
 // <stock .hxf> (the short list: about 5 minutes).
-var INPUTS_SHA256 = "6e356fb68beab59e0301cea015be341f8de47f8d1540d20965e57808bb52f699";
+var INPUTS_SHA256 = "fff4fe53d41d898cdb55ac1a479ae568d6f92cfd2f5237448cff117836165e1b";
 
 // Every build: the faster two-NAM kernel layout, the DSP rewrites, the editor's screen mirror, the stopped-clock fix,
 // the model tables in SDRAM, the metronome (helix-floor/floor/stage_metro.py; Off until it is switched on in Global
