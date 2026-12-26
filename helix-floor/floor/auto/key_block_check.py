@@ -32,6 +32,8 @@ each burst, and with Mix at 100 % the repeats go on after it has stopped.
 --onset: adr, vin (and swl, for comparison): a steady tone that starts with the USB stream or a second after it, as the key and, with
 the path's input on USB 3/4, as the sound itself, ours and stock's. SDK1's delays stayed silent on the first (2026-12-26). So do stock's:
 one USB side at -20 dBFS doesn't open them, whenever it starts, at -10 dBFS it does. So adr and vin are checked with tones at -10.
+--opens N: adr, vin: how many of N tones at -10 dBFS on one USB side open the swell, as the key, as the sound (Key Self) and stock's.
+On ALL5 (2026-12-26) one take in twelve or so stayed silent. Fails if ours stays shut more often than stock's by more than chance.
 --moves: the block added, bypassed twice, removed and added again while a steady tone (Guitar) or nothing plays: the loudest
 millisecond above 4 kHz, ours and stock's. A click ours makes and stock doesn't (6 dB over it, above -70 dBFS) fails.
 The scratch preset's edit buffer only; nothing is saved. Exit: 0 all pass, 1 not, 2 stopped."""
@@ -331,6 +333,38 @@ def onset(put, fl, tag, at, models):
     return bad, n
 
 
+def opens(put, fl, tag, at, models, times):
+    """How often a tone on one USB side opens the swell, ours and stock's, in turn -> (failed, comparisons)."""
+    failed = n = 0
+    ac.REC_N = 2 * ac.RATE
+    try:
+        for pid, twin, stereo in models:
+            knobs, got = swell_knobs(pid), {}
+            for part in range(4):                                  # in turn, so that a change over time hits all alike
+                for what in ("the key", "Key Self", "stock"):
+                    if what == "the key":
+                        ours = put(pid, params=knobs, key=PAIR, at=at)
+                    elif what == "Key Self":
+                        ours = put(pid, params=knobs, key="Self", at=at, source="USB 3/4")
+                    else:
+                        put(twin, params=ours[:KEY_AT.get(pid, at)], source="USB 3/4")
+                    for side in (LEFT, RIGHT):
+                        for _ in range(-(-times // 4)):
+                            rec = ac.play_and_record([side], fl.keep)
+                            got.setdefault((what, side), []).append(max(bs.bands(rec[o][-ac.RATE:])[-1] for o in XLR) > -80)
+            for side in (LEFT, RIGHT):
+                k = {w: sum(got[w, side]) for w in ("the key", "Key Self", "stock")}
+                m = len(got["stock", side])
+                shut = [m - k[w] for w in ("the key", "Key Self", "stock")]
+                bad = max(shut[:2]) - shut[2] > 2 * (max(shut) + 1) ** 0.5
+                failed, n = failed + bad, n + 1
+                print(f"{'FAIL' if bad else 'PASS'}  {pid} {tag}{' stereo' if stereo else ''}, {side}: opened "
+                      + ", ".join(f"{w} {k[w]}/{m}" for w in k), flush=True)
+    finally:
+        ac.REC_N = ac.RATE
+    return failed, n
+
+
 def tempo(put, fl, rig, u, models, tag="ddl"):
     """Time with a note value, Ducked Delay Key's (ODT1) or a swell delay's (SDK1) -> (failed, checks). ("Time" is on knob 1 of page 1.)"""
     sync, note = (-3, -2) if tag == "ddl" else (-2, -3)               # their places among the hidden values
@@ -593,6 +627,7 @@ def main(argv=None):
     ap.add_argument("--flanger", action="store_true", help="dfk only: the delay the key moves, by Ctl Select, against stock, and the tempo")
     ap.add_argument("--swell", action="store_true", help="adr, vin only: the swell's speed against stock, its key, and the repeats after it")
     ap.add_argument("--onset", action="store_true", help="adr, vin, swl: a steady tone that starts with the USB stream or later, ours and stock's")
+    ap.add_argument("--opens", type=int, metavar="N", help="adr, vin only: how many of N tones open the swell, ours and stock's")
     ap.add_argument("--tempo", action="store_true", help="ddl, adr or vin: Time with a note value follows the tempo, ours and stock's")
     ap.add_argument("--moves", action="store_true", help="clicks when the block is added, bypassed and removed, against stock")
     a = ap.parse_args(argv)
@@ -604,6 +639,8 @@ def main(argv=None):
         ap.error("--flanger: dfk, alone, and dfk only so")
     if (a.tempo or a.swell) and not set(a.blocks) <= {"adr", "vin"} | ({"ddl"} if a.tempo else set()):
         ap.error("--tempo: ddl, adr, vin only; --swell: adr, vin only")
+    if a.opens and not set(a.blocks) <= {"adr", "vin"}:
+        ap.error("--opens: adr, vin only")
     if a.onset and not set(a.blocks) <= {"adr", "vin", "swl"}:
         ap.error("--onset: adr, vin, swl only")
     if a.cutknobs and a.blocks != ["hgk"]:
@@ -731,6 +768,10 @@ def main(argv=None):
                     continue
                 if a.tempo:
                     f, k = tempo(put, fl, rig, u, models, tag)
+                    failed, n = failed + f, n + k
+                    continue
+                if a.opens:
+                    f, k = opens(put, fl, tag, at, models, a.opens)
                     failed, n = failed + f, n + k
                     continue
                 if a.onset:
