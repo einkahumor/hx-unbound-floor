@@ -746,6 +746,10 @@ def test_worker_refuses_what_needs_the_store_once():
     assert note == b.NEEDS_STORE.replace("The new screens", "The new screens (Look A)"), note
     assert "function ready() { var n = needsStore(); document.getElementById(\"storeNeeded\").hidden = !n; " \
         "buildBtn.disabled = busy || n && unbound() || !model || nothing() || !tagOk() || !agree.checked;" in page
+    # a box ticked for another model's file and hidden for this one counts neither here nor in the build
+    assert "function on(o) { return opt(o).checked && !opt(o).closest(\"[hidden]\"); }" in page
+    assert '!on("store") && ["look", "pedal", "filter"].every(on) && ["names", "live"].some(on);' in page
+    assert 'options[t.getAttribute("data-opt")] = on(t.getAttribute("data-opt"));' in page
     assert page.index('toggles.forEach(function (t) { t.addEventListener("change", ready); })') > \
         max(page.index('pedalOpt.addEventListener("change"'), page.index('fullOpt.addEventListener("change", setStore);'))
     assert "too many" not in WORKER and WORKER.count("throw new Error(\"The new screens, NAM Pedal") == 1

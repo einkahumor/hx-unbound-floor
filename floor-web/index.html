@@ -266,7 +266,8 @@ async function readModel() {
 }
 var STORE_DEFAULT = false;   // the NAM store box's default
 var storeOpt = document.querySelector('[data-opt="store"]'), fullOpt = document.querySelector('[data-opt="full"]');
-function needsStore() { return unbound() && !storeOpt.checked && ["look", "pedal", "filter"].every(function (o) { return document.querySelector('[data-opt="' + o + '"]').checked; }) && ["names", "live"].some(function (o) { return document.querySelector('[data-opt="' + o + '"]').checked; }); }   // the worker refuses it too
+function on(o) { return opt(o).checked && !opt(o).closest("[hidden]"); }     // ticked, and this model has it
+function needsStore() { return unbound() && !on("store") && ["look", "pedal", "filter"].every(on) && ["names", "live"].some(on); }   // the worker refuses it too
 function ready() { var n = needsStore(); document.getElementById("storeNeeded").hidden = !n; buildBtn.disabled = busy || n && unbound() || !model || nothing() || !tagOk() || !agree.checked; document.getElementById("tagBad").hidden = tagOk(); [stock, agree, tagEl].concat(toggles).forEach(function (e) { e.disabled = busy || (e === storeOpt && fullOpt.checked); }); }
 stock.addEventListener("change", readModel); tagEl.addEventListener("input", ready); agree.addEventListener("change", ready);
 toggles.forEach(function (t) { t.addEventListener("change", function () { document.getElementById("dlRow").hidden = true; document.getElementById("devBox").hidden = true; bst.textContent = ""; }); });
@@ -297,7 +298,7 @@ buildBtn.addEventListener("click", async function () {
   document.getElementById("dlRow").hidden = true; document.getElementById("devBox").hidden = true;
   bst.className = "status"; bst.textContent = "Starting...";
   var options = {};
-  toggles.forEach(function (t) { options[t.getAttribute("data-opt")] = t.checked && !t.closest("[hidden]"); });   // (only what this model shows)
+  toggles.forEach(function (t) { options[t.getAttribute("data-opt")] = on(t.getAttribute("data-opt")); });   // (only what this model shows)
   options.tag = tagEl.value.trim();
   options.other = !floorModel();                     // (the USB fixes and the tag, on Helix LT and Rack also HX Unbound)
   var full = options.full && !options.other, made;
