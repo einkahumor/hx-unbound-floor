@@ -7,6 +7,8 @@ preset's edit buffer, no preset is saved.
   num_check.py look DIR       the Action menu's pages with the block selected (pictures)
   num_check.py defaults DIR   Action menu, page 2: User Default on 834 and 835 must save nothing and change no other block's default; on
                               stock's 120 (which must have none) it saves one, and Factory Default clears it again. WRITES 120's default
+  num_check.py newdef-save | newdef-read | newdef-clear DIR    NUM2: the two blocks' own defaults saved with Key Listen on, read again (after
+                              a power cycle), cleared; HX_BACKUP = a Fretwire backup from before, every stock default is compared with it
   num_check.py paste DIR K1 K2    Action menu: knob K1 (Copy Block), the next empty place, knob K2 (Paste Block); the copy reads the same
 
 Exit: 0 passed, 1 not, 2 stopped."""
@@ -19,7 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "hx")]
 import unit_check as uc  # noqa: E402
 
-PAIRS = {"edits": ((834, 120), (835, 125), (120, 125)), "defaults": (), "add": (), "favorite": ()}         # (block, a stock block to change to); 120 = the control
+PAIRS = {"edits": ((834, 120), (835, 125), (120, 125)), "defaults": (), "add": (), "favorite": (), "newdef-save": (), "newdef-read": (), "newdef-clear": ()}         # (block, a stock block to change to); 120 = the control
 KNOBS = {0: 0.7, 1: 0.4, 6: 11, 7: 200.0, 8: 5000.0}                             # Key = USB 3-4, Low Cut 200, High Cut 5 k
 
 
@@ -56,6 +58,19 @@ def let_go():
             st.link.close()
         except Exception:  # noqa: BLE001
             pass
+
+
+def wake(u):
+    """Open the Floor again after another program had it: the first try may fail."""
+    for wait in (0.5, 1, 2, 4, 0):
+        time.sleep(wait)
+        try:
+            return u.current()
+        except (Exception, SystemExit) as e:  # noqa: BLE001
+            u.close()
+            let_go()
+            if not wait:
+                raise uc.Fail(f"the Floor can't be opened again: {e}") from e
 
 
 def near(a, b):
@@ -103,6 +118,26 @@ def edits(u, model, twin):
     return bad
 
 
+def press(u, d, model, knob, name):
+    """The selected block's Action menu, page 2: knob 1 Factory Default, knob 2 User Default."""
+    u.select_block(0)
+    u.settle(0.3)
+    u.select_block(uc.wire_slot(0, 0))
+    u.settle(0.5)
+    u.events(["press:action", "press:page_right"])
+    u.events([f"press:knob{knob}"], settle=0.4)
+    uc.save_png(u.frame(), os.path.join(d, f"default_{model}_{name}.png"))
+    u.settle(1.5)
+    u.events(["press:home"])
+
+
+def fresh(u, model):
+    """The values a newly added block starts with."""
+    u.set_blob(uc.test_blob(u.get_blob()))
+    u.add_block(uc.wire_slot(0, 0), model)
+    return uc.path_a(u.get_blob(), 0)[0][2]
+
+
 def defaults(u, d):
     """-> what is wrong. The others: stock's LA Studio pair, the two Legacy blocks, the ends of the list, those saved on the owner's unit."""
     import user_default as ud
@@ -112,46 +147,117 @@ def defaults(u, d):
         u.close()
         return {m: ud.read(m) for m in watch}
 
-    def press(model, knob, name):
-        u.select_block(0)
-        u.settle(0.3)
-        u.select_block(uc.wire_slot(0, 0))
-        u.settle(0.5)
-        u.events(["press:action", "press:page_right"])
-        u.events([f"press:knob{knob}"], settle=0.4)
-        uc.save_png(u.frame(), os.path.join(d, f"default_{model}_{name}.png"))
-        u.settle(1.5)
-        u.events(["press:home"])
-
-    def fresh(model):
-        u.set_blob(uc.test_blob(u.get_blob()))
-        u.add_block(uc.wire_slot(0, 0), model)
-        return uc.path_a(u.get_blob(), 0)[0][2]
     before = read_all()
     print("  before:", {m: r[:60] for m, r in before.items()})
     if before[120] != "none":
         raise uc.Fail("120 has a saved default: not touched")
-    for model in (834, 835, 120):
+    for model in (120,) if os.environ.get("HX_NEW_DEFAULTS") == "1" else (834, 835, 120):            # (NUM2: newdef-* for ours)
         setup(u, model)
-        factory = fresh(model)
+        factory = fresh(u, model)
         want = setup(u, model)
         if near(want, factory):
             raise uc.Fail(f"{model}: the knobs did not move")
-        press(model, 2, "saved")
+        press(u, d, model, 2, "saved")
         after = read_all()
         moved = [m for m in watch if after[m] != before[m]]
-        got = fresh(model)
+        got = fresh(u, model)
         ok = (moved == [] and near(got, factory)) if model > 832 else (moved == [120] and near(got, want))
         print(f"  {'ok  ' if ok else 'BAD '} {model} User Default: records changed {moved}; a new one has {[round(float(x), 3) for x in got]}")
         bad += [] if ok else [f"{model} User Default"]
     if after[120] != "none":
-        press(120, 1, "factory")
-        after, got = read_all(), fresh(120)
+        press(u, d, 120, 1, "factory")
+        after, got = read_all(), fresh(u, 120)
         ok = after == before and near(got, factory)
         print(f"  {'ok  ' if ok else 'BAD '} 120 Factory Default: all records as before {after == before}; a new one has "
               f"{[round(float(x), 3) for x in got]}")
         bad += [] if ok else ["120 Factory Default"]
     return bad
+
+
+OURS = {834: {0: 0.7, 1: 0.4, 6: 11, 7: 200.0, 8: 5000.0}, 835: {0: 0.3, 1: 0.6, 6: 1, 7: 150.0, 8: 4000.0}}
+LISTEN, FAR = 9, (833, 836, 868, 869)
+
+
+def new_defaults(what):
+    """NUM2 (NAM_KEY_NEW_DEFAULTS=1): newdef-save, (a power cycle,) newdef-read, newdef-clear."""
+    def run(u, d):
+        import json
+
+        import user_default as ud
+        bad = []
+
+        def ok(good, text):
+            print(f"  {'ok  ' if good else 'BAD '} {text}")
+            bad.extend([] if good else [text[:60]])
+
+        def ours():
+            u.close()
+            got = {m: ud.read(m) for m in (834, 835, *FAR)}
+            wake(u)
+            return got
+
+        def stock(name):
+            """Every stock number's default, amp and cab forms too, from Fretwire's backup, against HX_BACKUP's."""
+            u.close()
+            out = os.path.abspath(os.path.join(d, f"{name}.json"))
+            subprocess.run([uc.FRETWIRE, "backup-device", "--color", "never", out], capture_output=True, timeout=240, check=True)
+            wake(u)
+            a, b = (json.load(open(f)) for f in (os.environ["HX_BACKUP"], out))
+            ok(a["user_defaults"] == b["user_defaults"], f"{name}: all stock defaults as in the backup ({len(b['user_defaults'])} saved)")
+            ok([p["raw_hex"][8:] for p in a["presets"]] == [p["raw_hex"][8:] for p in b["presets"]] and a["favorites"] == b["favorites"],
+               f"{name}: presets and favorites as in the backup")
+
+        def values(model):
+            global KNOBS
+            KNOBS = OURS[model]
+            return setup(u, model)
+        got = ours()
+        if what == "save":
+            if any(r != "none" for r in got.values()):
+                raise uc.Fail(f"not a clean start: {got}")
+            factory = {m: fresh(u, m) for m in OURS}
+            for model in OURS:
+                want = values(model)
+                u.select_block(0)
+                u.settle(0.3)
+                u.select_block(uc.wire_slot(0, 0))
+                u.settle(0.5)
+                u.events(["press:page_right", "turn:knob4:4"])                    # Key Listen on
+                uc.save_png(u.frame(), os.path.join(d, f"newdef_{model}_listen.png"))
+                press(u, d, model, 2, "saved")
+                was, got = got, ours()
+                ok(got[model] != "none" and {m: r for m, r in got.items() if m != model} == {m: r for m, r in was.items() if m != model},
+                   f"{model} saved, the others as before: {got}")
+                new = fresh(u, model)
+                ok(near(new, want) and not new[LISTEN], f"{model}: a new one has the saved values, Key Listen off: {new}")
+                if model == 834:
+                    ok(near(fresh(u, 835), factory[835]), "835 still starts with factory settings")
+                stock(f"after-{model}")
+            json.dump({str(m): r for m, r in got.items()}, open(os.path.join(d, "newdef.json"), "w"))
+            json.dump({str(m): f for m, f in factory.items()}, open(os.path.join(d, "factory.json"), "w"))
+            return bad
+        saved = {int(m): r for m, r in json.load(open(os.path.join(d, "newdef.json"))).items()}
+        factory = {int(m): f for m, f in json.load(open(os.path.join(d, "factory.json"))).items()}
+        ok(got == saved, "the records read as saved")
+        if what == "read":
+            for model in OURS:
+                want, new = values(model), fresh(u, model)
+                ok(near(new, want), f"{model}: a new one has the saved values: {new}")
+                u.select_block(uc.wire_slot(0, 0))
+                u.settle(0.5)
+                u.events(["press:page_right"])
+                uc.save_png(u.frame(), os.path.join(d, f"newdef_{model}_page2.png"))
+            stock("after-power-cycle")
+            return bad
+        for model, left in ((834, [835]), (835, [])):
+            values(model)
+            press(u, d, model, 1, "cleared")
+            got = ours()
+            ok([m for m in got if got[m] != "none"] == left and all(got[m] == saved[m] for m in left), f"{model} cleared, saved now: {left}")
+            ok(near(fresh(u, model), factory[model]), f"{model}: a new one has factory settings")
+        stock("after-clearing")
+        return bad
+    return run
 
 
 def everywhere(u):
@@ -282,7 +388,7 @@ def main(argv=None):
     return 1 if bad else 0
 
 
-WHOLE = {"defaults": defaults, "add": add, "favorite": favorite}
+WHOLE = {"defaults": defaults, "add": add, "favorite": favorite, **{f"newdef-{w}": new_defaults(w) for w in ("save", "read", "clear")}}
 
 
 if __name__ == "__main__":
