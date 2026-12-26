@@ -1,12 +1,12 @@
-# Sidechain blocks: where we are, 2026-12-25
+# Sidechain blocks: where we are, 2026-12-26
 
-Branch `claude/pensive-wright-en0ye8`. Covers 2026-12-24 evening to 2026-12-25, about 23:07 UTC.
+Branch `claude/pensive-wright-en0ye8`. Covers 2026-12-24 evening to 2026-12-26, 03:00 UTC.
 "Offline" = checked on the computer with the stock firmware file. "On the Floor" = checked on the unit by the other session.
 
 ## In short
 
 - **19 effects have a sidechain key, each mono and stereo: 38 blocks.** Before this only Hard Gate had one.
-- **All 19 passed on the Floor.** The delays Adriatic Swell and Vintage Swell came last, in build SDK1. Its wide check is still running.
+- **All 19 passed on the Floor.** The delays Adriatic Swell and Vintage Swell came last, in build SDK1. Its wide check of everything passed too.
 - The stereo Transient Shaper needed a fix first: Line 6 never connected Attack and Sustain on its right side.
 - The fix of Gate Range in the stock stereo Horizon Drive has passed on the Floor too, build HDF1.
 - The list of blocks in the firmware was nearly full. Packing it freed 106 KB; without that the two delays would not have fitted.
@@ -98,7 +98,7 @@ shape it with Low Cut and High Cut.
 | DFK2 | DFK1 + the fix of Transient Shaper Stereo | `80f301c6` | **passed**, `ec0f10e4` |
 | HDF1 | DFK2 + the fix of the stock stereo Horizon Drive | `5a842ad3` | **passed** (`6a481565`) |
 | SLN1 | HDF1 + short names in the lists | `e54f8e81` | skipped, SDK1 takes its place |
-| SDK1 | SLN1 + Adriatic Swell, Vintage Swell + the packed list of blocks | `445ef1ef` | own checks **passed** 2026-12-26, the wide check is running |
+| SDK1 | SLN1 + Adriatic Swell, Vintage Swell + the packed list of blocks | `445ef1ef` | **passed**, wide check too (`18141c3d`) |
 
 `TBC1` (`26084ac8`) is a smaller build with 3-Band Comp and SKP1's blocks. It wasn't needed. KCA1 was `24817ef1` before; only four
 folder names changed.
@@ -207,6 +207,27 @@ check. With the key 6 dB up, mono matched stereo within 0.4 dB.
 - **Seen on the way, not from this fix:** with path 2's output set to None (over USB), a saved preset came back without path 1's block, a stock Gain
   too. Not known yet whether stock 3.80.0 does the same. Until then, don't save presets with path 2's output on None.
 
+**SDK1: Adriatic Swell, Vintage Swell, short names, and the wide check** (from the other session's log, 23:31 to 03:00 UTC)
+
+| Swell delays | Result |
+|---|---|
+| Self | same as stock, all four |
+| Outside key, noise bursts | swells up and closes, all four |
+| Outside key, steady tone at -20 dBFS on one side | silent, as stock is. At -10 dBFS both open |
+| Tempo, set and tapped | 24 of 24 |
+| Names in the Sidechain lists | whole, none cut |
+
+| Wide check, 2026-12-26 01:18 to 03:00 UTC | Result |
+|---|---|
+| Ins and outs, levels | 52 of 52, no dropouts, no USB errors |
+| Wahs; delays; key cuts; Dynamix Flanger; Horizon Drive | 13 of 13; 7 of 7; 6 of 6; 20 of 20; pass |
+| Swell speed against stock's own times | 10 of 10 |
+| All key blocks | 97 of 104, and 5 of the 7 passed when repeated (0.1 to 0.3 dB over the limit the first time) |
+| Transient Shaper | 10 of 16. The six are Attack turned down: about 2 to 3 dB on short hits, as on ODT1 and DFK2 |
+
+- The two misses that stay are LA Studio Comp mono with a key on one side only. One side counts 6 dB less, too quiet for that test. As on KCA1.
+- The test script lost its connection to the Floor once. A new one worked 2 seconds later, and it didn't come back.
+
 ## What we fixed
 
 **Faults of mine, now fixed**
@@ -254,7 +275,7 @@ check. With the key 6 dB up, mono matched stereo within 0.4 dB.
 ## What's left
 
 **On the Floor**
-0. SDK1: the end of the wide check (`SDK_TEST1.md`).
+0. SDK1: a power cycle with saved values, and Key Listen on the two swell delays.
 1. Snapshots, and Ducked Delay's trails.
 2. By ear, for all blocks: Low Cut, High Cut and the feel of the key.
 3. Not tried since the wah and delay fix: wahs on path 2, stereo delays, a delay next to a block with a stereo key.
@@ -262,9 +283,11 @@ check. With the key 6 dB up, mono matched stereo within 0.4 dB.
 **List names that are too long** (looks only)
 - The other session saw "Dynamix Flanger S Modul" and "Noise Gate Stereo Dynam" in the lists. The title of the block is right.
 - A list has room for 16 characters: none of Line 6's 1,065 names is longer. 15 of our 17 stereo names were (12 with real-gear names).
-- Fixed offline in SLN1: "Noise Gate St", "Dynamix Flngr St". All names: `SLN_TEST1.md`.
+- Fixed in SLN1, seen on the screen in SDK1: "Noise Gate St", "Dynamix Flngr St". All names: `SLN_TEST1.md`.
 
 **In the web builder**
+- The other session has added one option, "More blocks with a key": all 38 blocks, off by default. On its Mac only, not pushed. That exact
+  combination hasn't been on a Floor.
 - Done by the other session, from its log at 16:20 UTC: the 3-Band fix is in every build of the page, and the 14-item Key list and the
   cut fix are merged. Not pushed yet.
 

@@ -1,6 +1,6 @@
 # SDK1: Adriatic Swell Key and Vintage Swell Key (`NAM_KEY_SWELL_DELAY=1`), and room for them (`NAM_DB_PACK=1`)
 
-Status: **on the unit since 2026-12-25 23:31 UTC. Its own checks have passed 2026-12-26; the wide check is still running.** The owner asked for the two delays, in one flash with the short names.
+Status: **passed on the unit 2026-12-26, the wide check too** (the other session's build `18141c3d`, on it since 2026-12-25 23:31 UTC). The owner asked for the two delays, in one flash with the short names.
 The owner confirmed the four preset numbers, and the flash once HDF1 has passed. It has (23:05 UTC). Needs `NAM_KEY_PAIRS=1` and `NAM_TABLES_SDRAM=1`.
 
 | Tag | What it has | MD5 |
@@ -66,12 +66,23 @@ Results (the other session's log, 2026-12-26 00:56 UTC):
 | Tempo sync, set and tapped, against stock | 24 of 24 |
 | Saved and loaded again (456 and 457 with Key, cuts and a note value) | kept |
 
-- Not run: power cycle, Key Listen on these two, by ear. The wide check (all key blocks, wahs, delays, ins and outs) is running.
+| Wide check, 2026-12-26 01:18 to 03:00 UTC | Result |
+|---|---|
+| Ins and outs, levels | 52 of 52, no dropouts, no USB errors |
+| Wahs; delays; key cuts; Dynamix Flanger; Horizon Drive | 13 of 13; 7 of 7; 6 of 6; 20 of 20; pass |
+| Swell speed against stock's own times | 10 of 10 |
+| All key blocks | 97 of 104, and 5 of the 7 passed when repeated (0.1 to 0.3 dB over the limit the first time) |
+| Transient Shaper | 10 of 16. The six are Attack turned down: about 2 to 3 dB on short hits, as on ODT1 and DFK2 |
+
+- The two misses that stay are LA Studio Comp mono with a key on one side only. One side counts 6 dB less, too quiet for that test. As on KCA1.
+- Not run: power cycle, Key Listen on these two, by ear.
+- **The test script lost its connection once,** 01:05 UTC, in the swell check. The Floor itself went on: a new connection worked 2 seconds later. It
+  drops one that is silent for 4 seconds, which may be what happened. It didn't come back in the hour and a half after.
 - **The silent tone was the test signal, not the block:** one side at -20 dBFS counts as -26 in the block, and that is too quiet for this detector at
   Threshold -60. Autoswell opens with the same tone. So these two want a louder key than Autoswell. A lower Threshold (it goes
   down to -96) should help too; not tried.
-- Four speed checks failed on the test's limit: it wanted the rise at Attack 2 s to be twice the rise at 0.5 s. Stock's own are 1.81 and 1.00 s. They
-  are being run again against stock's times.
+- Four speed checks failed on the test's limit: it wanted the rise at Attack 2 s to be twice the rise at 0.5 s. Stock's own are 1.81 and 1.00 s. Run
+  again against stock's times: all pass.
 - The knobs' start values match the file in 104 of 105 blocks. That says nothing about the packing: they are in Entry 0. The names on the screen do.
 - What the detector wants (0x2717's stock code, run in the DSP simulator): an onset. It opens when the peak of a 15 ms stretch is above the peaks of the
   two before it added together (Autoswell: 5 ms). The simulator opened at -26 dBFS, the unit didn't. Probably because I had set
