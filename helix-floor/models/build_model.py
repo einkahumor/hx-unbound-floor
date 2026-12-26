@@ -735,8 +735,15 @@ def make_table(floor, model):
                    zip(struct.unpack(f"<{n}I", m.F.rd(f, 4 * n)), struct.unpack(f"<{n}I", m.M.rd(g, 4 * n))))
 
     def module(name, b, named):
+        import derived
         at, open_ = {}, []
-        for kind, o, hi, v in places(b):
+        its = places(b)
+        code_at = derived.runs(b, {o for kind, o, _, _ in its if kind == "word"})
+        for kind, o, hi, v in its:
+            if kind == "data" and code_at & {o - 2, o, o + 2}:
+                continue
+            if kind == "data" and v >= DATA and not here(v) and v not in NO_ADDRESS and m(v):
+                named = named | {v}                                          # (a table's entry that the compiler worked out)
             if kind == "mov" and is_addr(-v & 0xFFFFFFFF) and not here(-v & 0xFFFFFFFF):        # (x - address: a range check)
                 w = there(-v & 0xFFFFFFFF)
                 if w is None:
@@ -818,6 +825,7 @@ def make_table(floor, model):
     numbers.update(segment_numbers(m))
     md5s, open_md5s = checksums(m, sources())
     text.update({k: v for k, v in md5s.items() if k != v})
+    everywhere = {int(k, 16) for d in (found, hand) for k in d}                  # (tables that a Python source writes)
     for f in sorted(os.listdir(M4)):
         if f.endswith(".bin") and f != "look_font.bin":
             stem, named = f[:-4], set()
@@ -826,7 +834,7 @@ def make_table(floor, model):
             for x in (".s", ".c"):
                 if stem and os.path.exists(os.path.join(M4, stem + x)):
                     named |= {int(v, 16) for v in re.findall(r"0x[0-9a-fA-F]{8}\b", open(os.path.join(M4, stem + x), encoding="utf-8").read())}
-            module(f, open(os.path.join(M4, f), "rb").read(), named)
+            module(f, open(os.path.join(M4, f), "rb").read(), named | everywhere)
     out = {"model": name, "stock_md5": m.M.md5, "found": dict(sorted(found.items())), "by_hand": hand, "ours": keep,
            "numbers": numbers, "numbers_open": open_numbers, "unknown": dict(sorted(unknown.items())), "same": [f"{v:#x}" for v in sorted(same)],
            "checksums_open": open_md5s, "bytes_open": several, "stock_bytes": dict(sorted(text.items())), "code": code}

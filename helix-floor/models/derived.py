@@ -39,6 +39,41 @@ def decode(code, words):
     return out
 
 
+def runs(code, words):
+    """The offsets of the halfwords that run: from the start, along jumps, calls and what follows a function's end (`pop {.., pc}`,
+    `bx lr`, a jump), as long as it reads as code. The tables behind the code are not among them."""
+    ins, seen, todo = decode(code, words), set(), [0]
+    while todo:
+        at = todo.pop()
+        while at in ins and at not in seen:
+            i = ins[at]
+            seen.add(at)
+            m = i.mnemonic.split(".")[0]
+            if m in ("tbb", "tbh"):
+                o, end, n = at + i.size, len(code), 1 + (m == "tbh")
+                while o < end:
+                    t = at + i.size + 2 * int.from_bytes(code[o:o + n], "little")
+                    todo.append(t)
+                    end, o = min(end, t), o + n
+                break
+            if m[0] == "b" and m not in ("bic", "bics", "bfi", "bfc", "bkpt") or m in ("cbz", "cbnz"):
+                todo += [o.imm for o in i.operands if o.type == arm.ARM_OP_IMM]
+            ends = m in ("b", "bx") or m in ("pop", "ldr", "mov", "ldm") and any(o.type == arm.ARM_OP_REG and o.reg == PC for o in i.operands)
+            at += i.size
+            if ends:                                                         # the next function, if one begins there
+                while at in words or code[at:at + 2] in (b"\0\0", b"\0\xbf"):
+                    at += 4 if at in words else 2
+                n = ins.get(at)
+                if n is None or n.mnemonic.split(".")[0] not in FIRST or at in seen:
+                    break
+    return seen
+
+
+# How a compiled or written function starts.
+FIRST = ("push", "stmdb", "ldr", "ldrb", "ldrh", "movw", "mov", "movs", "sub", "cmp", "cbz", "cbnz", "adds", "subs", "uxtb", "uxth",
+         "mrs", "cpsid", "lsls", "lsrs", "bic", "ubfx", "and", "str", "tst", "bl", "b", "add", "vpush", "vldr", "it")
+
+
 def derived(code, va, changes, words, made={}, roots=()):
     """-> [Use]. code: the Floor's module, va its place; changes: {offset of the word or the movt: {old: new}} (exchange()'s);
     words: the offsets of its literals; made: {offset: {old: new}} of instructions that make an address and are put right; roots: more offsets where code begins."""
