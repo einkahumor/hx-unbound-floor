@@ -193,11 +193,15 @@ class Table:
         t, me, base = ast.parse(source, path), self, os.path.basename(path)
 
         for v, n in pairs(t):
-            n.value = self.text.get(f"{base}@{v:#x}", n.value)
+            key = f"{base}@{v:#x}:{n.value.lower()}"
+            if key in self.text:
+                n.value, n.done = self.text[key], True          # (one model's text may be the Floor's of another place)
 
         class Swap(ast.NodeTransformer):
             def visit_Constant(self, n):
                 v = n.value
+                if getattr(n, "done", False):
+                    return n
                 if type(v) is int:
                     new = me.numbers.get(f"{base}:{v:#x}")
                     new = int(new[0], 0) if new else me.number(v)
@@ -257,7 +261,7 @@ def sources():
     out = {}
     for folder in (FLOOR, os.path.join(TOP, "tools"), os.path.join(TOP, "tools", "sharc")):
         for f in sorted(os.listdir(folder)):
-            if f.endswith(".py") and not f.endswith(("_emu.py", "_live.py")) and f != "hxf_ram.py":
+            if f.endswith(".py") and not f.endswith(("_emu.py", "_live.py")):
                 out[os.path.join(folder, f)] = ast.parse(open(os.path.join(folder, f), encoding="utf-8").read())
     return out
 
@@ -343,31 +347,56 @@ def dsp_place(d, v):
     return v, "no address"
 
 
-def pairs(tree):
-    """[(address, the hex text's node)] of `address: bytes.fromhex("..")` and `(address, "..", ..)`: short texts too. The address
-    may be a sum with names that the file gives a number."""
-    out, names = [], {}
+_numbers = {}
 
-    def value(n):
-        if isinstance(n, ast.Constant):
-            return n.value if type(n.value) is int else None
-        if isinstance(n, ast.Name):
-            return names.get(n.id)
-        if isinstance(n, ast.BinOp) and isinstance(n.op, (ast.Add, ast.Sub)):
-            a, b = value(n.left), value(n.right)
-            return None if a is None or b is None else a + b if isinstance(n.op, ast.Add) else a - b
-        return None
+
+def value(n, names, others):
+    """The number of a constant, a name, `module.NAME` or a sum of them, or None."""
+    if isinstance(n, ast.Constant):
+        return n.value if type(n.value) is int else None
+    if isinstance(n, ast.Name):
+        return names.get(n.id)
+    if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id in others:
+        return numbers_of(others[n.value.id]).get(n.attr)
+    if isinstance(n, ast.BinOp) and isinstance(n.op, (ast.Add, ast.Sub)):
+        a, b = value(n.left, names, others), value(n.right, names, others)
+        return None if a is None or b is None else a + b if isinstance(n.op, ast.Add) else a - b
+    return None
+
+
+def numbers_in(tree):
+    """({name: number}, {alias: module}) that a source's top level gives."""
+    names, others = {}, {a.asname or a.name: a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
     for n in getattr(tree, "body", ()):
         for t in n.targets if isinstance(n, ast.Assign) else ():
             both = zip(t.elts, n.value.elts) if isinstance(t, ast.Tuple) and isinstance(n.value, ast.Tuple) else [(t, n.value)]
             for x, y in both:
-                if isinstance(x, ast.Name) and value(y) is not None:
-                    names[x.id] = value(y)
+                v = value(y, names, others) if isinstance(x, ast.Name) else None
+                if v is not None:
+                    names[x.id] = v
+    return names, others
+
+
+def numbers_of(module):
+    """{name: number} of a module of the builder, at the Floor's addresses."""
+    if module not in _numbers:
+        _numbers[module] = {}
+        path = os.path.join(FLOOR, module + ".py")
+        if os.path.exists(path):
+            with _open(path, encoding="utf-8") as f:
+                _numbers[module] = numbers_in(ast.parse(f.read()))[0]
+    return _numbers[module]
+
+
+def pairs(tree):
+    """[(address, the hex text's node)] of `address: bytes.fromhex("..")` and `(address, "..", ..)`: short texts too. The address
+    may be a name or a sum (value)."""
+    out, (names, others) = [], numbers_in(tree)
     for n in ast.walk(tree):
         two = zip(n.keys, n.values) if isinstance(n, ast.Dict) else [n.elts[:2]] if isinstance(n, ast.Tuple) and len(n.elts) > 1 else ()
         for k, v in two:
             texts = [c for c in ast.walk(v) if isinstance(c, ast.Constant) and type(c.value) is str] if v else []
-            at = value(k) if k else None
+            at = value(k, names, others) if k else None
             if is_addr(at) and len(texts) == 1 and re.fullmatch("(?:[0-9a-fA-F]{2})+", texts[0].value):
                 out.append((at, texts[0]))
     return out
@@ -589,12 +618,12 @@ def make_table(floor, model):
             if len(b) == 8 and b[:4] in STUBS and m.F.rd(v, 8) == b and there(v) is not None:       # a long call's stub
                 a, w = struct.unpack("<I", b[4:])[0], struct.unpack("<I", m.M.rd(there(v) + 4, 4))[0]
                 if m.M.rd(there(v), 4) == b[:4] and m(a) and m(a).at == w:
-                    text[f"{f}@{v:#x}"] = m.M.rd(there(v), 8).hex()
+                    text[f"{f}@{v:#x}:{n.value.lower()}"] = m.M.rd(there(v), 8).hex()
                 continue
             if m.F.rd(v & ~1, len(b)) == b and there(v) is not None:
                 its = m.M.rd(there(v) & ~1, len(b)).hex()
-                if its != n.value.lower() and m.same_shape(v & ~3, 4 + len(b), there(v) - (v & 3)):
-                    text[f"{f}@{v:#x}"] = its
+                if m.same_shape(v & ~3, 4 + len(b), there(v) - (v & 3)):
+                    text[f"{f}@{v:#x}:{n.value.lower()}"] = its
         c = [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant)]
         nums = {v & ~1 for v in c if is_addr(v)}
         for h in {v for v in c if type(v) is str and HEX.fullmatch(v)}:
