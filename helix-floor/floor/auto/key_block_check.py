@@ -622,6 +622,7 @@ def main(argv=None):
 
         def put(pid, params=None, key=None, at=None, source="Aux", first=None, more=None):
             """The block alone on path 1, its knobs as given, Key = key (parameter `at`). -> its knobs as they read back."""
+            fl.keep(0.05)                                      # (says so if the session has been left alone too long)
             fl.paths((source, "XLR"), ("None", "None"))
             at = KEY_AT.get(pid, at) if at is not None else at
             params = params or KNOBS.get(pid)
