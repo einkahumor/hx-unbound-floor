@@ -746,6 +746,8 @@ def build_e0(e0, src_ni, new_ni, n_params, xeno_ni=None, names=None, extras=(), 
         log.append(ir_filter.apply(im, filt[0], filt[2]))
     if sett:
         log.append(settings.apply(im, sett[0], sett[2], sett[3], sett[4]))
+        if hole:                                       # (relays there for sites that are not word aligned: arm_guards.site_jump)
+            hole = (hole[0], hole[1], hashlib.md5(im.rd(E2_COPY[0], E2_COPY[1] - E2_COPY[0])).hexdigest(), *hole[3:])
     if both:                                           # both sets of model names (in seg2's DSP-program copy too)
         log.append(model_names.install(im, both))
         if ui:

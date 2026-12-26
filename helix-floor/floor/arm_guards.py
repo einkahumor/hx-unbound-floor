@@ -392,3 +392,23 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+RELAYS = 0x2807A800                     # in the unused DSP program copy: 8 bytes each, only for sites that are not word aligned
+
+
+def site_jump(at, target, relay, literal=b"\xdf\xf8\x00\xf0"):
+    """{address: bytes} of a jump at `at` (8 bytes): ldr.w pc, [pc] (`literal`) + the address. Where `at` is not word aligned
+    that would read the wrong word (some sites on the Rack and LT): there b.w; nop; nop to the target, or to such a jump at
+    RELAYS + 8 * relay if the target is out of a branch's reach (16 MB). Every site has a relay number of its own."""
+    far = literal + struct.pack("<I", target | 1)
+    if at % 4 == 0:
+        return {at: far}
+    d, out = (target & ~1) - at - 4, {}
+    if not -1 << 24 <= d < 1 << 24:
+        out[RELAYS + 8 * relay] = far
+        d = RELAYS + 8 * relay - at - 4
+    s = d >> 24 & 1
+    out[at] = struct.pack("<4H", 0xF000 | s << 10 | d >> 12 & 0x3FF,
+                          0x9000 | (d >> 23 & 1 ^ s ^ 1) << 13 | (d >> 22 & 1 ^ s ^ 1) << 11 | d >> 1 & 0x7FF, 0xBF00, 0xBF00)
+    return out

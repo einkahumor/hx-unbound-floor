@@ -17,6 +17,7 @@ OFFLINE ONLY so far: no build made here has run on a unit (docs/MODELS_PORT.md).
 """
 import ast
 import builtins
+import collections
 import hashlib
 import importlib.machinery
 import io
@@ -439,6 +440,16 @@ def make_table(floor, model):
     assert [i for i in range(len(a)) if a[i] != b[i]] == [0x521E], "the audio core's program is another one"
     found, unknown, text, code, several = {}, {}, {}, {}, []
 
+    reads = collections.defaultdict(list)                                    # {a literal's place: the ldr that read it}
+    for at, b in m.F.segs[:3]:
+        h = struct.unpack(f"<{len(b) // 2}H", b)
+        for i in range(copy_end - at >> 1 if at == 0x28000000 else 0, len(h) - 1):
+            if h[i] & 0xF800 == 0x4800 or h[i] == 0xF8DF:
+                q = pool_of(m.F, at + 2 * i)
+                w = m.F.rd(q, 4)
+                if q % 4 == 0 and w and is_addr(struct.unpack("<I", w)[0]):
+                    reads[q].append(at + 2 * i)
+
     def here(v):
         """A place of ours, or no address that a model could have elsewhere."""
         return (AUDIO[0] <= v < AUDIO[1] or 0x28000000 <= v < copy_end - 0x1000 or cave <= v <= 0x10020000 or v >= 0x28600000 or f"{v:#x}" in keep
@@ -453,7 +464,15 @@ def make_table(floor, model):
         for k in (v, v ^ 1):
             if f"{k:#x}" in hand:
                 return int(hand[f"{k:#x}"][0], 16) ^ (k ^ v)
+        if v in reads:                       # a literal: the word that the same ldr reads (a pool's order may differ)
+            its = {pool_of(m.M, q.at & ~1) for q in map(m, reads[v]) if q and q.how == "code" and q.n >= 24} - {None}
+            if its:
+                return its.pop() if len(its) == 1 else None
         r = m(v)
+        if r and v in reads:                                                 # its word must be the same thing on the model
+            a, b = (struct.unpack("<I", p.rd(x, 4))[0] for p, x in ((m.F, v), (m.M, r.at)))
+            if m(a) and m(a).at != b:
+                return None
         return r.at if r and not (r.how == "code" and r.n < 24) else None
 
     def module(name, b, named):
@@ -546,11 +565,9 @@ def loose_jumps(stock, built):
     import relink
     a, b, out = relink.Program(stock), relink.Program(built, True), []
     for at, code in b.segs:
-        i = code.find(bytes.fromhex("dff800f0"))
-        while i >= 0:
-            if (at + i) % 4 == 2 and a.rd(at + i, 4) != code[i:i + 4]:
-                out.append(at + i)
-            i = code.find(bytes.fromhex("dff800f0"), i + 1)
+        for x in re.finditer(rb"[\x5f\xdf]\xf8\x00\xf0", code):
+            if (at + x.start()) % 4 == 2 and a.rd(at + x.start(), 4) != x[0]:
+                out.append(at + x.start())
     return out
 
 
