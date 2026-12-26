@@ -46,6 +46,8 @@ def test_stock_has_the_fault_and_the_fix_removes_it(stock):
 
 
 def test_page_says_what_changes():
-    """The page tells that presets with the block sound a little different."""
+    """The page tells, at the option with the fixes, that presets with the two blocks sound a little different."""
     page = (ROOT / "floor-web" / "index.html").read_text(encoding="utf-8")
-    assert "Presets with the stereo 3-Band Comp sound a little different on the left." in page
+    text = page.split('data-opt="fixes"')[1].split("</label>")[0]
+    assert "3-Band Comp, stereo: " in text and "With the fix, presets where it is not at 1 kHz sound a little different on the left." in text
+    assert "Horizon Drive, stereo: " in text and "With the fix, presets on Extended gate harder on the left." in text

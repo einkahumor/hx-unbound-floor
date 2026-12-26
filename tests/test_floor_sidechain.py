@@ -1540,6 +1540,28 @@ def test_hdrive_fix(stock, tmp_path):
     assert all(pa.get_entry_swapped(img, j) == pa.get_entry_swapped(data, j) for j in range(8) if j != 5)
 
 
+def test_hdrive_fix_keeps_blob0_for_nam_full(tmp_path):
+    """NAM Full's engine reads its table in Blob 0 from a fixed place on the eMMC: with NAM_FULL=1 the longer blob is paid for with four words
+    of the dead stock directory, so the rebuilt directory, Blob 0 and all after them stay, and every blob reads the same."""
+    import graph_lib as gl
+    import stage_hdrive_fix as hf
+    blobs = [[9] * 5, [1] * 30, [2] * 20, [3] * 10]     # (Blob 0, then the others in front of it)
+    head, dead, off, at = 6, 2 * len(blobs), {}, 6 + 2 * len(blobs)
+    for k in (1, 2, 3):
+        off[k] = at
+        at += len(blobs[k])
+    off[0] = at + 2 * len(blobs)
+    w = [0x28267E5E, 4, len(blobs), at, off[0], off[0] + 5] + [7] * dead + sum(blobs[1:], []) + \
+        [x for k in range(4) for x in (len(blobs[k]), off[k])] + blobs[0]
+    assert head + dead == off[1] and [gl.blob(w, k) for k in range(4)] == blobs
+    new = gl.replace_blob(w, 2, [5] * 24)
+    out = hf.keep_blob0(w, new)
+    assert out[3:6] == w[3:6] and len(out) == len(w) and gl.directory(out)[0] == gl.directory(w)[0]
+    assert [gl.blob(out, k) for k in range(4)] == [blobs[0], blobs[1], [5] * 24, blobs[3]]
+    with pytest.raises(AssertionError, match="no room"):
+        hf.keep_blob0(w, gl.replace_blob(w, 2, [5] * 40))
+
+
 # ---------------------------------------------------------------- NAM_KEY_OPTO, _TRANSIENT, _DELAY (docs/ODT_TEST1.md)
 OD_ENV = {**B3_ENV, "NAM_KEY_OPTO": "1", "NAM_KEY_TRANSIENT": "1", "NAM_KEY_DELAY": "1"}
 OD_MODELS = [sc.OPTO, sc.OPTO_ST, sc.TRANSIENT, sc.TRANSIENT_ST, sc.DUCKED, sc.DUCKED_ST]

@@ -113,7 +113,7 @@ settings module go in the seg0 cave or after segment 1 (the reserve above Look A
 Every mix has the metronome (stage_metro.py) and browsing settings (stage_browse.py: presets, models and chain blocks can
 load after a delay or on a press), both off until they are switched on at the Floor. METRONOME=0 or BROWSE=0 builds the
 mix without that one, to compare with (the default name ends in _NOMETRO / _NOBROWSE); another build refuses them.
-Every mix has the fix of Line 6's fault in the stock stereo 3-Band Comp (stage_3band_fix.py); NAM_3BAND_FIX=0 leaves it out.
+U adds the fixes of Line 6's own faults: the USB stall and click, the stereo 3-Band Comp, the stereo Horizon Drive (MIX_TOGGLE_ENV).
 Every mix with NAM Full and the new screens (nam_features: F and L) also has the NAM features, NAM_FEATURES: the NAM
 amp list (amp_list.py), "Used by NAM Full" (full_note.py), NAM in violet (Look A's violet parts) and the version knob
 (version_knob.py). Any of them =0 in the shell builds such a mix without it and what needs it (nam_features_off), to
@@ -220,7 +220,8 @@ if __name__ == "__main__" and sys.argv[1:2] == ["--store-env"]:     # (the Full-
 # STORE_MIX is the one definition: the Full-only mix is the page's MNLFI (test_full_mix_is_the_store_mix).
 MIX_LETTERS = "SPMDWNLCFIVUKBOH5"
 # Letters beside upstream's SPMNLCFIV (hx-unbound-for-all): D the DSP meter alone, W Focus View alone (M is both, as upstream
-# has it), U the USB fixes (models/usb_fix.py), K Hard Gate with a key (stage_sidechain.py), B more blocks with a key (needs K:
+# has it), U the fixes of Line 6's own faults: USB stall and click (models/usb_fix.py), stereo 3-Band Comp
+# (stage_3band_fix.py) and stereo Horizon Drive (stage_hdrive_fix.py), K Hard Gate with a key (stage_sidechain.py), B more blocks with a key (needs K:
 # the set SDK1 had on the unit, 2026-12-26), O Key Listen Output (needs K),
 # H Headphones Monitor + Return 3/4 (stage_phones_menu.py), 5 the expression pedal over USB (editor command 0x51 class 6,
 # screen_mirror.PEDAL; a digit, as the for-all-ngk branch uses up the letters). A mix without them builds upstream's bytes.
@@ -235,8 +236,7 @@ MIX_BASE_ENV = {"NAM_KERNEL": "nam_floor5", "NAM_MAX_BLOCKS": "16", "NAM_DIAG": 
                 **{k: _STORE_ENV[k] for k in ("NAM_SCREEN_MIRROR", "NAM_CLK_STOP", "NAM_TUNER_TRAILS")},
                 "NAM_TABLES_SDRAM": "1",
                 "METRONOME": "1",            # the metronome (stage_metro.py): in every mix, Off until it is switched on
-                "BROWSE": "1",               # browsing settings (stage_browse.py): likewise, each at Default until changed
-                "NAM_3BAND_FIX": "1"}        # Line 6's fault in the stock stereo 3-Band Comp (stage_3band_fix.py)
+                "BROWSE": "1"}               # browsing settings (stage_browse.py): likewise, each at Default until changed
 # B: every other block with a key, mono and stereo (docs/SIDECHAIN.md; the test branch hx-unbound-for-all-ngk had a letter for each)
 KEY_MORE = ("NAM_KEY_NOISE", "NAM_KEY_COMP", "NAM_KEY_SWELL", "NAM_KEY_HORIZON", "NAM_KEY_ENVF", "NAM_KEY_ROCHESTER", "NAM_KEY_KINKY",
             "NAM_KEY_STUDIO", "NAM_KEY_SQUEEZE", "NAM_KEY_3BAND", "NAM_KEY_OPTO", "NAM_KEY_TRANSIENT", "NAM_KEY_DELAY",
@@ -246,7 +246,7 @@ MIX_TOGGLE_ENV = {"P": {"NAM_PEDAL": "1", "NAM_LAYERS": "1"},
                   "D": {"NAM_DSP_METER": "1"},
                   "W": {**{k: _STORE_ENV[k] for k in ("NAM_DSP_METER", "NAM_FOCUS_VIEW", "NAM_EMMC_ART")},
                         "NAM_METER_HIDDEN": "1"},       # (Focus View's code is in the meter's module: dsp_meter.HIDDEN)
-                  "U": {"NAM_USB_FIX": "1"},
+                  "U": {"NAM_USB_FIX": "1", "NAM_3BAND_FIX": "1", "NAM_HDRIVE_FIX": "1"},   # Line 6's own faults
                   "K": {k: "1" for k in ("NAM_SIDECHAIN", "NAM_KEY_FILTERS", "NAM_KEY_LISTEN", "NAM_KEY_STEREO", "NAM_KEY_TITLE",
                                          "NAM_KEY_PAIRS", "NAM_KEY_CUT_OFF")},   # (the 14-item Key list, cuts really off at Off)
                   "B": {k: "1" for k in KEY_MORE + ("NAM_DB_PACK",)},     # (packed: the model database has no room for them else)
@@ -263,8 +263,7 @@ MIX_SHELL = ("NAM_", "LOOK_", "FN6")         # what --mix removes from the shell
 # one, =1 is refused on a mix without them; nam_features_off) and the version knob's controller mask
 MIX_KEEP = ("NAM_STAGE_DIR", "NAM_AMP_LIST", "NAM_FULL_NOTE", "NAM_VIOLET",    # (NAM_FULL_NOTE: full_note.py, the same kind)
             "NAM_VERSION_KNOB", "NAM_VERSION_KNOB_KEEP",                       # (version_knob.py: the same kind)
-            "NAM_PATH_NOTE",                 # (path_note.py: "Used by NAM Full" without the new screens; =0 leaves it out)
-            "NAM_3BAND_FIX")                 # (stage_3band_fix.py: =0 leaves it out)
+            "NAM_PATH_NOTE")                 # (path_note.py: "Used by NAM Full" without the new screens; =0 leaves it out)
 # The NAM features: the NAM amp list (amp_list.py: NAM's captures in the model list, its own row in Look A's rail), "Used
 # by NAM Full" on path 2 (full_note.py), NAM in violet (Look A's nam_note_violet parts) and the version knob
 # (version_knob.py). On in every mix that can carry them, nam_features: NAM Full (F: the amp list takes over the boot
@@ -301,7 +300,7 @@ def needs_store(mix):
 
 
 def our_mixes():
-    """Mixes with the options beside upstream's, for the tests: the USB fixes, D / W in M's place, the hard gate with and
+    """Mixes with the options beside upstream's, for the tests: the stock fixes, D / W in M's place, the hard gate with and
     without its output setting, Headphones Monitor, each alone on the default mix and all together on the fullest ones."""
     return ["U", "D", "W", "K", "KO", "H", "SPDN", "SPWN", "SPMNU", "SPDNU", "SPWNU", "SPMNUK", "SPMNUKO", "SPMNUH", "SPMNUKOH",
             "SPDNUKOH", "SPWNUKOH", "SPMNLUKOH", "SPMNLVUKOH", "SPMLIUKOH", "SPMNCUKOH", "SPDNCIUKOH", "SPMNLCIVUKOH",
@@ -975,7 +974,7 @@ def _main():
                        and not (twin and k == fn_overlay.ENV))
         for k in shell:
             del os.environ[k]
-        no_metro, no_browse, no_fix3 = (os.environ.get(k) == "0" for k in ("METRONOME", "BROWSE", "NAM_3BAND_FIX"))
+        no_metro, no_browse = (os.environ.get(k) == "0" for k in ("METRONOME", "BROWSE"))
         nam_asked = [k for k in NAM_FEATURES if os.environ.get(k) == "1"]
         if nam_asked and not nam_features(mix):
             sys.exit(NAM_FEATURES_NEED.format(asked=", ".join(k + "=1" for k in nam_asked),
@@ -994,9 +993,6 @@ def _main():
         if no_browse:                        # BROWSE=0: likewise without browsing settings
             os.environ["BROWSE"] = "0"
             print("build_floor2: BROWSE=0: this mix without browsing settings")
-        if no_fix3:                          # NAM_3BAND_FIX=0: likewise with the stock stereo 3-Band Comp (upstream's bytes)
-            os.environ["NAM_3BAND_FIX"] = "0"
-            print("build_floor2: NAM_3BAND_FIX=0: this mix without the 3-Band Comp fix (not a page build)")
         print(f"build_floor2: --mix {mix or 'none'} (the web builder's environment)" +
               (f"; removed from the shell's: {', '.join(shell)}" if shell else ""))
     elif any(os.environ.get(k) == "1" for k in NAM_FEATURES):
@@ -1152,7 +1148,7 @@ def _main():
         bf.run(os.path.join(HERE, "stage_3band_fix.py"), s3, s3 + ".fix3")
         os.replace(s3 + ".fix3", s3)
     fixh = os.environ.get("NAM_HDRIVE_FIX") == "1"   # stock Horizon Drive (stereo): Gate Range reaches the left side's gate too
-    if fixh:                                         # (stage_hdrive_fix.py, docs/HDF_TEST1.md; no mix has it)
+    if fixh:                                         # (stage_hdrive_fix.py, docs/HDF_TEST1.md)
         bf.run(os.path.join(HERE, "stage_hdrive_fix.py"), s3, s3 + ".fixh")
         os.replace(s3 + ".fixh", s3)
     if key:                                  # Dynamics -> Sidechain: Hard Gate Key, mono and stereo (stage_sidechain.py)

@@ -2681,26 +2681,28 @@ KernelCheck takes about 4-5 minutes, the browser's first load about a minute.
 | Order | Script | Entries changed | What | Self-checks | In the builder |
 |---|---|---|---|---|---|
 | 0 | build_floor2.py MD5 gate |  | Refuses any input but stock 3.80.0 (MD5 805caa03e8a30fd6ff7892f32ed5a9f4) | assert (build_floor.py:22) | yes |
-| 1 | build_floor2.py flag gates |  | NAM_PEDAL needs PAIR+NOSENT; NAM_LAYERS needs PEDAL (build_floor2.py:1011-1016) | sys.exit | no |
+| 1 | build_floor2.py flag gates |  | NAM_PEDAL needs PAIR+NOSENT; NAM_LAYERS needs PEDAL (build_floor2.py:1007-1012) | sys.exit | no |
 | 2 | tools/hxf.py unpack |  | Unpack .hxf to L6IA |  | yes |
 | 3 | helix-floor/floor/stage_slots2.py | 2, 5 | Normal slot sizes for each path graph's last big slot; heaps a/b shrink | heap ends match nam_floor2 regions (stage_slots2.py:32-33) | yes |
 | 4 | helix-floor/floor/stage_model.py | 2, 4, 5 | Add NAM model(s) to model DB and graph library; grow Blob 0, move Heap 6 | Blob 0 relocation check, models parse back, no stock model changed (stage_model.py:692-702) | yes |
 | 5 | helix-floor/floor/stage_kernel.py | 2, 5 | Assemble the NAM kernel into the SHARC boot stream and its tables; repoint primitive 0x128 | KernelCheck simulator (skipped with NAM_DIAG, so never in the builder); section placement; Entry 2 <= 0x400 sectors (stage_kernel.py:260-296) | yes |
-| 6 | helix-floor/floor/stage_sidechain.py (builder K; NAM_SIDECHAIN=1 ...) | 0, 2, 4, 5 | InputTap (input_tap.py) in unused primitives 0x100/0x209's code (ISA 0x8d0a5.., 0x8d3c1..), registry row 0x2000d8; composite = Hard Gate Mono + InputTap; its model blob … | stock code CRCs and registry rows; ids unused in Blob 0, in every model blob's swapped types and in Entries 6/7; nothing else in Entry 2 changed; ssim against the stock … | yes |
-| 7 | helix-floor/floor/stage_main.py | 0 | Seg0 cave: guards, Tables 1/2, browser lists, optional modules (mirror, meter, clk stop, info, IR filter, Focus View, names, TABLES_SDRAM); writes live.json | verify() read-back (stage_main.py:849-982); stock bytes at hooked sites; Entry 1 stock (stage_main.py:1052) | yes |
-| 8 | tools/l6ia_verify.py |  | All checksums | must print ALL OK | yes |
-| 9 | build_floor.py slots() |  | Entries 0-5 against PART_SECTORS | assert (build_floor.py:42-53) | no |
-| 10 | test_arm_guards.py, test_ir_title.py |  | Guard rule and IR-title tests | exit code | no |
-| 11 | helix-floor/floor/stage_art.py (NAM_ART) | 8, 9 | Add pictures to the image store (map mode: Entry 9 only) | 1093 items in map mode (stage_art.py:100) | no |
-| 12 | helix-floor/floor/stage_dsp_opt.py (NAM_DSP_OPT=1; builder: every mix) | 2 | nocaseguy's 24 DSP rewrite groups | stock bytes hashed per group; Entry 2 length unchanged | yes |
-| 13 | helix-floor/floor/stage_splash.py (NAM_SPLASH; builder S) | 9 | Overwrite boot image 372 | stock pixel MD5, read-back (stage_splash.py:51-54, 65-69) | yes |
-| 14 | helix-floor/floor/stage_look.py (builder L; build_floor2.py --mix ...L) | 0 | Look A: grows seg1 header module, SDRAM parts in seg2, hooks in seg3; needs M | other entries unchanged (stage_look.py:290-291); seg1 end <= 0x1008cd00 (:157-159); live.json hxf_md5 (:240-243) | yes |
-| 15 | helix-floor/floor/stage_metro.py (METRONOME=1: every --mix and web build) | 0 | The metronome: click engine appended to seg3 after Look A's audio hooks, the sound bank as one more part of Look A's reset-copy blob in seg2; without Look A the shared … | check_mix refuses a build without --mix (stage_metro.py:73-76); the placed module == m4(at, this image's stock bytes); the boot loader's segment checks; other entries … | yes |
-| 16 | helix-floor/floor/stage_browse.py (BROWSE=1: every --mix and web build) | 0 | Browsing settings: the module in the unused DSP-program copy and a branch at each hook's site, after Look A and the metronome | the module's place holds the stock bytes; every site holds its stock bytes, has no branch into it and is none the metronome writes at run time; the boot loader's segment … | yes |
-| 17 | helix-floor/floor/stage_3band_fix.py (NAM_3BAND_FIX=1: every --mix and web build) | 5 | Line 6's fault in the stock stereo 3-Band Comp: one word of its model blob (393) | the stock blob has exactly the known fault, the mono model does not; one word changes; all eight low-crossover filters have Lo X Freq afterwards; other entries unchanged | yes |
-| 18 | build_floor2.py bf.report |  | CHANGES_NAM2.txt |  | no |
-| 19 | helix-floor/floor/floor_hxf.py pack |  | Pack the one-dinf .hxf with the stock file as donor | partition guard (floor_hxf.py:34-39) | yes |
-| 20 | build_floor2.py live.json |  | <out>.hxf.live.json (builder hands it out as the developer file) |  | yes |
+| 6 | helix-floor/floor/stage_hdrive_fix.py (NAM_HDRIVE_FIX=1: builder U) | 5 | Line 6's fault in the stock stereo Horizon Drive: one link more in the knob map of its model blob (474) | the stock blob has exactly the known fault; afterwards both sides' gates have the same links; every other blob unchanged | yes |
+| 7 | helix-floor/floor/stage_sidechain.py (builder K; NAM_SIDECHAIN=1 ...) | 0, 2, 4, 5 | InputTap (input_tap.py) in unused primitives 0x100/0x209's code (ISA 0x8d0a5.., 0x8d3c1..), registry row 0x2000d8; composite = Hard Gate Mono + InputTap; its model blob … | stock code CRCs and registry rows; ids unused in Blob 0, in every model blob's swapped types and in Entries 6/7; nothing else in Entry 2 changed; ssim against the stock … | yes |
+| 8 | helix-floor/floor/stage_main.py | 0 | Seg0 cave: guards, Tables 1/2, browser lists, optional modules (mirror, meter, clk stop, info, IR filter, Focus View, names, TABLES_SDRAM); writes live.json | verify() read-back (stage_main.py:849-982); stock bytes at hooked sites; Entry 1 stock (stage_main.py:1052) | yes |
+| 9 | tools/l6ia_verify.py |  | All checksums | must print ALL OK | yes |
+| 10 | build_floor.py slots() |  | Entries 0-5 against PART_SECTORS | assert (build_floor.py:42-53) | no |
+| 11 | test_arm_guards.py, test_ir_title.py |  | Guard rule and IR-title tests | exit code | no |
+| 12 | helix-floor/floor/stage_art.py (NAM_ART) | 8, 9 | Add pictures to the image store (map mode: Entry 9 only) | 1093 items in map mode (stage_art.py:100) | no |
+| 13 | helix-floor/floor/stage_dsp_opt.py (NAM_DSP_OPT=1; builder: every mix) | 2 | nocaseguy's 24 DSP rewrite groups | stock bytes hashed per group; Entry 2 length unchanged | yes |
+| 14 | helix-floor/floor/stage_splash.py (NAM_SPLASH; builder S) | 9 | Overwrite boot image 372 | stock pixel MD5, read-back (stage_splash.py:51-54, 65-69) | yes |
+| 15 | helix-floor/floor/stage_look.py (builder L; build_floor2.py --mix ...L) | 0 | Look A: grows seg1 header module, SDRAM parts in seg2, hooks in seg3; needs M | other entries unchanged (stage_look.py:290-291); seg1 end <= 0x1008cd00 (:157-159); live.json hxf_md5 (:240-243) | yes |
+| 16 | helix-floor/floor/stage_metro.py (METRONOME=1: every --mix and web build) | 0 | The metronome: click engine appended to seg3 after Look A's audio hooks, the sound bank as one more part of Look A's reset-copy blob in seg2; without Look A the shared … | check_mix refuses a build without --mix (stage_metro.py:73-76); the placed module == m4(at, this image's stock bytes); the boot loader's segment checks; other entries … | yes |
+| 17 | helix-floor/floor/stage_browse.py (BROWSE=1: every --mix and web build) | 0 | Browsing settings: the module in the unused DSP-program copy and a branch at each hook's site, after Look A and the metronome | the module's place holds the stock bytes; every site holds its stock bytes, has no branch into it and is none the metronome writes at run time; the boot loader's segment … | yes |
+| 18 | helix-floor/floor/stage_3band_fix.py (NAM_3BAND_FIX=1: builder U) | 5 | Line 6's fault in the stock stereo 3-Band Comp: one word of its model blob (393) | the stock blob has exactly the known fault, the mono model does not; one word changes; all eight low-crossover filters have Lo X Freq afterwards; other entries unchanged | yes |
+| 19 | helix-floor/floor/usb_fix_stage.py, helix-floor/models/usb_fix.py (NAM_USB_FIX=1: builder U) | 0 | The USB stall and click fixes in the audio core | each place holds the stock bytes; Entry 0 keeps its size (docs/USB_FIX_MODELS.md) | yes |
+| 20 | build_floor2.py bf.report |  | CHANGES_NAM2.txt |  | no |
+| 21 | helix-floor/floor/floor_hxf.py pack |  | Pack the one-dinf .hxf with the stock file as donor | partition guard (floor_hxf.py:34-39) | yes |
+| 22 | build_floor2.py live.json |  | <out>.hxf.live.json (builder hands it out as the developer file) |  | yes |
 <!-- END TABLE -->
 
 The differences matter. The builder sets `NAM_DIAG=1` in its base, so no builder image has been checked by the SHARC
@@ -2740,9 +2742,9 @@ Memory section's table of measured sizes. Groups:
 | `NAM_SCREEN_MIRROR` | everyday | off (builder on) | Editor command 0x52: screen mirror, peek/poke |  | helix-floor/floor/screen_mirror.py:26 | test_screen_mirror.py, test_screen_mirror_host.py | 2026-11-13 boots, screenshots right (git 2c7454e); later repairs offline only (REVIEW-2026-11-12.md:36) |
 | `NAM_CLK_STOP` | everyday | off (builder on) | MIDI clock stop keeps Tap Tempo Pitch Transparent |  | helix-floor/floor/clk_stop.py:32 | test_clk_stop.py | FOCUS20_CLKSTOP installed 2026-11-15 (FINDINGS.md:995) |
 | `NAM_TUNER_TRAILS` | everyday | off (builder and release on) | Tuner Trails also when path 1 feeds path 2 (stock cuts them there) |  | helix-floor/floor/tuner_trails.py:35 | test_tuner_trails.py | RAM trial 2026-12-19 of the first, 92-byte wrapper (FINDINGS.md tuner trails); not installed yet |
-| `NAM_DSP_OPT` | everyday | off on PC; builder runs the stage for every mix | nocaseguy's DSP rewrites (24 groups) in Entry 2 |  | helix-floor/floor/build_floor2.py:1251 | test_dsp_opt.py; tests/test_dsp_opt.py (jump_faults) | 24 groups held up on a Floor, 2 h soak (DSP_OPT.md:7; git b4b3c2a); the Non-Linear pair (nonlin_taps_a/_b) froze a Floor and was dropped 2026-12-08 |
+| `NAM_DSP_OPT` | everyday | off on PC; builder runs the stage for every mix | nocaseguy's DSP rewrites (24 groups) in Entry 2 |  | helix-floor/floor/build_floor2.py:1247 | test_dsp_opt.py; tests/test_dsp_opt.py (jump_faults) | 24 groups held up on a Floor, 2 h soak (DSP_OPT.md:7; git b4b3c2a); the Non-Linear pair (nonlin_taps_a/_b) froze a Floor and was dropped 2026-12-08 |
 | `NAM_UNBOUND_INFO` | everyday | on unless '0' | Editor identify command 0x4f (blocks, feat, ver, mf) |  | helix-floor/floor/unbound_info.py:66 | test_unbound_info.py; test_floor_emulator.py::test_info_module_fits_before_look_a | 0x4f answered on the test Floor 2026-11-28; ver/mf form not run on a Floor (git 36fce8c) |
-| `NAM_SPLASH` | everyday | unset | PNG overwrites boot image 372 (800x350) in Entry 9 |  | helix-floor/floor/build_floor2.py:1262 | test_stage_splash.py | boot screen on the test Floor 2026-11-27 (git 09c84fe) |
+| `NAM_SPLASH` | everyday | unset | PNG overwrites boot image 372 (800x350) in Entry 9 |  | helix-floor/floor/build_floor2.py:1258 | test_stage_splash.py | boot screen on the test Floor 2026-11-27 (git 09c84fe) |
 | `NAM_PEDAL` | everyday | off (builder P) | NAM Pedal block, preset id 768 | NAM_PAIR, NAM_NOSENT | helix-floor/floor/nam_pedal.py:9 | test_nam_pedal.py | FOCUS28_NAMPEDAL 2026-11-17 on savedadodo's Floor (helix-floor/README.md:257) |
 | `NAM_PEDAL_COST` | everyday | 750 | NAM Pedal Table 1 cost | NAM_PEDAL | helix-floor/floor/stage_main.py:114 |  | measured 2026-11-18 (stage_main.py:111-112) |
 | `NAM_LAYERS` | everyday | off (builder P) | Layer skipping + NAM Lite 16 (516) / Lite 14 (572) | NAM_PEDAL | helix-floor/floor/stage_main.py:125 | test_nam_layers.py | 39bac283 2026-11-28, 594067fd 2026-11-29 on the test Floor |
@@ -2754,8 +2756,8 @@ Memory section's table of measured sizes. Groups:
 | `NAM_NAMES` | everyday | unset (builder N: helix-floor/names/real_names.csv) | Real-gear names in Table 2 and browser items |  | helix-floor/floor/stage_main.py:1025 | test_draft_names.py; tests/test_floor_tables_sdram.py | PAIR_NAMES 2026-11-11 (FINDINGS.md:857); c4cdd52b on the test Floor 2026-11-29 |
 | `NAM_IR_FILTER` | experimental | off | Knob 1 steps only through slots of the block's kind (with NAM Full and the store title, the Full's Model knob only through the store numbers that hold a capture) |  | helix-floor/floor/ir_filter.py:53 | test_ir_filter.py | RAM and installed first version on headnoodle's Floor (git 99a3439) |
 | `NAM_TABLES_SDRAM` | everyday | on in every builder mix (build_floor2.py --mix's MIX_BASE_ENV, floor-worker.js's BASE_ENV); --full sets it (NAM Full needs it); off in other PC builds | NAM tables to 0x28001000 in seg2's unused Entry 2 copy; the cave keeps their range as zeros (the tables' hole), which NAM Full's modules (stage_full) or, without NAM … |  | helix-floor/floor/stage_main.py:80 | tests/test_floor_tables_sdram.py | checked on the unit 2026-12-03, without Look A (git c204993) |
-| `NAM_ART` | experimental | unset | Folder of PNGs (or 'map') added to the image store |  | helix-floor/floor/build_floor2.py:1240 |  | FOCUS6-14 (FINDINGS.md:924-931), FOCUS17 map 44 px (FINDINGS.md:979), FOCUS26/27 |
-| `NAM_ART_SIZE` | experimental | 128 | Picture size for stage_art | NAM_ART | helix-floor/floor/build_floor2.py:1253 |  | 44 in FOCUS26/27 |
+| `NAM_ART` | experimental | unset | Folder of PNGs (or 'map') added to the image store |  | helix-floor/floor/build_floor2.py:1236 |  | FOCUS6-14 (FINDINGS.md:924-931), FOCUS17 map 44 px (FINDINGS.md:979), FOCUS26/27 |
+| `NAM_ART_SIZE` | experimental | 128 | Picture size for stage_art | NAM_ART | helix-floor/floor/build_floor2.py:1249 |  | 44 in FOCUS26/27 |
 | `NAM_ART_SIZES` | experimental | unset | Comma list of sizes per picture (folder mode) | NAM_ART | helix-floor/floor/stage_art.py:154 |  |  |
 | `NAM_ART_STORE` | experimental | unset | 'splash': pixels into unused LT/Rack splash images | NAM_ART | helix-floor/floor/stage_art.py:74 |  | FOCUS12/14/20/26/27 (FINDINGS.md:929-931,995) |
 | `NAM_ART_NORECORDS` | experimental | unset | Entry 8 untouched; picture index = item index | NAM_ART | helix-floor/floor/stage_art.py:189 |  |  |
@@ -2773,24 +2775,24 @@ Memory section's table of measured sizes. Groups:
 | `NAM_555_VARIANT` | experimental | hybrid (--variant=) | hybrid / amp / fx | NAM_555 | helix-floor/floor/stage_main.py:138 |  | hybrid failed (stage_main.py:134-135) |
 | `NAM_MIRROR_SPY` | experimental | off | Log UI events through the mirror | NAM_SCREEN_MIRROR | helix-floor/floor/screen_mirror.py:27 |  | key codes found with the spy (FINDINGS.md:914); whether as installed image unknown |
 | `NAM_INPUT_EXT` | experimental | off | The mirror's input command 0x51 also takes class 6, an expression pedal (bits 11..10 pedal 0..2 = EXP 1..3, bits 9..7 zero, bits 6..0 position 0..127); fm_input's … | NAM_SCREEN_MIRROR | helix-floor/floor/screen_mirror.py:29 | helix-floor/floor/test_screen_mirror.py --pedal | CE1 PASSED 2026-12-17 (branch floor-control-emu, CE_TEST1.md); not yet from this branch |
-| `NAM_DSP_OPT_ONLY` | experimental | unset | --only group list for stage_dsp_opt | NAM_DSP_OPT | helix-floor/floor/build_floor2.py:1253-1255 |  |  |
-| `NAM_DSP_OPT_WITHOUT` | experimental | unset | --without group list for stage_dsp_opt | NAM_DSP_OPT | helix-floor/floor/build_floor2.py:1253-1255 |  |  |
+| `NAM_DSP_OPT_ONLY` | experimental | unset | --only group list for stage_dsp_opt | NAM_DSP_OPT | helix-floor/floor/build_floor2.py:1249-1251 |  |  |
+| `NAM_DSP_OPT_WITHOUT` | experimental | unset | --without group list for stage_dsp_opt | NAM_DSP_OPT | helix-floor/floor/build_floor2.py:1249-1251 |  |  |
 | `NAM_MAX_STEADY` | diagnostic | unset (build_floor2 sets 60000) | KernelCheck steady-state limit (simulator) |  | helix-floor/floor/stage_kernel.py:258 | simulator |  |
 | `NAM_DIAG` | diagnostic | unset (builder 1; test images 1) | Skip KernelCheck (stage_kernel; with --full also image L's, as --no-check) |  | helix-floor/floor/stage_kernel.py:260 |  | every builder flash is a NAM_DIAG build |
 | `NAM_GR_TEST` | diagnostic | off | Ramp into DM(1) for the GR meter test | NAM_GR_METER | helix-floor/floor/nam_floor5.py:412 |  | GRTEST 9b4c1514 (FINDINGS.md:861) |
 | `NAM_CAL_NLOOP` | diagnostic | 1000 | Calibration kernel loop count |  | helix-floor/floor/nam_floor5c.py:32 |  | calibration on the unit 2026-11-10 (FINDINGS.md:801) |
 | `NAM_CAL_AUDIO` | diagnostic | off | Calibration kernel keeps audio |  | helix-floor/floor/nam_floor5c.py:33 |  |  |
 | `CH1_METER_SLOTS` | diagnostic | 2 | exp_ch1_meter slots |  | helix-floor/floor/exp_ch1_meter.py:12 |  | NAM2_CH1_METER hangs the Floor 2026-11-06 (FINDINGS.md:687) |
-| `--meter` | test-image | off | build_floor2 test image (a --mix too: *_METER.hxf, no REFERENCE mix): the cycles meter; alone or in a mix without F the nam_floor5m kernel, with --full or a mix with F … |  | helix-floor/floor/build_floor2.py:1113 |  | meter images 2026-11-06/07 (FINDINGS.md:632,705); 88762000 on the test Floor 2026-11-29 |
-| `NAM_FN_METER` | test-image | off | build_floor2 --meter test image with NAM Full (--full, or a mix with F): the nam_floor5m meter frame in image L's and F0L's Lite code (fn_meter.py: two CALLs, stubs in … |  | helix-floor/floor/build_floor2.py:1030 | fn_meter_proof.py (simulator: same work, exact frames, window = release + 4) |  |
-| `--diag` | test-image | off | build_floor2 test image: nam_floor5d beep codes |  | helix-floor/floor/build_floor2.py:1112 |  | diag v1-v4 2026-11-02/03 (FINDINGS.md:571-586) |
-| `--probe` | test-image | off | build_floor2 test image: nam_floor5t tap-list probe |  | helix-floor/floor/build_floor2.py:1114 |  |  |
-| `--profile` | test-image | off | build_floor2 test image: nam_floor5p |  | helix-floor/floor/build_floor2.py:1115 |  | PROFILE PAIR 2026-11-11 (FINDINGS.md:826) |
-| `--profile2` | test-image | off | build_floor2 test image: nam_floor5q |  | helix-floor/floor/build_floor2.py:1116 |  | PROFILE 2 2026-11-08 c1fb07a6 (FINDINGS.md:757) |
-| `--cal` | test-image | off | build_floor2 test image: nam_floor5c |  | helix-floor/floor/build_floor2.py:1117 |  | 2026-11-10 (FINDINGS.md:801) |
-| `--ch1` | test-image | off | build_floor2: weights on EP DMA channel 1 (exp_ch1_nomask / exp_ch1_meter) |  | helix-floor/floor/build_floor2.py:1118 |  | CH1_METER hangs the Floor 2026-11-06 (FINDINGS.md:687) |
-| `--e555` | test-image | off | build_floor2: 555 experiment (sets NAM_555, --variant=) |  | helix-floor/floor/build_floor2.py:1098 |  | hybrid failed 2026-11-07 (stage_main.py:134-135) |
-| `--keep-preopt` | tool | off | build_floor2 --full with NAM_DSP_OPT=1: keep the s4 the DSP rewrites went on beside the output as <s4>.preopt (the tests read it; without it no second copy of s4 is … | NAM_DSP_OPT | helix-floor/floor/build_floor2.py:1258 | test_fn_release.py (test_store_dsp_opt) |  |
+| `--meter` | test-image | off | build_floor2 test image (a --mix too: *_METER.hxf, no REFERENCE mix): the cycles meter; alone or in a mix without F the nam_floor5m kernel, with --full or a mix with F … |  | helix-floor/floor/build_floor2.py:1109 |  | meter images 2026-11-06/07 (FINDINGS.md:632,705); 88762000 on the test Floor 2026-11-29 |
+| `NAM_FN_METER` | test-image | off | build_floor2 --meter test image with NAM Full (--full, or a mix with F): the nam_floor5m meter frame in image L's and F0L's Lite code (fn_meter.py: two CALLs, stubs in … |  | helix-floor/floor/build_floor2.py:1026 | fn_meter_proof.py (simulator: same work, exact frames, window = release + 4) |  |
+| `--diag` | test-image | off | build_floor2 test image: nam_floor5d beep codes |  | helix-floor/floor/build_floor2.py:1108 |  | diag v1-v4 2026-11-02/03 (FINDINGS.md:571-586) |
+| `--probe` | test-image | off | build_floor2 test image: nam_floor5t tap-list probe |  | helix-floor/floor/build_floor2.py:1110 |  |  |
+| `--profile` | test-image | off | build_floor2 test image: nam_floor5p |  | helix-floor/floor/build_floor2.py:1111 |  | PROFILE PAIR 2026-11-11 (FINDINGS.md:826) |
+| `--profile2` | test-image | off | build_floor2 test image: nam_floor5q |  | helix-floor/floor/build_floor2.py:1112 |  | PROFILE 2 2026-11-08 c1fb07a6 (FINDINGS.md:757) |
+| `--cal` | test-image | off | build_floor2 test image: nam_floor5c |  | helix-floor/floor/build_floor2.py:1113 |  | 2026-11-10 (FINDINGS.md:801) |
+| `--ch1` | test-image | off | build_floor2: weights on EP DMA channel 1 (exp_ch1_nomask / exp_ch1_meter) |  | helix-floor/floor/build_floor2.py:1114 |  | CH1_METER hangs the Floor 2026-11-06 (FINDINGS.md:687) |
+| `--e555` | test-image | off | build_floor2: 555 experiment (sets NAM_555, --variant=) |  | helix-floor/floor/build_floor2.py:1094 |  | hybrid failed 2026-11-07 (stage_main.py:134-135) |
+| `--keep-preopt` | tool | off | build_floor2 --full with NAM_DSP_OPT=1: keep the s4 the DSP rewrites went on beside the output as <s4>.preopt (the tests read it; without it no second copy of s4 is … | NAM_DSP_OPT | helix-floor/floor/build_floor2.py:1254 | test_fn_release.py (test_store_dsp_opt) |  |
 | `LOOK_COMPILE` | tool | off | Compile Look A parts fresh (zig, LOOK_FONT) | LOOK_FONT | helix-floor/floor/stage_look.py:196 |  |  |
 | `LOOK_FONT` | tool | %LOCALAPPDATA% Roboto-Bold.ttf (look_header) | Font for Look A prebuild |  | helix-floor/floor/stage_look.py:109 | test_floor_web_build.py::test_look_a_parts_not_stale |  |
 | `HX_LIVE_JSON` | tool | <base>.live.json | The build's live.json for stage_look and the live tools |  | helix-floor/floor/stage_look.py:310 | test_look_boot.py |  |
@@ -2855,20 +2857,20 @@ Memory section's table of measured sizes. Groups:
 | `NAM_EP_AUTOLAT` | experimental | off | DSP 0's endpoint with the automatic latency (the knobs included) |  | helix-floor/floor/fn2_ep.py:1012 | test_fn_release.py (the release kernel assembles with the endpoint); no endpoint test in the repo | the FN6c image with the store debug ops on (before the release profile; its modules in the seg0 cave and after segment 1) run on a Floor, passed 2026-12-09; the release … |
 | `NAM_EP_FIXB` | experimental | off | The automatic-latency endpoint's fix B (a NOT-VALID frame clears the under-run count) | NAM_EP_AUTOLAT | helix-floor/floor/fn2_ep.py:1014 | test_fn_release.py (the release kernel assembles with the endpoint); no endpoint test in the repo | the FN6c image with the store debug ops on (before the release profile; its modules in the seg0 cave and after segment 1) run on a Floor, passed 2026-12-09; the release … |
 | `NAM_FULL_RAW_DIR` | tool | this folder | The folder of the generator nam_afb's run tables come from (a test override; builds remove it) |  | helix-floor/floor/nam_afb.py:53 | test_afb.py |  |
-| `NAM_STAGE_DIR` | tool | build/<NAME> | The stage directory of a build_floor2.py build (regression rebuilds with -o into scratch) |  | helix-floor/floor/build_floor2.py:1107 | test_fn_release.py |  |
-| `METRONOME` | everyday | on in every builder mix (build_floor2.py --mix's MIX_BASE_ENV, floor-worker.js's BASE_ENV); off in other PC builds, which refuse it | The global metronome in the image (stage_metro.py: the click engine in segment 3, the sound bank in the power-on reset copy, the M4 module in the tables' hole; in every … |  | helix-floor/floor/build_floor2.py:1005 | test_stage_metro.py, test_metro_core.py, test_metro_boot.py | ran on one Helix Floor (2026-12-18, MNLFI and the mix with no options: the click, the mode, the buttons, again after a restart; on MNLFI also every sound, setting and … |
+| `NAM_STAGE_DIR` | tool | build/<NAME> | The stage directory of a build_floor2.py build (regression rebuilds with -o into scratch) |  | helix-floor/floor/build_floor2.py:1103 | test_fn_release.py |  |
+| `METRONOME` | everyday | on in every builder mix (build_floor2.py --mix's MIX_BASE_ENV, floor-worker.js's BASE_ENV); off in other PC builds, which refuse it | The global metronome in the image (stage_metro.py: the click engine in segment 3, the sound bank in the power-on reset copy, the M4 module in the tables' hole; in every … |  | helix-floor/floor/build_floor2.py:1001 | test_stage_metro.py, test_metro_core.py, test_metro_boot.py | ran on one Helix Floor (2026-12-18, MNLFI and the mix with no options: the click, the mode, the buttons, again after a restart; on MNLFI also every sound, setting and … |
 | `METRO_COMPILE` | tool | off | Compile the metronome's code fresh (zig) instead of taking the prebuilt parts m4/metronome.json lists | METRONOME | helix-floor/floor/metro_prebuilt.py:45 | tests/test_floor_web_build.py | none |
 | `METRO_BANK` | experimental | full | small: the sound bank with CLICK's and OFF's samples only, every entry in its place (the others play CLICK's); a smaller segment 2, for the fallback image | METRONOME | helix-floor/floor/stage_metro.py:229 | test_stage_metro.py | none |
-| `BROWSE` | everyday | on in every builder mix (build_floor2.py --mix's MIX_BASE_ENV, floor-worker.js's BASE_ENV); off in other PC builds, which refuse it | Browsing settings in the image (stage_browse.py: the module in the unused DSP-program copy and its hooks; the Global Settings page Unbound: Browsing; with Look A its … |  | helix-floor/floor/build_floor2.py:978 | test_stage_browse.py, test_browse_boot.py, test_browse_core.py, test_browse_presets.py, test_browse_draw.py, tests/test_floor_settings_browse.py | none |
+| `BROWSE` | everyday | on in every builder mix (build_floor2.py --mix's MIX_BASE_ENV, floor-worker.js's BASE_ENV); off in other PC builds, which refuse it | Browsing settings in the image (stage_browse.py: the module in the unused DSP-program copy and its hooks; the Global Settings page Unbound: Browsing; with Look A its … |  | helix-floor/floor/build_floor2.py:977 | test_stage_browse.py, test_browse_boot.py, test_browse_core.py, test_browse_presets.py, test_browse_draw.py, tests/test_floor_settings_browse.py | none |
 | `BROWSE_COMPILE` | tool | off | Compile browsing settings' code fresh (zig) instead of taking the prebuilt parts m4/browse.json lists | BROWSE | helix-floor/floor/browse_prebuilt.py:34 | tests/test_floor_web_build.py | none |
 | `BROWSE_PARTS` | experimental | all | Test only: the parts of the module that are in, such as presets,chain (presets, picker, wheel, chain; presets always is, the wheel needs the picker). | BROWSE | helix-floor/floor/browse.py:197 | test_stage_browse.py | none |
 | `BROWSE_PHASE` | experimental | 3 | Test only: a set of parts by number: 1 presets, 2 presets, picker and wheel, 3 all | BROWSE | helix-floor/floor/browse.py:197 | test_stage_browse.py | none |
-| `NAM_AMP_LIST` | experimental | on in every builder mix with NAM Full and Look A (F and L: build_floor2.py nam_features, floor-worker.js namFeatures); off in every other mix, which refuses it =1; =0 … | NAM amp list: Amp > NAM lists one entry per store number holding a healthy Lite or Pedal capture (the capture's name), then the block types; with the icon store header's … |  | helix-floor/floor/build_floor2.py:1272 | test_amp_list.py, test_amp_list_live.py, test_nam_rail.py | the kinds, tab filter and same-type pick on a Floor with NAM_VIOLET (2026-12-17/18, image c2eff10d) |
+| `NAM_AMP_LIST` | experimental | on in every builder mix with NAM Full and Look A (F and L: build_floor2.py nam_features, floor-worker.js namFeatures); off in every other mix, which refuses it =1; =0 … | NAM amp list: Amp > NAM lists one entry per store number holding a healthy Lite or Pedal capture (the capture's name), then the block types; with the icon store header's … |  | helix-floor/floor/build_floor2.py:1268 | test_amp_list.py, test_amp_list_live.py, test_nam_rail.py | the kinds, tab filter and same-type pick on a Floor with NAM_VIOLET (2026-12-17/18, image c2eff10d) |
 | `HX_FLOOR_BUILD` | tool | unset | A --mix SMNLFIV image as the build hands it to amp_list.py (its input file: Look A with NAM in the rail, no amp list yet), for test_amp_list.py (which applies the amp … |  | helix-floor/floor/test_amp_list.py:41 |  |  |
-| `NAM_FULL_NOTE` | experimental | on in every builder mix with NAM Full and Look A (F and L: build_floor2.py nam_features, floor-worker.js namFeatures); off in every other mix, which refuses it =1; =0 … | "Used by NAM Full" on path 2's row of Look A's home view while the engine lock holds (fullnam_lock.py's LOCKED, read only); drawing only. |  | helix-floor/floor/build_floor2.py:1288 | test_full_note.py | none yet |
-| `NAM_PATH_NOTE` | experimental | on in every builder mix with NAM Full and the DSP meter and without Look A (F and M, no L); =0 with --mix builds without it | "Used by NAM Full" on path 2's line of the home screen while the engine lock holds (fullnam_lock.py's LOCKED, read only), in the stock's text, for builds without Look A … |  | helix-floor/floor/build_floor2.py:1299 | test_path_note.py | none yet |
-| `NAM_VIOLET` | experimental | on in every builder mix with NAM Full and Look A (F and L: build_floor2.py nam_features, floor-worker.js namFeatures); off in every other mix, which refuses it =1; =0 … | NAM in violet: everything of a NAM block that the stock and Look A draw in Amp's red (and IR's pink) in violet #7F66FF instead (its dims in the stock's proportion): the … |  | helix-floor/floor/build_floor2.py:1271 | test_nam_violet.py, test_nam_rail.py | on a Floor 2026-12-17 (image eb75e2d1) and with the tab filter 2026-12-18 (c2eff10d) |
-| `NAM_VERSION_KNOB` | experimental | on in every builder mix with NAM Full and Look A (F and L: build_floor2.py nam_features, floor-worker.js namFeatures); off in every other mix, which refuses it =1; =0 … | Two knobs (version_knob.py, m4/version_knob.s). Model (step 1): knob 1 of a NAM block (NAM A2 Lite / Lite 16 / Lite 14, A2 Full, Pedal) on the first page is the stock … |  | helix-floor/floor/build_floor2.py:1296 | test_version_knob.py, test_version_knob_knob3.py | none yet |
+| `NAM_FULL_NOTE` | experimental | on in every builder mix with NAM Full and Look A (F and L: build_floor2.py nam_features, floor-worker.js namFeatures); off in every other mix, which refuses it =1; =0 … | "Used by NAM Full" on path 2's row of Look A's home view while the engine lock holds (fullnam_lock.py's LOCKED, read only); drawing only. |  | helix-floor/floor/build_floor2.py:1284 | test_full_note.py | none yet |
+| `NAM_PATH_NOTE` | experimental | on in every builder mix with NAM Full and the DSP meter and without Look A (F and M, no L); =0 with --mix builds without it | "Used by NAM Full" on path 2's line of the home screen while the engine lock holds (fullnam_lock.py's LOCKED, read only), in the stock's text, for builds without Look A … |  | helix-floor/floor/build_floor2.py:1295 | test_path_note.py | none yet |
+| `NAM_VIOLET` | experimental | on in every builder mix with NAM Full and Look A (F and L: build_floor2.py nam_features, floor-worker.js namFeatures); off in every other mix, which refuses it =1; =0 … | NAM in violet: everything of a NAM block that the stock and Look A draw in Amp's red (and IR's pink) in violet #7F66FF instead (its dims in the stock's proportion): the … |  | helix-floor/floor/build_floor2.py:1267 | test_nam_violet.py, test_nam_rail.py | on a Floor 2026-12-17 (image eb75e2d1) and with the tab filter 2026-12-18 (c2eff10d) |
+| `NAM_VERSION_KNOB` | experimental | on in every builder mix with NAM Full and Look A (F and L: build_floor2.py nam_features, floor-worker.js namFeatures); off in every other mix, which refuses it =1; =0 … | Two knobs (version_knob.py, m4/version_knob.s). Model (step 1): knob 1 of a NAM block (NAM A2 Lite / Lite 16 / Lite 14, A2 Full, Pedal) on the first page is the stock … |  | helix-floor/floor/build_floor2.py:1292 | test_version_knob.py, test_version_knob_knob3.py | none yet |
 | `HX_FLOOR_NOTE` | tool | unset | A build with NAM_FULL_NOTE=1 (or an FN6c Look A build with NOTE_FRESH=1), for test_full_note.py |  | helix-floor/floor/test_full_note.py:26 |  |  |
 | `HX_FLOOR_NAMRAIL` | tool | unset | A built SMNLFIV image (the NAM features on) (Look A's NAM_RAIL parts and the amp list in it), for test_nam_rail.py |  | helix-floor/floor/test_nam_rail.py:30 |  |  |
 | `HX_FLOOR_TRIAL` | tool | unset (HX_FLOOR_BUILD) | The image a RAM trial of the amp list is for, for test_amp_list_live.py |  | helix-floor/floor/test_amp_list_live.py:23 |  |  |
@@ -2901,8 +2903,8 @@ Memory section's table of measured sizes. Groups:
 | `NAM_KEY_FLANGER` | experimental | off (builder B) | Dynamix Flanger Key, mono and stereo, in the new folder Modulation -> Sidechain (DFK_TEST1.md): copies of the stock composites (0x6000ef, 0x600046); the key takes the … | NAM_SIDECHAIN, NAM_KEY_PAIRS, NAM_TABLES_SDRAM | helix-floor/floor/stage_sidechain.py:78 | tests/test_floor_sidechain.py | 2026-12-25 passed in the unit session's build DFK2 (DFK_TEST1.md) |
 | `NAM_KEY_SWELL_DELAY` | experimental | off (builder B) | Adriatic Swell Key and Vintage Swell Key, mono and stereo, in Delay -> Sidechain (SDK_TEST1.md): copies of the stock composites (0x6000fa, 0x60004e, 0x6000fb, 0x60004f); … | NAM_SIDECHAIN, NAM_KEY_PAIRS, NAM_TABLES_SDRAM | helix-floor/floor/stage_sidechain.py:81 | tests/test_floor_sidechain.py |  |
 | `NAM_DB_PACK` | experimental | off (builder B) | The model database (Entry 4) without the hole that adding models leaves (SDK_TEST1.md, db_pack.py): the names go back to 0x200, over Line 6's dead names and model table, … | NAM_SIDECHAIN | helix-floor/floor/stage_sidechain.py:80 | tests/test_floor_sidechain.py |  |
-| `NAM_3BAND_FIX` | everyday | on in every builder mix (build_floor2.py --mix's MIX_BASE_ENV, floor-worker.js's BASE_ENV); off in other PC builds | A fault of Line 6's in the stock stereo 3-Band Comp (TBC_TEST1.md, stage_3band_fix.py): Lo X Freq never reached the left low band's first filter, which stayed at 1000 … |  | helix-floor/floor/build_floor2.py:1149 | tests/test_3band_fix.py | TBA1 2026-12-25 (branch hx-unbound-for-all-ngk): stock stereo block, low band left = right, 0.0 dB; not yet from this branch |
-| `NAM_HDRIVE_FIX` | experimental | off | A fault of Line 6's in the stock stereo Horizon Drive (HDF_TEST1.md, stage_hdrive_fix.py): Gate Range never reached the left side's gate. |  | helix-floor/floor/build_floor2.py:1157 | tests/test_floor_sidechain.py |  |
+| `NAM_3BAND_FIX` | everyday | off (builder U) | A fault of Line 6's in the stock stereo 3-Band Comp (TBC_TEST1.md, stage_3band_fix.py): Lo X Freq never reached the left low band's first filter, which stayed at 1000 … |  | helix-floor/floor/build_floor2.py:1145 | tests/test_3band_fix.py | TBA1 2026-12-25 (branch hx-unbound-for-all-ngk): stock stereo block, low band left = right, 0.0 dB; not yet from this branch |
+| `NAM_HDRIVE_FIX` | everyday | off (builder U) | A fault of Line 6's in the stock stereo Horizon Drive (HDF_TEST1.md, stage_hdrive_fix.py): Gate Range never reached the left side's gate. |  | helix-floor/floor/build_floor2.py:1153 | tests/test_floor_sidechain.py | HDF1 2026-12-25 (branch hx-unbound-for-all-ngk): Gate Range on Extended, left = right at four levels; not yet from this branch |
 <!-- END TABLE -->
 
 Everyday flags. "Default" is the stage's own default; the builder's value follows in brackets.
@@ -2976,30 +2978,30 @@ carries a tested mark [code] (the Floor builds table below).
 <!-- TABLE: builder-mixes -->
 | Letters | Reference MD5 | Marked tested |
 |---|---|---|
-| (none) | `468d46db7cfd151ae71e8fc4ad8783fe` | no |
-| M | `bc37980f220f1bc169e66a05fe8740e8` | no |
-| SPMN | `87660889913a9f45aa99aaa5549c25cf` | no |
-| C | `4a4bab5ee4fce8f03d220a3a6abb8301` | no |
-| SPMC | `4cfd26f77c5f7b7a43f7b6be0d92c025` | no |
-| F | `0eadb8790dc2d10150fae2ebac432ff2` | no |
-| SMNLF | `b1216fc4e632a3c801f7e6fbe0dc5abb` | no |
-| SPMLI | `7c7f1045df65adbb28f9aabd9e8b5f52` | no |
-| MNLFI | `dc68c39b176abf99ae3e49746f62e337` | no |
-| SPMNLV | `64dd269557efd042ecd046132438147c` | no |
-| PMNLCIV | `931ddfaaf42f1b540a5b13e7281f1dd4` | no |
-| SMNLFIV | `4f4ea838cf2ccf7af6fe9dc62c8d31c0` | no |
-| SPMNU | `873f2556f934844efc643b620f92d869` | no |
-| SPMNUK | `1452d6fd7c5eb83d3aeb349d7bfb323d` | no |
-| SPMNUH | `94839ed8a35a0e502fe3c8fb24eb824d` | no |
-| SPMNUKOH | `ac76eb4bb3568526b336de2ac6c4b6df` | no |
-| SPDNUKOH | `c1ec64c227f4f2e9fd35e78c3eb21cb1` | no |
-| SPWNUKOH | `86bf6059835db641fd52b33d6d400964` | no |
-| SPMNLCIVUKOH | `fe3bb02fc2bfc1203a994f57706f3dd6` | no |
-| SMNLFIVU | `767a179e71ccbad1279490c11e292a9e` | no |
-| SPMNLCIVUKOH5 | `0f2824154b92cb300c8271033b7b50a8` | no |
-| SMNLFIVU5 | `58a7b2e8a7a24cf60c0f864102992fb0` | no |
-| SPMNUKB | `9c5888d0641cbf114570405fb972e7d1` | no |
-| SPMNLCIVUKBOH5 | `c1ee18bc8607dfff8120a7da95138afe` | no |
+| (none) | `68b00e2517ac6f0368623ef8b295e0d3` | no |
+| M | `c92e41946783bec290e8049155c73b80` | no |
+| SPMN | `4e1553895744c9c6915db4e842405ef4` | no |
+| C | `55108c791b268f3735294df11ff946b0` | no |
+| SPMC | `01c1f6fe66425bd2efc354284707a3b3` | no |
+| F | `3d6f4de9c2acf57463ea969cdf39b9e8` | no |
+| SMNLF | `0b937fb0509695b455c9fc06f8bc20f4` | no |
+| SPMLI | `0f721a3afd78e8b89439ec8add97fd5c` | no |
+| MNLFI | `6359ce204e4bd1e39686df99ce57fc5c` | no |
+| SPMNLV | `da9d81fb1969d693aab91350019f0b0d` | no |
+| PMNLCIV | `06e6fcc145edb7189a55660f5cbea88b` | no |
+| SMNLFIV | `8b641da8d1bedf04c999bb33a19bca27` | no |
+| SPMNU | `ecdb31cf35bbe8bd913611e1155c8acc` | no |
+| SPMNUK | `f94fcd64fe232f424bc6a5a2b5065eb5` | no |
+| SPMNUH | `3c508e4aeb88f83269fed92e592a084e` | no |
+| SPMNUKOH | `6e051d96a5f1abeb6c585c236f8f3ae0` | no |
+| SPDNUKOH | `8ab3ec333c38f1947f589a6b61f49ff1` | no |
+| SPWNUKOH | `d52a1ba6bc02483ccd0cc12ee8d8fca4` | no |
+| SPMNLCIVUKOH | `767877f31e434ac62fea0efcee150ace` | no |
+| SMNLFIVU | `4e0ee2fe5013100c6f51b1f6603f6ed1` | no |
+| SPMNLCIVUKOH5 | `d5fbf707b31a04a00af984df41d5b4fd` | no |
+| SMNLFIVU5 | `019847b5b13471e2d62562c7cf126734` | no |
+| SPMNUKB | `2ca71321f98cee1723b5594b983a5efc` | no |
+| SPMNLCIVUKBOH5 | `a0a6e3e5ce13528b53e5bd795c9c05f3` | no |
 <!-- END TABLE -->
 
 ### Which builds have run on a Floor

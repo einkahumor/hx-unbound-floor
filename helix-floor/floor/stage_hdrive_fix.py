@@ -8,7 +8,8 @@ Horizon Gates have the link on every side.
 The fix is one link more in the knob map of blob 474 (Entry 5): four words, and the sizes that count it. All else on the left is as on the right,
 but for the shelf's Q (0.1 / 0.707), which this type of filter has no use for: none of the 1522 in stock has a knob on it, 412 have one on the gain.
 Knobs, preset values and DSP cost stay. A preset with this block and Gate Range on Extended gates harder on the left.
-Runs before stage_sidechain. docs/HDF_TEST1.md."""
+Runs before stage_sidechain. In a NAM Full build (NAM_FULL=1) Blob 0 stays at its place (keep_blob0): the engine reads the Full table in it
+from a fixed sector of the eMMC (nam_afb.TPL_SECTOR). docs/HDF_TEST1.md."""
 import os
 import struct
 import sys
@@ -88,7 +89,26 @@ def check_blob(words):
         assert [x.value(x.pm[nd[0] + 1]) for nd in rd] == [[SIDES[p]]] * 2, f"the gate at path {p} reads another meter"
 
 
-def apply(data):
+def keep_blob0(old, new):
+    """Entry 5's words with Blob 0 where it was (old), though a blob in front of it grew: as many words go from the end of the dead stock
+    directory after the header (stage_model has the directory rebuilt right before Blob 0; its pin_blob0 does the same for its own models)."""
+    d, nb, grown = new[3], new[2], new[4] - old[4]
+    pairs = gl.directory(new)
+    end = min(off for _, off in pairs)                 # the first blob: up to there the dead directory
+    lo = end - grown
+    assert grown > 0 and d + 2 * nb == new[4] and end < d, "the directory is not right before Blob 0 (run stage_model first)"
+    assert lo >= 6, "no room left in the dead directory"
+    out = new[:lo] + new[end:]
+    for h in (3, 4, 5):
+        out[h] -= grown
+    for k in range(nb):
+        out[d - grown + 2 * k + 1] -= grown
+    assert out[4] == old[4] == gl.directory(out)[0][1] and len(out) == out[5] == len(old)
+    assert all(gl.blob(out, k) == gl.blob(new, k) for k in range(nb)), "a blob changed"
+    return out
+
+
+def apply(data, full=False):
     db, w = parts(data)
     k = pa.find_model(db, MODEL)["blob_index"]
     assert [m["name"] for m in db["models"] if m["blob_index"] == k] == [MODEL], "another model shares the blob"
@@ -99,6 +119,8 @@ def apply(data):
     assert len(out) == len(w) + 4
     for j in range(len(gl.directory(w))):
         assert gl.blob(out, j) == (new if j == k else gl.blob(w, j)), f"blob {j} changed"
+    if full:
+        out = keep_blob0(w, out)
     return struct.pack(f"<{len(out)}I", *out), k, node
 
 
@@ -111,9 +133,11 @@ def main():
         return
     src, dst = args
     data, _ = pa.load_l6ia_from_any(src)
-    new5, k, node = apply(data)
+    full = os.environ.get("NAM_FULL") == "1"
+    new5, k, node = apply(data, full)
     write(data, new5, dst)
-    print(f"Horizon Drive fix: blob {k} ({MODEL}): Gate Range is linked to node {node} too, the left side's gate\nwrote {dst}")
+    print(f"Horizon Drive fix: blob {k} ({MODEL}): Gate Range is linked to node {node} too, the left side's gate" +
+          ("; Blob 0 stays at its place" if full else "") + f"\nwrote {dst}")
 
 
 if __name__ == "__main__":

@@ -41,7 +41,7 @@ This repository exists to take the Floor further than NAM, the way [HXtra](https
 | A feature engine for the Floor's main program (small, self-checking patches, one module per feature), modelled on HXtra's | Not started. HXtra's tooling is on the [`integration/hxtra-tooling`](../../tree/integration/hxtra-tooling) branch to port from |
 | A metronome | In every build of the web builder and of `build_floor2.py --mix`; Off until it is switched on at the Floor (Global Settings > Unbound: Metronome) |
 | Browsing settings: presets, models and chain blocks load after a chosen delay or on a press, not on every move | In every build of the web builder and of `build_floor2.py --mix`; each is at Default until it is changed at the Floor (Global Settings > Unbound: Browsing). Tested on a Floor with Look A; with the original screens in the emulator only |
-| A fix of Line 6's fault in the stock stereo 3-Band Comp: Lo X Freq now reaches both of the left side's low band filters. Presets with the block sound a little different on the left | In every build of the web builder and of `build_floor2.py --mix`; `NAM_3BAND_FIX=0` leaves it out ([TBC_TEST1.md](helix-floor/docs/TBC_TEST1.md)) |
+| Fixes of Line 6's own bugs: the USB stall and the USB clicks with an editor connected, the stereo 3-Band Comp (Lo X Freq missed one of the left side's two low band filters) and the stereo Horizon Drive (Gate Range changed the right side only). Presets with those two blocks can sound a little different on the left | One option of the web builder, on by default; `U` in `build_floor2.py --mix`. All four have run on a Floor ([USB](helix-floor/docs/USB_FIX_MODELS.md), [3-Band Comp](helix-floor/docs/TBC_TEST1.md), [Horizon Drive](helix-floor/docs/HDF_TEST1.md)) |
 | More menu options on the NAM blocks, for amp and pedal captures | Not started, scope to be written down |
 | A maintained Floor editor, NAM library and TONE3000 workflow | [HX Edit Unbound](https://github.com/Suddl3/hx-edit-unbound) and its [setup guide](https://github.com/Suddl3/hx-edit-unbound/blob/main/docs/FLOOR-SETUP.md): NAM library, TONE3000 browsing, capture artwork, DSP meter and Level presets (a test build, exercised on one Floor) |
 
@@ -66,7 +66,7 @@ This is a standalone repository with imported history, not a GitHub fork, so Git
 
 **In the browser:** the [firmware builder](https://suddl3.github.io/hx-unbound-floor/floor-web/) builds the firmware from your own
 stock file. Put in the Helix Floor's file and it has toggles for the boot screen, the NAM Pedal and NAM Lite 16 / 14
-blocks, the DSP meter, Focus View, real-gear names, the USB fixes (stalls and clicks with an editor open), a hard gate
+blocks, the DSP meter, Focus View, real-gear names, the fixes of Line 6's own bugs (above), a hard gate
 with a key ([sidechain](helix-floor/docs/SIDECHAIN.md)), 36 more blocks with a key (in the place of 32 Legacy blocks), Key Listen Output, more Headphones Monitor choices, an
 expression pedal over USB for automatic tests and a build tag. The other models' 3.80.0 files work too: Helix LT, Rack and HX Effects get the USB fixes and the tag, HX Stomp and
 Stomp XL also NAM A2 Lite ([what is known per model](helix-floor/docs/MODEL_COMPARISON.md)); the USB fixes have not run

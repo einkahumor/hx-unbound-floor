@@ -112,7 +112,7 @@ def recorded(text=None):
 #   PMNLCIV    everything with the store (C) but the boot screen: the fullest non-Full layout
 #   SMNLFIV    the all-in-one: every option NAM Full allows
 # Ours (the letters D W U K B O H 5, build_floor2.our_mixes), after them:
-#   SPMNU         the page's default selection (upstream's default with the USB fixes)
+#   SPMNU         the page's default selection (upstream's default with the fixes of Line 6's bugs)
 #   SPMNUK        with the hard gate; SPMNUH: with Headphones Monitor
 #   SPMNUKOH      with both and Key Listen Output; SPDNUKOH / SPWNUKOH: with the meter alone / Focus View alone
 #   SPMNLCIVUKOH  every option there is without NAM Full but the pedal over USB; SMNLFIVU: the same with NAM Full

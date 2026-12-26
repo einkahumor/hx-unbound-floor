@@ -362,10 +362,10 @@ def test_fingerprint_covers_what_the_worker_fetches():
 
 def test_page_toggles_match_the_worker():
     page = (ROOT / "floor-web/index.html").read_text(encoding="utf-8")
-    assert re.findall(r'data-opt="(\w+)" checked', page) == ["splash", "pedal", "meter", "focus", "names", "nam", "usb"]
+    assert re.findall(r'data-opt="(\w+)" checked', page) == ["splash", "pedal", "meter", "focus", "names", "nam", "fixes"]
     floor = ["splash", "pedal", "meter", "focus", "names", "look", "store", "full", "filter", "live", "key", "keymore", "keyout", "phones", "input"]
-    assert re.findall(r'<input type="checkbox" data-opt="(\w+)"', page) == floor + ["nam", "usb"]   # (nam: HX Stomp and XL)
-    assert sorted(o for o, _ in js_letters()) == sorted(floor + ["usb"])
+    assert re.findall(r'<input type="checkbox" data-opt="(\w+)"', page) == floor + ["nam", "fixes"]   # (nam: HX Stomp and XL)
+    assert sorted(o for o, _ in js_letters()) == sorted(floor + ["fixes"])
     # live look: the bridge port (with its reply lock) and per-block looks together, behind one toggle that needs the meter
     assert 'live: { NAM_BRIDGE_PORT: "1", NAM_BLOCK_LOOK: "1" }' in WORKER
     assert 'if (options.live && !(options.meter && options.focus)) throw new Error(' in WORKER
@@ -513,7 +513,8 @@ def test_full_mix_env():
         assert {k: v for k, v in cli.items() if k not in drop} == {k: v for k, v in w.items() if k not in drop}, mix
         assert w["METRONOME"] == "1" and w["METRO_MIX"] == mix.replace("W", "M"), mix          # every mix has the metronome
         assert w["BROWSE"] == "1", mix                                       # and browsing settings
-        assert w["NAM_3BAND_FIX"] == "1", mix                                # and the 3-Band Comp fix
+        for fix in ("NAM_3BAND_FIX", "NAM_HDRIVE_FIX"):                      # Line 6's own faults: with U only
+            assert w.get(fix) == ("1" if "U" in mix else None), mix
         assert w["NAM_TABLES_SDRAM"] == "1" and "NAM_STORE_DEBUG" not in w and "NAM_AFB" not in w, mix
         if "C" in mix or "F" in mix:
             assert w["NAM_STORE_CMD"] == w["NAM_STORE_EMMC"] == "1", mix
@@ -624,7 +625,7 @@ def test_full_mix_is_the_store_mix():
             if k in mix_store and k != "NAM_NAMES":
                 assert v == mix_store[k], (mix, k)
     page_only = {"NAM_KERNEL", "NAM_MAX_BLOCKS", "NAM_DIAG", "NAM_TABLES_SDRAM", "NAM_STORE_CMD", "NAM_STORE_EMMC",
-                 "METRONOME", "METRO_MIX", "BROWSE", "NAM_3BAND_FIX", *b.NAM_FEATURES}
+                 "METRONOME", "METRO_MIX", "BROWSE", *b.NAM_FEATURES}
     assert ({k: v for k, v in b.mix_env("MNLFI").items() if k not in page_only} == mix_store)
     assert ({k: v for k, v in b.mix_env("MNLF").items() if k not in page_only}
             == {k: v for k, v in mix_store.items() if k != "NAM_IR_FILTER"})
@@ -949,22 +950,23 @@ def test_worker_runs_each_mix():
         steps = [s for s, _ in b["progress"]]
         assert steps == list(range(1, len(steps) + 1)) and {n for _, n in b["progress"]} == {len(steps)}, b["progress"]
         env = dict(b["env"])
-        usb = [["helix-floor/models/usb_fix.py", "/work/out.hxf", "-o", "/work/fin.hxf"]] * ("U" in mix)
-        assert b["runs"][len(b["runs"]) - len(usb):] == usb, mix
+        u, late = "U" in mix, "B" not in mix                    # (late: the 3-Band Comp fix, no key block copies its blob)
+        if u and "F" not in mix:
+            assert b["runs"][-1] == ["helix-floor/models/usb_fix.py", "/work/out.hxf", "-o", "/work/fin.hxf"], mix
         if "F" in mix:
             assert env.pop("NAM_STAGE_DIR") == "/work/fn"
-            assert b["runs"] == [[F + "build_floor2.py", "/work/stock.hxf", "--mix", mix.replace("U", ""), "-o",
-                                  "/work/fn/out.hxf"]] + usb
-            assert len(steps) == 2 + len(usb)
+            assert b["runs"] == [[F + "build_floor2.py", "/work/stock.hxf", "--mix", mix, "-o", "/work/fn/out.hxf"]], mix
+            assert len(steps) == 2
         else:
             names = [Path(a[0]).name for a in b["runs"]]
             assert names == ["hxf.py", "stage_slots2.py", "stage_model.py", "stage_kernel.py"] + \
-                ["stage_3band_fix.py"] * ("B" in mix) + ["stage_sidechain.py"] * ("K" in mix) + ["stage_main.py"] + ["stage_phones_menu.py"] * ("H" in mix) + \
+                ["stage_3band_fix.py"] * (u and not late) + ["stage_hdrive_fix.py"] * u + \
+                ["stage_sidechain.py"] * ("K" in mix) + ["stage_main.py"] + ["stage_phones_menu.py"] * ("H" in mix) + \
                 ["l6ia_verify.py", "stage_dsp_opt.py"] + ["stage_splash.py"] * ("S" in mix) + \
                 ["stage_look.py"] * ("L" in mix) + ["stage_metro.py", "stage_browse.py"] + \
-                ["stage_3band_fix.py"] * ("B" not in mix) + \
-                ["stage_sidechain.py"] * 2 * ("K" in mix) + ["floor_hxf.py"] + ["usb_fix.py"] * ("U" in mix), (mix, names)
-            assert len(steps) == 11 + sum(c in mix for c in "SLHU") + 2 * ("K" in mix)
+                ["stage_3band_fix.py"] * (u and late) + \
+                ["stage_sidechain.py"] * 2 * ("K" in mix) + ["floor_hxf.py"] + ["usb_fix.py"] * u, (mix, names)
+            assert len(steps) == 10 + sum(c in mix for c in "SLH") + 2 * ("K" in mix) + 3 * u
         assert env == worker_env(mix), mix
         assert set(b["left"]) <= {"/work/names.csv"}, (mix, b["left"])
     assert sum(m not in short for m in mixes) == 194 + len(our_mixes()) - len(short)
@@ -982,7 +984,7 @@ FIX = ["helix-floor/models/usb_fix.py", "/work/out.hxf", "-o", "/work/fin.hxf"]
 
 @needs_node
 def test_worker_adds_the_tag_last():
-    """The build tag: on the finished file, after the USB fixes, with and without NAM Full; the reference is compared before
+    """The build tag: on the finished file, after the fixes, with and without NAM Full; the reference is compared before
     it (a tagged SPMNU is still checked); in the file's name; a tag the unit can't take is refused before any work."""
     r = fake_options([dict(options("SPMNU"), tag="TAG1"), dict(options("SMNF"), tag="A b+1"), dict(options("SPMN"), tag="TOOLONGTAG"),
                       dict(options("SPMN"), tag="a/b"), dict(options("SPMN"), tag="")])
@@ -1007,8 +1009,8 @@ def test_worker_other_models():
     st = next(k for k, v in md5s.items() if v == "HX_Stomp")
     every = {o: True for o, _ in js_letters()}
     r = fake_options([dict(every, other=True, md5=lt, tag="LT1"), dict(other=True, md5=lt, tag="T"),
-                      dict(other=True, usb=True, made="HX_Stomp"), dict(other=True, usb=True, md5="f" * 32),
-                      dict(other=True, usb=True, md5=st, made="HX_Stomp")])
+                      dict(other=True, fixes=True, made="HX_Stomp"), dict(other=True, fixes=True, md5="f" * 32),
+                      dict(other=True, fixes=True, md5=st, made="HX_Stomp")])
     assert r[0]["runs"] == [FIX, FIX + ["--no-stall", "--no-click", "--tag", "LT1"]], r[0]
     assert r[0]["result"] == {"file": "Helix_LT_v3.80.0_USBFIX_LT1.hxf", "mix": None, "reference": "none", "live": False}
     assert r[1]["runs"] == [FIX + ["--no-stall", "--no-click", "--tag", "T"]]
@@ -1075,7 +1077,7 @@ for item in plan:                                    # floor-worker.js build(), 
             nxt = os.path.join(w, f"s{k + 2}.l6ia")
             g["run"]([F + "stage_browse.py", cur, nxt])
             cur = nxt
-        if env["NAM_3BAND_FIX"] == "1":                  # (likewise)
+        if env.get("NAM_3BAND_FIX") == "1":              # (with U)
             nxt = os.path.join(w, f"s{k + 3}.l6ia")
             g["run"]([F + "stage_3band_fix.py", cur, nxt])
             cur = nxt
@@ -1132,14 +1134,14 @@ def test_page_store_mix_is_the_lite_release(tmp_path):
     """The page's NAM Full build with the new screens, names, meter and the IR/NAM filter (MNLFI), built as the worker
     builds it (its environment and its fetched files only: the lite store's modules among them) but without the metronome
     and browsing settings (METRONOME=0, BROWSE=0) and without the NAM features (NAM_AMP_LIST=0, NAM_FULL_NOTE=0: all
-    four, build_floor2.nam_features_off) and without the 3-Band Comp fix (NAM_3BAND_FIX=0), is the release with Look A byte for byte: the lite release, test_fn_release's LITE_RELEASE_MD5 (that build: build_floor2.STORE_MIX,
+    four, build_floor2.nam_features_off), is the release with Look A byte for byte: the lite release, test_fn_release's LITE_RELEASE_MD5 (that build: build_floor2.STORE_MIX,
     --full, stage_look.py; the Full-only fallback, NAM_FN_FULL_ONLY, is not a page build). So those three are all the
     page's MNLFI adds to that release (test_full_reference_mixes builds it)."""
     pinned = re.search(r'^LITE_RELEASE_MD5 = "([0-9a-f]{32})"', (ROOT / "helix-floor/floor/test_fn_release.py").read_text(
         encoding="utf-8"), re.M)[1]
     assert dict(reference())["MNLFI"] != pinned
     got = browser_builds(tmp_path, ["MNLFI"], full=True, metronome="0", browse="0",
-                         extra={"NAM_AMP_LIST": "0", "NAM_FULL_NOTE": "0", "NAM_3BAND_FIX": "0"})
+                         extra={"NAM_AMP_LIST": "0", "NAM_FULL_NOTE": "0"})
     assert got == {"MNLFI": pinned}, (got, pinned)
 
 

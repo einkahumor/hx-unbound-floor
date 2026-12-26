@@ -37,7 +37,7 @@ def build(tmp_path, mix="", **extra):
         if letter in mix:
             env.update(re.findall(r'(\w+): "([^"]*)"', re.search(key + r": \{([^}]*)\}", toggles).group(1)))
     env["NAM_DSP_OPT"] = "1"
-    for k in ("NAM_IR_FILTER", "NAM_NAMES", "NAM_SPLASH", "METRONOME", "BROWSE", "NAM_3BAND_FIX"):
+    for k in ("NAM_IR_FILTER", "NAM_NAMES", "NAM_SPLASH", "METRONOME", "BROWSE"):
         env.pop(k, None)
     env.update(extra)
     # the stage files (floor2_s1..s4.l6ia, 90 MB each) next to the output, not in helix-floor/build, which every build of
@@ -56,7 +56,7 @@ def reference(mix):
 
 
 # The store's plain mix C and the meter's mix M without the metronome and browsing settings (as --mix with
-# METRONOME=0 BROWSE=0, and without the 3-Band Comp fix, NAM_3BAND_FIX=0): no feature of C's
+# METRONOME=0 BROWSE=0): no feature of C's
 # declares a setting then. The framework-adds-nothing check pins the build itself.
 MAIN_PLAIN = "680882894dcfe3e7d0a49fb9673dfbf0"
 METER_PLAIN = "ab3c433b985872ffc77e24774d681d3f"
