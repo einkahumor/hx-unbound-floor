@@ -51,9 +51,25 @@ Both are in Delay -> Sidechain, after Ducked Delay. 9,000 = one path.
 
 ## Checks on the unit
 
-So far (the other session's log, 2026-12-26 00:13 UTC): it starts up, and the standard checks ended without a failure. The key check of the two
-delays ended with one, cause not known yet. The knobs' start values on the unit match the file in 104 of 105 blocks, but that says nothing about the
-packing: they are in the main program (Entry 0), not in Entry 4. Names and value texts on the screen are what tests it.
+So far (the other session's log, 2026-12-26 00:16 UTC; the rest was still running):
+
+| Check | Result |
+|---|---|
+| Starts up, the owner's 10 presets load | yes |
+| Standard checks | 43 pass, 0 fail |
+| Names in the Sidechain lists (photos of the screen) | whole, none cut |
+| Key = Guitar, a steady 311 Hz tone | works, all four |
+| Key = Self against stock, steady noise | same as stock, all four |
+| Key = Self against stock, noise bursts, Attack 0.5 and 2 s | 455: same as stock; 456 at 0.5 s too, the rest not done |
+| Key = USB 3-4, noise bursts on USB 3 | 455 opens and closes; repeats go on; silent with bursts on every other source |
+| **Key = USB 3-4, a steady tone on USB 3 (2083 Hz) or USB 4 (2357 Hz)** | **silent, all four. Not explained** |
+
+- One more FAIL is the test's: it wants the rise at Attack 2 s to be twice the rise at 0.5 s. Stock's own are 1.81 and 1.00 s, ours 1.80 and 1.06 s.
+- The knobs' start values match the file in 104 of 105 blocks. That says nothing about the packing: they are in Entry 0. The names on the screen do.
+- **What the detector wants** (0x2717's stock code, run in the DSP simulator; which word is which knob is read off the code): an onset. It opens when the
+  peak of a 15 ms stretch is above the peaks of the two before it added together, and closes when the mean falls under a floor. Autoswell: 5 ms.
+- In the simulator steady tones of 311, 2083 and 2357 Hz all open it, from 12 of 12 starting points, with the test's 20 ms fade-in. So neither pitch
+  nor steadiness explains the silence there. Left to try on the unit: Autoswell Key with the same tones, USB 3 at 311 Hz, and at -10 dBFS.
 
 1. **Boots, and the block list is whole.** Scroll Amp, Cab, Reverb and Dynamics: names and knobs as before. Load three old presets. This is the check
    of the packing.
