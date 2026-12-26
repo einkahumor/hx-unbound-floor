@@ -64,6 +64,7 @@ HAND = {0x2815C1AC: ("literal", 0x1000E2C8, 0), 0x28166654: ("literal", 0x1000E2
         0x28115982: ("call", 0x200), 0x28093292: ("call", 0x200), 0x280C3210: ("case", 0x280C320A, 5), 0x280C32EA: ("case", 0x280C320A, 2),
         0x281973C9: ("from", 0x281973AC, 0x1D), 0x285B9710: ("from", 0x285A3F50, 0x157C0),      # a widget's flag; line 55 of the picture
         0x281F2034: ("literal", 0x281060F8, 12),                              # (only the tests': the cursor's row, behind its place)
+        0x28115980: ("from", 0x28115982, -2),
         0x281C98C4: ("from", 0x281C927C, 20 * 0x50 + 8),                      # the editor's command 0x50: its check (m4/live_bulk.s)
         0x280B075E: ("case", 0x280B0414, 0), 0x280B06C4: ("case", 0x280B0414, 2), 0x280AC354: ("pool", 0x280AC1F0)}
 # The same for one model, where it differs from the Floor in more than addresses.
@@ -188,6 +189,8 @@ def exchange(code, changes, made={}):
         if "/" not in at:
             assert struct.unpack_from("<I", code, int(at, 16))[0] == int(old, 16), f"{at}: another module than the table's"
             struct.pack_into("<I", b, int(at, 16), int(new, 16))
+    if len(b) > len(code) and code[-4:] == code[:4]:                         # the browsing module ends with its mark: again
+        b += bytes(-len(b) % 4) + code[-4:]
     return bytes(b)
 
 
@@ -506,6 +509,35 @@ def segment_numbers(m):
     return out
 
 
+def same_but_literals(m, lo, hi, at):
+    """Is the model's code at `at` the Floor's lo..hi but for branches out of it and literals the map knows?"""
+    from capstone import CS_ARCH_ARM, CS_MODE_MCLASS, CS_MODE_THUMB, Cs
+    md = Cs(CS_ARCH_ARM, CS_MODE_THUMB | CS_MODE_MCLASS)
+    md.skipdata = True
+    a, b = m.F.rd(lo, hi - lo), m.M.rd(at, hi - lo)
+    code = [list(md.disasm(x, v)) for x, v in ((a, lo), (b, at))]
+    ends = [next((i.address - v for i in reversed(c) if i.mnemonic in ("b", "bx", "pop", "pop.w", "ldm.w")), 0) + 2
+            for c, v in zip(code, (lo, at))]                                 # the last way out: literals behind it
+    if len(code[0]) != len(code[1]) or ends[0] != ends[1]:
+        return False
+    for x, y in zip(*code):
+        if x.address - lo >= ends[0]:
+            break
+        if x.mnemonic != y.mnemonic or x.size != y.size:
+            return False
+        if x.op_str != y.op_str and not (x.mnemonic[0] in "bc" and "#0x" in x.op_str):
+            return False
+        if x.op_str != y.op_str:
+            u, w = (int(i.op_str.rsplit("#", 1)[1], 16) for i in (x, y))
+            if lo <= u < hi and u - lo != w - at or not lo <= u < hi and m(u | 1) and (m(u | 1).at | 1) != w | 1:
+                return False
+    for k in range((ends[0] + 3) & ~3, (hi - lo) & ~3, 4):
+        u, w = (int.from_bytes(c[k:k + 4], "little") for c in (a, b))
+        if u != w and not (m(u) and m(u).at == w):
+            return False
+    return True
+
+
 def checksums(m, trees):
     """{MD5 text of the Floor's bytes lo..hi: the model's} for the pairs lo, hi of numbers in one source."""
     out, unknown, homes = {}, {}, set()
@@ -538,6 +570,16 @@ def checksums(m, trees):
                     assert hashlib.sha256(m.F.rd(v, size)).hexdigest() == sha, f"{v:#x}: not the Floor's bytes"
                     if m.same_shape(v, size, m(v | 1).at & ~1):
                         out[sha] = hashlib.sha256(m.M.rd(m(v | 1).at & ~1, size)).hexdigest()
+        for n in ast.walk(tree):                                             # (from, to, the SHA-256's first 16 digits, ..)
+            if isinstance(n, ast.Tuple) and len(n.elts) > 2:
+                lo, hi, sha = (getattr(x, "value", None) for x in n.elts[:3])
+                if is_addr(lo) and is_addr(hi) and lo < hi and type(sha) is str and re.fullmatch("[0-9a-f]{16}", sha):
+                    assert hashlib.sha256(m.F.rd(lo, hi - lo)).hexdigest()[:16] == sha, f"{lo:#x}: not the Floor's bytes"
+                    q = m(lo | 1)
+                    if q and (m.same_shape(lo, hi - lo, q.at & ~1) or same_but_literals(m, lo, hi, q.at & ~1)):
+                        out[sha] = hashlib.sha256(m.M.rd(q.at & ~1, hi - lo)).hexdigest()[:16]
+                    else:
+                        unknown[sha] = os.path.basename(file)
         unknown.update({t: os.path.basename(file) for t in texts - set(out)})
     return out, {t: f for t, f in unknown.items() if t not in out}
 
@@ -594,7 +636,8 @@ def by_hand(m, v):
         return (hits[0] + 4 | v & 1, f"behind the only call of {goal:#x} in {a[1]:#x} bytes from {q.at:#x}") if len(hits) == 1 else None
     if kind == "from":
         q = m(a[0])
-        return q and (q.at + a[1], f"{a[0]:#x} is {q.at:#x} there")
+        at = q.at if q else a[0] in hand_of(m) and (by_hand(m, a[0]) or (None,))[0]
+        return at and (at + a[1], f"{a[0]:#x} is {at:#x} there")
     q = m.call(v, a[0]) if kind == "call" else m.veneer(v)
     return q and (q.at, "the only call of that function there" if kind == "call" else "the long call's stub for that function")
 
@@ -897,6 +940,19 @@ def whole_pages():
     u.Uc.mem_map, u.Uc.mem_write = mem_map, mem_write
 
 
+# The mixes' letters that a model's build can have, and why not the others.
+CAN = {"lt": "SPMDWNLCIVUKBO5", "rack": "SPMDWNCIUKBOH5"}
+WHY = {"F": "NAM Full's DSP program does not fit this model's yet", "L": "the new screens need more fast memory than the Rack has free",
+       "V": "the live look needs the new screens' room on this model", "H": "the LT has no Return 3 and 4 to listen to"}
+
+
+def check_mix(model, mix):
+    bad = [c for c in mix if c not in CAN[model]] if mix != "none" else []
+    if bad:
+        raise SystemExit("\n".join(f"not for the Helix {model.upper() if model == 'lt' else model.title()}: {c} ({WHY.get(c, 'unknown letter')})"
+                                   for c in bad))
+
+
 def main(argv):
     if argv[:1] == ["--table"]:
         return make_table(argv[1], argv[2])
@@ -908,6 +964,8 @@ def main(argv):
     table = Table(MODELS[md5])
     table.text[FLOOR_MD5] = md5
     os.environ["HELIX_MODEL"] = table.name
+    if "--mix" in argv:
+        check_mix(table.name, argv[argv.index("--mix") + 1])
     if os.environ.get("METRONOME", "1") == "1":                              # (its mode is drawn on the Floor's strips and rings)
         os.environ["METRONOME"] = "0"
     install(table)

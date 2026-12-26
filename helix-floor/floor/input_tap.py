@@ -45,6 +45,17 @@ NEW_REC = [TAP_ID, 0x60fd4d, 0, 0, 0x611246, A_LO, 4, 0]
 DM_WORDS = 4
 KEYS = (["Self", "Guitar", "Aux", "Mic"] + [f"Return {k}" for k in range(1, 5)]
         + [f"USB {k}" for k in range(1, 9)] + ["Variax", "Variax Mags"])
+# The Helix LT has no Aux, no Mic and no Return 3 and 4 (its own input list leaves out 3, 6, 9, 10 and 12). The numbers stay:
+# a preset's Key is the same input on every model.
+MISSING = {"lt": ("Aux", "Mic", "Return 3", "Return 4", "Return 3-4")}.get(os.environ.get("HELIX_MODEL"), ())
+
+
+def named(keys):
+    """keys, those the model does not have as "No ..."."""
+    return [f"No {k.replace('Return', 'Ret')}" if k in MISSING else k for k in keys]
+
+
+KEYS = named(KEYS)
 N_IDX = len(KEYS)
 # (index range start, its first link channel, the DSP0 reader); the reader's channel = index - start
 RANGES = [(16, 30, VDI), (8, 36, USB), (4, 24, RET), (3, 28, MIC), (2, 33, AUX)]

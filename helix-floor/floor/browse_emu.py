@@ -46,6 +46,7 @@ preset event case), the render task (no view is painted; with Look A a frame is 
 is when it takes the shown view's keys), the block inspector but in home_wheel() (layer 1 is otherwise registered
 with an empty handler) and the metronome's init (it stays Off)."""
 import importlib
+import os
 import struct
 
 from unicorn import Uc, UC_ARCH_ARM, UC_MODE_THUMB, UC_MODE_MCLASS, UC_HOOK_CODE
@@ -154,6 +155,8 @@ FOOT_LOOP = 0x280A1F94                           # a return address Look A's del
 SETTLE_TICKS = 3000
 # stock settings the views read: id: value (stored as a choice, tag 1)
 STOCK_SETTINGS = {0x1B: 0, 0x49: 0, 0x68: 0, 0x80: 0, 0x88: 0, 0xCB: 0}
+if os.environ.get("HELIX_MODEL") == "lt":
+    STOCK_SETTINGS[0x4A] = 0                     # the LT's last home view (it has two): where the preset list goes back to
 # what the tuner's view asks of the DSPs as it is shown, ticks and leaves: mute, trails, the meters off and on, the tuner
 # itself and its reading
 TUNER_DSP = (0x281474E0, 0x28147590, 0x2814E028, 0x2813AFBC, 0x2813B048, 0x28137E48, 0x2814D634, 0x2814CE3C)
