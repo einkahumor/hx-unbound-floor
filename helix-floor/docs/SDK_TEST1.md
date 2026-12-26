@@ -1,6 +1,6 @@
 # SDK1: Adriatic Swell Key and Vintage Swell Key (`NAM_KEY_SWELL_DELAY=1`), and room for them (`NAM_DB_PACK=1`)
 
-Status: built and checked offline 2026-12-25, **not on the unit**. The owner asked for the two delays, in one flash with the short names.
+Status: **on the unit since 2026-12-25 23:31 UTC, checks not finished.** The owner asked for the two delays, in one flash with the short names.
 The owner confirmed the four preset numbers, and the flash once HDF1 has passed. It has (23:05 UTC). Needs `NAM_KEY_PAIRS=1` and `NAM_TABLES_SDRAM=1`.
 
 | Tag | What it has | MD5 |
@@ -50,6 +50,10 @@ Both are in Delay -> Sidechain, after Ducked Delay. 9,000 = one path.
 - Full suite: 366 passed, none failed, 8 skipped (missing Stomp files and tools). The firmware map: 27 passed.
 
 ## Checks on the unit
+
+So far (the other session's log, 2026-12-26 00:13 UTC): it starts up, and the standard checks ended without a failure. The key check of the two
+delays ended with one, cause not known yet. The knobs' start values on the unit match the file in 104 of 105 blocks, but that says nothing about the
+packing: they are in the main program (Entry 0), not in Entry 4. Names and value texts on the screen are what tests it.
 
 1. **Boots, and the block list is whole.** Scroll Amp, Cab, Reverb and Dynamics: names and knobs as before. Load three old presets. This is the check
    of the packing.

@@ -99,7 +99,7 @@ shape it with Low Cut and High Cut.
 | DFK2 | DFK1 + the fix of Transient Shaper Stereo | `80f301c6` | **passed**, `ec0f10e4` |
 | HDF1 | DFK2 + the fix of the stock stereo Horizon Drive | `5a842ad3` | **passed** (`6a481565`) |
 | SLN1 | HDF1 + short names in the lists | `e54f8e81` | skipped, SDK1 takes its place |
-| SDK1 | SLN1 + Adriatic Swell, Vintage Swell + the packed list of blocks | `445ef1ef` | approved, waits for your yes in the other session |
+| SDK1 | SLN1 + Adriatic Swell, Vintage Swell + the packed list of blocks | `445ef1ef` | on the Floor since 2026-12-25 23:31 UTC, checks not finished |
 
 `TBC1` (`26084ac8`) is a smaller build with 3-Band Comp and SKP1's blocks. It wasn't needed. KCA1 was `24817ef1` before; only four
 folder names changed.
