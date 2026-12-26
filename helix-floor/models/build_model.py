@@ -67,6 +67,7 @@ HAND = {0x2815C1AC: ("literal", 0x1000E2C8, 0), 0x28166654: ("literal", 0x1000E2
 HAND_OF = {"lt": {0x280C3E4C: ("from", 0x280C3E2C, 22)}}         # Key Listen Output's knob: the LT's Ins/Outs pages are others
 
 
+NAMES = {"lt": {f"HD2_AppDSP{k}": f"HelixLT_AppDSP{k}" for k in (0, 1)}}     # the DSP programs' models, by another name
 NO_ADDRESS = {0x10032E2E: "browse.bin: a text's first bytes"}
 
 
@@ -191,6 +192,7 @@ class Table:
 
     def tree(self, source, path):
         t, me, base = ast.parse(source, path), self, os.path.basename(path)
+        names = NAMES.get(self.name, {})
 
         for v, n in pairs(t):
             key = f"{base}@{v:#x}:{n.value.lower()}"
@@ -205,6 +207,8 @@ class Table:
                 if type(v) is int:
                     new = me.numbers.get(f"{base}:{v:#x}")
                     new = int(new[0], 0) if new else me.number(v)
+                elif v in names:
+                    new = names[v]
                 elif type(v) is str:
                     new = me.text.get(f"{base}:{v.lower()}") or me.text.get(v.lower(), v)
                     if new is v and len(v) >= CODE_TEXT and HEX.fullmatch(v):
