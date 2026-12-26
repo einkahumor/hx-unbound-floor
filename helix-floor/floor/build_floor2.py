@@ -91,6 +91,8 @@ def main():
             f"{flag}=1 needs NAM_KEY_PAIRS=1 and NAM_TABLES_SDRAM=1"     # Autoswell, Horizon Gate (docs/AHK_TEST1.md); Rochester, Kinky Comp (docs/RKK_TEST1.md); LA Studio Comp, Red Squeeze (docs/LRS_TEST1.md); 3-Band Comp (docs/TBC_TEST1.md); Ampeg Opto Comp, Ducked Delay, Transient Shaper (docs/ODT_TEST1.md); Dynamix Flanger (docs/DFK_TEST1.md); the two swell delays (docs/SDK_TEST1.md)
     # NAM_DB_PACK=1: the model database without its hole (db_pack.py); every Sidechain block at once needs it
     assert os.environ.get("NAM_DB_PACK") != "1" or os.environ.get("NAM_SIDECHAIN") == "1", "NAM_DB_PACK=1 needs NAM_SIDECHAIN=1"
+    # NAM_KEY_NEW_IDS=1: LA Studio Comp Key on block numbers of its own, above stock's 832 (more_ids.py, docs/NUM_TEST1.md)
+    assert os.environ.get("NAM_KEY_NEW_IDS") != "1" or os.environ.get("NAM_KEY_STUDIO") == "1", "NAM_KEY_NEW_IDS=1 needs NAM_KEY_STUDIO=1"
     # TEST HGS1D: Clear Listen shows the public set's result and a read-back (clear_listen_arm.DIAG, docs/HGS_TEST1D.md)
     assert os.environ.get("NAM_CL_DIAG") != "1" or listen, "NAM_CL_DIAG=1 needs NAM_KEY_LISTEN=1"
     # TEST HGT1: picker Hard Gate / Hard Gate Stereo, title Hard Gate Key, the stereo icon (key_title_arm.py, docs/HGT_TEST1.md)

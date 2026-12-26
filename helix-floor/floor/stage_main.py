@@ -36,6 +36,7 @@ import unbound_info  # noqa: E402
 import ir_filter  # noqa: E402
 import nam_pedal  # noqa: E402
 import nam_cost  # noqa: E402
+import more_ids  # noqa: E402
 import stage_sidechain as sidechain  # noqa: E402
 
 E_MAIN, E_COPY, E_DB = 0, 1, 4
@@ -148,7 +149,7 @@ def tables(im, src_ni, new_ni, n_params, xeno_ni=None, extras=(), sc_db=None):
         t1 = bytearray(b"".join(struct.pack('<IHHI', *r) for r in rows))
         n1 -= len(gone)
         log.append(f"Table 1: rows of the stock Legacy models on preset ids {gone} removed, and their browser items (stage_sidechain.RECLAIM)")
-    free = sorted(set(range(1, 833)) - {r[1] for r in rows})
+    free = sorted((set(range(1, 833)) | more_ids.new_ids()) - {r[1] for r in rows})    # (NAM_KEY_NEW_IDS: + 834 ..)
     pid = free[0]
     if E555:                                  # Xenomorph Fuzz Mono's row leaves Table 1 (its code stays)
         assert xeno_ni is not None and (xeno_ni, XENO_PID) in [(r[0], r[1]) for r in rows], "no Xenomorph row on 555"
@@ -439,6 +440,11 @@ def build_e0(e0, src_ni, new_ni, n_params, xeno_ni=None, names=None, extras=(), 
         ktitle = key_title_arm.apply(im, place, log, [(x.model.pid, sidechain.names_in(im, sys.modules[__name__], x.model)[2])
                                                     for x in sidechain.LAYS],
                                      [x.model.pid for x in sidechain.LAYS if x.model.folder == 1])
+    wide = None
+    if more_ids.ENABLED:                               # NAM_KEY_NEW_IDS=1: block numbers above 832 (more_ids.py)
+        assert hole and sc_folder, "NAM_KEY_NEW_IDS=1 needs NAM_SIDECHAIN=1 and NAM_TABLES_SDRAM=1"
+        wide, copy_md5 = more_ids.apply(im, place, log, TABLES_HOME + hole[3], E2_COPY)
+        hole = hole[:2] + (copy_md5,) + hole[3:]
     assert CAVE + len(cave) <= CAVE_END, f"cave {len(cave)} bytes, room {CAVE_END - CAVE}"
     kla = None
     if os.environ.get("NAM_KEY_LISTEN") == "1":        # Key Listen's guards (key_listen_arm.py): after segment 1, last
@@ -564,7 +570,7 @@ def build_e0(e0, src_ni, new_ni, n_params, xeno_ni=None, names=None, extras=(), 
     log.append(f"tables at Table 1 {a1:#x}, Table 2 {a2:#x}, lists " + ", ".join(f"({i // 4},{i % 4}) {v:#x}" for i, _, v in la)
                + (f" (SDRAM, the Entry 2 copy); cave hole {hole[0]:#x}..{hole[1]:#x} ({hole[1] - hole[0]} B) free"
                   if hole else ""))
-    return out, pid, log, (a1, a2, la, ca, cb, tcode, mirror, meter, fe, ck, ui, filt, hole, kla, ktitle)
+    return out, pid, log, (a1, a2, la, ca, cb, tcode, mirror, meter, fe, ck, ui, filt, hole, kla, ktitle, wide)
 
 
 def verify(e0, src_ni, new_ni, addrs, xeno_ni=None, extras=(), sc_ni=None):
@@ -577,7 +583,9 @@ def verify(e0, src_ni, new_ni, addrs, xeno_ni=None, extras=(), sc_ni=None):
         n_t1 -= len(sidechain.gone_ids())
     ours = [new_ni] + [x[0] for x in extras]            # NAM A2 Lite's and the extra models' name indexes, in order
     im = Image(e0)
-    a1, a2, la, ca, cb, tcode, mirror, meter, fe, ck, ui, filt, hole, kla, ktitle = addrs
+    a1, a2, la, ca, cb, tcode, mirror, meter, fe, ck, ui, filt, hole, kla, ktitle, wide = addrs
+    if more_ids.ENABLED:
+        more_ids.verify(im, wide)
     if ktitle:                                         # NAM_KEY_TITLE: the title / icon caves and their sites
         import key_title_arm
         key_title_arm.verify(im, *ktitle)

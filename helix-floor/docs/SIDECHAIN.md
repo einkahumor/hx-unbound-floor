@@ -210,10 +210,9 @@ four kinds of broken InputTap code, five of broken Key Listen code and seven of 
 - **Preset ids:** ids must be ≤ 832, and only 10 are free in stock. NAM takes 380, 516, 572 and 768, and Hard Gate
   Key takes 382, Hard Gate Key Stereo 383, Noise Gate Key 381 and 605. Current main's NAM blocks also take 383 and
   517, so there Hard Gate Key Stereo moves to 518 and no free id is left.
-  - **A larger range is not worth it:** 833 is also the firmware's "no model" value (`movw #0x341` in about 20 places), some
-    30 compares test 832, and the per-model tables (`0x284c8758`, `0x284e575c`, `0x283c6ae8`) and a stored record of
-    0x122 bytes per id have 833 entries.
-  - **Instead, ids of stock Legacy models** (`RECLAIM`; the owner 2026-12-25: legacy effects may go, the delays last).
+  - **A larger range works offline** (`NAM_KEY_NEW_IDS=1`, 2026-12-26, [NUM_TEST1.md](NUM_TEST1.md); not yet on a unit): LA Studio
+    Comp Key on 834 and 835. 833 is the firmware's "no model" value and stays that. If it passes, the other 30 can follow.
+  - **Until then, ids of stock Legacy models** (`RECLAIM`; the owner 2026-12-25: legacy effects may go, the delays last).
     Deluxe Comp Key takes 435 and 436 (Vetta Comp, Vetta Juice); the envelope filters 442, 443 and 449..452 (Q Filter,
     Seeker, Tron Down, Tron Up, Voice Box, V Tron); Autoswell 415 and 416 (Blue Comp, Blue Comp Treb); Horizon Gate
     430 and 433 (Red Comp, Tube Comp); Kinky Comp 418 and 419 (Buzz Saw, Classic Dist) and Rochester Comp 420 and 421

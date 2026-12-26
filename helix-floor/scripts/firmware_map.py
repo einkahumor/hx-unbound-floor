@@ -618,7 +618,7 @@ def place(src, look):
                  for r in csv.DictReader(open(os.environ["NAM_NAMES"], encoding="utf-8"))}
     e0 = pa.get_entry_swapped(data, sm.E_MAIN)
     new0, _, _, addrs = sm.build_e0(e0, src_ni, nam["words"][2], len(nam["params"]), None, names, extras)
-    a1, a2, la, ca, cb, tcode, mirror, meter, fe, ck, ui, filt, hole, kla, ktitle = addrs
+    a1, a2, la, ca, cb, tcode, mirror, meter, fe, ck, ui, filt, hole, kla, ktitle, wide = addrs
     im = sm.Image(new0)
     ends = [im.u32(sm.TAB1_END_PTR), a2 + 44 * pa._decode_thumb_movw(im.rd(sm.TAB2_CNT_INSN, 4))[1]]
     ends += [va + 48 * cnt for _, cnt, va in la]
@@ -642,6 +642,9 @@ def place(src, look):
     if ktitle:                                         # NAM_KEY_TITLE (HGT1): (va, offsets, preset ids)
         import key_title_arm
         out.append(("key-title", ktitle[0], len(key_title_arm.build(ktitle[3], ktitle[4])[0])))
+    if wide:                                           # NAM_KEY_NEW_IDS: the number checks' code
+        import more_ids
+        out.append(("block-numbers", wide, len(more_ids.code()[0])))
     res = {"segments": [[hex(d), hex(n)] for _, _, n, d, _ in sm.segments(new0)],
            "placements": [{"module": n, "start": hex(s), "end": hex(s + size)} for n, s, size in sorted(out, key=lambda x: x[1])],
            "look": None}

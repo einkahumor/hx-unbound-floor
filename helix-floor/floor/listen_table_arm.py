@@ -20,6 +20,7 @@ import os
 import struct
 
 import excl_guard_arm as eg
+import more_ids
 import save_guard_arm as sg
 
 # (model, preset id, Key Listen's value index). The index is the model's stock value count + 3 (Key, Key Low Cut,
@@ -68,6 +69,7 @@ for _flag, _name, _idx, _pids in (("NAM_KEY_SWELL", "HD2_CompressorAutoSwellKey"
         _i = _idx if isinstance(_idx, tuple) else (_idx, _idx)
         MODELS += [(_name + "Mono", _pids[0], _i[0])] + \
             ([(_name + "Stereo", _pids[1], _i[1])] if os.environ.get("NAM_KEY_STEREO") == "1" else [])
+MODELS = [(_n, more_ids.pid(_n, _p), _i) for _n, _p, _i in MODELS]                     # NAM_KEY_NEW_IDS=1: 834 ..
 
 
 def body_off(idx):

@@ -13,7 +13,7 @@ Branch `claude/pensive-wright-en0ye8`. Covers 2026-12-24 evening to 2026-12-26, 
 - **The long stereo names in the Sidechain lists** were cut and ran into the category name. Fixed in SDK1, seen on the Floor's screen.
 - Two other fixes passed there as well: the key's cuts at Off, and Line 6's fault in the stock stereo 3-Band Comp.
 - Saved Key values survive a power cycle. Not tested yet: snapshots, and listening by ear.
-- 32 Legacy effects gave up their numbers.
+- 32 Legacy effects gave up their numbers. **NUM1** tries numbers of our own instead, for LA Studio Comp first. Built, not on the Floor yet.
 
 ## The blocks and their numbers
 
@@ -99,6 +99,7 @@ shape it with Low Cut and High Cut.
 | HDF1 | DFK2 + the fix of the stock stereo Horizon Drive | `5a842ad3` | **passed** (`6a481565`) |
 | SLN1 | HDF1 + short names in the lists | `e54f8e81` | skipped, SDK1 takes its place |
 | SDK1 | SLN1 + Adriatic Swell, Vintage Swell + the packed list of blocks | `445ef1ef` | **passed**, wide check too (`18141c3d`) |
+| NUM1 | SDK1 with LA Studio Comp on new numbers, 834 and 835 | `c8d77d80` | not flashed |
 
 `TBC1` (`26084ac8`) is a smaller build with 3-Band Comp and SKP1's blocks. It wasn't needed. KCA1 was `24817ef1` before; only four
 folder names changed.
@@ -309,7 +310,8 @@ None of this is merged into main.
 
 ## What we learned
 
-- **Numbers:** presets can name blocks only up to 832, and all are in use. So each new block costs a Legacy effect. 49 more are safe
+- **Numbers:** Line 6's code knows blocks only up to 832, and all are in use. So each new block costs a Legacy effect, unless NUM1 passes
+  (`NUM_TEST1.md`): I had called more numbers too risky without reading the code closely. 49 more are safe
   to take (counted again, with the two swell delays built), 33 without the delays.
 - **Most detectors need no new DSP code,** only new wiring. That goes for a key split in bands too: it is made of copies of stock filters.
 - **The list of blocks was nearly full too,** 3 KB left. Most of what we had added was Line 6's own old copy of the names, left unused at the
