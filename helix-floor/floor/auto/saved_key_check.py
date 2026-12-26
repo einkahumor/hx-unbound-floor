@@ -8,7 +8,7 @@
   saved_key_check.py restore DIR    writes the empty preset back under its old name, and compares
 
 The save is HX Edit's own (editor command 71). Key Listen is turned On on the screen before the save: it must read Off
-after a reload. Made for ODT1 (2026-12-25); HX_SAVED=dfk / hdf / sdk: DFK2's / HDF1's / SDK1's blocks instead. Exit: 0 as saved, 1 not, 2 stopped."""
+after a reload. Made for ODT1 (2026-12-25); HX_SAVED=dfk / hdf / sdk: DFK2's / HDF1's / SDK1's / num: NUM1's blocks instead. Exit: 0 as saved, 1 not, 2 stopped."""
 import os
 import sys
 
@@ -28,6 +28,9 @@ if os.environ.get("HX_SAVED") == "dfk":                                         
               4: BLOCKS[4]}
 if os.environ.get("HX_SAVED") == "sdk":                                          # SDK1's: the stereo Adriatic Swell Key, Time = 1/8
     BLOCKS = {1: (456, {13: 11, 14: 200.0, 15: 5000.0, 17: 9, 18: True}), 2: (457, {11: 1, 12: 150.0, 13: 4000.0}), 4: BLOCKS[4]}
+if os.environ.get("HX_SAVED") == "num":                                          # NUM1's: LA Studio Comp Key on 834 and 835
+    BLOCKS = {1: (834, {0: 0.7, 1: 0.4, 6: 11, 7: 200.0, 8: 5000.0}), 2: (835, {0: 0.3, 1: 0.6, 6: 1, 7: 150.0, 8: 4000.0}),
+              4: BLOCKS[4]}
 if os.environ.get("HX_SAVED") == "hdf":                                          # HDF1's: Gate Range on Extended, stock block
     BLOCKS = {1: (583, {3: 1.0, 4: True}), 2: (431, {0: 0.25, 11: 11, 12: 200.0}), 3: (453, {1: 1, 13: 11, 14: 200.0}), 4: BLOCKS[4]}
 

@@ -451,6 +451,7 @@ HGK, HGKS = 382, 518                                  # Hard Gate Key, Hard Gate
 NGK, NGKS = 381, 605                                  # Noise Gate Key, mono and stereo (NAM_KEY_NOISE, builds since NGK1)
 DCK, DCKS = 435, 436                                  # Deluxe Comp Key, mono and stereo (NAM_KEY_COMP, SKP1; stock's Vetta
 #                                                     Comp / Juice elsewhere)
+LAS = (834, 835) if os.environ.get("HX_NEW_IDS") == "1" else (422, 423)     # NUM1: numbers above Line 6's 832 (NAM_KEY_NEW_IDS)
 OTHERS = {   # the later key blocks (2026-12-25): --expect name: (what, mono, stereo, parameters, Key's index, Key Listen's page, knob)
     "swl": ("Autoswell Key (NAM_KEY_SWELL)", 415, 416, 10, 6, 2, 4),
     "hzn": ("Horizon Gate Key (NAM_KEY_HORIZON)", 430, 433, 8, 4, 2, 2),
@@ -459,7 +460,7 @@ OTHERS = {   # the later key blocks (2026-12-25): --expect name: (what, mono, st
     "aft": ("Autofilter Key (NAM_KEY_ENVF)", 451, 452, 15, 11, 3, 3),
     "roc": ("Rochester Comp Key (NAM_KEY_ROCHESTER)", 420, 421, 12, 8, 2, 6),
     "kin": ("Kinky Comp Key (NAM_KEY_KINKY)", 418, 419, 9, 5, 2, 3),
-    "las": ("LA Studio Comp Key (NAM_KEY_STUDIO)", 422, 423, 10, 6, 2, 4),
+    "las": ("LA Studio Comp Key (NAM_KEY_STUDIO)", *LAS, 10, 6, 2, 4),
     "rsq": ("Red Squeeze Key (NAM_KEY_SQUEEZE)", 424, 425, 7, 3, 2, 1),
     "tbc": ("3-Band Comp Key (NAM_KEY_3BAND)", 426, 427, 16, 12, 3, 4),      # (stock Legacy models have these ids elsewhere)
     "opt": ("Ampeg Opto Comp Key (NAM_KEY_OPTO)", 428, 429, 8, 4, 2, 2),

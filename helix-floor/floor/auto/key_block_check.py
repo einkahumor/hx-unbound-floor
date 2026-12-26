@@ -48,6 +48,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "hx")]
 import audio_check as ac  # noqa: E402
 import block_sound_check as bs  # noqa: E402
+import unit_check as uc  # noqa: E402
 
 BLOCKS = {   # name: (kind, Key's index, ((preset id, stock twin's id, stereo), ...)); the twins: stage_sidechain's src_pid
     "hgk": ("gate", 5, ((382, 122, False), (518, 127, True))),
@@ -58,7 +59,7 @@ BLOCKS = {   # name: (kind, Key's index, ((preset id, stock twin's id, stereo), 
     "aft": ("filter", 11, ((451, 300, False), (452, 301, True))),
     "roc": ("comp", 8, ((420, 557, False), (421, 558, True))),
     "kin": ("comp", 5, ((418, 476, False), (419, 477, True))),
-    "las": ("comp", 6, ((422, 120, False), (423, 125, True))),
+    "las": ("comp", 6, ((uc.LAS[0], 120, False), (uc.LAS[1], 125, True))),
     "rsq": ("comp", 3, ((424, 121, False), (425, 126, True))),
     "tbc": ("comp", 12, ((426, 367, False), (427, 368, True))),
     "opt": ("comp", 4, ((428, 651, False), (429, 652, True))),
@@ -369,7 +370,6 @@ def tempo(put, fl, rig, u, models, tag="ddl"):
     """Time with a note value, Ducked Delay Key's (ODT1) or a swell delay's (SDK1) -> (failed, checks). ("Time" is on knob 1 of page 1.)"""
     sync, note = (-3, -2) if tag == "ddl" else (-2, -3)               # their places among the hidden values
     import control_check as cc
-    import unit_check as uc
     results = []
     ac.REC_N = 3 * ac.RATE
     try:
@@ -649,7 +649,6 @@ def main(argv=None):
         ap.error("set HX_KEYS=pairs: these blocks have the 14-item Key list")
     import control_check as cc
     import hx_ctl
-    import unit_check as uc
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(2))        # (stopped by `timeout`: still put everything back)
     failed = n = 0
     with uc.Services(uc.DEFAULT_SERVICES.split()):
