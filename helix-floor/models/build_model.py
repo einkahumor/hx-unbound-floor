@@ -54,14 +54,13 @@ CACHE, CACHE_AT = 0xEE64FC, (0x12E2FFC, 0x12E64FB, 0x12E64FC)      # a DSP's res
 
 # Places relink.py leaves open, each with the way to them that was read in the disassembly: ("literal", the Floor's place of the
 # word that holds it (or it - more), more), ("from", an address that is found, more), ("call", bytes around it): a bl's own
-# place, ("case", the Floor's place of a tbb / tbh table, k): its k-th target, ("pool", an ldr): the word it reads,
-# ("same", why): no address at all.
+# place, ("case", the Floor's place of a tbb / tbh table, k): its k-th target,
+# ("pool", an ldr): the place of the word it reads, ("same", why): no address at all.
 HAND = {0x2815C1AC: ("literal", 0x1000E2C8, 0), 0x28166654: ("literal", 0x1000E2CC, 0), 0x28166658: ("literal", 0x1000E2CC, 4),
         0x284E03E4: ("literal", 0x2813C53C, 0x24), 0x28267E5E: ("same", "the model blobs' magic number"),
         0x2814EA34: ("from", 0x2814EA2C, 8), 0x28090308: ("call", 0x200), 0x281F2030: ("literal", 0x281060F8, 8),
         0x28115982: ("call", 0x200), 0x28093292: ("call", 0x200), 0x280C3210: ("case", 0x280C320A, 5), 0x280C32EA: ("case", 0x280C320A, 2),
-        0x280B075E: ("case", 0x280B0414, 0), 0x280B06C4: ("case", 0x280B0414, 2),
-        0x280AC354: ("pool", 0x280AC1F0), 0x28095260: ("pool", 0x28094FF6), 0x2809372C: ("pool", 0x28093590)}
+        0x280B075E: ("case", 0x280B0414, 0), 0x280B06C4: ("case", 0x280B0414, 2), 0x280AC354: ("pool", 0x280AC1F0)}
 # The same for one model, where it differs from the Floor in more than addresses.
 HAND_OF = {"lt": {0x280C3E4C: ("from", 0x280C3E2C, 22)}}         # Key Listen Output's knob: the LT's Ins/Outs pages are others
 
@@ -70,6 +69,9 @@ NO_ADDRESS = {0x10032E2E: "browse.bin: a text's first bytes"}
 
 
 AUDIO = (0x20000000, 0x20010000)              # the audio core's program and memory: the same program but for the unit's letter
+
+
+STUBS = (bytes.fromhex("5ff800f0"), bytes.fromhex("dff800f0"))
 
 
 def ours(path):
@@ -379,6 +381,17 @@ def checksums(m, trees):
                         y = 0x28000000 + m.M.e2_len
                     if x and y:
                         out[t] = hashlib.md5(m.M.rd(x, y - x)).hexdigest()
+        for n in range(16, 512, 16) if texts else ():                        # the last bytes of the unused DSP program copy
+            t = hashlib.md5(m.F.rd(0x2807BDC0 - n, n)).hexdigest()
+            if t in texts:
+                out[t] = hashlib.md5(m.M.rd(0x28000000 + m.M.e2_len - n, n)).hexdigest()
+        for n in ast.walk(tree):                                             # (address, (length, SHA-256), ..): code of one shape
+            if isinstance(n, ast.Tuple) and len(n.elts) > 1 and isinstance(n.elts[1], ast.Tuple) and len(n.elts[1].elts) == 2:
+                v, size, sha = (getattr(x, "value", None) for x in (n.elts[0], *n.elts[1].elts))
+                if is_addr(v) and type(size) is int and type(sha) is str and len(sha) == 64 and m(v | 1):
+                    assert hashlib.sha256(m.F.rd(v, size)).hexdigest() == sha, f"{v:#x}: not the Floor's bytes"
+                    if m.same_shape(v, size, m(v | 1).at & ~1):
+                        out[sha] = hashlib.sha256(m.M.rd(m(v | 1).at & ~1, size)).hexdigest()
         unknown.update({t: os.path.basename(file) for t in texts - set(out)})
     return out, {t: f for t, f in unknown.items() if t not in out}
 
@@ -413,14 +426,16 @@ def by_hand(m, v):
             return None
         w = struct.unpack("<I", m.M.rd(q.at, 4))[0]
         return (w + a[1], f"the word at {q.at:#x} (the Floor's {a[0]:#x})" + (f" + {a[1]:#x}" if a[1] else "")) if is_addr(w) else None
-    if kind in ("case", "pool"):
-        q = m((a[0] - 4 if kind == "case" else a[0]) | 1)
-        if not q:
-            return None
-        both = [(p, x & ~1) for p, x in ((m.F, a[0] - 4 * (kind == "case")), (m.M, q.at))]
-        ends = [case_of(p, x, a[1]) if kind == "case" else pool_of(p, x) for p, x in both]
-        assert ends[0] == v, f"{v:#x} is not what {a[0]:#x} leads to on the Floor"
-        return ends[1] and (ends[1], f"target {a[1]} of the jump at {both[1][1]:#x}" if kind == "case" else f"what {both[1][1]:#x} reads")
+    if kind == "case":
+        q = m(a[0] - 4 | 1)
+        assert case_of(m.F, a[0] - 4, a[1]) == v, f"{v:#x} is not target {a[1]} of the table at {a[0]:#x} on the Floor"
+        to = q and case_of(m.M, q.at & ~1, a[1])
+        return to and (to, f"target {a[1]} of the jump at {q.at & ~1:#x}")
+    if kind == "pool":
+        q = m(a[0])
+        assert pool_of(m.F, a[0]) == v, f"the ldr at {a[0]:#x} does not read {v:#x} on the Floor"
+        to = q and pool_of(m.M, q.at)
+        return to and m.M.rd(to, 4) == m.F.rd(v, 4) and (to, f"what the ldr at {q.at:#x} reads") or None
     if kind == "from":
         q = m(a[0])
         return q and (q.at + a[1], f"{a[0]:#x} is {q.at:#x} there")
@@ -450,6 +465,12 @@ def make_table(floor, model):
                 if q % 4 == 0 and w and is_addr(struct.unpack("<I", w)[0]):
                     reads[q].append(at + 2 * i)
 
+    holds = [collections.defaultdict(list), collections.defaultdict(list)]     # {value: the aligned words that hold it}
+    for p, out in zip((m.F, m.M), holds):
+        for at, b in p.segs[:3]:
+            for i in range(p.e2_len if at == 0x28000000 else 0, len(b) - 3, 4):
+                out[struct.unpack_from("<I", b, i)[0]].append(at + i)
+
     def here(v):
         """A place of ours, or no address that a model could have elsewhere."""
         return (AUDIO[0] <= v < AUDIO[1] or 0x28000000 <= v < copy_end - 0x1000 or cave <= v <= 0x10020000 or v >= 0x28600000 or f"{v:#x}" in keep
@@ -464,16 +485,21 @@ def make_table(floor, model):
         for k in (v, v ^ 1):
             if f"{k:#x}" in hand:
                 return int(hand[f"{k:#x}"][0], 16) ^ (k ^ v)
-        if v in reads:                       # a literal: the word that the same ldr reads (a pool's order may differ)
-            its = {pool_of(m.M, q.at & ~1) for q in map(m, reads[v]) if q and q.how == "code" and q.n >= 24} - {None}
-            if its:
-                return its.pop() if len(its) == 1 else None
-        r = m(v)
-        if r and v in reads:                                                 # its word must be the same thing on the model
-            a, b = (struct.unpack("<I", p.rd(x, 4))[0] for p, x in ((m.F, v), (m.M, r.at)))
-            if m(a) and m(a).at != b:
-                return None
-        return r.at if r and not (r.how == "code" and r.n < 24) else None
+        if v not in reads:
+            r = m(v)
+            return r.at if r and not (r.how == "code" and r.n < 24) else None
+        # A literal: the only word that holds this value on both, else the word that the same ldr reads (a pool's order may
+        # differ), else where the code around it went. It must hold the same thing there: many cases of a switch look the same.
+        a, r = struct.unpack("<I", m.F.rd(v, 4))[0], m(v)
+        w = m(a) and m(a).at
+        if w and len(holds[0][a]) == len(holds[1][w]) == 1:
+            return holds[1][w][0]
+        its = {pool_of(m.M, q.at & ~1) for q in map(m, reads[v]) if q and q.how == "code" and q.n >= 24} - {None}
+        if not its and r and not (r.how == "code" and r.n < 24):
+            its = {r.at}
+        if w:
+            its = {x for x in its if m.M.rd(x, 4) == struct.pack("<I", w)}
+        return its.pop() if len(its) == 1 else None
 
     def module(name, b, named):
         at, open_ = {}, []
@@ -493,6 +519,11 @@ def make_table(floor, model):
         f = os.path.basename(file)
         for v, n in pairs(tree):
             b = bytes.fromhex(n.value)
+            if len(b) == 8 and b[:4] in STUBS and m.F.rd(v, 8) == b and there(v) is not None:       # a long call's stub
+                a, w = struct.unpack("<I", b[4:])[0], struct.unpack("<I", m.M.rd(there(v) + 4, 4))[0]
+                if m.M.rd(there(v), 4) == b[:4] and m(a) and m(a).at == w:
+                    text[f"{f}@{v:#x}"] = m.M.rd(there(v), 8).hex()
+                continue
             if m.F.rd(v & ~1, len(b)) == b and there(v) is not None:
                 its = m.M.rd(there(v) & ~1, len(b)).hex()
                 if its != n.value.lower() and m.same_shape(v & ~3, 4 + len(b), there(v) - (v & 3)):
