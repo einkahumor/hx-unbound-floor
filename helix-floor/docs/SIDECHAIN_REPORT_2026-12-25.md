@@ -339,6 +339,9 @@ None of this is merged into main.
 - The long list names are shortened in the build after HDF1. Your other session had made the same change; mine is the one that stays.
 - The two swell delays get a key, in one flash with the short names. Their numbers are 455 to 458, and SDK1 may be flashed
   now that HDF1 has passed.
+- **"Sidechain" instead of "Key", on every block, gates too** (2026-12-26). Not in NUM2, for a build after it. That is the word Line 6 uses
+  on the Helix Stadium. Block names end in "SC" (the lists show 16 characters), the knob is Sidechain, then SC Listen, and SC Low Cut / SC High
+  Cut on Ducked Delay. Low Cut, High Cut and Self stay. Only what the screen shows changes: the names stored in presets stay (`KeyLowCut` ...).
 
 Details per build: `NGK_TEST1.md`, `SKP_TEST1.md`, `AHK_TEST1.md`, `EFK_TEST1.md`, `RKK_TEST1.md`, `LRS_TEST1.md`, `KCO_TEST1.md`,
 `TBC_TEST1.md`, `ODT_TEST1.md`, `DFK_TEST1.md`, `HDF_TEST1.md`, `SLN_TEST1.md`, `SDK_TEST1.md`. The wah and delay faults: `LISTEN_FIX_2026-12-25.md`.
