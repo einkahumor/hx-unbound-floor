@@ -62,18 +62,24 @@ HAND = {0x2815C1AC: ("literal", 0x1000E2C8, 0), 0x28166654: ("literal", 0x1000E2
         0x284E03E4: ("literal", 0x2813C53C, 0x24), 0x28267E5E: ("same", "the model blobs' magic number"),
         0x2814EA34: ("from", 0x2814EA2C, 8), 0x28090308: ("call", 0x200), 0x281F2030: ("literal", 0x281060F8, 8),
         0x28115982: ("call", 0x200), 0x28093292: ("call", 0x200), 0x280C3210: ("case", 0x280C320A, 5), 0x280C32EA: ("case", 0x280C320A, 2),
+        0x281973C9: ("from", 0x281973AC, 0x1D), 0x285B9710: ("from", 0x285A3F50, 0x157C0),      # a widget's flag; line 55 of the picture
         0x280B075E: ("case", 0x280B0414, 0), 0x280B06C4: ("case", 0x280B0414, 2), 0x280AC354: ("pool", 0x280AC1F0)}
 # The same for one model, where it differs from the Floor in more than addresses.
 # Key Listen Output's knob: the LT's Ins/Outs pages are others. The block picker's press closes it: the LT sets no r0 before the
-# call the Floor gives 0, so its place is the call.
-HAND_OF = {"lt": {0x280C3E4C: ("from", 0x280C3E2C, 22), 0x280CB676: ("from", 0x280CB3B8, 0x2BE)}}
+# call the Floor gives 0, so its place is the call. The foot switches' loop waits in one place, the Floor's in two.
+HAND_OF = {"lt": {0x280C3E4C: ("from", 0x280C3E2C, 22), 0x280CB676: ("from", 0x280CB3B8, 0x2BE),
+                  0x280A1F95: ("behind", 0x280A1E59, 0x200), 0x280A1FFF: ("behind", 0x280A1E59, 0x200)}}
 
 
 NAMES = {"lt": {f"HD2_AppDSP{k}": f"HelixLT_AppDSP{k}" for k in (0, 1)}}     # the DSP programs' models, by another name
-NO_ADDRESS = {0x10032E2E: "browse.bin: a text's first bytes"}
+NO_ADDRESS = {0x10032E2E: "browse.bin: a text's first bytes", 0x20010E4F: "look_panel_far*.bin: a picture's bytes",
+              0x28100000: "look_boot.c: the range the view's node lies in"}
 
 
 AUDIO = (0x20000000, 0x20010000)              # the audio core's program and memory: the same program but for the unit's letter
+
+
+LOOK = (0x1008CD00, 0x10092000)               # Look A's part of the local SRAM, and the 4 KB after it
 
 
 STUBS = (bytes.fromhex("5ff800f0"), bytes.fromhex("dff800f0"))
@@ -137,21 +143,43 @@ def places(code):
 
 
 def exchange(code, changes):
-    """code with {offset: [old, new]} (an offset "a/b" is a movw / movt pair; two movw may share a movt)."""
-    b, done = bytearray(code), {}
+    """code with {offset: [old, new]} (an offset "a/b" is a movw / movt pair). Two movw may share a movt, one of them with a jump
+    to it (`movw; b movt`): where the two then differ in it, that one gets a movt of its own behind the module's end."""
+    b, done, own = bytearray(code), {}, []
+
+    def put(o, was, v):
+        h = struct.unpack_from("<2H", code, o)
+        assert mov16(h, 0) == was, f"{o:#x}: another module than the table's"
+        return struct.pack("<2H", h[0] & 0xFBF0 | v >> 12 | (v >> 11 & 1) << 10, h[1] & 0x8F00 | (v >> 8 & 7) << 12 | v & 255)
+    pairs = [(*(int(x, 16) for x in at.split("/")), int(old, 16), int(new, 16)) for at, (old, new) in changes.items() if "/" in at]
+    for lo, hi, old, new in sorted(pairs, key=lambda x: x[0] + 4 != x[1]):               # (the movw right before its movt first)
+        if done.setdefault(hi, new >> 16) == new >> 16:
+            b[lo:lo + 4], b[hi:hi + 4] = put(lo, old & 0xFFFF, new & 0xFFFF), put(hi, old >> 16, new >> 16)
+        else:
+            own.append((lo, hi, old, new))
+    # a pair that is not in `changes` (the same address on both) must not lose its movt either
+    kept = {hi: v >> 16 for k, lo, hi, v in places(code) if k == "mov" and f"{lo:#x}/{hi:#x}" not in changes} if done else {}
+    for hi, v in kept.items():
+        assert done.get(hi, v) == v, f"{hi:#x}: one movt for an address that stays and one that moves"
+    for lo, hi, old, new in own:
+        jump = struct.unpack_from("<H", code, lo + 4)[0]
+        assert jump & 0xF800 == 0xE000 and lo + 8 + (((jump & 0x7FF) ^ 0x400) - 0x400) * 2 == hi, f"{lo:#x}: a movw that shares a movt without a jump to it"
+        b += bytes(-len(b) % 4)
+        at = len(b)
+        b[lo:lo + 4] = branch_w(lo, at)
+        b += put(lo, old & 0xFFFF, new & 0xFFFF) + put(hi, old >> 16, new >> 16) + branch_w(at + 8, hi + 4)
     for at, (old, new) in changes.items():
-        old, new = int(old, 16), int(new, 16)
         if "/" not in at:
-            assert struct.unpack_from("<I", code, int(at, 16))[0] == old, f"{at}: another module than the table's"
-            struct.pack_into("<I", b, int(at, 16), new)
-            continue
-        lo, hi = (int(x, 16) for x in at.split("/"))
-        for o, was, v in ((lo, old & 0xFFFF, new & 0xFFFF), (hi, old >> 16, new >> 16)):
-            h = struct.unpack_from("<2H", code, o)
-            assert mov16(h, 0) == was, f"{at}: another module than the table's"
-            assert done.setdefault(o, v) == v, f"{at}: one movt for two addresses that differ in it on this model"
-            struct.pack_into("<2H", b, o, h[0] & 0xFBF0 | v >> 12 | (v >> 11 & 1) << 10, h[1] & 0x8F00 | (v >> 8 & 7) << 12 | v & 255)
+            assert struct.unpack_from("<I", code, int(at, 16))[0] == int(old, 16), f"{at}: another module than the table's"
+            struct.pack_into("<I", b, int(at, 16), int(new, 16))
     return bytes(b)
+
+
+def branch_w(at, to):
+    """b.w at `at` to `to`."""
+    off = to - at - 4
+    s, i1, i2 = off >> 24 & 1, off >> 23 & 1, off >> 22 & 1
+    return struct.pack("<2H", 0xF000 | s << 10 | off >> 12 & 0x3FF, 0x9000 | (1 ^ i1 ^ s) << 13 | (1 ^ i2 ^ s) << 11 | off >> 1 & 0x7FF)
 
 
 class Table:
@@ -538,6 +566,14 @@ def by_hand(m, v):
         assert pool_of(m.F, a[0]) == v, f"the ldr at {a[0]:#x} does not read {v:#x} on the Floor"
         to = q and pool_of(m.M, q.at)
         return to and m.M.rd(to, 4) == m.F.rd(v, 4) and (to, f"what the ldr at {q.at:#x} reads") or None
+    if kind == "behind":                                                     # behind the only call of the same function in a loop
+        import relink
+        q, call = m(a[0]), (v & ~1) - 4
+        goal = call + 4 + relink.branch(*struct.unpack("<2H", m.F.rd(call, 4)))
+        to = q and (m(goal | 1) or m.veneer(goal))
+        hits = [x for x in range(q.at & ~1, (q.at & ~1) + a[1], 2) for h in [struct.unpack("<2H", m.M.rd(x, 4))]
+                if h[0] & 0xF800 == 0xF000 and h[1] & 0xD000 == 0xD000 and x + 4 + relink.branch(*h) == to.at & ~1] if to else []
+        return (hits[0] + 4 | v & 1, f"behind the only call of {goal:#x} in {a[1]:#x} bytes from {q.at:#x}") if len(hits) == 1 else None
     if kind == "from":
         q = m(a[0])
         return q and (q.at + a[1], f"{a[0]:#x} is {q.at:#x} there")
@@ -578,7 +614,15 @@ def make_table(floor, model):
         return (AUDIO[0] <= v < AUDIO[1] or 0x28000000 <= v < copy_end - 0x1000 or cave <= v <= 0x10020000 or v >= 0x28600000 or f"{v:#x}" in keep
                 or v & 0xFFFFFF == 0 or f"{v & ~1:#x}" in keep)
 
+    # Local SRAM after the stock code there (segment 1): the Floor's builds put modules right after it, up to LOOK, where Look A
+    # begins. They come right after the model's; Look A stays in its place where that leaves it free.
+    ends = [next(d + len(b) for d, b in p.segs if d >> 16 == 0x1008) for p in (m.F, m.M)]
+
     def there(v):
+        if ends[0] <= v < LOOK[0]:
+            return v + ends[1] - ends[0]
+        if LOOK[0] <= v < LOOK[1]:
+            return v if ends[1] <= ends[0] else None
         for k in (v, v ^ 1):
             if f"{k:#x}" not in hand and (k in hand_of(m) or m.veneer(k)):
                 got = by_hand(m, k)
@@ -591,10 +635,11 @@ def make_table(floor, model):
             r = m(v)
             if r and not (r.how == "code" and r.n < 24):
                 return r.at
-            r = m.same_call(v & ~1)
+            back = 4 * (v & 1)                                               # (a Thumb address behind a call: where it returns to)
+            r = m.same_call((v & ~1) - back)
             if r:
-                hand[f"{v & ~1:#x}"] = [f"{r.at:#x}", r.how]
-            return r and r.at | v & 1
+                hand[f"{v:#x}"] = [f"{r.at + back | v & 1:#x}", ("behind " if back else "") + r.how]
+            return r and r.at + back | v & 1
         # A literal: the only word that holds this value on both, else the word that the same ldr reads (a pool's order may
         # differ), else where the code around it went. It must hold the same thing there: many cases of a switch look the same.
         a, r = struct.unpack("<I", m.F.rd(v, 4))[0], m(v)
