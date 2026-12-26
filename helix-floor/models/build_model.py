@@ -63,13 +63,16 @@ HAND = {0x2815C1AC: ("literal", 0x1000E2C8, 0), 0x28166654: ("literal", 0x1000E2
         0x2814EA34: ("from", 0x2814EA2C, 8), 0x28090308: ("call", 0x200), 0x281F2030: ("literal", 0x281060F8, 8),
         0x28115982: ("call", 0x200), 0x28093292: ("call", 0x200), 0x280C3210: ("case", 0x280C320A, 5), 0x280C32EA: ("case", 0x280C320A, 2),
         0x281973C9: ("from", 0x281973AC, 0x1D), 0x285B9710: ("from", 0x285A3F50, 0x157C0),      # a widget's flag; line 55 of the picture
+        0x281F2034: ("literal", 0x281060F8, 12),                              # (only the tests': the cursor's row, behind its place)
         0x281C98C4: ("from", 0x281C927C, 20 * 0x50 + 8),                      # the editor's command 0x50: its check (m4/live_bulk.s)
         0x280B075E: ("case", 0x280B0414, 0), 0x280B06C4: ("case", 0x280B0414, 2), 0x280AC354: ("pool", 0x280AC1F0)}
 # The same for one model, where it differs from the Floor in more than addresses.
 # Key Listen Output's knob: the LT's Ins/Outs pages are others. The block picker's press closes it: the LT sets no r0 before the
 # call the Floor gives 0, so its place is the call. The foot switches' loop waits in one place, the Floor's in two.
 HAND_OF = {"lt": {0x280C3E4C: ("from", 0x280C3E2C, 22), 0x280CB676: ("from", 0x280CB3B8, 0x2BE),
-                  0x280A1F95: ("behind", 0x280A1E59, 0x200), 0x280A1FFF: ("behind", 0x280A1E59, 0x200)}}
+                  0x280A1F95: ("behind", 0x280A1E59, 0x200), 0x280A1FFF: ("behind", 0x280A1E59, 0x200),
+                  0x280937B4: ("at", 0x28093FCC, "the literal with the knob panel's node where the screens register")},
+           "rack": {0x280937B4: ("pool", 0x2809365C)}}
 
 
 NAMES = {"lt": {f"HD2_AppDSP{k}": f"HelixLT_AppDSP{k}" for k in (0, 1)}}     # the DSP programs' models, by another name
@@ -563,6 +566,8 @@ def by_hand(m, v):
     kind, *a = hand_of(m).get(v, ("veneer",))
     if kind == "same":
         return v, a[0]
+    if kind == "at":
+        return a[0], a[1]
     if kind == "literal":
         q = m(a[0])
         if m.F.rd(a[0], 4) != struct.pack("<I", v - a[1]) or not q:
@@ -806,9 +811,16 @@ def make_table(floor, model):
             r = there(v)
             if k in hand:
                 continue
+            if r is None and v >= DATA and (f.startswith("test_") or f.endswith("_emu.py")):       # only a test's: a field of a
+                g = m._between(v)                                            # struct, or a round place it keeps things of its own in
+                if g is None and not v & 0xFF:
+                    same.add(v)
+                    continue
+                r = g and g.at
             if r is not None:
                 found[k] = f"{r:#x}"
-            else:
+                unknown.pop(k, None)
+            elif k not in found:
                 unknown[k] = f"{f}:{n.lineno}"
     for f in sorted(os.listdir(M4)):
         for x in re.findall(r'"(0x[0-9a-fA-F]{8})"', open(os.path.join(M4, f), encoding="utf-8").read()) if f.endswith(".json") else ():
@@ -859,6 +871,32 @@ def loose_jumps(stock, built):
     return out
 
 
+def whole_pages():
+    """The tests map the Floor's memory in the emulator, to whole pages: a model's begins and ends inside one. Map the pages it
+    touches (once), and a page of data that a test writes to and did not map."""
+    try:
+        import unicorn.unicorn_py3.unicorn as u
+    except ImportError:
+        return
+    stock_map, stock_write = u.Uc.mem_map, u.Uc.mem_write
+
+    def mem_map(self, at, size, *a, **k):
+        for p in range(at & ~0xFFF, at + size + 0xFFF & ~0xFFF, 0x1000):
+            if not any(lo <= p <= hi for lo, hi, _ in self.mem_regions()):
+                end = min([lo for lo, _, _ in self.mem_regions() if lo > p] + [at + size + 0xFFF & ~0xFFF])
+                stock_map(self, p, end - p, *a, **k)
+
+    def mem_write(self, at, data, *a):
+        try:
+            return stock_write(self, at, data, *a)
+        except u.UcError:
+            if not 0x28000000 <= at < 0x2A000000:
+                raise ValueError(f"a write to {at:#x}: not mapped") from None
+            mem_map(self, at, len(data))
+            return stock_write(self, at, data, *a)
+    u.Uc.mem_map, u.Uc.mem_write = mem_map, mem_write
+
+
 def main(argv):
     if argv[:1] == ["--table"]:
         return make_table(argv[1], argv[2])
@@ -870,11 +908,14 @@ def main(argv):
     table = Table(MODELS[md5])
     table.text[FLOOR_MD5] = md5
     os.environ["HELIX_MODEL"] = table.name
+    if os.environ.get("METRONOME", "1") == "1":                              # (its mode is drawn on the Floor's strips and rings)
+        os.environ["METRONOME"] = "0"
     install(table)
     script = os.path.join(FLOOR, "build_floor2.py")
     sys.path.insert(0, FLOOR)
     if run:
         script = os.path.realpath(argv[1])
+        whole_pages()
         os.environ["HX_FLOOR_HXF"] = argv[0]
         sys.path.insert(0, os.path.dirname(script))
         sys.argv = [script] + argv[2:]
