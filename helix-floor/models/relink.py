@@ -82,7 +82,7 @@ def tokens(h):
     t[i], t[i + 1] = h[i] & 0xFBF0 | 0x40000, h[i + 1] & 0x0F00 | 0x40000
     a = np.arange(0, n - 1, 2)
     v = h[a] | h[a + 1] << 16
-    a = a[np.any([(v >= lo) & (v < hi) for lo, hi in ADDR], axis=0)]
+    a = a[np.any([(v >= lo) & (v < hi) for lo, hi in ADDR], axis=0) & (t[a] >> 16 != 6) & (t[a] >> 16 != 3)]     # (not a branch's end)
     t[a], t[a + 1] = 0x50000, 0x50001
     return t
 
@@ -95,10 +95,10 @@ def branch(p, q):
 
 
 class Program:
-    def __init__(self, path):
+    def __init__(self, path, built=False):
         self.md5 = hashlib.md5(open(path, "rb").read()).hexdigest()
         self.model = STOCK.get(self.md5)
-        if not self.model:
+        if not self.model and not built:
             raise SystemExit(f"{path}: not the stock 3.80.0 file of the Floor, LT or Rack (MD5 {self.md5})")
         data = pa.load_l6ia_from_any(path)[0]
         e0, self.e2_len = pa.get_entry_swapped(data, 0), len(pa.get_entry_swapped(data, 2))

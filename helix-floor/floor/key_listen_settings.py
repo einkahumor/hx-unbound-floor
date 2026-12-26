@@ -20,9 +20,17 @@ SETTINGS_TITLE = "Key Listen"
 PLACE = settings.registry(KEY)
 VID, WORD = PLACE.vid, PLACE.word
 
-TABLE, SLOT = settings.TABLES["Ins/Outs"], 16          # page 3 (of 4), knob 5
-STOCK_TABLE = (0x1F, 0x08, 0x20, 0x96, 0x9F, 0x99, 0, 1, 2, 3, 4, 5,
-               0xA0, 0xA1, 0x9C, 0x9E, 0x06, 0xA4, 0x07) + (settings.EMPTY,) * 5
+TABLE = settings.TABLES["Ins/Outs"]
+# The stock pages, six knobs each. The Rack has one setting more, the LT fewer inputs and outputs (models/build_model.py sets
+# HELIX_MODEL; a build for the Floor does not).
+STOCK_TABLE = {
+    "floor": (0x1F, 0x08, 0x20, 0x96, 0x9F, 0x99, 0, 1, 2, 3, 4, 5,
+              0xA0, 0xA1, 0x9C, 0x9E, 0x06, 0xA4, 0x07) + (settings.EMPTY,) * 5,
+    "rack": (0x1F, 0x08, 0x20, 0x96, 0x9F, 0x99, 0, 1, 2, 3, 4, 5,
+             0xA0, 0xA1, 0x9C, 0x9E, 0x06, 0xA4, 0x07, 0x40) + (settings.EMPTY,) * 4,
+    "lt": (0x1F, 0, 1, 2, 3, 0x9F, 0x99, 0xA0, 0xA1, 0x9C, 0x9E, 0xA4, 0x07) + (settings.EMPTY,) * 5,
+}[os.environ.get("HELIX_MODEL", "floor")]
+SLOT = STOCK_TABLE.index(0x9E) + 1                     # after Headphones Monitor: page 3 knob 5 (the LT: page 2 knob 6)
 SHIFTED = STOCK_TABLE[:SLOT] + (settings.EMPTY,) + STOCK_TABLE[SLOT:-1]
 assert PLACE.slot == ("Ins/Outs", TABLE + 2 * SLOT) and len(SHIFTED) == len(STOCK_TABLE)
 
@@ -32,4 +40,4 @@ def shift_table(im):
     n = 2 * len(STOCK_TABLE)
     assert struct.unpack(f"<{n // 2}H", im.rd(TABLE, n)) == STOCK_TABLE, "the Ins/Outs page table is not stock"
     im.wr(TABLE, struct.pack(f"<{n // 2}H", *SHIFTED))
-    return f"Ins/Outs page table: slot {SLOT} freed for Key Listen Output (page 3 knob 5), the three after it one knob on"
+    return f"Ins/Outs page table: slot {SLOT} freed for Key Listen Output (page {SLOT // 6 + 1} knob {SLOT % 6 + 1}), the rest one knob on"

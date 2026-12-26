@@ -95,6 +95,7 @@
   "0x280923a2": "0x280929d8",
   "0x280923d4": "0x28092a0a",
   "0x280923fa": "0x28092a30",
+  "0x28092414": "0x28092a4a",
   "0x280928c4": "0x28092dc8",
   "0x280928c8": "0x28092dcc",
   "0x2809300c": "0x28093514",
@@ -118,6 +119,8 @@
   "0x280ac374": "0x280ac35c",
   "0x280ac52e": "0x280ac516",
   "0x280ac54e": "0x280ac536",
+  "0x280ac8ee": "0x280ac7bc",
+  "0x280ac90a": "0x280ac7d8",
   "0x280ac93e": "0x280ac80c",
   "0x280ac948": "0x280ac816",
   "0x280aca80": "0x280ac93e",
@@ -701,6 +704,10 @@
    "0x2815d338",
    "the long call's stub for that function"
   ],
+  "0x28115982": [
+   "0x2811c510",
+   "the only call of that function there"
+  ],
   "0x28156ac8": [
    "0x2815d088",
    "the long call's stub for that function"
@@ -708,6 +715,18 @@
   "0x28156af0": [
    "0x2815d028",
    "the long call's stub for that function"
+  ],
+  "0x280b075e": [
+   "0x280b0644",
+   "target 0 of the jump at 0x280b0308"
+  ],
+  "0x280b06c4": [
+   "0x280b05ac",
+   "target 2 of the jump at 0x280b0308"
+  ],
+  "0x2809372c": [
+   "0x28093c48",
+   "what 0x28093ab0 reads"
   ],
   "0x28166658": [
    "0x2816cf68",
@@ -725,6 +744,10 @@
    "0x2815d164",
    "the long call's stub for that function"
   ],
+  "0x280ac354": [
+   "0x280ac314",
+   "what 0x280ac02a reads"
+  ],
   "0x28156d10": [
    "0x2815d228",
    "the long call's stub for that function"
@@ -737,6 +760,10 @@
    "0x2815d42c",
    "the long call's stub for that function"
   ],
+  "0x28093292": [
+   "0x2809379a",
+   "the only call of that function there"
+  ],
   "0x2815c1ac": [
    "0x28162abc",
    "the word at 0x1000dd00 (the Floor's 0x1000e2c8)"
@@ -745,9 +772,17 @@
    "0x2816cf64",
    "the word at 0x1000dd04 (the Floor's 0x1000e2cc)"
   ],
+  "0x28095260": [
+   "0x280954fc",
+   "what 0x28095450 reads"
+  ],
   "0x2814ea34": [
    "0x281553cc",
    "0x2814ea2c is 0x281553c4 there"
+  ],
+  "0x280c3e4c": [
+   "0x280c4286",
+   "0x280c3e2c is 0x280c4270 there"
   ],
   "0x28156af4": [
    "0x2815d02c",
@@ -797,6 +832,14 @@
    "0x2815d2f8",
    "the long call's stub for that function"
   ],
+  "0x280c32ea": [
+   "0x280c3734",
+   "target 2 of the jump at 0x280c365a"
+  ],
+  "0x280c3210": [
+   "0x280c3664",
+   "target 5 of the jump at 0x280c365a"
+  ],
   "0x28156c68": [
    "0x2815d238",
    "the long call's stub for that function"
@@ -824,6 +867,18 @@
  },
  "ours": {},
  "numbers": {
+  "0x12e2ffc": [
+   "0x12e2dc0",
+   "in the resource cache"
+  ],
+  "0x12e64fb": [
+   "0x12e62bf",
+   "in the resource cache"
+  ],
+  "0x12e64fc": [
+   "0x12e62c0",
+   "in the resource cache"
+  ],
   "stage_slots.py:0x96ba4": [
    "0x96b9a",
    "loaded at 2 places"
@@ -989,7 +1044,6 @@
   "0x28092376": "browse.py:123",
   "0x28092382": "browse.py:125",
   "0x2809238a": "browse.py:131",
-  "0x28092414": "browse.py:120",
   "0x28092466": "browse.py:135",
   "0x2809246e": "browse.py:136",
   "0x2809247a": "browse.py:137",
@@ -1001,19 +1055,9 @@
   "0x280925a6": "browse.py:127",
   "0x280925c0": "browse.py:122",
   "0x280925cc": "browse.py:128",
-  "0x28093292": "model_names.py:41",
-  "0x2809372c": "dsp_meter.py:40",
-  "0x28095260": "phones_menu_arm.py:21",
   "0x280a1f95": "look_boot.py:46",
   "0x280a1fff": "look_boot.py:46",
-  "0x280ac354": "key_title_arm.py:36",
-  "0x280ac8ee": "ir_title.py:35",
-  "0x280ac90a": "ir_title.py:49",
-  "0x280b06c4": "clear_listen_arm.py:60",
-  "0x280b075e": "clear_listen_arm.py:60",
   "0x280bc13c": "amp_list.py:98",
-  "0x280c3e4c": "settings.py:123",
-  "0x28115982": "bridge_port.py:33",
   "0x2818dbea": "snapshot_store.py:36",
   "0x2818f2b1": "snapshot_store.py:41",
   "0x2818f2b3": "snapshot_store.py:40",
@@ -1023,14 +1067,13 @@
   "53cb9fb285effa185ef16940c904334b": "amp_list.py",
   "8db6ed8f8b913fd55fe044f1604695e4": "amp_list.py",
   "55aa102829a910288dab102859b01028": "bridge_port.py",
-  "9b268e13e6ee8c382b7c361c94b15726": "bridge_port.py",
   "805caa03e8a30fd6ff7892f32ed5a9f4": "floor_hxf.py",
   "c0f3160141f40001c2f1170221fa02f0": "ir_title.py",
   "c5ce596343a3db02a5d52052b9042773": "stage_splash.py",
   "024b1b6803b97047fff738badc971b28": "version_knob.py",
-  "1bbe9a84978dfeeaa225a46227d57a4f": "version_knob.py",
   "2de9f04f2ded028ba5b007460df11e00": "version_knob.py",
   "dc971b28cc8a1b28fc8a1b282c8b1b28": "version_knob.py",
+  "1bbe9a84978dfeeaa225a46227d57a4f": "version_knob.py",
   "6278931e0f2b3ff670af01a151f823f0": "version_knob.py"
  },
  "bytes_open": [],
@@ -1042,6 +1085,7 @@
   "790408af1b6a8144ecc01c1f3d95e299": "a7657812fdf80b8128ba290e872215b1",
   "89a0340eff6e240332c90165e5182811": "5593dac60e958bf7a849292011f4974b",
   "987198d8d91b0ee13dae93368241bc63": "b2afe1ef0a5df724705cb32b8d294d59",
+  "9b268e13e6ee8c382b7c361c94b15726": "1696d4bae0c6893f5cbc3a92c7225a40",
   "amp_list.py:0aab7df07bfb051ec0f297804af0c6fa0aaa39467ef0f6fa": "0aab83f090fd051ec0f28d8050f093fd0aaa394684f00bfd",
   "amp_list.py:224633467df006f8002878db9df820300e2b7bd09df80b30bbb949f04bff324639467df07bff": "2246334683f00cfa002878db9df820300e2b7bd09df80b30bbb950f009fa3246394684f081f9",
   "amp_list.py:224633467df078f80028c0f20e819df820300e2b9df80b3000f0af80002b40f0b58049f0b9ff324639467df0e9ff": "2246334683f07efa0028c0f20e819df820300e2b9df80b3000f0af80002b40f0b58050f077fa3246394684f0eff9",
@@ -1059,7 +1103,6 @@
   "bridge_port.py:55aa102829a910288dab102859b01028": "35161128091511286d171128391c1128",
   "bridge_port.py:5ff800f049910810": "5ff800f029910810",
   "bridge_port.py:5ff800f069910810": "5ff800f049910810",
-  "bridge_port.py:5ff800f0b58c0810": "5ff800f0958c0810",
   "bridge_port.py:5ff800f0b5960810": "5ff800f095960810",
   "bridge_port.py:80620810": "58620810",
   "bridge_port.py@0x10088d30": "58620810",
@@ -1132,6 +1175,7 @@
   "browse.py:32f045ff": "39f0f7f9",
   "browse.py:33f039fa": "39f0ebfc",
   "browse.py:33f080fa": "39f032fd",
+  "browse.py:3ff00cfd": "3ff063fd",
   "browse.py:3ff070fd": "3ff0dafd",
   "browse.py:6df037fe": "74f03df8",
   "browse.py:6df066fe": "74f06cf8",
@@ -1152,6 +1196,7 @@
   "browse.py:a6f07dfc": "acf050fe",
   "browse.py:a6f082fb": "acf061fd",
   "browse.py:a7f06df8": "adf05cfa",
+  "browse.py:a7f08efe": "aef03ff8",
   "browse.py:a7f0a8fd": "adf059ff",
   "browse.py:a7f0adfb": "adf06fff",
   "browse.py:a7f0b9fb": "adf00bfe",
@@ -1160,6 +1205,7 @@
   "browse.py:b5f002fc": "bbf0e1fd",
   "browse.py:b5f08dfd": "bbf060ff",
   "browse.py:b5f092fc": "bbf071fe",
+  "browse.py:b6f012fc": "bcf0f9fd",
   "browse.py:b6f063fd": "bcf052ff",
   "browse.py:bdf739fb": "bdf77ffa",
   "browse.py:bdf787fe": "bdf7cffd",
@@ -1251,6 +1297,8 @@
   "fullnam_route.py:74f038f9": "7af048fd",
   "ir_filter.py:13a94846d7f708fe": "13a94846d7f7e0fe",
   "ir_filter.py:5ff800f0a1df0010": "5ff800f0d9d90010",
+  "ir_title.py:337b0f2b00f00481": "337b0f2b00f0db81",
+  "ir_title.py@0x280ac164": "337b0f2b00f0db81",
   "key_title_arm.py:584a199b934200f09a81": "ba4a199b934200f07182",
   "listen_store_arm.py:084611461a4640f017b9": "084611461a4640f057b8",
   "listen_store_arm.py:084611461a4640f029b9": "084611461a4640f075b9",
@@ -1570,7 +1618,6 @@
   "browse.bin": {
    "sha": "15b909a7ddb985bf",
    "unknown": [
-    "0x2809372c",
     "0x280cb677"
    ],
    "at": {
@@ -1725,6 +1772,10 @@
     "0xb5c/0xb60": [
      "0x28104485",
      "0x2810b065"
+    ],
+    "0xb6e/0xb72": [
+     "0x2809372c",
+     "0x28093c48"
     ],
     "0xb80/0xb84": [
      "0x280d6be9",
@@ -2102,6 +2153,10 @@
      "0x28188efb",
      "0x2818f04b"
     ],
+    "0x1c0c/0x1c14": [
+     "0x2809372c",
+     "0x28093c48"
+    ],
     "0x1c28/0x1c2c": [
      "0x280d6be9",
      "0x280d72e5"
@@ -2202,6 +2257,10 @@
      "0x280adca9",
      "0x280adb5d"
     ],
+    "0x24b2/0x24b6": [
+     "0x2809372c",
+     "0x28093c48"
+    ],
     "0x250c/0x2510": [
      "0x2818c104",
      "0x281934a8"
@@ -2213,6 +2272,10 @@
     "0x2542/0x2546": [
      "0x2809303d",
      "0x28093545"
+    ],
+    "0x2560/0x2564": [
+     "0x2809372c",
+     "0x28093c48"
     ],
     "0x2572/0x2576": [
      "0x280d6be9",
@@ -2274,6 +2337,10 @@
      "0x28185241",
      "0x2818b391"
     ],
+    "0x28d0/0x28d4": [
+     "0x2809372c",
+     "0x28093c48"
+    ],
     "0x28e8/0x28ec": [
      "0x280d6be9",
      "0x280d72e5"
@@ -2281,6 +2348,10 @@
     "0x2926/0x292a": [
      "0x28156981",
      "0x2815d181"
+    ],
+    "0x2930/0x2934": [
+     "0x2809372c",
+     "0x28093c48"
     ],
     "0x2948/0x294c": [
      "0x280d6be9",
@@ -2309,6 +2380,10 @@
     "0x2a52/0x2a56": [
      "0x28091e89",
      "0x28092401"
+    ],
+    "0x2a66/0x2a6a": [
+     "0x2809372c",
+     "0x28093c48"
     ],
     "0x2a78/0x2a7c": [
      "0x280d6be9",
@@ -2362,6 +2437,10 @@
      "0x281043e9",
      "0x2810afc9"
     ],
+    "0x30c4/0x30c8": [
+     "0x2809372c",
+     "0x28093c48"
+    ],
     "0x30d6/0x30da": [
      "0x280d6be9",
      "0x280d72e5"
@@ -2405,6 +2484,10 @@
     "0x337c/0x3380": [
      "0x281852b4",
      "0x2818b404"
+    ],
+    "0x338e/0x3392": [
+     "0x2809372c",
+     "0x28093c48"
     ],
     "0x33a0/0x33a4": [
      "0x280d6be9",
@@ -22171,10 +22254,7 @@
   },
   "settings.bin": {
    "sha": "a025b439f8b187dc",
-   "unknown": [
-    "0x280c3211",
-    "0x280c32eb"
-   ],
+   "unknown": [],
    "at": {
     "0x49c": [
      "0x28151320",
@@ -22456,6 +22536,10 @@
      "0x280c327d",
      "0x280c36c5"
     ],
+    "0x868": [
+     "0x280c32eb",
+     "0x280c3735"
+    ],
     "0x86c": [
      "0x280c328b",
      "0x280c36d3"
@@ -22463,6 +22547,10 @@
     "0x870": [
      "0x280c32bb",
      "0x280c3703"
+    ],
+    "0x874": [
+     "0x280c3211",
+     "0x280c3665"
     ]
    }
   },

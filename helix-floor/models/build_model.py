@@ -49,14 +49,20 @@ DSP_FILES = ("stage_slots.py", "stage_slots2.py", "stage_model.py", "stage_kerne
 # Numbers of the DSP side that no instruction loads: a fixed distance from one that does (or from the static data's end).
 DSP_FROM = {0x9B6B1: (0x9BA5F, "heap a's end - 0x3ae (a normal slot's DM)"), 0xE6624: (0xE674A, "heap b's end - 0x126"),
             0x2B0201: (0x2AF982, "slot 1's top word: the 128 flags + 0x87f"), 0xE729A: ("data end", "the end of Block 3's data")}
-
+CACHE, CACHE_AT = 0xEE64FC, (0x12E2FFC, 0x12E64FB, 0x12E64FC)      # a DSP's resource cache; AFB's reserve in it
 
 # Places relink.py leaves open, each with the way to them that was read in the disassembly: ("literal", the Floor's place of the
 # word that holds it (or it - more), more), ("from", an address that is found, more), ("call", bytes around it): a bl's own
-# place, ("same", why): no address at all.
+# place, ("case", the Floor's place of a tbb / tbh table, k): its k-th target, ("pool", an ldr): the word it reads,
+# ("same", why): no address at all.
 HAND = {0x2815C1AC: ("literal", 0x1000E2C8, 0), 0x28166654: ("literal", 0x1000E2CC, 0), 0x28166658: ("literal", 0x1000E2CC, 4),
         0x284E03E4: ("literal", 0x2813C53C, 0x24), 0x28267E5E: ("same", "the model blobs' magic number"),
-        0x2814EA34: ("from", 0x2814EA2C, 8), 0x28090308: ("call", 0x200), 0x281F2030: ("literal", 0x281060F8, 8)}
+        0x2814EA34: ("from", 0x2814EA2C, 8), 0x28090308: ("call", 0x200), 0x281F2030: ("literal", 0x281060F8, 8),
+        0x28115982: ("call", 0x200), 0x28093292: ("call", 0x200), 0x280C3210: ("case", 0x280C320A, 5), 0x280C32EA: ("case", 0x280C320A, 2),
+        0x280B075E: ("case", 0x280B0414, 0), 0x280B06C4: ("case", 0x280B0414, 2),
+        0x280AC354: ("pool", 0x280AC1F0), 0x28095260: ("pool", 0x28094FF6), 0x2809372C: ("pool", 0x28093590)}
+# The same for one model, where it differs from the Floor in more than addresses.
+HAND_OF = {"lt": {0x280C3E4C: ("from", 0x280C3E2C, 22)}}         # Key Listen Output's knob: the LT's Ins/Outs pages are others
 
 
 NO_ADDRESS = {0x10032E2E: "browse.bin: a text's first bytes"}
@@ -167,7 +173,10 @@ class Table:
         for f in os.listdir(M4) if not self.md5s else ():
             if f.endswith(".bin"):
                 b = _open(os.path.join(M4, f), "rb").read()
-                self.md5s[hashlib.md5(b).hexdigest()] = hashlib.md5(self.module(f, b, False)).hexdigest()
+                try:
+                    self.md5s[hashlib.md5(b).hexdigest()] = hashlib.md5(self.module(f, b, False)).hexdigest()
+                except AssertionError:                                       # (a module no build of this model can use)
+                    continue
         text = re.sub(r'"([0-9a-f]{32})"', lambda x: f'"{self.md5s.get(x[1], x[1])}"', text)
         return re.sub(r'"(0x[0-9a-fA-F]{8})"', lambda x: f'"{self.number(int(x[1], 16)):#x}"', text)
 
@@ -256,6 +265,9 @@ def dsp_numbers(floor, model):
         for k in range(1, 7):
             rows[d.F[1][at[0] + k]] = (d.M[1][at[1] + k], f"primitive {prim:#x}'s row, word {k}")
     out, open_ = {}, {}
+    base = d.number(CACHE).at
+    if base != CACHE:                        # places in a DSP's resource cache, in any file: they move with its start
+        out.update({f"{v:#x}": [f"{v + base - CACHE:#x}", "in the resource cache"] for v in CACHE_AT})
     for f in DSP_FILES:
         for n in ast.walk(ast.parse(open(os.path.join(FLOOR, f), encoding="utf-8").read())):
             v = n.value if isinstance(n, ast.Constant) else None
@@ -370,9 +382,28 @@ def checksums(m, trees):
     return out, {t: f for t, f in unknown.items() if t not in out}
 
 
+def hand_of(m):
+    return {**HAND, **HAND_OF.get(m.M.model.lower(), {})}
+
+
+def case_of(p, at, k):
+    """The k-th target of the tbb / tbh at `at`."""
+    h, h2 = struct.unpack("<2H", p.rd(at, 4))
+    if h & 0xFFF0 != 0xE8D0 or h2 & 0xFFE0 != 0xF000:
+        return None
+    wide = 1 + (h2 >> 4 & 1)
+    return at + 4 + 2 * int.from_bytes(p.rd(at + 4 + wide * k, wide), "little")
+
+
+def pool_of(p, at):
+    """The place of the word that the ldr at `at` reads."""
+    h, h2 = struct.unpack("<2H", p.rd(at, 4))
+    return (at + 4 & ~3) + ((h & 255) * 4 if h & 0xF800 == 0x4800 else h2 & 0xFFF) if h & 0xF800 == 0x4800 or h == 0xF8DF else None
+
+
 def by_hand(m, v):
     """-> (the model's address, how) for a place of HAND or a veneer; None if the way does not lead there on this model."""
-    kind, *a = HAND.get(v, ("veneer",))
+    kind, *a = hand_of(m).get(v, ("veneer",))
     if kind == "same":
         return v, a[0]
     if kind == "literal":
@@ -381,6 +412,14 @@ def by_hand(m, v):
             return None
         w = struct.unpack("<I", m.M.rd(q.at, 4))[0]
         return (w + a[1], f"the word at {q.at:#x} (the Floor's {a[0]:#x})" + (f" + {a[1]:#x}" if a[1] else "")) if is_addr(w) else None
+    if kind in ("case", "pool"):
+        q = m((a[0] - 4 if kind == "case" else a[0]) | 1)
+        if not q:
+            return None
+        both = [(p, x & ~1) for p, x in ((m.F, a[0] - 4 * (kind == "case")), (m.M, q.at))]
+        ends = [case_of(p, x, a[1]) if kind == "case" else pool_of(p, x) for p, x in both]
+        assert ends[0] == v, f"{v:#x} is not what {a[0]:#x} leads to on the Floor"
+        return ends[1] and (ends[1], f"target {a[1]} of the jump at {both[1][1]:#x}" if kind == "case" else f"what {both[1][1]:#x} reads")
     if kind == "from":
         q = m(a[0])
         return q and (q.at + a[1], f"{a[0]:#x} is {q.at:#x} there")
@@ -407,7 +446,7 @@ def make_table(floor, model):
 
     def there(v):
         for k in (v, v ^ 1):
-            if f"{k:#x}" not in hand and (k in HAND or m.veneer(k)):
+            if f"{k:#x}" not in hand and (k in hand_of(m) or m.veneer(k)):
                 got = by_hand(m, k)
                 if got:
                     hand[f"{k:#x}"] = [f"{got[0]:#x}", got[1]]
@@ -502,6 +541,19 @@ def make_table(floor, model):
           f"{sum(len(c['at']) for c in code.values())} addresses in {len(code)} modules ({sum(bool(c['unknown']) for c in code.values())} with unknown ones)")
 
 
+def loose_jumps(stock, built):
+    """The `ldr.w pc, [pc]` + address that a build wrote where the code is not word aligned: it would read the wrong word."""
+    import relink
+    a, b, out = relink.Program(stock), relink.Program(built, True), []
+    for at, code in b.segs:
+        i = code.find(bytes.fromhex("dff800f0"))
+        while i >= 0:
+            if (at + i) % 4 == 2 and a.rd(at + i, 4) != code[i:i + 4]:
+                out.append(at + i)
+            i = code.find(bytes.fromhex("dff800f0"), i + 1)
+    return out
+
+
 def main(argv):
     if argv[:1] == ["--table"]:
         return make_table(argv[1], argv[2])
@@ -510,12 +562,18 @@ def main(argv):
         raise SystemExit("not Line 6's own 3.80.0 file of the Helix Rack or LT")
     table = Table(MODELS[md5])
     table.text[FLOOR_MD5] = md5
-    os.environ["NAM_MODEL"] = table.name
+    os.environ["HELIX_MODEL"] = table.name
     install(table)
     script = os.path.join(FLOOR, "build_floor2.py")
     sys.path.insert(0, FLOOR)
     sys.argv = [script] + argv
     runpy.run_path(script, run_name="__main__")
+    if "-o" in argv:
+        out = argv[argv.index("-o") + 1]
+        bad = loose_jumps(argv[0], out)
+        if bad:
+            os.remove(out)
+            raise SystemExit(f"build_model: jumps at places that are not word aligned: {', '.join(hex(x) for x in bad)}")
 
 
 if __name__ == "__main__":

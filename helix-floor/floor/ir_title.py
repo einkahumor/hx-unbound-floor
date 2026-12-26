@@ -35,6 +35,7 @@ SITE_B, SITE_B_STOCK = 0x280AD37C, bytes.fromhex("2b7b0f2b05d0")
 IR_PATH, NON_IR, IR_NAME = 0x280AC374, 0x280AC16C, 0x280AC8EE
 B_IR, B_RET = 0x280AD38E, 0x280AD382
 RELAY = 0x28135078
+RELAY_A = 0x2807A800                    # in the unused DSP program copy: only where site A is not word aligned (the LT)
 CAT_IR, CAT_AMP = 15, 12
 # The knob-K title (the 555 build: Model is knob 6, a float 0..1000), upstream's ir-title --knob for the
 # Floor. The IR Single name branch IR_NAME does: q = {-2, knob 0} (sp+0x38), half byte r4 (sp+0x40),
@@ -203,9 +204,11 @@ def site_patches(ca, cb):
     """{address: bytes} for the two sites and the relay."""
     import patch_amp
     # ldr.w pc, [pc, #0] reads Align(site + 4, 4): the literal right after it only when the site is 0 mod 4
-    # (the Helix LT port's boot blue screen: its site A is 2 mod 4)
-    assert SITE_A % 4 == 0 and RELAY % 4 == 0, "a literal-jump site is not word aligned"
-    return {SITE_A: struct.pack("<HHI", 0xF8DF, 0xF000, ca | 1),
+    # (the Helix LT port's boot blue screen: its site A is 2 mod 4). There site A branches to a jump of its own, RELAY_A.
+    assert RELAY % 4 == 0 and RELAY_A % 4 == 0, "a literal-jump site is not word aligned"
+    jump = struct.pack("<HHI", 0xF8DF, 0xF000, ca | 1)
+    a = {SITE_A: jump} if SITE_A % 4 == 0 else {SITE_A: patch_amp.thumb_bw(SITE_A, RELAY_A) + bytes.fromhex("00bf00bf"), RELAY_A: jump}
+    return {**a,
             SITE_B: patch_amp.thumb_bw(SITE_B, RELAY) + b"\x00\xbf",
             RELAY: struct.pack("<HHI", 0xF8DF, 0xF000, cb | 1)}
 
