@@ -61,6 +61,9 @@ def tokens(h):
     i = np.nonzero(((h & 0xF800) == 0xF000) & ((nx & 0x9000) == 0x9000))[0]        # bl, b.w
     i = i[i + 1 < n]
     t[i], t[i + 1] = 0x30000, h[i + 1] & 0xD000 | 0x30000
+    i = np.nonzero(((h & 0xF800) == 0xF000) & ((nx & 0xD000) == 0x8000) & ((h & 0x0380) != 0x0380))[0]     # b<cond>.w
+    i = i[i + 1 < n]
+    t[i], t[i + 1] = h[i] & 0x03C0 | 0x60000, 0x60001
     i = np.nonzero(((h & 0xFB70) == 0xF240) & ((nx & 0x8000) == 0))[0]             # movw, movt
     i = i[i + 1 < n]
     t[i], t[i + 1] = h[i] & 0xFBF0 | 0x40000, h[i + 1] & 0x0F00 | 0x40000
@@ -223,9 +226,9 @@ class Map:
         i = bisect.bisect_left(self.sure, (v, 0))
         return any(abs(a - v) <= FAR and b - a == w - v for a, b in self.sure[max(i - 1, 0):i + 2] if a != v)
 
-    def same_shape(self, v, n):
+    def same_shape(self, v, n, at=None):
         """Do the n bytes at the Floor's v and at the model's place read the same but for what a linker changes?"""
-        f = self(v)
+        f = Found(at, "given", 0) if at else self(v)
         if not f or not self.F.rd(v & ~1, n) or not self.M.rd(f.at & ~1, n):
             return False
         (d, _, t), (e, _, u) = self.F.part(v & ~1), self.M.part(f.at & ~1)

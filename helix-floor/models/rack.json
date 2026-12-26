@@ -44,6 +44,8 @@
   "0x200045c9": "0x200045c9",
   "0x200066c4": "0x200066c4",
   "0x200066d0": "0x200066d0",
+  "0x200066f4": "0x200066f4",
+  "0x20006728": "0x20006728",
   "0x20006754": "0x20006754",
   "0x20006800": "0x20006800",
   "0x20009518": "0x20009518",
@@ -743,16 +745,16 @@
    "0x2815ab38",
    "the long call's stub for that function"
   ],
-  "0x28156ac8": [
-   "0x2815a870",
-   "the long call's stub for that function"
-  ],
   "0x281567e0": [
    "0x2815aa28",
    "the long call's stub for that function"
   ],
   "0x281569a8": [
    "0x2815ae00",
+   "the long call's stub for that function"
+  ],
+  "0x28156ac8": [
+   "0x2815a870",
    "the long call's stub for that function"
   ],
   "0x28156af0": [
@@ -815,12 +817,12 @@
    "0x284e2ed4",
    "the word at 0x281404a4 (the Floor's 0x2813c53c) + 0x24"
   ],
-  "0x28156870": [
-   "0x2815a960",
-   "the long call's stub for that function"
-  ],
   "0x28156c78": [
    "0x2815aaa0",
+   "the long call's stub for that function"
+  ],
+  "0x28156870": [
+   "0x2815a960",
    "the long call's stub for that function"
   ],
   "0x28156980": [
@@ -1060,7 +1062,16 @@
   "0x1008cd00": "stage_main.py:76",
   "0x1008e4e0": "look_header.py:24",
   "0x1008e540": "look_panel.py:26",
+  "0x10090b98": "look_a_nam_browse.json",
+  "0x10090bc4": "look_a_nam_note_violet_browse.json",
+  "0x10090bc8": "look_a_nam.json",
+  "0x10090bf8": "look_a_nam_note_violet.json",
+  "0x10090e60": "look_a_nam_browse.json",
   "0x10090e88": "amp_list.py:123",
+  "0x10090e8c": "look_a_nam.json",
+  "0x10090e90": "look_a_nam_note_violet_browse.json",
+  "0x10090ec0": "look_a_nam_note_violet.json",
+  "0x10090ef0": "look_a_nam_note_violet.json",
   "0x10090f28": "amp_list.py:123",
   "0x10091000": "stage_main.py:76",
   "0x10092000": "fullnam_lock.py:35",
@@ -1073,19 +1084,18 @@
   "0x2818c104": "fullnam_lock.py:56"
  },
  "checksums_open": {
-  "8db6ed8f8b913fd55fe044f1604695e4": "amp_list.py",
   "53cb9fb285effa185ef16940c904334b": "amp_list.py",
-  "9b268e13e6ee8c382b7c361c94b15726": "bridge_port.py",
+  "8db6ed8f8b913fd55fe044f1604695e4": "amp_list.py",
   "55aa102829a910288dab102859b01028": "bridge_port.py",
+  "9b268e13e6ee8c382b7c361c94b15726": "bridge_port.py",
   "805caa03e8a30fd6ff7892f32ed5a9f4": "floor_hxf.py",
   "c0f3160141f40001c2f1170221fa02f0": "ir_title.py",
-  "e27aade367c911143afeb5e8495c7328": "stage_browse.py",
   "c5ce596343a3db02a5d52052b9042773": "stage_splash.py",
-  "1bbe9a84978dfeeaa225a46227d57a4f": "version_knob.py",
-  "024b1b6803b97047fff738badc971b28": "version_knob.py",
-  "6278931e0f2b3ff670af01a151f823f0": "version_knob.py",
   "dc971b28cc8a1b28fc8a1b282c8b1b28": "version_knob.py",
-  "2de9f04f2ded028ba5b007460df11e00": "version_knob.py"
+  "024b1b6803b97047fff738badc971b28": "version_knob.py",
+  "1bbe9a84978dfeeaa225a46227d57a4f": "version_knob.py",
+  "2de9f04f2ded028ba5b007460df11e00": "version_knob.py",
+  "6278931e0f2b3ff670af01a151f823f0": "version_knob.py"
  },
  "bytes_open": [],
  "stock_bytes": {
@@ -1099,11 +1109,20 @@
   "amp_list.py:0aab7df07bfb051ec0f297804af0c6fa0aaa39467ef0f6fa": "0aab7ef0c7fe051ec0f297804bf00afe0aaa39467ff042fe",
   "amp_list.py:224633467df006f8002878db9df820300e2b7bd09df80b30bbb949f04bff324639467df07bff": "224633467ef052fb002878db9df820300e2b7bd09df80b30bbb94bf08ffa324639467ff0c7fa",
   "amp_list.py:224633467df078f80028c0f20e819df820300e2b9df80b3000f0af80002b40f0b58049f0b9ff324639467df0e9ff": "224633467ef0c4fb0028c0f20e819df820300e2b9df80b3000f0af80002b40f0b5804bf0fdfa324639467ff035fb",
+  "amp_list.py@0x280ca480": "0aab7ef0c7fe051ec0f297804bf00afe0aaa39467ff042fe",
+  "amp_list.py@0x280caa84": "224633467ef0c4fb0028c0f20e819df820300e2b9df80b3000f0af80002b40f0b5804bf0fdfa324639467ff035fb",
+  "amp_list.py@0x280cab68": "224633467ef052fb002878db9df820300e2b7bd09df80b30bbb94bf08ffa324639467ff0c7fa",
   "bridge_port.py:14911c28": "f4d11c28",
   "bridge_port.py:38be1028": "e0f81028",
   "bridge_port.py:55aa102829a910288dab102859b01028": "fde41028d1e3102835e6102801eb1028",
   "bridge_port.py:5ff800f0b58c0810": "5ff800f035a20810",
   "bridge_port.py:80620810": "f8770810",
+  "bridge_port.py@0x10088d30": "f8770810",
+  "bridge_port.py@0x280e9154": "a1b9",
+  "bridge_port.py@0x280ed610": "f4d11c28",
+  "bridge_port.py@0x2810b8e8": "e0f81028",
+  "bridge_port.py@0x2810be38": "fde41028d1e3102835e6102801eb1028",
+  "bridge_port.py@0x28156770": "5ff800f035a20810",
   "browse.py:17f021f8": "17f0dbf8",
   "browse.py:17f059f8": "17f013f9",
   "browse.py:20f012fd": "20f0f6fd",
@@ -1217,7 +1236,57 @@
   "browse.py:ccf03dfd": "cef0cfff",
   "browse.py:ccf04efd": "cef0d0fc",
   "browse.py:e3f70cfb": "e3f72afa",
+  "browse.py@0x280d2966": "32f005ff",
+  "browse.py@0x280d29d2": "32f0cffe",
+  "browse.py@0x280d2a48": "32f094fe",
+  "browse.py@0x280d2aa8": "32f064fe",
+  "browse.py@0x280d2ac2": "32f057fe",
+  "browse.py@0x280d2ade": "32f049fe",
+  "browse.py@0x280d2b00": "32f038fe",
+  "browse.py@0x280d2b14": "32f02efe",
+  "browse.py@0x280d2b22": "32f027fe",
+  "browse.py@0x280d2b40": "32f018fe",
+  "browse.py@0x280d2b4c": "32f012fe",
+  "browse.py@0x280d2b74": "32f0fefd",
+  "browse.py@0x280d2b9a": "32f0ebfd",
+  "browse.py@0x280d2bb2": "32f0dffd",
+  "browse.py@0x280d2bda": "32f0cbfd",
+  "browse.py@0x280d2bf2": "32f0bffd",
+  "browse.py@0x280d2bfe": "32f0b9fd",
+  "browse.py@0x280d2c0a": "32f0b3fd",
+  "browse.py@0x280d2c28": "32f0a4fd",
+  "browse.py@0x280d2c3c": "32f09afd",
+  "browse.py@0x280d2c4e": "32f091fd",
+  "browse.py@0x280d2c7a": "32f07bfd",
+  "browse.py@0x280d2d56": "32f00dfd",
+  "browse.py@0x280d2e10": "32f0b0fc",
+  "browse.py@0x280d2ee6": "32f045fc",
+  "browse.py@0x280d2f48": "32f014fc",
+  "browse.py@0x280d2f96": "32f0edfb",
+  "browse.py@0x280d3000": "32f0b8fb",
+  "browse.py@0x280d301a": "32f0abfb",
+  "browse.py@0x280d30a8": "32f064fb",
+  "browse.py@0x280d30c2": "32f057fb",
+  "browse.py@0x280d30ec": "32f042fb",
+  "browse.py@0x280d3118": "32f02cfb",
+  "browse.py@0x280d313a": "32f01bfb",
+  "browse.py@0x280d3158": "32f00cfb",
+  "browse.py@0x280d317a": "32f0fbfa",
+  "browse.py@0x280d3208": "32f0b4fa",
+  "browse.py@0x280d328e": "32f071fa",
+  "browse.py@0x280d32be": "32f059fa",
+  "browse.py@0x280d32e4": "32f046fa",
+  "browse.py@0x280d330a": "32f033fa",
+  "browse.py@0x280d331a": "32f02bfa",
+  "browse.py@0x280d3328": "32f024fa",
+  "browse.py@0x280d333a": "32f01bfa",
+  "browse.py@0x280d339a": "32f0ebf9",
+  "browse.py@0x280d33d0": "32f0d0f9",
+  "browse.py@0x280d33da": "32f0cbf9",
+  "browse.py@0x280d3400": "32f0b8f9",
+  "browse.py@0x280d3418": "32f0acf9",
   "build_probe.py:054841f0affe054b": "054841f0ddfc054b",
+  "build_probe.py@0x28114d8c": "054841f0ddfc054b",
   "clear_listen_arm.py:0021084620f0eafe": "0021084620f094fe",
   "clk_stop.py:1021aaf013f92378042b7ff4": "1021abf029fd2378042b7ff4",
   "clk_stop.py:1021aaf029f92378042b94d1": "1021abf03ffd2378042b94d1",
@@ -1225,8 +1294,18 @@
   "clk_stop.py:1021aaf0f5f92378042b94d1": "1021abf00bfe2378042b94d1",
   "clk_stop.py:aaf01ef92378042b89d1ade7": "abf034fd2378042b89d1ade7",
   "clk_stop.py:aaf0eaf92378042b89d1ade7": "abf000fe2378042b89d1ade7",
+  "clk_stop.py@0x28090a78": "1021abf00bfe2378042b94d1",
+  "clk_stop.py@0x28090a90": "abf000fe2378042b89d1ade7",
+  "clk_stop.py@0x28090aa4": "1021abf0f5fd2378042b7ff4",
+  "clk_stop.py@0x28090c10": "1021abf03ffd2378042b94d1",
+  "clk_stop.py@0x28090c28": "abf034fd2378042b89d1ade7",
+  "clk_stop.py@0x28090c3c": "1021abf029fd2378042b7ff4",
   "dsp_meter.py:0148c7f0": "0148c9f0",
   "dsp_meter.py:32f050bd": "32f058bd",
+  "dsp_meter.py@0x2808ee38": "0148c9f0",
+  "dsp_meter.py@0x2808ee44": "0148c9f0",
+  "dsp_meter.py@0x28114a1c": "32f058bd",
+  "e27aade367c911143afeb5e8495c7328": "f5fa6655b87bf5862aec913ad385020a",
   "ee30963209b65e4104e6b0e44bd87815": "9249d3188b8de161edb1f9516d9e7602",
   "fullnam_route.py:74f038f9": "75f0fefb",
   "ir_filter.py:5ff800f0a1df0010": "5ff800f069f70010",
@@ -1243,13 +1322,28 @@
   "nam_afb.py:7ff72bf80446": "7df7b3fc0446",
   "nam_afb.py:a5e50010": "6dfd0010",
   "nam_afb.py:acc11528": "34031628",
+  "nam_afb.py@0x1000e2c8": "34031628",
+  "nam_afb.py@0x1000e2cc": "dca71628",
+  "nam_afb.py@0x1000f224": "6dfd0010",
+  "nam_afb.py@0x28093014": "ad931828",
+  "nam_afb.py@0x28093020": "f9e31828",
+  "nam_afb.py@0x28114362": "7df7b3fc0446",
+  "nam_afb.py@0x28114a1c": "32f058bd",
+  "nam_afb.py@0x2813e650": "48824e28",
   "nam_title.py:05993f224846a9f0f4f9": "05993f224846aaf052fd",
   "nam_title.py:0aa820f0c3fc": "0aa820f06dfc",
+  "nam_title.py@0x280ac93e": "05993f224846aaf052fd",
   "settings.py:bde8f047caf78abe": "bde8f047caf7c8bd",
   "settings.py:bde8f04fc9f78cbd": "bde8f04fc9f7cabc",
   "settings.py:caf784ff424b06eb": "caf7c2fe424b06eb",
   "settings.py:e4e91428": "4c291528",
+  "settings.py@0x280c3f2c": "caf7c2fe424b06eb",
+  "settings.py@0x280c4128": "bde8f047caf7c8bd",
+  "settings.py@0x280c4420": "bde8f04fc9f7cabc",
+  "settings.py@0x2814ea34": "2583",
+  "settings.py@0x281508f8": "4c291528",
   "stage_full.py:7ff72bf80446": "7df7b3fc0446",
+  "stage_full.py@0x28114362": "7df7b3fc0446",
   "title_row.py:21f0c8f821f0ecf8": "21f072f821f096f8",
   "version_knob.py:0148c7f0d1bc00bf": "0148c9f04fba00bf",
   "version_knob.py:0148c7f0d7bd00bf": "0148c9f00db900bf",
@@ -1265,7 +1359,16 @@
   "version_knob.py:ab68b3427ff48dac0024142387f86240c7f89c30dff7b4fc214620461ef0dcfadff7b4fc21463846fef7e2fb7ae4": "ab68b3427ff48dac0024142387f86240c7f89c30dff79afb214620461ef084fadff79afb21463846fef7e0fb7ae4",
   "version_knob.py:ccf08bfc": "cef031fd",
   "version_knob.py:d0d050461ff0c2fee7e7": "d0d050461ff06cfee7e7",
-  "version_knob.py:dc971b28cc8a1b28fc8a1b282c8b1b28": "bcd81b28accb1b28dccb1b280ccc1b28"
+  "version_knob.py:dc971b28cc8a1b28fc8a1b282c8b1b28": "bcd81b28accb1b28dccb1b280ccc1b28",
+  "version_knob.py@0x2808ee38": "0148c9f04fba00bf",
+  "version_knob.py@0x2808ee44": "0148c9f00db900bf",
+  "version_knob.py@0x280ad3b2": "5146204620f0cff9dfe7",
+  "version_knob.py@0x280ae0f0": "d0d050461ff06cfee7e7",
+  "version_knob.py@0x280cc6bc": "194b1a4810b5012100241c60c1f7b0fc17480121c1f7acfc16482146c1f7a8fc15480121c1f76eff14482146c1f76aff134b1b7853b9134b1b787bb9",
+  "version_knob.py@0x280cc724": "bcd81b28accb1b28dccb1b280ccc1b28",
+  "version_knob.py@0x280cc74c": "044a13681bb1013b02d0136070477047fff7aebfbcd81b28",
+  "version_knob.py@0x280cd1f2": "06f160000121c0f718ff494606f160004022c0f7dafdfff7ccfc01212846bcf790fa084ba3fb0434e4080134c8f80040bde8f883",
+  "version_knob.py@0x280cd240": "024b1b6803b97047fff738babcd81b28"
  },
  "code": {
   "text 470d3fd28f5dca8b": {
@@ -4136,7 +4239,6 @@
     "0x1008e334",
     "0x1008e3c4",
     "0x1008e468",
-    "0x2815027e",
     "0x28157b29",
     "0x2818c280",
     "0x2818cc00",
@@ -4184,6 +4286,10 @@
     "0x3d0/0x3d6": [
      "0x2818deae",
      "0x28191f82"
+    ],
+    "0x450/0x47a": [
+     "0x2815027e",
+     "0x281542aa"
     ],
     "0x476/0x47a": [
      "0x28156c79",
@@ -21070,13 +21176,15 @@
   },
   "settings.bin": {
    "sha": "a025b439f8b187dc",
-   "unknown": [
-    "0x2814ea37"
-   ],
+   "unknown": [],
    "at": {
     "0x49c": [
      "0x28151320",
      "0x28155358"
+    ],
+    "0x4a0": [
+     "0x2814ea37",
+     "0x2815299f"
     ],
     "0x4a4": [
      "0x2814f0f1",

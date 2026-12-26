@@ -316,6 +316,31 @@ def tramp_bytes():
     return struct.pack("<HHI", 0xF8DF, 0xF000, CAVE | 1)
 
 
+def is_literal(seg2_va, seg2, at):
+    """Is the word at `at` (word aligned down) a pointer that an `ldr rX, [pc, #]` before it loads? Its halves can read as
+    branches (branch_targets counts data as code): on the Rack one of them "lands" in a hooked site."""
+    w = (at & ~3) - seg2_va
+    v = struct.unpack_from("<I", seg2, w)[0]
+    if not (0x10000000 <= v < 0x10100000 or 0x20000000 <= v < 0x20080000 or 0x28000000 <= v < 0x2A000000):
+        return False
+    for k in range(max(0, w - 0x1004) & ~1, w, 2):
+        h, h2 = struct.unpack_from("<2H", seg2, k)
+        off = (h & 0xFF) * 4 if h & 0xF800 == 0x4800 else h2 & 0xFFF if h == 0xF8DF else None
+        if off is not None and (seg2_va + k + 4 & ~3) + off == at & ~3:
+            return True
+    return False
+
+
+def branches_to(seg2_va, seg2, target):
+    """Where branch_targets finds a branch to `target`, without the literals (is_literal)."""
+    out = []
+    for k in range(0, len(seg2) - 3, 2):
+        h = seg2[k + 1]
+        if h & 0xF0 in (0xE0, 0xD0, 0xB0, 0xF0) and target in branch_targets(seg2_va + k, seg2[k:k + (4 if h & 0xF8 == 0xF0 else 2)]):
+            out.append(seg2_va + k)
+    return [a for a in out if not is_literal(seg2_va, seg2, a)]
+
+
 def branch_targets(seg2_va, seg2):
     """Every b / bl / b.w / b<cond>(.w) / cbz / cbnz target in seg2 (a linear halfword sweep: over-approximates,
     data decoded as code included)."""

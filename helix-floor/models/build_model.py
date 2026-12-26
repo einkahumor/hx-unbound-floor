@@ -34,6 +34,7 @@ M4 = os.path.join(FLOOR, "m4")
 FLOOR_MD5 = "805caa03e8a30fd6ff7892f32ed5a9f4"
 MODELS = {"4ef2fdf2e5a45e80ccf3ccdf23cf017d": "rack", "7505704bd858864e38147e776b3cb7b2": "lt"}
 CODE_TEXT = 128                              # hex digits: a longer text is machine code of ours, if it isn't stock's
+_open = builtins.open
 NOWHERE = 0x7E000000                         # + the place in the table's `unknown`: an address no segment has
 HEX = re.compile(r"(?:[0-9a-fA-F]{2}){4,}")
 ADDR = ((0x10000000, 0x10100000), (0x20000000, 0x20080000), (0x28000000, 0x2A000000))
@@ -111,22 +112,39 @@ class Table:
         self.at.update({int(k, 16): NOWHERE + i for i, k in enumerate(d["unknown"])})
         self.text = dict(d["stock_bytes"])
         self.numbers = d.get("numbers", {})
-        self.code = d.get("code", {})
+        self.code, self.md5s = d.get("code", {}), {}
 
     def module(self, name, code):
         c = self.code.get(name)
         assert c is None or c["sha"] == hashlib.sha256(code).hexdigest()[:16], f"{name} is newer than models/{self.name}.json"
         return exchange(code, c["at"]) if c else code
 
+    def number(self, v):
+        """An address (or a segment's length) anywhere: the model's."""
+        new = self.numbers.get(f"{v:#x}")
+        return int(new[0], 0) if new else self.at.get(v, v) if is_addr(v) else v
+
+    def symbols(self, text):
+        """A module's JSON: its addresses, and the MD5s of the modules as they are read here."""
+        for f in os.listdir(M4) if not self.md5s else ():
+            if f.endswith(".bin"):
+                b = _open(os.path.join(M4, f), "rb").read()
+                self.md5s[hashlib.md5(b).hexdigest()] = hashlib.md5(self.module(f, b)).hexdigest()
+        text = re.sub(r'"([0-9a-f]{32})"', lambda x: f'"{self.md5s.get(x[1], x[1])}"', text)
+        return re.sub(r'"(0x[0-9a-fA-F]{8})"', lambda x: f'"{self.number(int(x[1], 16)):#x}"', text)
+
     def tree(self, source, path):
         t, me, base = ast.parse(source, path), self, os.path.basename(path)
+
+        for v, n in pairs(t):
+            n.value = self.text.get(f"{base}@{v:#x}", n.value)
 
         class Swap(ast.NodeTransformer):
             def visit_Constant(self, n):
                 v = n.value
                 if type(v) is int:
-                    new = me.numbers.get(f"{base}:{v:#x}") or me.numbers.get(f"{v:#x}")
-                    new = int(new[0], 0) if new else me.at.get(v, v) if is_addr(v) else v
+                    new = me.numbers.get(f"{base}:{v:#x}")
+                    new = int(new[0], 0) if new else me.number(v)
                 elif type(v) is str:
                     new = me.text.get(f"{base}:{v.lower()}") or me.text.get(v.lower(), v)
                     if new is v and len(v) >= CODE_TEXT and HEX.fullmatch(v):
@@ -161,7 +179,7 @@ def install(table):
             if held is not None:
                 sys.modules[run_name] = held
         return m.__dict__
-    real_open = builtins.open
+    real_open = _open
 
     def opened(file, mode="r", *a, **k):
         name = os.path.basename(str(file))
@@ -171,6 +189,9 @@ def install(table):
         if mode == "rb" and name.endswith(".bin") and os.path.dirname(os.path.realpath(str(file))) == M4:
             with real_open(file, "rb") as f:
                 return io.BytesIO(table.module(name, f.read()))
+        if "r" in mode and "b" not in mode and name.endswith(".json") and os.path.dirname(os.path.realpath(str(file))) == M4:
+            with real_open(file, encoding="utf-8") as f:
+                return io.StringIO(table.symbols(f.read()))
         return real_open(file, mode, *a, **k)
     loader.get_code, runpy.run_path, builtins.open = code, run, opened
 
@@ -218,6 +239,18 @@ def dsp_numbers(floor, model):
             if w != v:
                 out[f"{f}:{v:#x}"] = [f"{w:#x}", why]
     return out, open_
+
+
+def pairs(tree):
+    """[(address, the hex text's node)] of `address: bytes.fromhex("..")` and `(address, "..", ..)`: short texts too."""
+    out = []
+    for n in ast.walk(tree):
+        two = zip(n.keys, n.values) if isinstance(n, ast.Dict) else [n.elts[:2]] if isinstance(n, ast.Tuple) and len(n.elts) > 1 else ()
+        for k, v in two:
+            texts = [c for c in ast.walk(v) if isinstance(c, ast.Constant) and type(c.value) is str] if v else []
+            if isinstance(k, ast.Constant) and is_addr(k.value) and len(texts) == 1 and re.fullmatch("(?:[0-9a-fA-F]{2})+", texts[0].value):
+                out.append((k.value, texts[0]))
+    return out
 
 
 def dsp_rewrites(floor, model, name):
@@ -271,11 +304,14 @@ def segment_numbers(m):
 
 def checksums(m, trees):
     """{MD5 text of the Floor's bytes lo..hi: the model's} for the pairs lo, hi of numbers in one source."""
-    out, unknown = {}, {}
+    out, unknown, homes = {}, {}, set()
+    for tree in trees.values():
+        homes |= {n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and is_addr(n.value)
+                  and 0x28000000 <= n.value <= 0x2807BDC0 and not n.value & 0xFF}
     for file, tree in trees.items():
         c = [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant)]
         texts = {v for v in c if type(v) is str and re.fullmatch("[0-9a-f]{32}", v)}
-        nums = sorted({v for v in c if is_addr(v) and v < 0x28600000})
+        nums = sorted({v for v in c if is_addr(v) and v < 0x28600000} | homes) if texts else ()
         for lo in nums if texts else ():
             for hi in nums:
                 b = m.F.rd(lo, hi - lo) if lo < hi <= lo + 0x80000 else None
@@ -349,6 +385,12 @@ def make_table(floor, model):
         code[name] = {"sha": hashlib.sha256(b).hexdigest()[:16], "unknown": sorted(set(open_)), "at": at}
     for file, tree in sources().items():
         f = os.path.basename(file)
+        for v, n in pairs(tree):
+            b = bytes.fromhex(n.value)
+            if m.F.rd(v & ~1, len(b)) == b and there(v) is not None:
+                its = m.M.rd(there(v) & ~1, len(b)).hex()
+                if its != n.value.lower() and m.same_shape(v & ~3, 4 + len(b), there(v) - (v & 3)):
+                    text[f"{f}@{v:#x}"] = its
         c = [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant)]
         nums = {v & ~1 for v in c if is_addr(v)}
         for h in {v for v in c if type(v) is str and HEX.fullmatch(v)}:
@@ -377,6 +419,15 @@ def make_table(floor, model):
                 found[k] = f"{r:#x}"
             else:
                 unknown[k] = f"{f}:{n.lineno}"
+    for f in sorted(os.listdir(M4)):
+        for x in re.findall(r'"(0x[0-9a-fA-F]{8})"', open(os.path.join(M4, f), encoding="utf-8").read()) if f.endswith(".json") else ():
+            v = int(x, 16)
+            if is_addr(v) and not here(v) and f"{v:#x}" not in found:
+                w = there(v)
+                if f"{v:#x}" not in hand and w is not None:
+                    found[f"{v:#x}"] = f"{w:#x}"
+                elif w is None:
+                    unknown.setdefault(f"{v:#x}", f)
     numbers, open_numbers = dsp_numbers(floor, model)
     numbers.update(segment_numbers(m))
     md5s, open_md5s = checksums(m, sources())
