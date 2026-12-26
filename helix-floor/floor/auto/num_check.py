@@ -2,6 +2,8 @@
 preset's edit buffer, no preset is saved.
 
   num_check.py edits DIR      bypass, move, change to the stock block and back, bypass by snapshot; the block reads the same after each
+  num_check.py add DIR        both blocks over USB on paths 1 and 2, and from the model list (Dynamics, Sidechain) with the joystick
+  num_check.py favorite DIR   834 as a new favorite, loaded from the list, cleared again; the others must be as before. WRITES the favorites
   num_check.py look DIR       the Action menu's pages with the block selected (pictures)
   num_check.py defaults DIR   Action menu, page 2: User Default on 834 and 835 must save nothing and change no other block's default; on
                               stock's 120 (which must have none) it saves one, and Factory Default clears it again. WRITES 120's default
@@ -17,7 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "hx")]
 import unit_check as uc  # noqa: E402
 
-PAIRS = {"edits": ((834, 120), (835, 125), (120, 125)), "defaults": ()}         # (block, a stock block to change to); 120 = the control
+PAIRS = {"edits": ((834, 120), (835, 125), (120, 125)), "defaults": (), "add": (), "favorite": ()}         # (block, a stock block to change to); 120 = the control
 KNOBS = {0: 0.7, 1: 0.4, 6: 11, 7: 200.0, 8: 5000.0}                             # Key = USB 3-4, Low Cut 200, High Cut 5 k
 
 
@@ -152,6 +154,80 @@ def defaults(u, d):
     return bad
 
 
+def everywhere(u):
+    """{(path, index): (model, values)} of every block on both paths."""
+    _, sec = uc.decode(u.get_blob())
+    return {(p + 1, i): (b[20][24][25], list(b[20][11][4])) for p in (0, 1) for i, b in enumerate(sec[p][22])
+            if i not in (0, 9, 10, 19) and b.get(19) != 8}
+
+
+def empty(u):
+    u.select(7, 127)
+    u.settle(1)
+    u.set_blob(uc.test_blob(u.get_blob()))
+    u.select_block(1)
+    u.settle(0.5)
+
+
+def add(u, d):
+    import numpy as np
+    bad, factory = [], [0.78, 0.62, 0, 0.09, 1.0, 0.0, 0, 19.9, 20100.0, 0]
+    for model, item in ((834, 14), (835, 15)):                                   # item: its place in the Sidechain folder (NUM1's list)
+        for path in (1, 2):
+            empty(u)
+            u.add_block(uc.wire_slot(path - 1, 0), model)
+            got = everywhere(u)
+            ok = list(got) == [(path, 1)] and got[path, 1][0] == model and np.allclose(np.array(got[path, 1][1], float), factory, atol=1e-2)
+            u.select_block(uc.wire_slot(path - 1, 0))
+            u.settle(0.5)
+            uc.save_png(u.frame(), os.path.join(d, f"add_{model}_path{path}.png"))
+            print(f"  {'ok  ' if ok else 'BAD '} {model} over USB on path {path}: {got if not ok else 'factory settings'}")
+            bad += [] if ok else [f"{model} path {path}"]
+        empty(u)
+        u.events(uc.list_steps(3, 3, ["press:joy_right"] + ["turn:joy:-1"] * 6 + ["turn:joy:1"] * 3 + ["press:joy_right"],
+                               ["turn:joy:-1"] * 40 + ["turn:joy:1"] * item + ["press:joy_press"]), settle=1)
+        got = everywhere(u)
+        ok = [m for m, _ in got.values()] == [model]
+        print(f"  {'ok  ' if ok else 'BAD '} {model} with the joystick: {got}")
+        bad += [] if ok else [f"{model} joystick"]
+        u.events(["press:home"])
+    return bad
+
+
+def favorite(u, d):
+    def names():
+        u.close()
+        r = subprocess.run([uc.FRETWIRE, "favorites", "--color", "never"], capture_output=True, text=True, timeout=60)
+        return [ln.split("] ", 1)[1] for ln in r.stdout.splitlines() if ln.startswith("[")]
+    before, want = names(), setup(u, 834)
+    u.select_block(0)
+    u.settle(0.3)
+    u.select_block(uc.wire_slot(0, 0))
+    u.settle(0.5)
+    u.events(["press:action"])
+    u.events(["press:knob6"], settle=1)
+    u.events(["press:knob6"], settle=1)                                          # Add New Favorite (knob 5 would replace one)
+    now = names()
+    new = next((i for i, n in enumerate(now) if n != (before + [None])[i]), None)
+    if len(now) != len(before) + 1 or new is None or now[:new] + now[new + 1:] != before:
+        raise uc.Fail(f"after Add New Favorite: {now}, before {before}")
+    empty(u)
+    u.events(["press:home", "press:joy_up", "press:joy_press"] + ["turn:joy:-1"] * 12 + ["turn:joy:1", "press:joy_right"]
+             + ["turn:joy:-1"] * 16 + ["turn:joy:1"] * new, settle=1.5)
+    got = everywhere(u)
+    if [m for m, _ in got.values()] != [834]:                                    # the list's marked favorite is what is loaded: only ours may go
+        raise uc.Fail(f"favorite {new} loads {got}: nothing cleared, the new favorite is still there")
+    loaded = near(next(iter(got.values()))[1], want)
+    u.events(["press:action"], settle=1)
+    uc.save_png(u.frame(), os.path.join(d, "favorite_clear.png"))
+    u.events(["press:knob1"], settle=1)                                          # Clear Favorite (knob 2 is Clear All)
+    u.events(["press:home"])
+    after = names()
+    print(f"  {'ok  ' if loaded else 'BAD '} loaded from favorite {new}: {got}")
+    print(f"  {'ok  ' if after == before else 'BAD '} cleared: {len(before)} favorites before, {len(now)} with ours, {len(after)} now")
+    return ([] if loaded else ["favorite's values"]) + ([] if after == before else ["favorites changed"])
+
+
 def main(argv=None):
     what, d, *rest = argv or sys.argv[1:]
     os.makedirs(d, exist_ok=True)
@@ -165,8 +241,8 @@ def main(argv=None):
             if (c.get("raw") or {}).get("117") and not ours:
                 raise uc.Fail("the preset that is on has unsaved edits: nothing was changed")
             try:
-                if what == "defaults":
-                    bad = defaults(u, d)
+                if what in WHOLE:
+                    bad = WHOLE[what](u, d)
                 for model, twin in PAIRS.get(what, PAIRS["edits"][:2]):
                     if what == "edits":
                         bad += [f"{model} {b}" for b in edits(u, model, twin)]
@@ -204,6 +280,9 @@ def main(argv=None):
             u.close()
     print("FAIL " + "; ".join(bad) if bad else "PASS")
     return 1 if bad else 0
+
+
+WHOLE = {"defaults": defaults, "add": add, "favorite": favorite}
 
 
 if __name__ == "__main__":
