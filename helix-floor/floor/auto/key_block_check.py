@@ -29,6 +29,9 @@ DFK2 links the right's too, and both sides pass (2026-12-25). Attack -30 takes l
 --swell: adr and vin only: noise bursts as the sound, Key Self against stock: the same swell (time from 10 to 90 %) at Attack 0.5 and 2 s;
 then bursts on USB 3 alone as the key, Aux's steady noise as the sound: nothing comes through without a key, both sides swell up with
 each burst, and with Mix at 100 % the repeats go on after it has stopped.
+--onset: adr, vin (and swl, for comparison): a steady tone that starts with the USB stream or a second after it, as the key and, with
+the path's input on USB 3/4, as the sound itself, ours and stock's. SDK1's delays stayed silent on the first (2026-12-26). So do stock's:
+one USB side at -20 dBFS doesn't open them, whenever it starts, at -10 dBFS it does. So adr and vin are checked with tones at -10.
 --moves: the block added, bypassed twice, removed and added again while a steady tone (Guitar) or nothing plays: the loudest
 millisecond above 4 kHz, ours and stock's. A click ours makes and stock doesn't (6 dB over it, above -70 dBFS) fails.
 The scratch preset's edit buffer only; nothing is saved. Exit: 0 all pass, 1 not, 2 stopped."""
@@ -252,11 +255,12 @@ def swell(put, fl, tag, at, models):
     try:
         for pid, twin, stereo in models:
             name = f"{pid} {tag}{' stereo' if stereo else ''}"
+            stocks = {}
             for attack in (0.5, 2.0):
                 put(pid, params=swell_knobs(pid, attack=attack), key="Self", at=at, source="Guitar")
                 a = take(["Guitar"])
                 put(twin, params=swell_knobs(twin, attack=attack), source="Guitar")
-                b = take(["Guitar"])
+                b = stocks[attack] = take(["Guitar"])
                 ok = all(abs(a[o][2] - b[o][2]) <= 0.1 + 0.1 * b[o][2] and abs(a[o][0] - b[o][0]) <= 1.5 and b[o][2] >= 0.1 for o in XLR)
                 say(f"{name}, Attack {attack} s, Key Self against stock's {twin}", ok, (("ours", a), ("stock", b)), "the same")
             up = {}
@@ -265,8 +269,8 @@ def swell(put, fl, tag, at, models):
                 up[attack, mix] = take([LEFT])
             x, y, z = up[0.5, 0.0], up[2.0, 0.0], up[0.5, 1.0]
             say(f"{name}, bursts on {LEFT}, Mix 0 %", all(v[o][1] >= 15 for v in (x, y) for o in XLR) and
-                all(y[o][2] >= 2 * x[o][2] > 0.1 for o in XLR) and abs(x[XLR[0]][0] - x[XLR[1]][0]) <= 2,
-                (("Attack 0.5", x), ("Attack 2", y)), "silent between, slower with Attack 2, both sides alike")
+                all(abs(v[o][2] - w[o][2]) <= 0.1 + 0.1 * w[o][2] for v, w in ((x, stocks[0.5]), (y, stocks[2.0])) for o in XLR) and abs(x[XLR[0]][0] - x[XLR[1]][0]) <= 2,
+                (("Attack 0.5", x), ("Attack 2", y)), "silent between, stock's rise at each Attack, both sides alike")
             say(f"{name}, bursts on {LEFT}, Mix 100 %", all(z[o][3] >= x[o][3] + 0.4 for o in XLR), (("Mix 0", x), ("Mix 100", z)),
                 "up longer: the repeats go on")
             put(pid, params=swell_knobs(pid), key=PAIR, at=at)
@@ -275,6 +279,56 @@ def swell(put, fl, tag, at, models):
     finally:
         ac.REC_N, ac.tones = ac.RATE, made
     return results.count(False), len(results)
+
+
+def onset(put, fl, tag, at, models):
+    """Does a steady tone open the swell, by when it starts and its pitch -> (cases where ours and stock differ, comparisons)."""
+    made, bad, n = ac.tones, 0, 0
+
+    def take(source, lead, hz=None, level=None):
+        def late(play, seconds=8.0, cards=None):
+            out = made([], 8.0, cards)
+            card, ch, own = ac.SOURCES[source]
+            if card in out:
+                t = np.arange(len(out[card])) / ac.RATE - lead
+                on = np.clip(np.minimum(t, 8.0 - lead - t) / 0.02, 0, 1)
+                out[card][:, ch] = 10 ** ((-20 if level is None else level) / 20) * np.sin(2 * np.pi * (hz or own) * t) * on
+            return out
+        ac.tones = late
+        try:
+            rec = ac.play_and_record([source], fl.keep)
+        finally:
+            ac.tones = made
+        return [bs.bands(rec[o][-ac.RATE:])[-1] for o in XLR]
+    ac.REC_N = 4 * ac.RATE
+    try:
+        for pid, twin, stereo in models:
+            knobs, cases = swell_knobs(pid) if tag in ("adr", "vin") else None, []
+            for side in (LEFT, RIGHT):
+                cases += [(side, lead, None, None) for lead in (0.0, 1.0)]
+            cases += [(LEFT, 0.0, 311, None), (LEFT, 0.0, None, -10)]
+            got = {}
+            for what in ("the key", "Key Self", "stock"):
+                if what == "the key":
+                    ours = put(pid, params=knobs, key=PAIR, at=at)
+                elif what == "Key Self":
+                    ours = put(pid, params=knobs, key="Self", at=at, source="USB 3/4")
+                else:
+                    put(twin, params=ours[:KEY_AT.get(pid, at)], source="USB 3/4")
+                for case in cases:
+                    got[what, case] = take(*case)
+            for case in cases:
+                side, lead, hz, level = case
+                a, b, c = (got[w, case] for w in ("the key", "Key Self", "stock"))
+                same = all((x > -80) == (y > -80) for x, y in zip(b, c))
+                n, bad = n + 1, bad + (not same)
+                print(f"{'PASS' if same else 'FAIL'}  {pid} {tag}{' stereo' if stereo else ''}, {side} {hz or ac.SOURCES[side][2]} Hz at "
+                      f"{-20 if level is None else level} dBFS, {lead:.0f} s after the stream's start: " + "; ".join(
+                          f"{w} {x[0]:.0f} / {x[1]:.0f}" for w, x in (("as the key", a), ("as the sound, Key Self", b), ("stock", c)))
+                      + " dBFS", flush=True)
+    finally:
+        ac.REC_N = ac.RATE
+    return bad, n
 
 
 def tempo(put, fl, rig, u, models, tag="ddl"):
@@ -538,6 +592,7 @@ def main(argv=None):
     ap.add_argument("--shaper", action="store_true", help="tsh only: hits on the sound and on the key, Attack and Sustain at both ends")
     ap.add_argument("--flanger", action="store_true", help="dfk only: the delay the key moves, by Ctl Select, against stock, and the tempo")
     ap.add_argument("--swell", action="store_true", help="adr, vin only: the swell's speed against stock, its key, and the repeats after it")
+    ap.add_argument("--onset", action="store_true", help="adr, vin, swl: a steady tone that starts with the USB stream or later, ours and stock's")
     ap.add_argument("--tempo", action="store_true", help="ddl, adr or vin: Time with a note value follows the tempo, ours and stock's")
     ap.add_argument("--moves", action="store_true", help="clicks when the block is added, bypassed and removed, against stock")
     a = ap.parse_args(argv)
@@ -549,6 +604,8 @@ def main(argv=None):
         ap.error("--flanger: dfk, alone, and dfk only so")
     if (a.tempo or a.swell) and not set(a.blocks) <= {"adr", "vin"} | ({"ddl"} if a.tempo else set()):
         ap.error("--tempo: ddl, adr, vin only; --swell: adr, vin only")
+    if a.onset and not set(a.blocks) <= {"adr", "vin", "swl"}:
+        ap.error("--onset: adr, vin, swl only")
     if a.cutknobs and a.blocks != ["hgk"]:
         ap.error("--cutknobs: hgk only")
     if PAIR not in ac.KEYS:
@@ -631,8 +688,11 @@ def main(argv=None):
         try:
             rig.start()
             fl.setting(159, 2)                                 # USB 1/2 direct to 1/4", not XLR
+            usual = ac.LEVEL
             for tag in a.blocks:
                 kind, at, models = BLOCKS[tag]
+                # the swell delays, stock's too, stay shut for a steady tone at -20 dBFS on one USB side (--onset, SDK1 2026-12-26)
+                ac.LEVEL = 10 ** (-10 / 20) if tag in ("adr", "vin") else usual
                 if a.cuts:
                     ac.REC_N = 3 * ac.RATE
                     pid, twin, _ = models[0]
@@ -670,6 +730,10 @@ def main(argv=None):
                     continue
                 if a.tempo:
                     f, k = tempo(put, fl, rig, u, models, tag)
+                    failed, n = failed + f, n + k
+                    continue
+                if a.onset:
+                    f, k = onset(put, fl, tag, at, models)
                     failed, n = failed + f, n + k
                     continue
                 if a.swell:
