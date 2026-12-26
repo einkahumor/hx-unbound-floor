@@ -27,6 +27,7 @@ import re
 import runpy
 import struct
 import sys
+import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOP = os.path.realpath(os.path.join(HERE, "..", ".."))
@@ -47,6 +48,7 @@ def is_addr(v):
 
 DSP_FILES = ("stage_slots.py", "stage_slots2.py", "stage_model.py", "stage_kernel.py", "nam_floor.py", "nam_floor2.py",
              "nam_floor3.py", "nam_floor4.py", "nam_floor5.py")
+KEY_FILES = ("input_tap.py", "key_tap.py", "key_listen.py", "key_listen_out.py", "stage_sidechain.py")     # the key blocks' DSP side
 # Numbers of the DSP side that no instruction loads: a fixed distance from one that does (or from the static data's end).
 DSP_FROM = {0x9B6B1: (0x9BA5F, "heap a's end - 0x3ae (a normal slot's DM)"), 0xE6624: (0xE674A, "heap b's end - 0x126"),
             0x2B0201: (0x2AF982, "slot 1's top word: the 128 flags + 0x87f"), 0xE729A: ("data end", "the end of Block 3's data")}
@@ -157,7 +159,7 @@ class Table:
         self.at.update({int(k, 16): int(v[0], 16) for k, v in d["by_hand"].items()})
         self.at.update({int(k, 16): NOWHERE + i for i, k in enumerate(d["unknown"])})
         self.text = dict(d["stock_bytes"])
-        self.numbers = d.get("numbers", {})
+        self.numbers, self.kept = d.get("numbers", {}), {int(x, 16) for x in d["same"]}
         self.code, self.md5s = d.get("code", {}), {}
 
     def module(self, name, code, strict=True):
@@ -169,7 +171,11 @@ class Table:
     def number(self, v):
         """An address (or a segment's length) anywhere: the model's."""
         new = self.numbers.get(f"{v:#x}")
-        return int(new[0], 0) if new else self.at.get(v, v) if is_addr(v) else v
+        if new or not is_addr(v):
+            return int(new[0], 0) if new else v
+        if v not in self.at and v not in self.kept:
+            raise SystemExit(f"{v:#x}: an address that models/{self.name}.json does not have (make the table again)")
+        return self.at.get(v, v)
 
     def symbols(self, text):
         """A module's JSON: its addresses, and the MD5s of the modules as they are read here."""
@@ -247,11 +253,11 @@ def install(table):
 
 
 def sources():
-    """{file: tree} of every source the builder may load."""
+    """{file: tree} of every source the builder may load, with the checks it runs on the build (test_*.py)."""
     out = {}
     for folder in (FLOOR, os.path.join(TOP, "tools"), os.path.join(TOP, "tools", "sharc")):
         for f in sorted(os.listdir(folder)):
-            if f.endswith(".py") and not f.startswith("test_") and not f.endswith(("_emu.py", "_live.py")) and f != "hxf_ram.py":
+            if f.endswith(".py") and not f.endswith(("_emu.py", "_live.py")) and f != "hxf_ram.py":
                 out[os.path.join(folder, f)] = ast.parse(open(os.path.join(folder, f), encoding="utf-8").read())
     return out
 
@@ -291,18 +297,79 @@ def dsp_numbers(floor, model):
                 continue
             if w != v:
                 out[f"{f}:{v:#x}"] = [f"{w:#x}", why]
+    for f in KEY_FILES:
+        c = {n.value: n.lineno for n in ast.walk(ast.parse(open(os.path.join(FLOOR, f), encoding="utf-8").read()))
+             if isinstance(n, ast.Constant) and type(n.value) is int}
+        for v, line in c.items():
+            got = dsp_place(d, v)
+            if got is None:
+                open_[f"{f}:{v:#x}"] = line
+            elif got[0] != v:
+                out[f"{f}:{v:#x}"] = [f"{got[0]:#x}", got[1]]
+        ends = sorted({v for v in c if 0x8C000 <= v < 0xA0000})              # CRC-32 of the stock instructions lo..hi - 1
+        for lo in ends:
+            for hi in [x for x in ends if lo < x <= lo + 0x100] + [lo + 24]:
+                crc = zlib.crc32(code48(d.F[0], lo, hi) or b"")
+                if crc in c and code48(d.F[0], lo, hi):
+                    to = dsp_place(d, lo)[0]
+                    out[f"{f}:{crc:#x}"] = [f"{zlib.crc32(code48(d.M[0], to, to + hi - lo)):#x}", f"the instructions {to:#x}..{to + hi - lo:#x}"]
     return out, open_
 
 
+def code48(program, lo, hi):
+    """The 48-bit instructions at the PM addresses lo..hi - 1, 6 bytes each, or None."""
+    import relink
+    p = [program.get(relink.dsp_opt_port.pm_parcel(a) + k) for a in range(lo, hi) for k in range(3)]
+    return None if None in p else struct.pack(f"<{len(p)}H", *p)
+
+
+def dsp_place(d, v):
+    """-> (the model's, how) for a DSP address the key files name; (v, ..) for a number that is none; None if it is not known."""
+    if 0x200000 <= v < 0x200A00:
+        k = v & 7
+        to = d.registry(d.F[1].get(v - k))[1] if v - k in d.F[1] else None
+        return (v, "the first row") if v == 0x200000 else to and (to + k, "the same primitive's row")
+    if 0x8C000 <= v < 0xA0000 or 0x601000 <= v < 0x680000:
+        words = {d.M[1].get(d.registry(d.F[1][a])[1] + k) for a in range(0x200000, 0x200A00, 8) for k in range(1, 7)
+                 if d.F[1].get(a + k) == v and d.registry(d.F[1][a])[1]}
+        if len(words) == 1:
+            return words.pop(), "a word of a primitive's row"
+        import relink
+        to = d(relink.dsp_opt_port.pm_parcel(v)) if v < 0xA0000 else d(v)
+        return None if words or to is None else (to if v > 0xA0000 else v + (to - relink.dsp_opt_port.pm_parcel(v)) // 3, "where the code around it went")
+    if 0xB0000 <= v < 0xF0000:
+        to = d.word(v)
+        return to and (to.at, f"named at {to.n} places")
+    return v, "no address"
+
+
 def pairs(tree):
-    """[(address, the hex text's node)] of `address: bytes.fromhex("..")` and `(address, "..", ..)`: short texts too."""
-    out = []
+    """[(address, the hex text's node)] of `address: bytes.fromhex("..")` and `(address, "..", ..)`: short texts too. The address
+    may be a sum with names that the file gives a number."""
+    out, names = [], {}
+
+    def value(n):
+        if isinstance(n, ast.Constant):
+            return n.value if type(n.value) is int else None
+        if isinstance(n, ast.Name):
+            return names.get(n.id)
+        if isinstance(n, ast.BinOp) and isinstance(n.op, (ast.Add, ast.Sub)):
+            a, b = value(n.left), value(n.right)
+            return None if a is None or b is None else a + b if isinstance(n.op, ast.Add) else a - b
+        return None
+    for n in getattr(tree, "body", ()):
+        for t in n.targets if isinstance(n, ast.Assign) else ():
+            both = zip(t.elts, n.value.elts) if isinstance(t, ast.Tuple) and isinstance(n.value, ast.Tuple) else [(t, n.value)]
+            for x, y in both:
+                if isinstance(x, ast.Name) and value(y) is not None:
+                    names[x.id] = value(y)
     for n in ast.walk(tree):
         two = zip(n.keys, n.values) if isinstance(n, ast.Dict) else [n.elts[:2]] if isinstance(n, ast.Tuple) and len(n.elts) > 1 else ()
         for k, v in two:
             texts = [c for c in ast.walk(v) if isinstance(c, ast.Constant) and type(c.value) is str] if v else []
-            if isinstance(k, ast.Constant) and is_addr(k.value) and len(texts) == 1 and re.fullmatch("(?:[0-9a-fA-F]{2})+", texts[0].value):
-                out.append((k.value, texts[0]))
+            at = value(k) if k else None
+            if is_addr(at) and len(texts) == 1 and re.fullmatch("(?:[0-9a-fA-F]{2})+", texts[0].value):
+                out.append((at, texts[0]))
     return out
 
 
@@ -453,7 +520,7 @@ def make_table(floor, model):
     copy_end, cave = relink.sm.E2_COPY[1], relink.sm.CAVE
     a, b = (p.rd(AUDIO[0], 0x66C4) for p in (m.F, m.M))
     assert [i for i in range(len(a)) if a[i] != b[i]] == [0x521E], "the audio core's program is another one"
-    found, unknown, text, code, several = {}, {}, {}, {}, []
+    found, unknown, text, code, several, same = {}, {}, {}, {}, [], set()
 
     reads = collections.defaultdict(list)                                    # {a literal's place: the ldr that read it}
     for at, b in m.F.segs[:3]:
@@ -545,10 +612,14 @@ def make_table(floor, model):
                 if not any(b in seg for _, seg in m.F.segs):
                     module("text " + hashlib.sha256(b).hexdigest()[:16], b, set())
             k = f"{v:#x}" if is_addr(v) else None
-            if not k or k in keep or v & 0xFFFFFF == 0 and v < 0x29000000:
+            if not k:
+                continue
+            if k in keep or v & 0xFFFFFF == 0 and v < 0x29000000:
+                same.add(v)
                 continue
             if here(v):
-                continue                                                     # (homes of ours, the same on every model)
+                same.add(v)                                                  # (homes of ours, the same on every model)
+                continue
             r = there(v)
             if k in hand:
                 continue
@@ -559,7 +630,9 @@ def make_table(floor, model):
     for f in sorted(os.listdir(M4)):
         for x in re.findall(r'"(0x[0-9a-fA-F]{8})"', open(os.path.join(M4, f), encoding="utf-8").read()) if f.endswith(".json") else ():
             v = int(x, 16)
-            if is_addr(v) and not here(v) and f"{v:#x}" not in found:
+            if is_addr(v) and here(v):
+                same.add(v)
+            elif is_addr(v) and f"{v:#x}" not in found:
                 w = there(v)
                 if f"{v:#x}" not in hand and w is not None:
                     found[f"{v:#x}"] = f"{w:#x}"
@@ -579,7 +652,7 @@ def make_table(floor, model):
                     named |= {int(v, 16) for v in re.findall(r"0x[0-9a-fA-F]{8}\b", open(os.path.join(M4, stem + x), encoding="utf-8").read())}
             module(f, open(os.path.join(M4, f), "rb").read(), named)
     out = {"model": name, "stock_md5": m.M.md5, "found": dict(sorted(found.items())), "by_hand": hand, "ours": keep,
-           "numbers": numbers, "numbers_open": open_numbers, "unknown": dict(sorted(unknown.items())),
+           "numbers": numbers, "numbers_open": open_numbers, "unknown": dict(sorted(unknown.items())), "same": [f"{v:#x}" for v in sorted(same)],
            "checksums_open": open_md5s, "bytes_open": several, "stock_bytes": dict(sorted(text.items())), "code": code}
     with open(path, "w", encoding="utf-8", newline="\n") as g:
         g.write(json.dumps(out, indent=1) + "\n")

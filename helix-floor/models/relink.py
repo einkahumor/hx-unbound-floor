@@ -340,6 +340,7 @@ class Dsp:
         self.program = self._stretches(self.F[0], self.M[0], 9)
         self.data = self._stretches(self.F[1], self.M[1], 4)
         self.loads = collections.defaultdict(collections.Counter)       # {number: {the model's: places}} of `R = number` loads
+        self.words = collections.defaultdict(collections.Counter)       # the same for every address of a data word in the code
         f, g = self.F[0], self.M[0]
         for a in f:
             b = self(a)
@@ -347,6 +348,10 @@ class Dsp:
                 v, w = ((p.get(x + 1, 0) << 16 | p.get(x + 2, 0)) for p, x in ((f, a), (g, b)))
                 if v >= 0x8C000:
                     self.loads[v][w] += 1
+            if b is not None:
+                for hi, lo in ((a, a + 1), (a + 1, a)):                  # (short code has the high half first, 48-bit code last)
+                    if 0xB <= f.get(hi, 0) <= 0xE and lo in f:
+                        self.words[f[hi] << 16 | f[lo]][g.get(b + hi - a, 0) << 16 | g.get(b + lo - a, 0)] += 1
 
     @staticmethod
     def _read(path):
@@ -397,6 +402,14 @@ class Dsp:
             return None
         (w, k), = c.most_common(1)
         return Found(w, "loads", k) if k * 4 >= 3 * sum(c.values()) else None
+
+    def word(self, v):
+        """The model's address of a data word (0xB0000..0xEFFFF) that the Floor's DSP code names -> Found or None."""
+        c = self.words.get(v)
+        if not c:
+            return None
+        (w, k), = c.most_common(1)
+        return Found(w, "words", k) if k * 4 >= 3 * sum(c.values()) else None
 
     def ends(self):
         """Where Block 3's static data ends: (the Floor's, the model's)."""
