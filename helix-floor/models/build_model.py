@@ -73,7 +73,7 @@ HAND = {0x2815C1AC: ("literal", 0x1000E2C8, 0), 0x28166654: ("literal", 0x1000E2
 HAND_OF = {"lt": {0x280C3E4C: ("from", 0x280C3E2C, 22), 0x280CB676: ("from", 0x280CB3B8, 0x2BE),
                   0x280A1F95: ("behind", 0x280A1E59, 0x200), 0x280A1FFF: ("behind", 0x280A1E59, 0x200),
                   0x280937B4: ("at", 0x28093FCC, "the literal with the knob panel's node where the screens register")},
-           "rack": {0x280937B4: ("pool", 0x2809365C)}}
+           "rack": {0x280937B4: ("pool", 0x2809365C), 0x10090000: ("at", 0x10090000, "free there too (test_unbound_info.py's bytes)")}}
 
 
 NAMES = {"lt": {f"HD2_AppDSP{k}": f"HelixLT_AppDSP{k}" for k in (0, 1)}}     # the DSP programs' models, by another name
@@ -312,6 +312,7 @@ def install(table):
     def undo():
         """The page builds the next file in the same Python."""
         loader.get_code, runpy.run_path, builtins.open = was
+        os.environ.pop("HELIX_MODEL", None)
         for n, m in list(sys.modules.items()):
             if ours(str(getattr(m, "__file__", "") or "")):
                 del sys.modules[n]
@@ -749,7 +750,7 @@ def make_table(floor, model):
     def there(v):
         if ends[0] <= v < LOOK[0]:
             return v + ends[1] - ends[0]
-        if LOOK[0] <= v < LOOK[1]:
+        if LOOK[0] <= v < LOOK[1] and v not in hand_of(m):
             return v if ends[1] <= ends[0] else None
         for k in (v, v ^ 1):
             if f"{k:#x}" not in hand and (k in hand_of(m) or m.veneer(k)):
