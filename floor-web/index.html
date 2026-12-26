@@ -77,7 +77,7 @@ input[type=text] { font: inherit; padding: 4px 6px; background: var(--bg); color
   <h1>HX Unbound for all Helix models</h1>
   <p class="lede">Build custom firmware for your Helix from your own Line 6 file. Everything runs in this browser. Nothing is uploaded.</p>
   <div class="warn"><b>Unofficial and experimental.</b> Not made or supported by Line 6. Tested on one Helix Floor; <b>this page's builds for the other models have not run on a unit</b>. Installing modified firmware is at your own risk and may void your warranty. Read <a href="#recovery">Recovery</a> first.</div>
-  <nav class="noprint"><a href="#s1">Build firmware</a><a href="#s2" data-models="Helix_Floor">Convert captures</a><a href="#recovery">Recovery</a></nav>
+  <nav class="noprint"><a href="#s1">Build firmware</a><a href="#s2" data-models="Helix_Floor Helix_LT Helix_Rack" data-unbound>Convert captures</a><a href="#recovery">Recovery</a></nav>
 
   <section id="s1">
     <h2>Build firmware</h2>
@@ -174,10 +174,10 @@ input[type=text] { font: inherit; padding: 4px 6px; background: var(--bg); color
     <p class="sub">For NAM A2 Lite on HX Stomp and HX Stomp XL, use the converter on <a href="../web/">their own page</a>.</p>
   </section>
 
-  <section id="s2" data-models="Helix_Floor">
+  <section id="s2" data-models="Helix_Floor Helix_LT Helix_Rack" data-unbound>
     <h2>Convert captures</h2>
-    <p class="sub"><b>Only for a build without the NAM store.</b> For a build with it (or with NAM Full), don't convert: put the <b>.nam</b> files in the Floor's NAM store with HX Edit Unbound (Put on Floor).</p>
-    <p class="sub">Pick <b>.nam</b> A2 Lite captures. Each becomes a <b>.wav</b> to import in HX Edit as a User IR (it carries the capture, not a sound). The files are numbered in slot order. On the Floor, add <b>Amp, NAM, NAM A2 Lite</b> and turn <span class="knob">Model</span> to the slot number.</p>
+    <p class="sub" data-models="Helix_Floor"><b>Only for a build without the NAM store.</b> For a build with it (or with NAM Full), don't convert: put the <b>.nam</b> files in the Floor's NAM store with HX Edit Unbound (Put on Floor).</p>
+    <p class="sub">Pick <b>.nam</b> A2 Lite captures. Each becomes a <b>.wav</b> to import in HX Edit as a User IR (it carries the capture, not a sound). The files are numbered in slot order. On the unit, add <b>Amp, NAM, NAM A2 Lite</b> and turn <span class="knob">Model</span> to the slot number.</p>
     <div class="row noprint">
       <input type="file" id="nams" accept=".nam" multiple aria-label="NAM captures">
       <label>First free slot <input type="number" id="firstSlot" min="1" max="128" value="1"></label>

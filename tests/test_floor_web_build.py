@@ -746,6 +746,8 @@ def test_worker_refuses_what_needs_the_store_once():
     assert note == b.NEEDS_STORE.replace("The new screens", "The new screens (Look A)"), note
     assert "function ready() { var n = needsStore(); document.getElementById(\"storeNeeded\").hidden = !n; " \
         "buildBtn.disabled = busy || n && unbound() || !model || nothing() || !tagOk() || !agree.checked;" in page
+    # an LT or Rack with HX Unbound plays captures from User IR slots too: it gets the converter
+    assert '<section id="s2" data-models="Helix_Floor Helix_LT Helix_Rack" data-unbound>' in page
     # a box ticked for another model's file and hidden for this one counts neither here nor in the build
     assert "function on(o) { return opt(o).checked && !opt(o).closest(\"[hidden]\"); }" in page
     assert '!on("store") && ["look", "pedal", "filter"].every(on) && ["names", "live"].some(on);' in page
