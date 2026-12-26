@@ -1,6 +1,17 @@
 # ALL5: the first build on upstream's base a3dd4c2, every option but NAM Full
 
-Status: **built 2026-12-26, not flashed**
+Status: **PASSED on the unit 2026-12-26** (scripted; flashed 14:18 to 14:37 UTC from the Pi; no look by hand yet). On the unit now.
+
+| Check | Result |
+|---|---|
+| Start, Look A chosen at the question, tag | OK |
+| Suites R and E (`--look`, every feature expected) | all PASS |
+| Audio, S/PDIF and USB ways | 52/52; the 4 Digital In values (8 to 11) are left out on purpose; nothing dropped, no xruns |
+| Key blocks | 78/88 at first. LA Studio mono with one key side (2): known, half the key's level. 3-Band Comp mono (3): judged without `--split`; with it 17/18, one borderline band as on earlier builds. Mutant Filter (4): the noise moves it; five longer takes PASS. Adriatic (1): one tone in 20 does not open it, stock's neither (`--opens 20`) |
+| Key cuts, flanger key | 6/6, 20/20 |
+| Transient Shaper key | 10/16, the same six as on DFK2 and SDK1 |
+| Wahs, delays, Horizon Drive | 13/13, 7/7, OK |
+| Model menus (3-0, 5-2, 6-0, 6-1, 9-3) | pictures right |
 
 ## Build
 
