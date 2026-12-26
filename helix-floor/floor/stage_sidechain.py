@@ -52,6 +52,7 @@ import input_tap as it  # noqa: E402
 import key_tap as kt  # noqa: E402
 import key_listen as kl  # noqa: E402
 import key_listen_out as klo  # noqa: E402
+import more_ids  # noqa: E402
 from stage_kernel import E2_MAX  # noqa: E402
 from stage_slots import sums  # noqa: E402
 
@@ -745,6 +746,8 @@ MODELS = [MONO] + [STEREO] * KEY_STEREO + [NOISE] * KEY_NOISE + [NOISE_ST] * (KE
     [DUCKED] * KEY_DELAY + [DUCKED_ST] * (KEY_DELAY and KEY_STEREO) + \
     [FLANGER] * KEY_FLANGER + [FLANGER_ST] * (KEY_FLANGER and KEY_STEREO) + \
     [m for m in (ADRIATIC, ADRIATIC_ST, VINTAGE, VINTAGE_ST) if KEY_SWELL_DELAY and (KEY_STEREO or not m.folder)]     # the folders' order
+for _m in MODELS:                              # NAM_KEY_NEW_IDS=1: numbers above stock's instead of a Legacy effect's (more_ids.py)
+    _m.pid = more_ids.pid(_m.name, _m.pid)
 LAYS = [LAY] + [Layout(KEY_FILTERS, KEY_LISTEN, KEY_LISTEN_OUT, m, KEY_PAIRS, KEY_CUT_OFF) for m in MODELS[1:]]
 COST = LAY.cost
 SLOT_MOVE = LAY.slot_move
