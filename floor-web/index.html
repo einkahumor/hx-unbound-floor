@@ -89,7 +89,8 @@ input[type=text] { font: inherit; padding: 4px 6px; background: var(--bg); color
       <tbody>
         <tr><td>Helix Floor</td><td>every option below</td></tr>
         <tr><td>HX Stomp, HX Stomp XL</td><td>NAM A2 Lite, the USB fixes, build tag</td></tr>
-        <tr><td>Helix LT, Helix Rack, HX Effects</td><td>the USB fixes, build tag</td></tr>
+        <tr><td>Helix LT, Helix Rack</td><td>most of the Floor's options (never run on a unit yet), the USB fixes, build tag</td></tr>
+        <tr><td>HX Effects</td><td>the USB fixes, build tag</td></tr>
       </tbody>
     </table></div>
     <div data-models="Helix_Floor">
@@ -117,22 +118,25 @@ input[type=text] { font: inherit; padding: 4px 6px; background: var(--bg); color
       </ol>
       <p>Nothing is deleted: the User IR slots keep their copies. Keep them until you are sure you will stay on a build with the NAM store.</p></div>
     </div>
-    <div class="opts noprint" data-models="Helix_Floor">
+    <div class="opts noprint" data-models="Helix_LT Helix_Rack">
+      <label><input type="checkbox" data-opt="unbound"><div><b>HX Unbound (experimental)</b><span>Two NAM A2 Lite blocks per path that play captures from User IR slots, faster DSP code for stock amps and drives, browsing settings (Global Settings &gt; Unbound), and the options that then show here. <b>Nobody has run such a build on a unit of this model yet:</b> it may not start, and then you need the recovery below. Not there yet: NAM Full, the NAM store, the metronome<span data-models="Helix_Rack"> and the new screens</span>.</span></div></label>
+    </div>
+    <div class="opts noprint" data-models="Helix_Floor Helix_LT Helix_Rack" data-unbound>
       <label><input type="checkbox" data-opt="splash" checked><div><b>Boot screen</b><span>HX Floor Unbound picture while it starts.</span></div></label>
       <label><input type="checkbox" data-opt="pedal" checked><div><b>NAM Pedal and Lite blocks</b><span>Three lighter NAM blocks: NAM Pedal for pedal captures, and NAM Lite 16 / Lite 14 (37% and 34% of a DSP instead of 43%) for the Light and Lighter versions HX Edit Unbound makes of a capture. With the NAM store they play captures from it too.</span></div></label>
       <label><input type="checkbox" data-opt="meter" checked><div><b>DSP meter</b><span>The DSP load of both paths on screen.</span></div></label>
       <label><input type="checkbox" data-opt="focus" checked><div><b>Focus View</b><span>A large view of one block, and pictures of the gear. The pictures are loaded separately from a PC: <a href="https://github.com/Suddl3/hx-unbound-floor/blob/main/helix-floor/docs/PICTURES.md">how</a>.</span></div></label>
       <label><input type="checkbox" data-opt="names" checked><div><b>Real-gear names</b><span>Amps, cabs and effects can also show the names of the real gear. You choose on the Floor (Model Names, above).</span></div></label>
-      <label><input type="checkbox" data-opt="look"><div><b>New screens (Look A)</b><span>The Floor's own screens in HX Edit Unbound's style: block tiles and knob dials, input and output level meters, the model list as pictures, and a keyboard for names. Needs the DSP meter and Focus View. You can go back to Line 6's screens on the Floor (Interface, above).</span></div></label>
-      <label><input type="checkbox" data-opt="store"><div><b>NAM store</b><span>NAM blocks play captures from the Floor's NAM store instead of User IR slots (the note above). NAM Full includes it: switching NAM Full on switches it on.</span></div></label>
-      <div class="status warnText noprint" id="storeNeeded" role="status" hidden>The new screens (Look A), NAM Pedal and Lite blocks and the IR/NAM filter, with real-gear names or live look, do not fit in the firmware's free room together without the NAM store: with the store their modules move into the larger space the store build makes, so switch the NAM store on (or one of them off).</div>
-      <label><input type="checkbox" data-opt="full"><div><b>NAM Full (beta)</b><span>Plays full-size A2 captures from the NAM store, and includes the NAM Pedal, NAM Lite 16 and NAM Lite 14 blocks (switching it on switches that option off). Put it on path 1, with path 2 empty and Preset Spillover off: the Floor greys it out otherwise, and path 2's DSP runs it. One NAM A2 Lite, NAM Lite 16 or NAM Lite 14 block can sit beside it on path 1. A NAM Pedal block can't be added there, and no NAM block can be added to path 2 while it is there. If a preset loads a NAM Pedal beside it, delete the NAM Pedal: it is silent with a pedal capture and can overload the DSP with an amp capture. With the new screens you also get your captures by name in the model list, a Version knob on the Lite blocks and NAM blocks in violet. Building it needs about 4 GB of free memory: on an 8 GB PC, close other tabs and programs first.</span></div></label>
+      <label data-models="Helix_Floor Helix_LT"><input type="checkbox" data-opt="look"><div><b>New screens (Look A)</b><span>The Floor's own screens in HX Edit Unbound's style: block tiles and knob dials, input and output level meters, the model list as pictures, and a keyboard for names. Needs the DSP meter and Focus View. You can go back to Line 6's screens on the Floor (Interface, above).</span></div></label>
+      <label data-models="Helix_Floor"><input type="checkbox" data-opt="store"><div><b>NAM store</b><span>NAM blocks play captures from the Floor's NAM store instead of User IR slots (the note above). NAM Full includes it: switching NAM Full on switches it on.</span></div></label>
+      <div class="status warnText noprint" id="storeNeeded" role="status" hidden>The new screens (Look A), NAM Pedal and Lite blocks and the IR/NAM filter, with real-gear names or live look, do not fit in the firmware's free room together without the NAM store<span data-models="Helix_Floor">: with the store their modules move into the larger space the store build makes, so switch the NAM store on (or one of them off)</span><span data-models="Helix_LT Helix_Rack">, which this model does not have yet: switch one of them off</span>.</div>
+      <label data-models="Helix_Floor"><input type="checkbox" data-opt="full"><div><b>NAM Full (beta)</b><span>Plays full-size A2 captures from the NAM store, and includes the NAM Pedal, NAM Lite 16 and NAM Lite 14 blocks (switching it on switches that option off). Put it on path 1, with path 2 empty and Preset Spillover off: the Floor greys it out otherwise, and path 2's DSP runs it. One NAM A2 Lite, NAM Lite 16 or NAM Lite 14 block can sit beside it on path 1. A NAM Pedal block can't be added there, and no NAM block can be added to path 2 while it is there. If a preset loads a NAM Pedal beside it, delete the NAM Pedal: it is silent with a pedal capture and can overload the DSP with an amp capture. With the new screens you also get your captures by name in the model list, a Version knob on the Lite blocks and NAM blocks in violet. Building it needs about 4 GB of free memory: on an 8 GB PC, close other tabs and programs first.</span></div></label>
       <label><input type="checkbox" data-opt="filter"><div><b>IR/NAM filter</b><span>Knob 1 of an IR block steps only through User IR slots that hold IRs, and knob 1 of a NAM block only through those that hold a capture that block plays (with the NAM store, the NAM store numbers that hold one): each NAM block, Lite, Pedal or Full, steps only through those of its kind. Empty slots are skipped, and a new block starts on a filled slot of its kind. HX Edit, presets and snapshots can still choose any slot. Global Settings &gt; Unbound &gt; IR/NAM Filter switches it Off and On on the Floor; with the NAM store the page is called IR Filter and is for the IR blocks only, as the NAM blocks always skip the numbers they cannot play.</span></div></label>
-      <label><input type="checkbox" data-opt="live"><div><b>Live look (preview)</b><span>HX Edit Unbound changes Focus View's background and picture as you edit, while HX Edit stays connected, and each block can have a look of its own. Adds a second editor port that only HX Edit Unbound's tools use. Needs the DSP meter and Focus View.</span></div></label>
-      <label><input type="checkbox" data-opt="key"><div><b>Hard gate with a key (sidechain)</b><span>Dynamics &gt; Sidechain: Hard Gate and Hard Gate Stereo that open on another input: Guitar, Aux, Mic, Return 1 to 4, Return 1-2 or 3-4, or USB 1-2, 3-4, 5-6 or 7-8. With low and high cut for the key, and Listen to hear it in the headphones. The Legacy filters V Tron and Voice Box leave the unit: their DSP room is used. Not with NAM Full yet.</span></div></label>
+      <label data-models="Helix_Floor Helix_LT"><input type="checkbox" data-opt="live"><div><b>Live look (preview)</b><span>HX Edit Unbound changes Focus View's background and picture as you edit, while HX Edit stays connected, and each block can have a look of its own. Adds a second editor port that only HX Edit Unbound's tools use. Needs the DSP meter and Focus View.</span></div></label>
+      <label><input type="checkbox" data-opt="key"><div><b>Hard gate with a key (sidechain)</b><span>Dynamics &gt; Sidechain: Hard Gate and Hard Gate Stereo that open on another input: Guitar, Aux, Mic, Return 1 to 4, Return 1-2 or 3-4, or USB 1-2, 3-4, 5-6 or 7-8. With low and high cut for the key, and Listen to hear it in the headphones. The Legacy filters V Tron and Voice Box leave the unit: their DSP room is used. Not with NAM Full yet.<span data-models="Helix_LT"> The Helix LT has no Aux, Mic and Return 3/4: the list shows them as &quot;No Aux&quot; and so on.</span></span></div></label>
       <label><input type="checkbox" data-opt="keymore"><div><b>More blocks with a key</b><span>The Sidechain folders also get, each in mono and stereo: Noise Gate, Horizon Gate, Autoswell, Deluxe Comp, Red Squeeze, Kinky Comp, LA Studio Comp, Rochester Comp, 3-Band Comp, Ampeg Opto Comp and Transient Shaper (Dynamics); Mutant Filter, Mystery Filter and Autofilter (Filter); Dynamix Flanger (Modulation); Ducked Delay, Adriatic Swell and Vintage Swell (Delay). The normal blocks stay. <b>They take the place of 32 Legacy blocks: 14 distortions (all but Sub Oct Fuzz, Bronze Master and Killer Z), 6 dynamics (all but Boost Comp), 6 modulations (80A Flanger, AC Flanger, Analog Chorus, Analog Flanger, Barberpole, Bias Tremolo) and 6 filters (V Tron, Voice Box, Q Filter, Seeker, Tron Up, Tron Down). A preset that uses one of those gets a block with a key there instead.</b> Needs the hard gate with a key.</span></div></label>
       <label><input type="checkbox" data-opt="keyout"><div><b>Key Listen Output</b><span>Global Settings &gt; Ins/Outs, page 3: send Listen to the 1/4", XLR or digital output too, not only the headphones. Needs the hard gate with a key.</span></div></label>
-      <label><input type="checkbox" data-opt="phones"><div><b>Headphones Monitor with Return 3/4</b><span>Four more choices in Global Settings &gt; Ins/Outs &gt; Headphones Monitor: Multi, 1/4" or XLR with Return 3/4, and Return 3/4 alone. <b>Before you install any other firmware, set it back to Multi, 1/4" or XLR.</b> Not with NAM Full yet.</span></div></label>
+      <label data-models="Helix_Floor Helix_Rack"><input type="checkbox" data-opt="phones"><div><b>Headphones Monitor with Return 3/4</b><span>Four more choices in Global Settings &gt; Ins/Outs &gt; Headphones Monitor: Multi, 1/4" or XLR with Return 3/4, and Return 3/4 alone. <b>Before you install any other firmware, set it back to Multi, 1/4" or XLR.</b> Not with NAM Full yet.</span></div></label>
       <label><input type="checkbox" data-opt="input"><div><b>Expression pedal over USB (for tests)</b><span>A program on the computer (<code>floor_input.py</code> in the repository) can move EXP 1 to 3, for automatic tests. The real pedals work as before.</span></div></label>
     </div>
     <div class="opts noprint" data-models="HX_Stomp HX_Stomp_XL">
@@ -235,11 +239,12 @@ var tagEl = document.getElementById("tag"), modelSt = document.getElementById("m
 function opt(o) { return document.querySelector('[data-opt="' + o + '"]'); }
 function tagOk() { return /^[A-Za-z0-9 ._+-]{0,9}$/.test(tagEl.value.trim()); }
 function floorModel() { return !model || model === "Helix_Floor"; }      // (no file yet: the Floor's options are shown)
-function nothing() { return !floorModel() && !opt("fixes").checked && !tagEl.value.trim() && !(/^HX_Stomp/.test(model) && opt("nam").checked); }
+function unbound() { return floorModel() || /^Helix_/.test(model) && opt("unbound").checked; }    // are the Floor's options there?
+function nothing() { return !unbound() && !opt("fixes").checked && !tagEl.value.trim() && !(/^HX_Stomp/.test(model) && opt("nam").checked); }
 function showModel() {
   document.querySelectorAll("[data-models]").forEach(function (e) {
     var m = e.getAttribute("data-models").split(" ");
-    e.hidden = m[0] !== "*" && m.indexOf(model || "Helix_Floor") < 0;
+    e.hidden = m[0] !== "*" && m.indexOf(model || "Helix_Floor") < 0 || e.hasAttribute("data-unbound") && !unbound();
   });
   document.getElementById("modelTable").hidden = !!model;
   document.getElementById("agreeKeys").textContent = KEYS[model || "Helix_Floor"] + " at power-on";
@@ -261,8 +266,8 @@ async function readModel() {
 }
 var STORE_DEFAULT = false;   // the NAM store box's default
 var storeOpt = document.querySelector('[data-opt="store"]'), fullOpt = document.querySelector('[data-opt="full"]');
-function needsStore() { return !storeOpt.checked && ["look", "pedal", "filter"].every(function (o) { return document.querySelector('[data-opt="' + o + '"]').checked; }) && ["names", "live"].some(function (o) { return document.querySelector('[data-opt="' + o + '"]').checked; }); }   // the worker refuses it too
-function ready() { var n = needsStore(); document.getElementById("storeNeeded").hidden = !n; buildBtn.disabled = busy || n && floorModel() || !model || nothing() || !tagOk() || !agree.checked; document.getElementById("tagBad").hidden = tagOk(); [stock, agree, tagEl].concat(toggles).forEach(function (e) { e.disabled = busy || (e === storeOpt && fullOpt.checked); }); }
+function needsStore() { return unbound() && !storeOpt.checked && ["look", "pedal", "filter"].every(function (o) { return document.querySelector('[data-opt="' + o + '"]').checked; }) && ["names", "live"].some(function (o) { return document.querySelector('[data-opt="' + o + '"]').checked; }); }   // the worker refuses it too
+function ready() { var n = needsStore(); document.getElementById("storeNeeded").hidden = !n; buildBtn.disabled = busy || n && unbound() || !model || nothing() || !tagOk() || !agree.checked; document.getElementById("tagBad").hidden = tagOk(); [stock, agree, tagEl].concat(toggles).forEach(function (e) { e.disabled = busy || (e === storeOpt && fullOpt.checked); }); }
 stock.addEventListener("change", readModel); tagEl.addEventListener("input", ready); agree.addEventListener("change", ready);
 toggles.forEach(function (t) { t.addEventListener("change", function () { document.getElementById("dlRow").hidden = true; document.getElementById("devBox").hidden = true; bst.textContent = ""; }); });
 var lookOpt = document.querySelector('[data-opt="look"]'), meterOpt = document.querySelector('[data-opt="meter"]'), focusOpt = opt("focus");
@@ -285,15 +290,16 @@ pedalOpt.addEventListener("change", function () { if (pedalOpt.checked) { fullOp
 function fullAlone() { if (fullOpt.checked) keyOpt.checked = keymoreOpt.checked = keyoutOpt.checked = phonesOpt.checked = false; }
 [fullOpt].forEach(function (e) { e.addEventListener("change", fullAlone); });
 showModel();
+opt("unbound").addEventListener("change", showModel);
 toggles.forEach(function (t) { t.addEventListener("change", ready); }); ready();     // last, after the boxes above have settled
 buildBtn.addEventListener("click", async function () {
   busy = true; ready(); prog.hidden = false; prog.value = 0; logEl.textContent = "";
   document.getElementById("dlRow").hidden = true; document.getElementById("devBox").hidden = true;
   bst.className = "status"; bst.textContent = "Starting...";
   var options = {};
-  toggles.forEach(function (t) { options[t.getAttribute("data-opt")] = t.checked; });
+  toggles.forEach(function (t) { options[t.getAttribute("data-opt")] = t.checked && !t.closest("[hidden]"); });   // (only what this model shows)
   options.tag = tagEl.value.trim();
-  options.other = !floorModel();                     // (only the USB fixes and the tag: the Floor's boxes don't count)
+  options.other = !floorModel();                     // (the USB fixes and the tag, on Helix LT and Rack also HX Unbound)
   var full = options.full && !options.other, made;
   function free() { if (full) { worker.terminate(); worker = null; } }   // NAM Full's 1.1 GB Python heap: freed
   var buf = await stock.files[0].arrayBuffer();

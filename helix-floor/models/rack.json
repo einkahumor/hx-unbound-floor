@@ -1517,6 +1517,10 @@
    "0x280bea1c",
    "call 1 of 1 of 0x28148dd0 in 0x280bbd8c"
   ],
+  "0x28115980": [
+   "0x28119a38",
+   "0x28115982 is 0x28119a3a there"
+  ],
   "0x28156770": [
    "0x2815ab38",
    "the long call's stub for that function"
@@ -2246,7 +2250,7 @@
   "0x2808b898": "metro_mode.py:23",
   "0x2808b8a8": "metro_mode.py:23",
   "0x2808bdc4": "test_look_ask.py:43",
-  "0x280937b4": "browse_emu.py:76",
+  "0x280937b4": "browse_emu.py:77",
   "0x2814f000": "test_metro_mode.py:234",
   "0x28173a08": "test_metro_mode.py:262",
   "0x28174a38": "metro_emu.py:46",
@@ -2861,8 +2865,8 @@
   "0x29ffffff"
  ],
  "checksums_open": {
-  "8db6ed8f8b913fd55fe044f1604695e4": "amp_list.py",
   "53cb9fb285effa185ef16940c904334b": "amp_list.py",
+  "8db6ed8f8b913fd55fe044f1604695e4": "amp_list.py",
   "55aa102829a910288dab102859b01028": "bridge_port.py",
   "805caa03e8a30fd6ff7892f32ed5a9f4": "floor_hxf.py",
   "c0f3160141f40001c2f1170221fa02f0": "ir_title.py",
@@ -2871,28 +2875,31 @@
   "a73c417efb5be91f17b1202bc629294f": "test_cb_log_live.py",
   "80ab36c630b9f20d72ffaede017512f9": "test_fn6c_main.py",
   "69e20acc8590bac2b33d608ed705ea7c": "test_fn_release.py",
-  "9081d28997fd597d34c6b086b55f3528": "test_fn_release.py",
   "5cc1a287fc38c1e7831b5989da3f1c1d": "test_fn_release.py",
-  "c4c9d939aff54b6b121f4c9a87a54442": "test_fn_release.py",
-  "e3e9b5d4b5729280d158ec0351e91035": "test_fn_release.py",
-  "13d77a0def32f599fc9a7c2ae8397905": "test_fn_release.py",
   "3e163e621b03b02077caf17fd4ee09dc": "test_fn_release.py",
   "ddeaf8688eaa52df17ddf3017bb641a1": "test_fn_release.py",
+  "13d77a0def32f599fc9a7c2ae8397905": "test_fn_release.py",
+  "9081d28997fd597d34c6b086b55f3528": "test_fn_release.py",
+  "c4c9d939aff54b6b121f4c9a87a54442": "test_fn_release.py",
   "b972aad274d3d97c874cc9458d9226e9": "test_fn_release.py",
+  "e3e9b5d4b5729280d158ec0351e91035": "test_fn_release.py",
   "0e878090d875d928e223942d2b7ee5bc": "test_lite_build.py",
   "034b03ebc101d1e90031c2e903317047": "test_look_panel.py",
   "da5e6b11feafc6acdc0db8387db9642d": "test_settings.py",
   "09b40de25b6d26415eb9581ec3b0c038": "test_stage_metro.py",
   "024b1b6803b97047fff738badc971b28": "version_knob.py",
-  "dc971b28cc8a1b28fc8a1b282c8b1b28": "version_knob.py",
   "1bbe9a84978dfeeaa225a46227d57a4f": "version_knob.py",
   "6278931e0f2b3ff670af01a151f823f0": "version_knob.py",
+  "dc971b28cc8a1b28fc8a1b282c8b1b28": "version_knob.py",
   "2de9f04f2ded028ba5b007460df11e00": "version_knob.py"
  },
  "bytes_open": [],
  "stock_bytes": {
   "0234bda89fc1fa2f5546a9ac92d14146": "4e46e9516607bbe5b09da2ed2fcb0939",
   "05ed3a6b1094fcf792c943ec6fcc31f8": "7f95ac2bc918c6e738596a9181ad681b",
+  "0f6602a571b33a4a": "28c77616c1313e7c",
+  "144a732dcab30d60": "9e062583567686ee",
+  "32ab78917ce21a91": "7dcadbc1833c0ebe",
   "3d5ce0e0d159af36378595518a7f793d": "77a61afa00b9359607b3fe66d6eb04e4",
   "790408af1b6a8144ecc01c1f3d95e299": "ba4e4e71795228001e0e0a49dc3a6802",
   "89a0340eff6e240332c90165e5182811": "4a96d5e60d737ae03c786f758a6fb0b4",

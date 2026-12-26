@@ -306,7 +306,16 @@ def install(table):
             with real_open(file, encoding="utf-8") as f:
                 return io.StringIO(table.symbols(f.read()))
         return real_open(file, mode, *a, **k)
+    was = loader.get_code, runpy.run_path, builtins.open
     loader.get_code, runpy.run_path, builtins.open = code, run, opened
+
+    def undo():
+        """The page builds the next file in the same Python."""
+        loader.get_code, runpy.run_path, builtins.open = was
+        for n, m in list(sys.modules.items()):
+            if ours(str(getattr(m, "__file__", "") or "")):
+                del sys.modules[n]
+    return undo
 
 
 def sources():
@@ -968,9 +977,9 @@ def main(argv):
         check_mix(table.name, argv[argv.index("--mix") + 1])
     if os.environ.get("METRONOME", "1") == "1":                              # (its mode is drawn on the Floor's strips and rings)
         os.environ["METRONOME"] = "0"
-    install(table)
+    undo = install(table)
     script = os.path.join(FLOOR, "build_floor2.py")
-    sys.path.insert(0, FLOOR)
+    sys.path[:0] = [FLOOR] + [HERE] * (HERE not in sys.path)                 # (runpy in the page: HERE is not there)
     if run:
         script = os.path.realpath(argv[1])
         whole_pages()
@@ -980,13 +989,16 @@ def main(argv):
         runpy.run_path(script, run_name="__main__")
         return
     sys.argv = [script] + argv
-    runpy.run_path(script, run_name="__main__")
-    if "-o" in argv:
-        out = argv[argv.index("-o") + 1]
-        bad = loose_jumps(argv[0], out)
-        if bad:
-            os.remove(out)
-            raise SystemExit(f"build_model: jumps at places that are not word aligned: {', '.join(hex(x) for x in bad)}")
+    try:
+        runpy.run_path(script, run_name="__main__")
+        if "-o" in argv:
+            out = argv[argv.index("-o") + 1]
+            bad = loose_jumps(argv[0], out)
+            if bad:
+                os.remove(out)
+                raise SystemExit(f"build_model: jumps at places that are not word aligned: {', '.join(hex(x) for x in bad)}")
+    finally:
+        undo()
 
 
 if __name__ == "__main__":
