@@ -212,6 +212,7 @@ four kinds of broken InputTap code, five of broken Key Listen code and seven of 
   517, so there Hard Gate Key Stereo moves to 518 and no free id is left.
   - **A larger range works offline** (`NAM_KEY_NEW_IDS=1`, 2026-12-26, [NUM_TEST1.md](NUM_TEST1.md); not yet on a unit): LA Studio
     Comp Key on 834 and 835. 833 is the firmware's "no model" value and stays that. If it passes, the other 30 can follow.
+    `NAM_KEY_NEW_DEFAULTS=1` ([NUM_TEST2.md](NUM_TEST2.md)) gives them saved defaults too.
   - **Until then, ids of stock Legacy models** (`RECLAIM`; the owner 2026-12-25: legacy effects may go, the delays last).
     Deluxe Comp Key takes 435 and 436 (Vetta Comp, Vetta Juice); the envelope filters 442, 443 and 449..452 (Q Filter,
     Seeker, Tron Down, Tron Up, Voice Box, V Tron); Autoswell 415 and 416 (Blue Comp, Blue Comp Treb); Horizon Gate
