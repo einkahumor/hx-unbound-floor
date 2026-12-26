@@ -315,10 +315,39 @@ class Map:
         hits = [a for a in range(min(guess) - near & ~1, max(guess) + near, 2) if (target(self.M, a) or 0) | 1 == to.at]
         return Found(hits[0], "call", 1) if len(hits) == 1 else None
 
-    def _as_near(self, v, w):
-        """Did data with a single reference move as far as a sure neighbour? (Four such places disagreed with LoyK's LT port.)"""
-        i = bisect.bisect_left(self.sure, (v, 0))
-        return any(abs(a - v) <= FAR and b - a == w - v for a, b in self.sure[max(i - 1, 0):i + 2] if a != v)
+    def same_call(self, site):
+        """The model's place of the `bl` at the Floor's `site` when a compiler put the function's blocks in another order: the
+        k-th of its n calls of one function is the k-th there. One call there for several of the Floor's: that one. None else."""
+        def is_bl(x, y):
+            return x & 0xF800 == 0xF000 and y & 0xD000 == 0xD000
+
+        def ends(p):
+            out = {0}
+            for d, b in p.segs:
+                h = struct.unpack(f"<{len(b) // 2}H", b[:len(b) & ~1])
+                out |= {d + 2 * i + 4 + branch(h[i], h[i + 1]) for i in range(len(h) - 1) if is_bl(h[i], h[i + 1])}
+            return sorted(out)
+
+        def calls(p, a, b, to):
+            h = [struct.unpack("<2H", p.rd(x, 4)) for x in range(a, b, 2)]
+            return [a + 2 * i for i, (x, y) in enumerate(h) if is_bl(x, y) and a + 2 * i + 4 + branch(x, y) == to]
+        h = struct.unpack("<2H", self.F.rd(site, 4) or b"\0\0\0\0")
+        if not is_bl(*h):
+            return None
+        self.ends = getattr(self, "ends", None) or (ends(self.F), ends(self.M))
+        goal = site + 4 + branch(*h)
+        k = bisect.bisect_right(self.ends[0], site)
+        a, b = self.ends[0][k - 1], self.ends[0][k]
+        to, start = self(goal | 1), self(a | 1)
+        if not to or not start or b - a > 0x4000:
+            return None
+        c = start.at & ~1
+        k = bisect.bisect_right(self.ends[1], c)
+        f, g = calls(self.F, a, b, goal), calls(self.M, c, self.ends[1][k], to.at & ~1)
+        if site not in f or len(g) not in (1, len(f)):
+            return None
+        at = g[0] if len(g) == 1 else g[f.index(site)]
+        return Found(at, f"call {f.index(site) + 1} of {len(f)} of {goal:#x} in {a:#x}" + (", one there" if len(g) < len(f) else ""), len(g))
 
     def same_shape(self, v, n, at=None):
         """Do the n bytes at the Floor's v and at the model's place read the same but for what a linker changes?"""

@@ -1192,6 +1192,18 @@
    "0x2815d2b8",
    "the long call's stub for that function"
   ],
+  "0x280bc13c": [
+   "0x280bc588",
+   "call 1 of 1 of 0x28148dd0 in 0x280bbd8c"
+  ],
+  "0x28092252": [
+   "0x2809281c",
+   "call 1 of 1 of 0x28149580 in 0x28091f38"
+  ],
+  "0x280921dc": [
+   "0x28092796",
+   "call 1 of 1 of 0x28149e30 in 0x28091f38"
+  ],
   "0x28156770": [
    "0x2815d258",
    "the long call's stub for that function"
@@ -1211,6 +1223,102 @@
   "0x28156ac8": [
    "0x2815d088",
    "the long call's stub for that function"
+  ],
+  "0x2809256c": [
+   "0x28092b46",
+   "call 2 of 2 of 0x28147e94 in 0x28091f38"
+  ],
+  "0x280921ca": [
+   "0x280929ca",
+   "call 1 of 2 of 0x28139c4c in 0x28091f38, one there"
+  ],
+  "0x280922b6": [
+   "0x28092894",
+   "call 2 of 2 of 0x28139bb0 in 0x28091f38"
+  ],
+  "0x28092580": [
+   "0x28092b5a",
+   "call 4 of 4 of 0x281043ec in 0x28091f38"
+  ],
+  "0x28092382": [
+   "0x28092974",
+   "call 1 of 4 of 0x28138c80 in 0x28091f38"
+  ],
+  "0x28092170": [
+   "0x28092740",
+   "call 1 of 2 of 0x28139bb0 in 0x28091f38"
+  ],
+  "0x28092362": [
+   "0x28092576",
+   "call 1 of 1 of 0x28139ac0 in 0x28091f38"
+  ],
+  "0x280925cc": [
+   "0x28092ba6",
+   "call 4 of 4 of 0x28138c80 in 0x28091f38"
+  ],
+  "0x2809238a": [
+   "0x2809297c",
+   "call 3 of 4 of 0x281043ec in 0x28091f38"
+  ],
+  "0x28092466": [
+   "0x2809263e",
+   "call 1 of 1 of 0x280bd660 in 0x28091f38"
+  ],
+  "0x2809246e": [
+   "0x28092646",
+   "call 1 of 1 of 0x280a94b4 in 0x28091f38"
+  ],
+  "0x280924d6": [
+   "0x280929ca",
+   "call 2 of 2 of 0x28139c4c in 0x28091f38, one there"
+  ],
+  "0x280925c0": [
+   "0x28092b9a",
+   "call 2 of 2 of 0x28147dc8 in 0x28091f38"
+  ],
+  "0x28092264": [
+   "0x2809282e",
+   "call 1 of 1 of 0x28148a8c in 0x28091f38"
+  ],
+  "0x2809223c": [
+   "0x280927f6",
+   "call 1 of 4 of 0x281043ec in 0x28091f38"
+  ],
+  "0x280925a6": [
+   "0x28092b80",
+   "call 3 of 4 of 0x28138c80 in 0x28091f38"
+  ],
+  "0x28092316": [
+   "0x280928fc",
+   "call 2 of 2 of 0x28139a24 in 0x28091f38"
+  ],
+  "0x28091f96": [
+   "0x28092514",
+   "call 1 of 2 of 0x28139a24 in 0x28091f38"
+  ],
+  "0x2809259a": [
+   "0x28092b74",
+   "call 1 of 2 of 0x28147dc8 in 0x28091f38"
+  ],
+  "0x28092376": [
+   "0x28092968",
+   "call 1 of 2 of 0x28147e94 in 0x28091f38"
+  ],
+  "0x2809247a": [
+   "0x28092652",
+   "call 1 of 1 of 0x280a9530 in 0x28091f38"
+  ],
+  "0x280920c8": [
+   "0x28092696",
+   "call 2 of 2 of 0x280d1ae4 in 0x28091f38"
+  ],
+  "0x28092578": [
+   "0x28092b52",
+   "call 2 of 4 of 0x28138c80 in 0x28091f38"
+  ],
+  "0x2809226e": [
+   "0x28092838",
+   "call 2 of 4 of 0x281043ec in 0x28091f38"
   ],
   "0x28156af0": [
    "0x2815d028",
@@ -1324,6 +1432,10 @@
    "0x10011198",
    "the long call's stub for that function"
   ],
+  "0x280cb676": [
+   "0x280cbc02",
+   "0x280cb3b8 is 0x280cb944 there"
+  ],
   "0x28156774": [
    "0x2815d25c",
    "the long call's stub for that function"
@@ -1331,6 +1443,10 @@
   "0x28156acc": [
    "0x2815d08c",
    "the long call's stub for that function"
+  ],
+  "0x28150000": [
+   "0x28156958",
+   "call 1 of 3 of 0x28093000 in 0x2814f448"
   ],
   "0x280c32ea": [
    "0x280c3734",
@@ -1738,51 +1854,22 @@
   "0x20060000": "test_amp_list.py:45",
   "0x20061000": "test_amp_list.py:45",
   "0x28080000": "test_title_row.py:40",
-  "0x28091f96": "browse.py:102",
-  "0x280920c8": "browse.py:109",
-  "0x28092170": "browse.py:104",
-  "0x280921ca": "browse.py:117",
   "0x280921ce": "test_browse_stock.py:1511",
-  "0x280921dc": "amp_list.py:102",
-  "0x2809223c": "browse.py:129",
-  "0x28092252": "amp_list.py:102",
-  "0x28092264": "test_browse_wheel.py:490",
   "0x28092268": "test_browse_stock.py:1610",
   "0x28092269": "test_amp_list.py:788",
-  "0x2809226e": "browse.py:130",
   "0x28092272": "test_browse_stock.py:1611",
-  "0x280922b6": "browse.py:105",
-  "0x28092316": "browse.py:103",
-  "0x28092362": "browse.py:116",
   "0x28092366": "test_browse_stock.py:1506",
-  "0x28092376": "browse.py:123",
-  "0x28092382": "browse.py:125",
-  "0x2809238a": "browse.py:131",
   "0x2809238e": "test_browse_stock.py:1542",
-  "0x28092466": "browse.py:135",
-  "0x2809246e": "browse.py:136",
-  "0x2809247a": "browse.py:137",
-  "0x280924d6": "browse.py:118",
   "0x280924da": "test_browse_stock.py:1512",
-  "0x2809256c": "browse.py:124",
-  "0x28092578": "browse.py:126",
-  "0x28092580": "browse.py:132",
   "0x28092584": "test_browse_stock.py:1571",
-  "0x2809259a": "browse.py:121",
   "0x2809259e": "test_browse_stock.py:1541",
-  "0x280925a6": "browse.py:127",
   "0x280925aa": "test_browse_stock.py:1542",
-  "0x280925c0": "browse.py:122",
   "0x280925c4": "test_browse_stock.py:1570",
-  "0x280925cc": "browse.py:128",
   "0x280925d0": "test_browse_stock.py:1570",
   "0x280a1f95": "test_io_meter.py:25",
   "0x280a1f97": "test_io_meter.py:287",
   "0x280a1fff": "test_io_meter.py:25",
-  "0x280bc13c": "amp_list.py:98",
   "0x280ca001": "test_version_knob.py:1165",
-  "0x280cb676": "test_browse_stock.py:1216",
-  "0x28150000": "test_settings_m4.py:64",
   "0x28175500": "test_metro_mode.py:83",
   "0x28180000": "test_title_row.py:513",
   "0x28180678": "test_look_ask.py:44",
@@ -2380,8 +2467,8 @@
   "0x29ffffff"
  ],
  "checksums_open": {
-  "53cb9fb285effa185ef16940c904334b": "amp_list.py",
   "8db6ed8f8b913fd55fe044f1604695e4": "amp_list.py",
+  "53cb9fb285effa185ef16940c904334b": "amp_list.py",
   "55aa102829a910288dab102859b01028": "bridge_port.py",
   "805caa03e8a30fd6ff7892f32ed5a9f4": "floor_hxf.py",
   "c0f3160141f40001c2f1170221fa02f0": "ir_title.py",
@@ -2389,23 +2476,23 @@
   "f0b581b00c4641f60001c2f6fa110a68": "test_amp_list.py",
   "80ab36c630b9f20d72ffaede017512f9": "test_fn6c_main.py",
   "3e163e621b03b02077caf17fd4ee09dc": "test_fn_release.py",
-  "ddeaf8688eaa52df17ddf3017bb641a1": "test_fn_release.py",
-  "b972aad274d3d97c874cc9458d9226e9": "test_fn_release.py",
   "13d77a0def32f599fc9a7c2ae8397905": "test_fn_release.py",
-  "9081d28997fd597d34c6b086b55f3528": "test_fn_release.py",
-  "69e20acc8590bac2b33d608ed705ea7c": "test_fn_release.py",
-  "5cc1a287fc38c1e7831b5989da3f1c1d": "test_fn_release.py",
   "e3e9b5d4b5729280d158ec0351e91035": "test_fn_release.py",
+  "b972aad274d3d97c874cc9458d9226e9": "test_fn_release.py",
+  "9081d28997fd597d34c6b086b55f3528": "test_fn_release.py",
+  "ddeaf8688eaa52df17ddf3017bb641a1": "test_fn_release.py",
   "c4c9d939aff54b6b121f4c9a87a54442": "test_fn_release.py",
+  "5cc1a287fc38c1e7831b5989da3f1c1d": "test_fn_release.py",
+  "69e20acc8590bac2b33d608ed705ea7c": "test_fn_release.py",
   "0e878090d875d928e223942d2b7ee5bc": "test_lite_build.py",
   "034b03ebc101d1e90031c2e903317047": "test_look_panel.py",
   "da5e6b11feafc6acdc0db8387db9642d": "test_settings.py",
   "09b40de25b6d26415eb9581ec3b0c038": "test_stage_metro.py",
-  "024b1b6803b97047fff738badc971b28": "version_knob.py",
+  "2de9f04f2ded028ba5b007460df11e00": "version_knob.py",
+  "1bbe9a84978dfeeaa225a46227d57a4f": "version_knob.py",
   "dc971b28cc8a1b28fc8a1b282c8b1b28": "version_knob.py",
   "6278931e0f2b3ff670af01a151f823f0": "version_knob.py",
-  "1bbe9a84978dfeeaa225a46227d57a4f": "version_knob.py",
-  "2de9f04f2ded028ba5b007460df11e00": "version_knob.py"
+  "024b1b6803b97047fff738badc971b28": "version_knob.py"
  },
  "bytes_open": [],
  "stock_bytes": {
@@ -2442,6 +2529,7 @@
   "bridge_port.py:55aa102829a910288dab102859b01028": "35161128091511286d171128391c1128",
   "bridge_port.py:5ff800f049910810": "5ff800f029910810",
   "bridge_port.py:5ff800f069910810": "5ff800f049910810",
+  "bridge_port.py:5ff800f0b58c0810": "5ff800f0958c0810",
   "bridge_port.py:5ff800f0b5960810": "5ff800f095960810",
   "bridge_port.py:80620810": "58620810",
   "bridge_port.py@0x10088cd2:174b": "174b",
@@ -2546,13 +2634,21 @@
   "browse.py:6ff06ef8": "75f074fa",
   "browse.py:71f034ff": "78f037fa",
   "browse.py:72f02ff8": "78f026fb",
+  "browse.py:72f0bdf8": "78f0c8fb",
+  "browse.py:72f0d6f8": "78f0e9fb",
   "browse.py:7df07bff": "84f081f9",
   "browse.py:7df0e9ff": "84f0eff9",
   "browse.py:7ef0f6fa": "84f00bfd",
   "browse.py:a6f058fb": "acf037fd",
+  "browse.py:a6f06bfb": "acf04afd",
   "browse.py:a6f07dfc": "acf050fe",
   "browse.py:a6f082fb": "acf061fd",
+  "browse.py:a7f01efd": "adf002ff",
+  "browse.py:a7f03ffd": "adf00bfe",
+  "browse.py:a7f045fd": "adf052ff",
   "browse.py:a7f06df8": "adf05cfa",
+  "browse.py:a7f07bfc": "adf058fe",
+  "browse.py:a7f085fb": "adf05efd",
   "browse.py:a7f08efe": "aef03ff8",
   "browse.py:a7f0a8fd": "adf059ff",
   "browse.py:a7f0adfb": "adf06fff",
@@ -2560,6 +2656,7 @@
   "browse.py:a7f0c1fd": "adf072ff",
   "browse.py:a7f0cbfd": "adf07cff",
   "browse.py:b5f002fc": "bbf0e1fd",
+  "browse.py:b5f015fc": "bbf0f4fd",
   "browse.py:b5f08dfd": "bbf060ff",
   "browse.py:b5f092fc": "bbf071fe",
   "browse.py:b6f012fc": "bcf0f9fd",
@@ -3164,9 +3261,7 @@
   },
   "browse.bin": {
    "sha": "15b909a7ddb985bf",
-   "unknown": [
-    "0x280cb677"
-   ],
+   "unknown": [],
    "at": {
     "0x28/0x2c": [
      "0x284e89f0",
@@ -4555,6 +4650,10 @@
     "0x1c04": [
      "0x280cb39b",
      "0x280cb927"
+    ],
+    "0x1c78": [
+     "0x280cb677",
+     "0x280cbc03"
     ],
     "0x1c7c": [
      "0x280cb3bd",

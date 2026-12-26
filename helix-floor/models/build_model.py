@@ -64,7 +64,9 @@ HAND = {0x2815C1AC: ("literal", 0x1000E2C8, 0), 0x28166654: ("literal", 0x1000E2
         0x28115982: ("call", 0x200), 0x28093292: ("call", 0x200), 0x280C3210: ("case", 0x280C320A, 5), 0x280C32EA: ("case", 0x280C320A, 2),
         0x280B075E: ("case", 0x280B0414, 0), 0x280B06C4: ("case", 0x280B0414, 2), 0x280AC354: ("pool", 0x280AC1F0)}
 # The same for one model, where it differs from the Floor in more than addresses.
-HAND_OF = {"lt": {0x280C3E4C: ("from", 0x280C3E2C, 22)}}         # Key Listen Output's knob: the LT's Ins/Outs pages are others
+# Key Listen Output's knob: the LT's Ins/Outs pages are others. The block picker's press closes it: the LT sets no r0 before the
+# call the Floor gives 0, so its place is the call.
+HAND_OF = {"lt": {0x280C3E4C: ("from", 0x280C3E2C, 22), 0x280CB676: ("from", 0x280CB3B8, 0x2BE)}}
 
 
 NAMES = {"lt": {f"HD2_AppDSP{k}": f"HelixLT_AppDSP{k}" for k in (0, 1)}}     # the DSP programs' models, by another name
@@ -587,7 +589,12 @@ def make_table(floor, model):
                 return int(hand[f"{k:#x}"][0], 16) ^ (k ^ v)
         if v not in reads:
             r = m(v)
-            return r.at if r and not (r.how == "code" and r.n < 24) else None
+            if r and not (r.how == "code" and r.n < 24):
+                return r.at
+            r = m.same_call(v & ~1)
+            if r:
+                hand[f"{v & ~1:#x}"] = [f"{r.at:#x}", r.how]
+            return r and r.at | v & 1
         # A literal: the only word that holds this value on both, else the word that the same ldr reads (a pool's order may
         # differ), else where the code around it went. It must hold the same thing there: many cases of a switch look the same.
         a, r = struct.unpack("<I", m.F.rd(v, 4))[0], m(v)
@@ -633,7 +640,7 @@ def make_table(floor, model):
         for h in {v for v in c if type(v) is str and HEX.fullmatch(v)}:
             b = bytes.fromhex(h)
             at = [v for v in nums if m.F.rd(v, len(b)) == b]
-            its = {m.M.rd(m(v).at & ~1, len(b)).hex() for v in at if m(v) and m.same_shape(v, len(b))}
+            its = {m.M.rd(there(v) & ~1, len(b)).hex() for v in at if there(v) and m.same_shape(v, len(b), there(v))}
             if len(its) == 1 and its != {h.lower()}:
                 text[f"{f}:{h.lower()}"] = its.pop()
             elif len(its) > 1:
