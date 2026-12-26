@@ -1,7 +1,7 @@
 # NUM1: block numbers above 832 (`NAM_KEY_NEW_IDS=1`)
 
-Status: **built and checked offline 2026-12-26, not flashed.** The owner asked for the test build, with LA Studio Comp on 834 and 835. Flashing needs
-the owner's yes. Needs `NAM_KEY_STUDIO=1` and `NAM_TABLES_SDRAM=1`.
+Status: **built and checked offline 2026-12-26. The owner has said yes to the flash (not to the HX Edit check, item 10); handed to the other session.**
+The Floor has ALL5 on it, the other session's mix of everything, so that is the build to go back to. Needs `NAM_KEY_STUDIO=1` and `NAM_TABLES_SDRAM=1`.
 
 | Tag | What it has | MD5 |
 |---|---|---|
@@ -32,7 +32,7 @@ Voice Box and V Tron stay lost: Key Listen's code sits in theirs.
 
 - **No saved default for the two blocks.** Saving one does nothing, though the screen will probably say that it was saved. Such a block always starts
   with its factory settings.
-- Presets saved with these blocks in SDK1 (422, 423) open with Fuzz Pi or Heavy Dist.
+- Presets saved with these blocks in SDK1 or ALL5 (422, 423) open with Fuzz Pi or Heavy Dist.
 - A preset with 834 or 835 on an older build or on stock: that code answers "no block" for the number. What the Floor shows then isn't tested.
 - HX Edit's own list ends at 832. What it does with these blocks isn't known. It has dropped blocks that it doesn't know before.
 
@@ -50,7 +50,7 @@ Voice Box and V Tron stay lost: Key Listen's code sits in theirs.
 
 ## Checks on the unit
 
-**Before:** back up all presets and setlists, and note that no preset uses 422 or 423. Use an empty setlist for the tests.
+**Before:** back up all presets and setlists, and look for presets that use 422 or 423 (they would open with the Legacy effects). Use an empty setlist for the tests.
 
 1. Starts up, the owner's presets load, standard checks.
 2. **Menus:** Dynamics -> Sidechain shows LA Studio Comp (or its real-gear name) and its St. Distortion -> Legacy has Fuzz Pi and Heavy Dist again, and both sound.
@@ -64,4 +64,4 @@ Voice Box and V Tron stay lost: Key Listen's code sits in theirs.
 9. The other key blocks: the short check.
 10. Last, only with a backup and the owner's yes: HX Edit with a throwaway preset that has 834 in it.
 
-Stop and go back to SDK1 if a preset changes by itself, a stock block loses its default, or the Floor hangs.
+Stop and go back to ALL5 if a preset changes by itself, a stock block loses its default, or the Floor hangs.
