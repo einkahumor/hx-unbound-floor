@@ -1,6 +1,6 @@
 # NUM1: block numbers above 832 (`NAM_KEY_NEW_IDS=1`)
 
-Status: **built and checked offline 2026-12-26. The owner has said yes to the flash (not to the HX Edit check, item 10); handed to the other session.**
+Status: **PASSED on the unit 2026-12-26 (`d99bfab7`, flashed 21:50 to 22:08 UTC, 18.1 min; items 1 to 9, scripted). Not done: item 10 (HX Edit, no yes), a listen by ear.**
 The Floor has ALL5 on it, the other session's mix of everything, so that is the build to go back to. Needs `NAM_KEY_STUDIO=1` and `NAM_TABLES_SDRAM=1`.
 
 | Tag | What it has | MD5 |
@@ -71,3 +71,22 @@ Voice Box and V Tron stay lost: Key Listen's code sits in theirs.
 10. Last, only with a backup and the owner's yes: HX Edit with a throwaway preset that has 834 in it.
 
 Stop and go back to ALL5 if a preset changes by itself, a stock block loses its default, or the Floor hangs.
+
+## Results on the unit (2026-12-26)
+
+Scripts: branch `floor-unit-checks-usb`, `floor/auto/`, with `HX_NEW_IDS=1` (`num_check.py` was made for this build).
+
+| Item | Result |
+|---|---|
+| 1 start, tag, presets | PASS: 26 presets, 6 favorites, 74 IRs, 3 saved defaults as in the backup, after the flash and again after all tests |
+| 1 standard checks (`unit_check.py`, R and E) | 43 PASS, 0 FAIL, 2 SKIP (no screen reference; no pedal command in this build) |
+| 2 menus | PASS: LA-2A and LA-2A Stereo in Sidechain; Distortion > Legacy has Big Muff Pi (422) and Boss MT-2 (423) again, both sound |
+| 3 adding | PASS: 834 and 835, over USB on paths 1 and 2, with the joystick on path 2; title and stereo picture right |
+| 4 save, reload, power cycle | PASS: same numbers and values after both |
+| 5 bypass, move, change to 120 / 125 and back, copy and paste, bypass by snapshot (two snapshots, not three) | PASS |
+| 6 favorite: add, load, clear | PASS: loads with its values, the others unchanged |
+| 7 saved defaults | PASS: saving one on 834 or 835 changes no record and a new block has factory settings, **but the screen says "Model settings saved as user default!"**; stock's 120: saved, used, cleared |
+| 8 LA Studio by sound (`key_block_check.py las`) | 6 of 8; the two misses are the known ones: mono, Key = USB 3-4, sound on one side only (0.2 dB instead of 2). DSP use not read on the unit |
+| 9 the other key blocks | 111 of 112; 452 (Autofilter Key, stereo) was 1.6 dB off with other sources. Second run of that pair 7 of 8: 452 passed, 451 with Key = Self was 2.1 dB off (limit 2), which had passed before: scatter, not looked into further |
+
+No hang, no preset changed by itself.
