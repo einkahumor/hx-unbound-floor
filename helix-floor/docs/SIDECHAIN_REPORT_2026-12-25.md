@@ -99,7 +99,8 @@ shape it with Low Cut and High Cut.
 | HDF1 | DFK2 + the fix of the stock stereo Horizon Drive | `5a842ad3` | **passed** (`6a481565`) |
 | SLN1 | HDF1 + short names in the lists | `e54f8e81` | skipped, SDK1 takes its place |
 | SDK1 | SLN1 + Adriatic Swell, Vintage Swell + the packed list of blocks | `445ef1ef` | **passed**, wide check too (`18141c3d`) |
-| NUM1 | SDK1 with LA Studio Comp on new numbers, 834 and 835 | `c8d77d80` | not flashed |
+| NUM1 | SDK1 with LA Studio Comp on new numbers, 834 and 835 | `c8d77d80` | flashed 2026-12-26, tests running |
+| NUM2 | NUM1 + user defaults for the new numbers | `9db2c17f` | not flashed |
 
 `TBC1` (`26084ac8`) is a smaller build with 3-Band Comp and SKP1's blocks. It wasn't needed. KCA1 was `24817ef1` before; only four
 folder names changed.

@@ -1868,6 +1868,20 @@
    "evidence_note": "project notes on Helix_Floor_v3.80.0_0x7d01f5efb.hxf (partition_guard's table reader)"
   },
   {
+   "id": "emmc-user-defaults",
+   "space": "emmc",
+   "start": "0x1a0d0d",
+   "end": "0x1a134d",
+   "owner": "stock",
+   "what": "The blocks' saved defaults (user defaults): two copies of one file, 833 records of 290 B each, room for 1,412. Opened at 0x28126dd4. NAM_KEY_NEW_DEFAULTS=1 makes the file 869 records long.",
+   "kind": "fixed",
+   "within": "emmc-card",
+   "persist": "store",
+   "source": "helix-floor/floor/more_ids.py",
+   "evidence": "EMU",
+   "evidence_note": "tests/test_floor_key_defaults.py runs Line 6's file code on a simulated card; not yet on a unit"
+  },
+  {
    "id": "emmc-part-14",
    "space": "emmc",
    "start": "0x1a134d",
@@ -10325,7 +10339,7 @@
    "stock": "(number, out): reads the block's saved default, record = number, no check",
    "becomes": "above 832: 'none saved', the file is not read (code in the seg0 cave)",
    "owner": "nam-core",
-   "when": "NAM_KEY_NEW_IDS=1",
+   "when": "NAM_KEY_NEW_IDS=1 without NAM_KEY_NEW_DEFAULTS=1",
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
@@ -10341,7 +10355,7 @@
    "stock": "(number, record): writes the saved default, no check",
    "becomes": "above 832: nothing (code in the seg0 cave)",
    "owner": "nam-core",
-   "when": "NAM_KEY_NEW_IDS=1",
+   "when": "NAM_KEY_NEW_IDS=1 without NAM_KEY_NEW_DEFAULTS=1",
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
@@ -10357,7 +10371,7 @@
    "stock": "(number): clears the saved default, no check",
    "becomes": "above 832: nothing (code in the seg0 cave)",
    "owner": "nam-core",
-   "when": "NAM_KEY_NEW_IDS=1",
+   "when": "NAM_KEY_NEW_IDS=1 without NAM_KEY_NEW_DEFAULTS=1",
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
@@ -10908,6 +10922,54 @@
    "evidence": "EMU",
    "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
    "stock_sha": "8919516a4e88999e"
+  },
+  {
+   "id": "new-defaults-write-seek",
+   "space": "arm",
+   "addr": "0x28126fa6",
+   "len": 10,
+   "stock": "the save of a block's default: seek to its record, file open for writing",
+   "becomes": "for a number of ours: first makes the file 869 records long if it is shorter; 833 and numbers above 868 go to the close (code in the seg0 cave)",
+   "owner": "nam-core",
+   "when": "NAM_KEY_NEW_DEFAULTS=1",
+   "installed": "build",
+   "asserts_stock": true,
+   "source": "helix-floor/floor/more_ids.py",
+   "evidence": "EMU",
+   "evidence_note": "tests/test_floor_key_defaults.py runs Line 6's file code on a simulated card; not yet on a unit",
+   "stock_sha": "a98ab30a25a4087a"
+  },
+  {
+   "id": "new-defaults-clear-seek",
+   "space": "arm",
+   "addr": "0x281271b6",
+   "len": 10,
+   "stock": "the clearing of a block's default: seek to its record, file open for writing",
+   "becomes": "for a number of ours: first makes the file 869 records long if it is shorter; 833 and numbers above 868 go to the close (code in the seg0 cave)",
+   "owner": "nam-core",
+   "when": "NAM_KEY_NEW_DEFAULTS=1",
+   "installed": "build",
+   "asserts_stock": true,
+   "source": "helix-floor/floor/more_ids.py",
+   "evidence": "EMU",
+   "evidence_note": "tests/test_floor_key_defaults.py runs Line 6's file code on a simulated card; not yet on a unit",
+   "stock_sha": "446b0de3e43a8ffb"
+  },
+  {
+   "id": "new-defaults-fill",
+   "space": "arm",
+   "addr": "0x28126b44",
+   "len": 4,
+   "stock": "movw r4, #833: blank records of a new or reset file",
+   "becomes": "movw r4, #869",
+   "owner": "nam-core",
+   "when": "NAM_KEY_NEW_DEFAULTS=1",
+   "installed": "build",
+   "asserts_stock": true,
+   "source": "helix-floor/floor/more_ids.py",
+   "evidence": "EMU",
+   "evidence_note": "tests/test_floor_key_defaults.py runs Line 6's file code on a simulated card; not yet on a unit",
+   "stock_sha": "903ee6b9d4af8af1"
   }
  ],
  "stock_symbols": [
@@ -15284,12 +15346,12 @@
    "addr": "0x283c8500",
    "name": "DEFAULTS_FILE",
    "kind": "data",
-   "what": "The file object of the blocks' saved defaults: 833 records of 290 B, record = block number (first sector 0x1a0d0d)",
+   "what": "The file object of the blocks' saved defaults: records of 290 B, record = block number, 833 of them. Two copies in sectors 0x1a0d0d..0x1a134d (0x640), each with room for 409,564 B = 1,412 records; two 12-byte headers {length, generation, CRC} at the start",
    "used_by": [
     "nam-core"
    ],
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "CODE",
+   "evidence": "EMU",
    "runtime": true
   },
   {
@@ -22236,6 +22298,19 @@
    "floor_evidence": ""
   },
   {
+   "name": "NAM_KEY_NEW_DEFAULTS",
+   "default": "off",
+   "what": "Saved defaults ('save as user default') for the block numbers above 832 too (NUM_TEST2.md): the first save makes Line 6's file of them 869 records long instead of 833, inside the area it has on the card. Stock reads the longer file as before",
+   "needs": [
+    "NAM_KEY_NEW_IDS"
+   ],
+   "excludes": [],
+   "group": "experimental",
+   "read_at": "helix-floor/floor/more_ids.py:36",
+   "offline_evidence": "tests/test_floor_key_defaults.py",
+   "floor_evidence": ""
+  },
+  {
    "name": "NAM_KEY_NEW_IDS",
    "default": "off",
    "what": "Block numbers above stock's 832 (NUM_TEST1.md, more_ids.py): LA Studio Comp Key takes 834 / 835 instead of 422 / 423, so Fuzz Pi and Heavy Dist stay. The two tables by number move to 0x28011000 with 869 words, 22 checks take 868 for 832, 6 detours keep 833 'no block' and the saved defaults' file as it is (a number above 832 has no saved default). Stock blocks unchanged",
@@ -22247,7 +22322,7 @@
     "NAM_555"
    ],
    "group": "experimental",
-   "read_at": "helix-floor/floor/more_ids.py:32",
+   "read_at": "helix-floor/floor/more_ids.py:35",
    "offline_evidence": "tests/test_floor_more_ids.py",
    "floor_evidence": ""
   }

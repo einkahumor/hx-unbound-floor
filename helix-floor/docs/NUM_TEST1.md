@@ -30,9 +30,11 @@ Voice Box and V Tron stay lost: Key Listen's code sits in theirs.
 - The code checks a number against 832 in 32 places. **22 now check against 868.** One only ever sees small numbers, six belong to amps and cabs: as they were.
 - 833 means "no block". Three places need a few instructions of ours so that it stays that.
 - The two tables by number (which model, which menu item) move to spare memory and get 36 more places.
-- **Saved defaults** ("save as user default") are in a file with one record a number, 0 to 832. **Its three functions check nothing.** With 834 they would read
-  what lies behind the file as the block's settings, and write there. The first NUM1 (`1a9b47fd`, never given out) had that fault; the offline test
-  found it. Now a number above 832 never gets to the file.
+- **Saved defaults** ("save as user default") are in a file with one record a number, 0 to 832. **Its three functions check nothing.** In NUM1
+  a number above 832 never gets to the file.
+  - Corrected 2026-12-26: this sheet said that 834 would read and write what lies behind the file. It wouldn't: the file's area has room for 1,412
+    records, and the file code stays inside it. The real fault of the first NUM1 (`1a9b47fd`, never given out) was smaller: with a default saved for
+    835 only, 834 would have started with junk values. NUM2 gives these blocks saved defaults: [NUM_TEST2.md](NUM_TEST2.md).
 
 ## What doesn't work
 

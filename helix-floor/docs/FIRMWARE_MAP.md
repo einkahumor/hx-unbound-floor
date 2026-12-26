@@ -1166,9 +1166,12 @@ Some sites carry two features on purpose, each named in the other's `shares_site
 | `0x28114d8c` |  | dfu-probe | reset tail of 0x28114d88 (only internal branches reach it) | jump to the probe, which writes "BootIntoDfu!" to 0x1001ff00, then waits 2 s and resets as stock | build | Floor |  |
 | `0x28114d9c` | 8 | dfu-probe | bl 0x28110b60; b 0x28114d8c; nop (update-mode branch of the reset routine) | ldr.w pc,[pc]; .word 0x10011871 (probe writes "BootIntoDfu!" to 0x1001ff00 then continues as stock) | build | Floor | hash |
 | `0x28115982` | 4 | bridge-port | bl 0x280e9080 (the boot's call of the editor server's init, appEditServer.c: server 0x281bb7d0, port 0xED, its task) | bl 0x28078000 (bp_init: stock's init, its result returned unchanged, then a second editor server bound to 0xF1 = port 0x03F1, with its own service-table copy, mask word … | build | emulator | hash |
+| `0x28126b44` | 4 | nam-core | movw r4, #833: blank records of a new or reset file | movw r4, #869 | build | emulator | hash |
 | `0x28126f0c` | 8 | nam-core | (number, out): reads the block's saved default, record = number, no check | above 832: 'none saved', the file is not read (code in the seg0 cave) | build | emulator | hash |
 | `0x28126f88` | 10 | nam-core | (number, record): writes the saved default, no check | above 832: nothing (code in the seg0 cave) | build | emulator | hash |
+| `0x28126fa6` | 10 | nam-core | the save of a block's default: seek to its record, file open for writing | for a number of ours: first makes the file 869 records long if it is shorter; 833 and numbers above 868 go to the close (code in the seg0 cave) | build | emulator | hash |
 | `0x28127180` | 10 | nam-core | (number): clears the saved default, no check | above 832: nothing (code in the seg0 cave) | build | emulator | hash |
+| `0x281271b6` | 10 | nam-core | the clearing of a block's default: seek to its record, file open for writing | for a number of ours: first makes the file 869 records long if it is shorter; 833 and numbers above 868 go to the close (code in the seg0 cave) | build | emulator | hash |
 | `0x281342d0` | 4 | nam-core | BLIST_PTR_TAB slot 44 (11,0) list pointer | relocated list address | build | stock | hash |
 | `0x281342d8` | 4 | nam-core | BLIST_PTR_TAB slot 46 (11,2) list pointer | relocated list address | build | stock | hash |
 | `0x281342e8` | 4 | nam-core | BLIST_PTR_TAB slot 50 (12,2) list pointer (empty in stock) | new NAM folder list address | build | stock | hash |
@@ -2390,6 +2393,7 @@ readable names [stock].
 | · `emmc-part-13` | `0x1207cb..0x12086c` | 161 sectors | stock |  | Partition 13: Entry 13 (contents not identified). Range = header sector 0x1207cb + data from 0x1207cc, 0xa0 sectors as the stock table has it ({header sector, data … | stock |
 | · `emmc-part-12` | `0x12086c..0x12090d` | 161 sectors | stock |  | Partition 12: Entry 12 (contents not identified). Range = header sector 0x12086c + data from 0x12086d, 0xa0 sectors as the stock table has it ({header sector, data … | stock |
 | · `emmc-part-11` | `0x12090d..0x1a0d0d` | 525,312 sectors | stock |  | Partition 11: Entry 11 (contents not identified). Range starts at the data sector 0x12090d: the table's header sector 0x12090c is also the last sector of partition 12's … | stock |
+| · `emmc-user-defaults` | `0x1a0d0d..0x1a134d` | 1,600 sectors | stock |  | The blocks' saved defaults (user defaults): two copies of one file, 833 records of 290 B each, room for 1,412. Opened at 0x28126dd4. | emulator |
 | · `emmc-part-14` | `0x1a134d..0x22174e` | 525,313 sectors | stock |  | Partition 14: Entry 14 (contents not identified). Range = header sector 0x1a134d + data from 0x1a134e, 0x80400 sectors as the stock table has it ({header sector, data … | stock |
 | · `emmc-part-15` | `0x2a3c06..0x3b7607` | 1,128,961 sectors | stock |  | Partition 15: Entry 15 (contents not identified; the last partition). Range = header sector 0x2a3c06 + data from 0x2a3c07, 0x113a00 sectors as the stock table has it … | stock |
 | · `emmc-gap-before-store` | `0x3b7607..0x400000` | 297,465 sectors | picture-store |  | Sectors from the last partition's end to our picture store. The NAM capture store takes 0x3c0000..0x3c8100 of it and the version region 0x3c8100..0x3f0200 (both below); … | Floor |
@@ -2938,7 +2942,8 @@ Memory section's table of measured sizes. Groups:
 | `NAM_DB_PACK` | experimental | off | The model database (Entry 4) without the hole that adding models leaves (SDK_TEST1.md, db_pack.py): the names go back to 0x200, over Line 6's dead names and model table, … | NAM_SIDECHAIN | helix-floor/floor/stage_sidechain.py:81 | tests/test_floor_sidechain.py |  |
 | `NAM_3BAND_FIX` | experimental | off | A fault of Line 6's in the stock stereo 3-Band Comp (TBC_TEST1.md, stage_3band_fix.py): Lo X Freq never reached the left low band's first filter, which stayed at 1000 … |  | helix-floor/floor/build_floor2.py:96 | tests/test_floor_sidechain.py | 2026-12-25 passed in the unit session's build TBA1: left and right equal (TBC_TEST1.md); the fault itself was not measured without the fix |
 | `NAM_HDRIVE_FIX` | experimental | off | A fault of Line 6's in the stock stereo Horizon Drive (HDF_TEST1.md, stage_hdrive_fix.py): Gate Range never reached the left side's gate. |  | helix-floor/floor/build_floor2.py:1158 | tests/test_floor_sidechain.py |  |
-| `NAM_KEY_NEW_IDS` | experimental | off | Block numbers above stock's 832 (NUM_TEST1.md, more_ids.py): LA Studio Comp Key takes 834 / 835 instead of 422 / 423, so Fuzz Pi and Heavy Dist stay. | NAM_KEY_STUDIO, NAM_TABLES_SDRAM | helix-floor/floor/more_ids.py:32 | tests/test_floor_more_ids.py |  |
+| `NAM_KEY_NEW_DEFAULTS` | experimental | off | Saved defaults ('save as user default') for the block numbers above 832 too (NUM_TEST2.md): the first save makes Line 6's file of them 869 records long instead of 833, … | NAM_KEY_NEW_IDS | helix-floor/floor/more_ids.py:36 | tests/test_floor_key_defaults.py |  |
+| `NAM_KEY_NEW_IDS` | experimental | off | Block numbers above stock's 832 (NUM_TEST1.md, more_ids.py): LA Studio Comp Key takes 834 / 835 instead of 422 / 423, so Fuzz Pi and Heavy Dist stay. | NAM_KEY_STUDIO, NAM_TABLES_SDRAM | helix-floor/floor/more_ids.py:35 | tests/test_floor_more_ids.py |  |
 <!-- END TABLE -->
 
 Everyday flags. "Default" is the stage's own default; the builder's value follows in brackets.
@@ -3486,7 +3491,7 @@ screens section has the subset the drawing code uses. Addresses with bit 0 set a
 | `0x281ee64c` | stored_preset_index | data | The stored preset the firmware is on; fe_stored indexes the scene table with it. | focus-view | code |
 | `0x282c574c` | boot_state | data | boot state word (0x100 after an install) |  | code |
 | `0x283c6ae8` | AMP_DEFAULT_INDEX | data | Amps, preamps, cabs: block number -> its record in their own file of saved defaults (0x282c69b8), 833 x 8 B | nam-core | emulator |
-| `0x283c8500` | DEFAULTS_FILE | data | The file object of the blocks' saved defaults: 833 records of 290 B, record = block number (first sector 0x1a0d0d) | nam-core | code |
+| `0x283c8500` | DEFAULTS_FILE | data | The file object of the blocks' saved defaults: records of 290 B, record = block number, 833 of them. | nam-core | emulator |
 | `0x284c8758` | TABLE1_REVMAP | data | Reverse map filled from Table 1 at boot, 833 x 4 B | nam-core | code |
 | `0x284e5758` | DSP_MODEL | data | pointer to the DSP model; blocks at m + i*0x54 + 0x14 (handle); nodes at *(m+0x5060) + h*4 + 0x24; node +5 = 1 active, +0x44 cost | dsp-meter, look-a, tuner-trails | code |
 | `0x284e575c` | ITEM_BY_NUMBER | data | Block number -> its menu item (0 = none), 833 x 4 B, .bss, filled from the menus at start-up | nam-core | emulator |

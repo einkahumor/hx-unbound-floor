@@ -2,6 +2,7 @@
 
 Needs the stock Floor 3.80.0 file (HX_FLOOR_HXF) and unicorn. Entry 0 is built without and with the flag, and the firmware's own code
 runs on both (and on stock), for every number: 0..832, 833 ("no block"), the new ones, the unused ones behind them, and far too large ones.
+With NAM_KEY_NEW_DEFAULTS=1 in the environment the build with that flag is checked the same way.
 HX_MORE_IDS_PAIR=without.hxf:with.hxf checks two finished builds instead (every Sidechain block in them, not LA Studio Comp alone).
 """
 import os
@@ -54,7 +55,7 @@ def images(tmp_path_factory):
         run(FLOOR / "stage_model.py", d / "s1.l6ia", d / "s2.l6ia", env=ENV)
         paths = []
         for flag in "01":
-            env = {**ENV, "NAM_KEY_NEW_IDS": flag}
+            env = {**ENV, "NAM_KEY_NEW_IDS": flag, "NAM_KEY_NEW_DEFAULTS": str(int(mi.DEFAULTS))}
             run(FLOOR / "stage_sidechain.py", d / "s2.l6ia", d / f"c{flag}.l6ia", env=env)
             run(FLOOR / "stage_main.py", d / f"c{flag}.l6ia", d / f"m{flag}.l6ia", env=env)
             paths.append(str(d / f"m{flag}.l6ia"))
@@ -168,7 +169,7 @@ def test_the_code_without_firmware():
             (i,) = md.disasm(mi.cmp_w(rn, v), 0)
             assert (i.mnemonic, i.op_str) == ("cmp.w", f"r{rn}, #{v:#x}")
     blob, at = mi.code()
-    assert len(blob) == 188 and list(at) == list(mi.DETOURS) and len(mi.DETOURS) == 6
+    assert (len(blob), len(at)) == ((248, 5) if mi.DEFAULTS else (188, 6)) and list(at) == list(mi.sites())
     assert len(mi.LIMITS) + len(mi.SMALL) + len(mi.AMP_FILE) + 3 == 32
     assert sorted(mi.IDS.values()) == list(OURS) and mi.NONE not in mi.IDS.values() and max(mi.IDS.values()) <= mi.MAX
     assert mi.pid("HD2_CompressorLAStudioCompKeyMono", 422) == (834 if mi.ENABLED else 422)
@@ -326,6 +327,7 @@ def defaults(u, fn, *args):
 
 
 @pytest.mark.firmware
+@pytest.mark.skipif(mi.DEFAULTS, reason="with NAM_KEY_NEW_DEFAULTS=1: test_floor_key_defaults.py")
 def test_saved_defaults_of_a_block(units):
     """The file with a record for each number: as stock up to 832; a number above it never gets to the file (detours D, W, K). Without
     the detours it would: that is what they are for."""
