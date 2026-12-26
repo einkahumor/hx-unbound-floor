@@ -1,0 +1,304 @@
+#!/usr/bin/env python3
+"""Where is a Floor address in the Helix LT's or the Rack's main program, or in its DSP program?
+
+The three models' 3.80.0 main programs (Entry 0) are one source linked three times. This tool lines two of them up with
+everything a linker changes left out (branch targets, literal loads, addresses), and reads the other model's address of a
+function from the line-up, and of data from the literals and calls the two have at the same place.
+
+  relink.py FLOOR.hxf MODEL.hxf                        how much of the Floor's program lines up
+  relink.py FLOOR.hxf MODEL.hxf 0x2808b668 ...         these addresses in the model
+  relink.py FLOOR.hxf MODEL.hxf --map                  every hook and stock symbol of docs/firmware_map.json
+  relink.py FLOOR.hxf MODEL.hxf --dsp                  how far each stretch of the DSP program (Entry 2) moved
+
+How an address was found (`how`), strongest first:
+  code     inside a run of equal instructions (the longest such run)
+  refs     the places that have it in the Floor have this one in the model (`n` places; one is not enough for data)
+  between  data without a reference of its own: the nearest ones below and above moved by the same distance
+Anything else is None: look it up by hand. The DSP program is one source linked three times too, but nearly in place: whole
+stretches moved by a few words, so there a stretch and its distance are the answer (class Dsp). Reads the files only; no address here has been tried on a unit by itself.
+"""
+import bisect
+import collections
+import hashlib
+import json
+import os
+import struct
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [os.path.join(HERE, "..", "floor"), os.path.join(HERE, "..", "..", "tools")]
+import dsp_opt_port  # noqa: E402
+import patch_amp as pa  # noqa: E402
+import stage_main as sm  # noqa: E402
+
+STOCK = {"805caa03e8a30fd6ff7892f32ed5a9f4": "Floor", "7505704bd858864e38147e776b3cb7b2": "LT",
+         "4ef2fdf2e5a45e80ccf3ccdf23cf017d": "Rack"}
+ADDR = ((0x10000000, 0x10100000), (0x20000000, 0x20080000), (0x28000000, 0x2A000000))
+GRAM = 10                    # halfwords that must be unique in both programs to start a run
+GAP = 64                     # bytes between two such places that still make one run
+FAR = 0x4000                 # `between`: how far the neighbours may be
+
+
+def is_addr(v):
+    return any(lo <= v < hi for lo, hi in ADDR)
+
+
+def tokens(h):
+    """The halfwords of a segment (it starts on a word) without what the linker chose."""
+    n, t = len(h), h.copy()
+    nx = np.append(h[1:], 0)
+    for op in (0x4800, 0xA000):                                       # ldr rX, [pc, #]; adr rX
+        i = (h & 0xF800) == op
+        t[i] = h[i] & 0xFF00 | 0x10000
+    i = np.nonzero((h == 0xF8DF) | (h == 0xF85F))[0]                  # ldr.w rX, [pc, #]
+    i = i[i + 1 < n]
+    t[i], t[i + 1] = 0x1F8DF, h[i + 1] & 0xF000 | 0x20000
+    i = np.nonzero(((h & 0xF800) == 0xF000) & ((nx & 0x9000) == 0x9000))[0]        # bl, b.w
+    i = i[i + 1 < n]
+    t[i], t[i + 1] = 0x30000, h[i + 1] & 0xD000 | 0x30000
+    i = np.nonzero(((h & 0xFB70) == 0xF240) & ((nx & 0x8000) == 0))[0]             # movw, movt
+    i = i[i + 1 < n]
+    t[i], t[i + 1] = h[i] & 0xFBF0 | 0x40000, h[i + 1] & 0x0F00 | 0x40000
+    a = np.arange(0, n - 1, 2)
+    v = h[a] | h[a + 1] << 16
+    a = a[np.any([(v >= lo) & (v < hi) for lo, hi in ADDR], axis=0)]
+    t[a], t[a + 1] = 0x50000, 0x50001
+    return t
+
+
+def branch(p, q):
+    """The distance of a bl / b.w."""
+    s = p >> 10 & 1
+    o = s << 24 | (1 - (q >> 13 & 1 ^ s)) << 23 | (1 - (q >> 11 & 1 ^ s)) << 22 | (p & 0x3FF) << 12 | (q & 0x7FF) << 1
+    return o - (1 << 25) if s else o
+
+
+class Program:
+    def __init__(self, path):
+        self.md5 = hashlib.md5(open(path, "rb").read()).hexdigest()
+        self.model = STOCK.get(self.md5)
+        if not self.model:
+            raise SystemExit(f"{path}: not the stock 3.80.0 file of the Floor, LT or Rack (MD5 {self.md5})")
+        e0 = pa.get_entry_swapped(pa.load_l6ia_from_any(path)[0], 0)
+        self.segs, self.parts = [], []
+        for _, p, n, dst, _ in sm.segments(e0):
+            b = bytes(e0[p:p + n]) + b"\0" * (n & 1)
+            h = np.frombuffer(b, "<u2").astype(np.int64)
+            self.segs.append((dst, b))
+            self.parts.append((dst, h, tokens(h)))
+
+    def rd(self, at, n):
+        for d, b in self.segs:
+            if d <= at and at + n <= d + len(b):
+                return b[at - d:at - d + n]
+        return None
+
+    def part(self, at):
+        return next(p for p in self.parts if p[0] <= at < p[0] + 2 * len(p[1]))
+
+    def grams(self):
+        """{hash of GRAM tokens that occur once in the program: its address}, as two arrays."""
+        at, g = [], []
+        for d, _, t in self.parts:
+            n = len(t) - GRAM + 1
+            z = np.zeros(n, dtype=np.uint64)
+            with np.errstate(over="ignore"):
+                for k in range(GRAM):
+                    z = z * np.uint64(0x100000001B3) + t[k:k + n].astype(np.uint64) * np.uint64(0x9E3779B97F4A7C15) + np.uint64(1)
+            at.append(d + 2 * np.arange(n))
+            g.append(z)
+        at, g = np.concatenate(at), np.concatenate(g)
+        o = np.argsort(g, kind="stable")
+        at, g = at[o], g[o]
+        one = np.append(True, g[1:] != g[:-1]) & np.append(g[1:] != g[:-1], True)
+        return g[one], at[one]
+
+
+Found = collections.namedtuple("Found", "at how n")
+
+
+class Map:
+    def __init__(self, floor, model):
+        self.F, self.M = Program(floor), Program(model)
+        assert self.F.model == "Floor" and self.M.model != "Floor", (self.F.model, self.M.model)
+        self.runs = self._runs()
+        self.code = {}
+        for a, b, n in sorted(self.runs, key=lambda r: -r[2]):
+            for x in range(n):
+                self.code.setdefault(a + 2 * x, (b + 2 * x, n))
+        self.refs = self._refs()
+        self.sure = sorted((v, c.most_common(1)[0][0]) for v, c in self.refs.items() if len(c) == 1 and sum(c.values()) >= 2)
+
+    def _runs(self):
+        g1, a1 = self.F.grams()
+        g2, a2 = self.M.grams()
+        _, i, j = np.intersect1d(g1, g2, return_indices=True)
+        fl, mo = a1[i], a2[j]
+        o = np.argsort(fl)
+        fl, mo, k, out = fl[o], mo[o], 0, set()
+        while k < len(fl):
+            j = k
+            while j + 1 < len(fl) and fl[j + 1] - fl[j] <= GAP and mo[j + 1] - mo[j] == fl[j + 1] - fl[j]:
+                j += 1
+            (d, _, t), (e, _, u) = self.F.part(int(fl[k])), self.M.part(int(mo[k]))
+            x, y, n = (int(fl[k]) - d) // 2, (int(mo[k]) - e) // 2, (int(fl[j]) - int(fl[k])) // 2 + GRAM
+            while x and y and t[x - 1] == u[y - 1]:
+                x, y, n = x - 1, y - 1, n + 1
+            while x + n < len(t) and y + n < len(u) and t[x + n] == u[y + n]:
+                n += 1
+            out.add((d + 2 * x, e + 2 * y, n))
+            k = j + 1
+        return sorted(out)
+
+    def _refs(self):
+        """{Floor address: {the model's: places}} from literals and calls at places that line up."""
+        out = collections.defaultdict(collections.Counter)
+        for a, (b, _) in self.code.items():
+            p, q = self.F.rd(a, 4), self.M.rd(b, 4)
+            if not p or not q:
+                continue
+            if not a & 3 and not b & 3:
+                v, w = struct.unpack("<I", p)[0], struct.unpack("<I", q)[0]
+                if is_addr(v) and is_addr(w):
+                    out[v][w] += 1
+            (p, p2), (q, q2) = struct.unpack("<2H", p), struct.unpack("<2H", q)
+            if p & 0xF800 == 0xF000 == q & 0xF800 and p2 & 0x9000 == 0x9000 == q2 & 0x9000:
+                out[a + 4 + branch(p, p2) | 1][b + 4 + branch(q, q2) | 1] += 1
+        return out
+
+    def __call__(self, v):
+        """The model's address of the Floor's v -> Found or None. The Thumb bit stays as given."""
+        c = self.refs.get(v) or self.refs.get(v | 1) or (self.refs.get(v & ~1) if v & 1 else None)
+        run = self.code.get(v & ~1)
+        if c:
+            (w, k), = c.most_common(1)
+            w = w & ~1 | v & 1 if (self.F.rd(v & ~1, 2) or v & 1) else w
+            if run and run[0] | v & 1 != w:
+                return Found(run[0] | v & 1, "code", run[1]) if run[1] >= 40 and run[1] > 8 * k else None
+            if k * 4 < 3 * sum(c.values()) or (k == 1 and self.F.rd(v & ~1, 2) is None and not self._as_near(v, w)):
+                return None
+            return Found(w, "refs", k)
+        if run:
+            return Found(run[0] | v & 1, "code", run[1])
+        if self.F.rd(v & ~1, 2) is None:                               # data outside the image
+            i = bisect.bisect_left(self.sure, (v, 0))
+            if 0 < i < len(self.sure):
+                (a, b), (c, d) = self.sure[i - 1], self.sure[i]
+                if b - a == d - c and v - a <= FAR and c - v <= FAR:
+                    return Found(v + b - a, "between", 2)
+        return None
+
+    def _as_near(self, v, w):
+        """Did data with a single reference move as far as a sure neighbour? (Four such places disagreed with LoyK's LT port.)"""
+        i = bisect.bisect_left(self.sure, (v, 0))
+        return any(abs(a - v) <= FAR and b - a == w - v for a, b in self.sure[max(i - 1, 0):i + 2] if a != v)
+
+    def same_shape(self, v, n):
+        """Do the n bytes at the Floor's v and at the model's place read the same but for what a linker changes?"""
+        f = self(v)
+        if not f or not self.F.rd(v & ~1, n) or not self.M.rd(f.at & ~1, n):
+            return False
+        (d, _, t), (e, _, u) = self.F.part(v & ~1), self.M.part(f.at & ~1)
+        x, y = ((v & ~1) - d) // 2, ((f.at & ~1) - e) // 2
+        return list(t[x:x + (n + 1) // 2]) == list(u[y:y + (n + 1) // 2])
+
+
+class Dsp:
+    """The DSP program (Entry 2) of the Floor against the model's: stretches of (first, end, distance), for the program in
+    16-bit parcels (dsp_opt_port.pm_parcel) and for the data in 32-bit words. Inside a stretch every unique run of `gram`
+    equal units has the same distance; between two stretches the address is None."""
+
+    def __init__(self, floor, model):
+        self.F, self.M = self._read(floor), self._read(model)
+        self.program = self._stretches(self.F[0], self.M[0], 9)
+        self.data = self._stretches(self.F[1], self.M[1], 4)
+
+    @staticmethod
+    def _read(path):
+        e2 = pa.l6ia.swap32(pa.get_entry_swapped(pa.load_l6ia_from_any(path)[0], 2))
+        ldr = dsp_opt_port.Ldr(e2)
+        w, i, data = struct.unpack("<%dI" % (len(e2) // 4), e2), 384, {}
+        while w[i] != 0:
+            tag, n, at = w[i:i + 3]
+            if tag == 4:
+                data.update((at + k, w[i + 3 + k]) for k in range(n))
+            i += 3 + dsp_opt_port.nwords(tag, n)
+        return {p: ldr.get(p) for p in ldr.where}, data
+
+    @staticmethod
+    def _stretches(f, g, gram):
+        def once(d):
+            out = {}
+            for a in d:
+                key = tuple(d.get(a + i) for i in range(gram))
+                if None not in key:
+                    out[key] = None if key in out else a
+            return {k: a for k, a in out.items() if a is not None}
+        gf, gg, out = once(f), once(g), []
+        for a, b in sorted((a, gg[k]) for k, a in gf.items() if k in gg):
+            if out and out[-1][2] == b - a and a - out[-1][1] < 400:
+                out[-1][1], out[-1][3] = a + gram, out[-1][3] + 1
+            else:
+                out.append([a, a + gram, b - a, 1])
+        merged = []
+        for a, b, o, n in out:
+            if n < 12:                                  # (a chance match: a table's row, a loop's end)
+                continue
+            if merged and merged[-1][2] == o:
+                merged[-1][1] = b
+            else:
+                merged.append([a, b, o])
+        return [tuple(r) for r in merged]
+
+    def __call__(self, at, data=False):
+        return next((at + o for a, b, o in (self.data if data else self.program) if a <= at < b), None)
+
+    def registry(self, prim):
+        """(the Floor's address, the model's) of a primitive's row (8 words from 0x200000, the id first)."""
+        return tuple(next((a for a in range(0x200000, 0x200A00, 8) if d.get(a) == prim), None) for d in (self.F[1], self.M[1]))
+
+
+def floor_places():
+    """[(address, bytes, what)] of the main program in docs/firmware_map.json: hooks and stock symbols."""
+    m = json.load(open(os.path.join(HERE, "..", "docs", "firmware_map.json"), encoding="utf-8"))
+    hooks = [(int(h["addr"], 16), int(h.get("len", 2)), f"{h['owner']}: {h['id']}") for h in m["hooks"]
+             if h["space"] == "arm" and "addr" in h]
+    return hooks, [(int(s["addr"], 16), 2, s["name"]) for s in m["stock_symbols"]]
+
+
+def main(argv):
+    if argv[2:] == ["--dsp"]:
+        d = Dsp(argv[0], argv[1])
+        for what, runs, units in (("program", d.program, d.F[0]), ("data", d.data, d.F[1])):
+            print(f"{what}: {sum(any(a <= u < b for a, b, _ in runs) for u in units):,} of {len(units):,} units in {len(runs)} stretches")
+            for a, b, o in runs:
+                print(f"  {a:#x}..{b:#x}  {o:+#x}")
+        return
+    m = Map(argv[0], argv[1])
+    if argv[2:] == ["--map"]:
+        hooks, symbols = floor_places()
+        gone = collections.Counter()
+        for what, places in (("hooks", hooks), ("stock symbols", symbols)):
+            places = [p for p in places if is_addr(p[0])]
+            found = [(p, m(p[0])) for p in places]
+            print(f"{what}: {sum(f is not None for _, f in found)} of {len(found)} found in the {m.M.model}")
+            for (at, n, name), f in found:
+                if f is None:
+                    gone[name.split(":")[0]] += what == "hooks"
+                    print(f"  not found  {at:#x}  {name}")
+                elif what == "hooks" and m.F.rd(at, n) and not m.same_shape(at, n):
+                    print(f"  differs    {at:#x} -> {f.at:#x} ({f.how})  {name}")
+        return
+    if argv[2:]:
+        for x in argv[2:]:
+            f = m(int(x, 0))
+            print(f"{int(x, 0):#x} -> " + (f"{f.at:#x}  {f.how} {f.n}" if f else "not found"))
+        return
+    for d, h, _ in m.F.parts:
+        print(f"segment {d:#x}: {100 * sum(d + 2 * x in m.code for x in range(len(h))) / len(h):.1f}% of {2 * len(h):,} bytes line up")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
