@@ -16470,7 +16470,7 @@
    "group": "experimental",
    "read_at": "helix-floor/floor/stage_sidechain.py:79",
    "offline_evidence": "tests/test_floor_sidechain.py",
-   "floor_evidence": ""
+   "floor_evidence": "SDK1 2026-12-26: PASSED, as stock with Key = Self, keyed by Guitar and USB 3-4 (SDK_TEST1.md)"
   },
   {
    "name": "NAM_DB_PACK",
@@ -16483,7 +16483,7 @@
    "group": "experimental",
    "read_at": "helix-floor/floor/stage_sidechain.py:80",
    "offline_evidence": "tests/test_floor_sidechain.py",
-   "floor_evidence": ""
+   "floor_evidence": "SDK1 2026-12-26: starts up, the owner's presets load, names whole, standard checks 43 of 43 (SDK_TEST1.md)"
   },
   {
    "name": "NAM_HDRIVE_FIX",

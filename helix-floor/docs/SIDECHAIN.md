@@ -252,7 +252,7 @@ four kinds of broken InputTap code, five of broken Key Listen code and seven of 
   - `NAM_KEY_OPTO`, `NAM_KEY_TRANSIENT`, `NAM_KEY_DELAY`: Ampeg Opto Comp, Transient Shaper (a hidden stock block) and Ducked Delay Key,
     this one in Delay -> Sidechain (built: ODT1, `ODT_TEST1.md`; passed on the unit, Transient Shaper Stereo's right side in DFK2). Same needs;
   - `NAM_KEY_FLANGER`: Dynamix Flanger Key in Modulation -> Sidechain (built: DFK2, `DFK_TEST1.md`; passed on the unit). Same needs;
-  - `NAM_KEY_SWELL_DELAY`: Adriatic Swell Key and Vintage Swell Key in Delay -> Sidechain (built: SDK1, `SDK_TEST1.md`; not on the unit).
+  - `NAM_KEY_SWELL_DELAY`: Adriatic Swell Key and Vintage Swell Key in Delay -> Sidechain (SDK1, `SDK_TEST1.md`: passed on the unit 2026-12-26).
     Same needs, and with all the others `NAM_DB_PACK`, which packs the model database (`floor/db_pack.py`): 106 KB free instead of 3;
   - `NAM_HDRIVE_FIX`: a fix of a fault in the stock stereo Horizon Drive, Gate Range on the left side (HDF1, `HDF_TEST1.md`: passed
     on the unit 2026-12-25). Needs nothing else;

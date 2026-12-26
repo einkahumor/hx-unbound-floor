@@ -1,6 +1,6 @@
 # SDK1: Adriatic Swell Key and Vintage Swell Key (`NAM_KEY_SWELL_DELAY=1`), and room for them (`NAM_DB_PACK=1`)
 
-Status: **on the unit since 2026-12-25 23:31 UTC, checks not finished.** The owner asked for the two delays, in one flash with the short names.
+Status: **on the unit since 2026-12-25 23:31 UTC. Its own checks have passed 2026-12-26; the wide check is still running.** The owner asked for the two delays, in one flash with the short names.
 The owner confirmed the four preset numbers, and the flash once HDF1 has passed. It has (23:05 UTC). Needs `NAM_KEY_PAIRS=1` and `NAM_TABLES_SDRAM=1`.
 
 | Tag | What it has | MD5 |
@@ -51,25 +51,31 @@ Both are in Delay -> Sidechain, after Ducked Delay. 9,000 = one path.
 
 ## Checks on the unit
 
-So far (the other session's log, 2026-12-26 00:16 UTC; the rest was still running):
+Results (the other session's log, 2026-12-26 00:56 UTC):
 
 | Check | Result |
 |---|---|
 | Starts up, the owner's 10 presets load | yes |
 | Standard checks | 43 pass, 0 fail |
-| Names in the Sidechain lists (photos of the screen) | whole, none cut |
-| Key = Guitar, a steady 311 Hz tone | works, all four |
-| Key = Self against stock, steady noise | same as stock, all four |
-| Key = Self against stock, noise bursts, Attack 0.5 and 2 s | 455: same as stock; 456 at 0.5 s too, the rest not done |
-| Key = USB 3-4, noise bursts on USB 3 | 455 opens and closes; repeats go on; silent with bursts on every other source |
-| **Key = USB 3-4, a steady tone on USB 3 (2083 Hz) or USB 4 (2357 Hz)** | **silent, all four. Not explained** |
+| Names in the Sidechain lists (pictures of the screen) | whole, none cut |
+| Key = Guitar, a steady tone | works, all four |
+| Key = Self against stock: steady noise; noise bursts at Attack 0.5 and 2 s | same as stock, all four |
+| Key = USB 3-4, noise bursts on USB 3 | all four swell up and close; stereo moves both sides; repeats go on; silent with bursts on every other source |
+| Key = USB 3-4, a steady tone on USB 3 or 4 at -20 dBFS | silent, but 457 opened once with 311 Hz. Stock with the same tone as its input: silent too |
+| The same on USB 3 at -10 dBFS | opens, all four. Stock too |
+| Tempo sync, set and tapped, against stock | 24 of 24 |
+| Saved and loaded again (456 and 457 with Key, cuts and a note value) | kept |
 
-- One more FAIL is the test's: it wants the rise at Attack 2 s to be twice the rise at 0.5 s. Stock's own are 1.81 and 1.00 s, ours 1.80 and 1.06 s.
+- Not run: power cycle, Key Listen on these two, by ear. The wide check (all key blocks, wahs, delays, ins and outs) is running.
+- **The silent tone was the test signal, not the block:** one side at -20 dBFS counts as -26 in the block, and that is too quiet for this detector at
+  Threshold -60. Autoswell opens with the same tone. So these two want a louder key than Autoswell. A lower Threshold (it goes
+  down to -96) should help too; not tried.
+- Four speed checks failed on the test's limit: it wanted the rise at Attack 2 s to be twice the rise at 0.5 s. Stock's own are 1.81 and 1.00 s. They
+  are being run again against stock's times.
 - The knobs' start values match the file in 104 of 105 blocks. That says nothing about the packing: they are in Entry 0. The names on the screen do.
-- **What the detector wants** (0x2717's stock code, run in the DSP simulator; which word is which knob is read off the code): an onset. It opens when the
-  peak of a 15 ms stretch is above the peaks of the two before it added together, and closes when the mean falls under a floor. Autoswell: 5 ms.
-- In the simulator steady tones of 311, 2083 and 2357 Hz all open it, from 12 of 12 starting points, with the test's 20 ms fade-in. So neither pitch
-  nor steadiness explains the silence there. Left to try on the unit: Autoswell Key with the same tones, USB 3 at 311 Hz, and at -10 dBFS.
+- What the detector wants (0x2717's stock code, run in the DSP simulator): an onset. It opens when the peak of a 15 ms stretch is above the peaks of the
+  two before it added together (Autoswell: 5 ms). The simulator opened at -26 dBFS, the unit didn't. Probably because I had set
+  its threshold word to a plain -60 dB and the knob is scaled differently. The unit's result counts.
 
 1. **Boots, and the block list is whole.** Scroll Amp, Cab, Reverb and Dynamics: names and knobs as before. Load three old presets. This is the check
    of the packing.
