@@ -7,6 +7,24 @@ Needs `NAM_KEY_NEW_IDS=1`.
 |---|---|---|
 | **NUM2** | [NUM1](NUM_TEST1.md) + "save as user default" for the two LA Studio Comp Key blocks | `9db2c17f` |
 
+## The build that goes on the unit (merged tree, 2026-12-26)
+
+```
+NAM_KEY_NEW_IDS=1 NAM_KEY_NEW_DEFAULTS=1 build_floor2.py <stock 3.80.0> --mix SPMNUKGXYABERJTQ367891Z420H --tag NUM2
+```
+
+| Build | MD5 | Log |
+|---|---|---|
+| **NUM2** (`Helix_Floor_ALL_NUM2.hxf`) | `6456c581a56a9885845eed86a3aadd5d` | `build_num2.log` |
+| NUM1 again, same tree without the new flag | `d99bfab7`: byte for byte the one that passed | |
+| Recovery: NUM1, then ALL5 | `d99bfab7`, `2ea1ac70` | |
+
+- NUM2 against NUM1: only Entry 0, 12 places, all explained (tag, the code at 0x28070DC4, the record count 833 -> 869, the detours moved from the
+  start of the three functions to the two seeks).
+- `test_floor_key_defaults.py` on the two finished files: 10 passed. `test_floor_more_ids.py` against SDK1: 6 passed, 1 skipped, 1 failed for a known reason
+  (the two files have different tags). Page references: all 20 the same.
+- Stock's save, clear, seek and new-file code read again in the disassembly by hand: agrees with this sheet.
+
 ## What the Floor's storage looks like
 
 - User defaults are in one file: a record of 290 bytes a number, 833 of them, 236 KB.
