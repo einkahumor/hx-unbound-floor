@@ -1,0 +1,423 @@
+#!/usr/bin/env python3
+"""The Floor's builder for the Helix Rack and LT: its stages run as they are, their stock addresses read through a table.
+
+  build_model.py MODEL.hxf --mix none -o OUT.hxf [--tag T]     a build (MODEL.hxf: Line 6's own 3.80.0 file of the Rack or LT)
+  build_model.py --table FLOOR.hxf MODEL.hxf                   makes models/<model>.json again (needs both stock files)
+
+The sources name stock places as Floor addresses. While a stage's source is compiled here, every whole number that is one
+becomes the model's (models/<model>.json, made by relink.py; `by_hand` holds the ones it does not answer, each with its
+reason), and every hex text that holds the Floor's stock bytes of a place becomes the model's bytes of the same shape. So the
+checks of stock bytes stay checks. A number without an answer becomes one no segment has: the first use stops the build.
+
+The prebuilt modules (m4/*.bin) and machine code in the sources get the same exchange: in the words their code loads
+(`ldr rX, [pc, #]`), in movw / movt pairs, and in aligned words that their source names. What each file gets is in the table.
+
+The table has addresses, lengths and the few bytes the builder's sources already have; no code of Line 6's.
+OFFLINE ONLY so far: no build made here has run on a unit (docs/MODELS_PORT.md).
+"""
+import ast
+import builtins
+import hashlib
+import importlib.machinery
+import io
+import json
+import os
+import re
+import runpy
+import struct
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TOP = os.path.realpath(os.path.join(HERE, "..", ".."))
+FLOOR = os.path.join(TOP, "helix-floor", "floor")
+M4 = os.path.join(FLOOR, "m4")
+FLOOR_MD5 = "805caa03e8a30fd6ff7892f32ed5a9f4"
+MODELS = {"4ef2fdf2e5a45e80ccf3ccdf23cf017d": "rack", "7505704bd858864e38147e776b3cb7b2": "lt"}
+CODE_TEXT = 128                              # hex digits: a longer text is machine code of ours, if it isn't stock's
+NOWHERE = 0x7E000000                         # + the place in the table's `unknown`: an address no segment has
+HEX = re.compile(r"(?:[0-9a-fA-F]{2}){4,}")
+ADDR = ((0x10000000, 0x10100000), (0x20000000, 0x20080000), (0x28000000, 0x2A000000))
+
+
+def is_addr(v):
+    return type(v) is int and any(lo <= v < hi for lo, hi in ADDR)
+
+
+DSP_FILES = ("stage_slots.py", "stage_slots2.py", "stage_model.py", "stage_kernel.py", "nam_floor.py", "nam_floor2.py",
+             "nam_floor3.py", "nam_floor4.py", "nam_floor5.py")
+# Numbers of the DSP side that no instruction loads: a fixed distance from one that does (or from the static data's end).
+DSP_FROM = {0x9B6B1: (0x9BA5F, "heap a's end - 0x3ae (a normal slot's DM)"), 0xE6624: (0xE674A, "heap b's end - 0x126"),
+            0x2B0201: (0x2AF982, "slot 1's top word: the 128 flags + 0x87f"), 0xE729A: ("data end", "the end of Block 3's data")}
+
+
+# Places relink.py leaves open, each with the way to them that was read in the disassembly: ("literal", the Floor's place of the
+# word that holds it (or it - more), more), ("from", an address that is found, more), ("call", bytes around it): a bl's own
+# place, ("same", why): no address at all.
+HAND = {0x2815C1AC: ("literal", 0x1000E2C8, 0), 0x28166654: ("literal", 0x1000E2CC, 0), 0x28166658: ("literal", 0x1000E2CC, 4),
+        0x284E03E4: ("literal", 0x2813C53C, 0x24), 0x28267E5E: ("same", "the model blobs' magic number"),
+        0x2814EA34: ("from", 0x2814EA2C, 8), 0x28090308: ("call", 0x200), 0x281F2030: ("literal", 0x281060F8, 8)}
+
+
+def ours(path):
+    p = os.path.realpath(path)
+    return p.startswith(TOP + os.sep) and "site-packages" not in p and not p.startswith(HERE + os.sep)
+
+
+def mov16(h, i):
+    return (h[i] & 15) << 12 | (h[i] >> 10 & 1) << 11 | (h[i + 1] >> 12 & 7) << 8 | h[i + 1] & 255
+
+
+def places(code):
+    """[(kind, offset, offset of the movt or None, value)] of the addresses Thumb code may hold: "word" aligned words that an
+    ldr literal reads, "data" the other aligned words, "mov" movw / movt pairs of one register."""
+    h, out, read = struct.unpack(f"<{len(code) // 2}H", code[:len(code) & ~1]), [], set()
+    for i, x in enumerate(h):
+        if x & 0xF800 == 0x4800:
+            read.add((2 * i + 4 & ~3) + 4 * (x & 255))
+        elif x in (0xF8DF, 0xF85F) and i + 1 < len(h):
+            read.add((2 * i + 4 & ~3) + (h[i + 1] & 0xFFF) * (1 if x == 0xF8DF else -1))
+        elif x & 0xFBF0 == 0xF240 and i + 1 < len(h) and not h[i + 1] & 0x8000:
+            for j in range(i + 2, min(i + 24, len(h) - 1)):
+                if h[j] & 0xFBF0 == 0xF2C0 and h[j + 1] & 0x8F00 == h[i + 1] & 0x8F00:
+                    out.append(("mov", 2 * i, 2 * j, mov16(h, j) << 16 | mov16(h, i)))
+                    break
+    out += [("word" if o in read else "data", o, None, struct.unpack_from("<I", code, o)[0]) for o in range(0, len(code) - 3, 4)]
+    return out
+
+
+def exchange(code, changes):
+    """code with {offset: [old, new]} (an offset "a/b" is a movw / movt pair)."""
+    b = bytearray(code)
+    for at, (old, new) in changes.items():
+        old, new = int(old, 16), int(new, 16)
+        if "/" not in at:
+            assert struct.unpack_from("<I", b, int(at, 16))[0] == old, f"{at}: another module than the table's"
+            struct.pack_into("<I", b, int(at, 16), new)
+            continue
+        lo, hi = (int(x, 16) for x in at.split("/"))
+        for o, was, v in ((lo, old & 0xFFFF, new & 0xFFFF), (hi, old >> 16, new >> 16)):
+            h = struct.unpack_from("<2H", b, o)
+            assert mov16(h, 0) == was, f"{at}: another module than the table's"
+            struct.pack_into("<2H", b, o, h[0] & 0xFBF0 | v >> 12 | (v >> 11 & 1) << 10, h[1] & 0x8F00 | (v >> 8 & 7) << 12 | v & 255)
+    return bytes(b)
+
+
+class Table:
+    def __init__(self, name):
+        d = json.load(open(os.path.join(HERE, name + ".json"), encoding="utf-8"))
+        self.name, self.md5, self.d = name, d["stock_md5"], d
+        self.at = {int(k, 16): int(v, 16) for k, v in d["found"].items()}
+        self.at.update({int(k, 16): int(v[0], 16) for k, v in d["by_hand"].items()})
+        self.at.update({int(k, 16): NOWHERE + i for i, k in enumerate(d["unknown"])})
+        self.text = dict(d["stock_bytes"])
+        self.numbers = d.get("numbers", {})
+        self.code = d.get("code", {})
+
+    def module(self, name, code):
+        c = self.code.get(name)
+        assert c is None or c["sha"] == hashlib.sha256(code).hexdigest()[:16], f"{name} is newer than models/{self.name}.json"
+        return exchange(code, c["at"]) if c else code
+
+    def tree(self, source, path):
+        t, me, base = ast.parse(source, path), self, os.path.basename(path)
+
+        class Swap(ast.NodeTransformer):
+            def visit_Constant(self, n):
+                v = n.value
+                if type(v) is int:
+                    new = me.numbers.get(f"{base}:{v:#x}") or me.numbers.get(f"{v:#x}")
+                    new = int(new[0], 0) if new else me.at.get(v, v) if is_addr(v) else v
+                elif type(v) is str:
+                    new = me.text.get(f"{base}:{v.lower()}") or me.text.get(v.lower(), v)
+                    if new is v and len(v) >= CODE_TEXT and HEX.fullmatch(v):
+                        new = me.module("text " + hashlib.sha256(bytes.fromhex(v)).hexdigest()[:16], bytes.fromhex(v)).hex()
+                else:
+                    return n
+                return n if new == v else ast.copy_location(ast.Constant(new), n)
+        return Swap().visit(t)
+
+
+def install(table):
+    """From here on every source of the repository is compiled through the table (imports, and scripts run by runpy)."""
+    loader = importlib.machinery.SourceFileLoader
+    get_code, run_path = loader.get_code, runpy.run_path
+
+    def code(self, name):
+        path = self.get_filename(name)
+        if not ours(path):
+            return get_code(self, name)
+        return compile(table.tree(self.get_data(path), path), path, "exec", dont_inherit=True)
+
+    def run(path, init_globals=None, run_name=None):
+        if not ours(path):
+            return run_path(path, init_globals, run_name)
+        c = compile(table.tree(open(path, "rb").read(), path), path, "exec", dont_inherit=True)
+        m = type(sys)(run_name)
+        m.__dict__.update(init_globals or {}, __file__=path, __builtins__=__builtins__)
+        held, sys.modules[run_name] = sys.modules.get(run_name), m
+        try:
+            exec(c, m.__dict__)
+        finally:
+            if held is not None:
+                sys.modules[run_name] = held
+        return m.__dict__
+    real_open = builtins.open
+
+    def opened(file, mode="r", *a, **k):
+        name = os.path.basename(str(file))
+        mine = os.path.join(HERE, f"{table.name}_{name}")
+        if name == "dsp_opt_floor.json" and "r" in mode:
+            return real_open(mine, mode, *a, **k)
+        if mode == "rb" and name.endswith(".bin") and os.path.dirname(os.path.realpath(str(file))) == M4:
+            with real_open(file, "rb") as f:
+                return io.BytesIO(table.module(name, f.read()))
+        return real_open(file, mode, *a, **k)
+    loader.get_code, runpy.run_path, builtins.open = code, run, opened
+
+
+def sources():
+    """{file: tree} of every source the builder may load."""
+    out = {}
+    for folder in (FLOOR, os.path.join(TOP, "tools"), os.path.join(TOP, "tools", "sharc")):
+        for f in sorted(os.listdir(folder)):
+            if f.endswith(".py") and not f.startswith("test_") and not f.endswith(("_emu.py", "_live.py")) and f != "hxf_ram.py":
+                out[os.path.join(folder, f)] = ast.parse(open(os.path.join(folder, f), encoding="utf-8").read())
+    return out
+
+
+def dsp_numbers(floor, model):
+    """{"file:number": [the model's, why]} for the DSP constants in DSP_FILES that differ, and the numbers left open."""
+    import relink
+    d = relink.Dsp(floor, model)
+    rows = {}
+    for prim in (0x128, 0x822):
+        at = d.registry(prim)
+        assert None not in at, f"primitive {prim:#x} has no row"
+        rows[at[0]] = (at[1], f"primitive {prim:#x}'s registry row")
+        for k in range(1, 7):
+            rows[d.F[1][at[0] + k]] = (d.M[1][at[1] + k], f"primitive {prim:#x}'s row, word {k}")
+    out, open_ = {}, {}
+    for f in DSP_FILES:
+        for n in ast.walk(ast.parse(open(os.path.join(FLOOR, f), encoding="utf-8").read())):
+            v = n.value if isinstance(n, ast.Constant) else None
+            if type(v) is not int or not 0x8C000 <= v < 0x2000000 or 0x600000 <= v < 0x601000:
+                continue
+            r = d.number(v)
+            if v in DSP_FROM:
+                base, why = DSP_FROM[v]
+                old, new = d.ends() if base == "data end" else (base, d.number(base).at)
+                assert base != "data end" or old == v, f"{v:#x} is not the data's end ({old:#x})"
+                w = v + new - old
+            elif v in rows and f == "stage_kernel.py":
+                w, why = rows[v]
+            elif r:
+                w, why = r.at, f"loaded at {r.n} places"
+            else:
+                open_[f"{f}:{v:#x}"] = n.lineno
+                continue
+            if w != v:
+                out[f"{f}:{v:#x}"] = [f"{w:#x}", why]
+    return out, open_
+
+
+def dsp_rewrites(floor, model, name):
+    """floor/<name> (dsp_opt_port's groups at the Floor's Entry 2 addresses) at the model's. A group's stock range must be the
+    same code at one distance; the operands that differ there (data addresses) are the only values translated in the rewrite,
+    and dsp_opt_port.jump_faults reads every jump of the result."""
+    import relink
+    port, d = json.load(open(os.path.join(FLOOR, name), encoding="utf-8")), relink.Dsp(floor, model)
+    F, M, moved, groups = d.F[0], d.M[0], {}, []
+    for g in port["groups"]:
+        a, b = d(g["first"]), d(g["end"] - 1)
+        assert a is not None and b is not None and b - a == g["end"] - 1 - g["first"], f"{g['name']}: not one stretch"
+        for p in range(g["first"], g["end"]):
+            v, w = F[p], M[p + a - g["first"]]
+            if v != w:
+                assert v >= 0x3000 and abs(v - w) <= 0x40 and moved.setdefault(v, w) == w, f"{g['name']}: {v:#x} -> {w:#x}"
+        groups.append((g, a - g["first"]))
+    out = []
+    for g, off in groups:
+        s, new = dict(g["set"]), []
+        still = {F[p] for p in range(g["first"], g["end"]) if F[p] == M[p + off]}
+        for p, v in g["set"]:
+            near = {s.get(p + k, F.get(p + k)) for k in (-1, 1)}
+            if v in moved and near & {0x9, 0xE}:
+                v = moved[v]
+            else:
+                assert v not in moved or v in still, f"{g['name']}: {v:#x} at {p:#x} may be an address"
+                assert not (near & {0x9, 0xE} and 0x3000 <= v and any(abs(v - k) <= 0x10 for k in moved)), \
+                    f"{g['name']}: {v:#x} at {p:#x} is near a moved address"
+            new.append([p + off, v])
+        stock = [M[p + off] for p in range(g["first"], g["end"])]
+        out.append(dict(g, first=g["first"] + off, end=g["end"] + off, offset=g["offset"] + off, set=new,
+                        stock_sha256=relink.dsp_opt_port.sha(stock)))
+    port = dict(port, groups=out)
+    e2 = relink.pa.l6ia.swap32(relink.pa.get_entry_swapped(relink.pa.load_l6ia_from_any(model)[0], 2))
+    faults = relink.dsp_opt_port.jump_faults(port, e2)
+    assert not faults, faults[:4]
+    return port, {f"{k:#x}": f"{v:#x}" for k, v in sorted(moved.items())}
+
+
+def segment_numbers(m):
+    """{number: [the model's, why]}: segment starts, lengths and ends, and the end of the unused DSP program copy."""
+    out, sm = {}, sys.modules["relink"].sm
+    for (a, b), (c, d) in zip(m.F.segs, m.M.segs):
+        for v, w, why in ((a, c, "start"), (len(b), len(d), "length"), (a + len(b), c + len(d), "end")):
+            if v != w and v >= 0x10000:
+                out[f"{v:#x}"] = [f"{w:#x}", f"the {why} of the segment at {a:#x}"]
+    out[f"{sm.E2_COPY[1]:#x}"] = [f"{sm.E2_COPY[0] + m.M.e2_len:#x}", "the end of the unused DSP program copy"]
+    return out
+
+
+def checksums(m, trees):
+    """{MD5 text of the Floor's bytes lo..hi: the model's} for the pairs lo, hi of numbers in one source."""
+    out, unknown = {}, {}
+    for file, tree in trees.items():
+        c = [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant)]
+        texts = {v for v in c if type(v) is str and re.fullmatch("[0-9a-f]{32}", v)}
+        nums = sorted({v for v in c if is_addr(v) and v < 0x28600000})
+        for lo in nums if texts else ():
+            for hi in nums:
+                b = m.F.rd(lo, hi - lo) if lo < hi <= lo + 0x80000 else None
+                t = hashlib.md5(b).hexdigest() if b and len(b) == hi - lo else None
+                if t in texts:
+                    same = 0x28000000 <= lo and hi <= 0x2807BDC0              # (a home in the copy: the same place)
+                    x, y = (lo, hi) if same else (m(lo) and m(lo).at, m(hi) and m(hi).at)
+                    if hi == 0x2807BDC0:
+                        y = 0x28000000 + m.M.e2_len
+                    if x and y:
+                        out[t] = hashlib.md5(m.M.rd(x, y - x)).hexdigest()
+        unknown.update({t: os.path.basename(file) for t in texts - set(out)})
+    return out, {t: f for t, f in unknown.items() if t not in out}
+
+
+def by_hand(m, v):
+    """-> (the model's address, how) for a place of HAND or a veneer; None if the way does not lead there on this model."""
+    kind, *a = HAND.get(v, ("veneer",))
+    if kind == "same":
+        return v, a[0]
+    if kind == "literal":
+        q = m(a[0])
+        if m.F.rd(a[0], 4) != struct.pack("<I", v - a[1]) or not q:
+            return None
+        w = struct.unpack("<I", m.M.rd(q.at, 4))[0]
+        return (w + a[1], f"the word at {q.at:#x} (the Floor's {a[0]:#x})" + (f" + {a[1]:#x}" if a[1] else "")) if is_addr(w) else None
+    if kind == "from":
+        q = m(a[0])
+        return q and (q.at + a[1], f"{a[0]:#x} is {q.at:#x} there")
+    q = m.call(v, a[0]) if kind == "call" else m.veneer(v)
+    return q and (q.at, "the only call of that function there" if kind == "call" else "the long call's stub for that function")
+
+
+def make_table(floor, model):
+    import relink
+    m = relink.Map(floor, model)
+    name = m.M.model.lower()
+    path = os.path.join(HERE, name + ".json")
+    old = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
+    hand, keep = {}, old.get("ours", {})
+    copy_end, cave = relink.sm.E2_COPY[1], relink.sm.CAVE
+    found, unknown, text, code, several = {}, {}, {}, {}, []
+
+    def here(v):
+        """A place of ours, or no address that a model could have elsewhere."""
+        return (0x28000000 <= v < copy_end - 0x1000 or cave <= v <= 0x10020000 or v >= 0x28600000 or f"{v:#x}" in keep
+                or v & 0xFFFFFF == 0 or f"{v & ~1:#x}" in keep)
+
+    def there(v):
+        for k in (v, v ^ 1):
+            if f"{k:#x}" not in hand and (k in HAND or m.veneer(k)):
+                got = by_hand(m, k)
+                if got:
+                    hand[f"{k:#x}"] = [f"{got[0]:#x}", got[1]]
+        for k in (v, v ^ 1):
+            if f"{k:#x}" in hand:
+                return int(hand[f"{k:#x}"][0], 16) ^ (k ^ v)
+        r = m(v)
+        return r.at if r and not (r.how == "code" and r.n < 24) else None
+
+    def module(name, b, named):
+        at, open_ = {}, []
+        for kind, o, hi, v in places(b):
+            if not is_addr(v) or here(v) or kind == "data" and not {v, v ^ 1} & named:
+                continue
+            w = there(v)
+            if w is None:
+                open_.append(f"{v:#x}")
+            elif w != v:
+                at[f"{o:#x}" if hi is None else f"{o:#x}/{hi:#x}"] = [f"{v:#x}", f"{w:#x}"]
+        code[name] = {"sha": hashlib.sha256(b).hexdigest()[:16], "unknown": sorted(set(open_)), "at": at}
+    for file, tree in sources().items():
+        f = os.path.basename(file)
+        c = [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant)]
+        nums = {v & ~1 for v in c if is_addr(v)}
+        for h in {v for v in c if type(v) is str and HEX.fullmatch(v)}:
+            b = bytes.fromhex(h)
+            at = [v for v in nums if m.F.rd(v, len(b)) == b]
+            its = {m.M.rd(m(v).at & ~1, len(b)).hex() for v in at if m(v) and m.same_shape(v, len(b))}
+            if len(its) == 1 and its != {h.lower()}:
+                text[f"{f}:{h.lower()}"] = its.pop()
+            elif len(its) > 1:
+                several.append(f"{f}:{h}")
+        for n in ast.walk(tree):
+            v = n.value if isinstance(n, ast.Constant) else None
+            if type(v) is str and len(v) >= CODE_TEXT and HEX.fullmatch(v) and f"{f}:{v.lower()}" not in text:
+                b = bytes.fromhex(v)
+                if not any(b in seg for _, seg in m.F.segs):
+                    module("text " + hashlib.sha256(b).hexdigest()[:16], b, set())
+            k = f"{v:#x}" if is_addr(v) else None
+            if not k or k in keep or v & 0xFFFFFF == 0 and v < 0x29000000:
+                continue
+            if here(v):
+                continue                                                     # (homes of ours, the same on every model)
+            r = there(v)
+            if k in hand:
+                continue
+            if r is not None:
+                found[k] = f"{r:#x}"
+            else:
+                unknown[k] = f"{f}:{n.lineno}"
+    numbers, open_numbers = dsp_numbers(floor, model)
+    numbers.update(segment_numbers(m))
+    md5s, open_md5s = checksums(m, sources())
+    text.update({k: v for k, v in md5s.items() if k != v})
+    for f in sorted(os.listdir(M4)):
+        if f.endswith(".bin") and f != "look_font.bin":
+            stem, named = f[:-4], set()
+            while stem and not any(os.path.exists(os.path.join(M4, stem + x)) for x in (".s", ".c")):
+                stem = stem.rpartition("_")[0]
+            for x in (".s", ".c"):
+                if stem and os.path.exists(os.path.join(M4, stem + x)):
+                    named |= {int(v, 16) for v in re.findall(r"0x[0-9a-fA-F]{8}\b", open(os.path.join(M4, stem + x), encoding="utf-8").read())}
+            module(f, open(os.path.join(M4, f), "rb").read(), named)
+    out = {"model": name, "stock_md5": m.M.md5, "found": dict(sorted(found.items())), "by_hand": hand, "ours": keep,
+           "numbers": numbers, "numbers_open": open_numbers, "unknown": dict(sorted(unknown.items())),
+           "checksums_open": open_md5s, "bytes_open": several, "stock_bytes": dict(sorted(text.items())), "code": code}
+    with open(path, "w", encoding="utf-8", newline="\n") as g:
+        g.write(json.dumps(out, indent=1) + "\n")
+    port, moved = dsp_rewrites(floor, model, "dsp_opt_floor.json")
+    with open(os.path.join(HERE, f"{name}_dsp_opt_floor.json"), "w", encoding="utf-8", newline="\n") as g:
+        g.write(json.dumps(port, separators=(",", ":")) + "\n")
+    print(f"{len(port['groups'])} DSP rewrites, {len(moved)} moved operands: {moved}")
+    print(f"{name}.json: {len(found)} found, {len(hand)} by hand, {len(unknown)} unknown, {len(text)} stock byte texts, "
+          f"{sum(len(c['at']) for c in code.values())} addresses in {len(code)} modules ({sum(bool(c['unknown']) for c in code.values())} with unknown ones)")
+
+
+def main(argv):
+    if argv[:1] == ["--table"]:
+        return make_table(argv[1], argv[2])
+    md5 = hashlib.md5(open(argv[0], "rb").read()).hexdigest()
+    if md5 not in MODELS:
+        raise SystemExit("not Line 6's own 3.80.0 file of the Helix Rack or LT")
+    table = Table(MODELS[md5])
+    table.text[FLOOR_MD5] = md5
+    os.environ["NAM_MODEL"] = table.name
+    install(table)
+    script = os.path.join(FLOOR, "build_floor2.py")
+    sys.path.insert(0, FLOOR)
+    sys.argv = [script] + argv
+    runpy.run_path(script, run_name="__main__")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

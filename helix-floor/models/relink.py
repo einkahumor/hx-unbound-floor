@@ -41,6 +41,9 @@ GAP = 64                     # bytes between two such places that still make one
 FAR = 0x4000                 # `between`: how far the neighbours may be
 
 
+VENEER = bytes.fromhex("5ff800f0")
+
+
 def is_addr(v):
     return any(lo <= v < hi for lo, hi in ADDR)
 
@@ -81,7 +84,8 @@ class Program:
         self.model = STOCK.get(self.md5)
         if not self.model:
             raise SystemExit(f"{path}: not the stock 3.80.0 file of the Floor, LT or Rack (MD5 {self.md5})")
-        e0 = pa.get_entry_swapped(pa.load_l6ia_from_any(path)[0], 0)
+        data = pa.load_l6ia_from_any(path)[0]
+        e0, self.e2_len = pa.get_entry_swapped(data, 0), len(pa.get_entry_swapped(data, 2))
         self.segs, self.parts = [], []
         for _, p, n, dst, _ in sm.segments(e0):
             b = bytes(e0[p:p + n]) + b"\0" * (n & 1)
@@ -190,6 +194,30 @@ class Map:
                     return Found(v + b - a, "between", 2)
         return None
 
+    def veneer(self, v):
+        """A long call's stub (`ldr.w pc, [pc, #-0]` and its word; v: the stub or its word): the model's, by the function it
+        jumps to. None if v is no stub or the model has no or several stubs for that function."""
+        at = v if self.F.rd(v, 4) == VENEER else v - 4
+        if at & 3 or self.F.rd(at, 4) != VENEER:
+            return None
+        to = self(struct.unpack("<I", self.F.rd(at + 4, 4))[0])
+        hits = [d + i for d, b in self.M.segs for i in range(0, len(b) - 7, 4)
+                if b[i:i + 4] == VENEER and to and struct.unpack_from("<I", b, i + 4)[0] == to.at]
+        return Found(hits[0] + v - at, "veneer", 1) if len(hits) == 1 else None
+
+    def call(self, site, near):
+        """The model's place of the `bl` at the Floor's `site`: the one call of the same function within `near` bytes of where
+        the code around it went. None if there are several."""
+        def target(p, a):
+            h = struct.unpack("<2H", p.rd(a, 4) or b"\0\0\0\0")
+            return a + 4 + branch(*h) if h[0] & 0xF800 == 0xF000 and h[1] & 0xD000 == 0xD000 else None
+        to = target(self.F, site) and self(target(self.F, site) | 1)
+        guess = [self(site + d).at - d for d in range(-near, near, 2) if self(site + d) and self(site + d).how == "code"]
+        if not to or not guess:
+            return None
+        hits = [a for a in range(min(guess) - near & ~1, max(guess) + near, 2) if (target(self.M, a) or 0) | 1 == to.at]
+        return Found(hits[0], "call", 1) if len(hits) == 1 else None
+
     def _as_near(self, v, w):
         """Did data with a single reference move as far as a sure neighbour? (Four such places disagreed with LoyK's LT port.)"""
         i = bisect.bisect_left(self.sure, (v, 0))
@@ -214,18 +242,28 @@ class Dsp:
         self.F, self.M = self._read(floor), self._read(model)
         self.program = self._stretches(self.F[0], self.M[0], 9)
         self.data = self._stretches(self.F[1], self.M[1], 4)
+        self.loads = collections.defaultdict(collections.Counter)       # {number: {the model's: places}} of `R = number` loads
+        f, g = self.F[0], self.M[0]
+        for a in f:
+            b = self(a)
+            if b is not None and f[a] & 0xFF00 == 0x0F00 == g.get(b, 0) & 0xFF00 and f[a] == g[b]:
+                v, w = ((p.get(x + 1, 0) << 16 | p.get(x + 2, 0)) for p, x in ((f, a), (g, b)))
+                if v >= 0x8C000:
+                    self.loads[v][w] += 1
 
     @staticmethod
     def _read(path):
         e2 = pa.l6ia.swap32(pa.get_entry_swapped(pa.load_l6ia_from_any(path)[0], 2))
         ldr = dsp_opt_port.Ldr(e2)
-        w, i, data = struct.unpack("<%dI" % (len(e2) // 4), e2), 384, {}
+        w, i, data, top = struct.unpack("<%dI" % (len(e2) // 4), e2), 384, {}, 0
         while w[i] != 0:
             tag, n, at = w[i:i + 3]
+            if tag in (1, 2, 4) and 0xE0000 <= at < 0xE8000:                 # (1, 2: cleared words)
+                top = max(top, at + n)
             if tag == 4:
                 data.update((at + k, w[i + 3 + k]) for k in range(n))
             i += 3 + dsp_opt_port.nwords(tag, n)
-        return {p: ldr.get(p) for p in ldr.where}, data
+        return {p: ldr.get(p) for p in ldr.where}, data, top
 
     @staticmethod
     def _stretches(f, g, gram):
@@ -254,6 +292,18 @@ class Dsp:
 
     def __call__(self, at, data=False):
         return next((at + o for a, b, o in (self.data if data else self.program) if a <= at < b), None)
+
+    def number(self, v):
+        """The model's number for one the Floor's DSP code loads (heap ends, buffers, tables) -> Found or None."""
+        c = self.loads.get(v)
+        if not c:
+            return None
+        (w, k), = c.most_common(1)
+        return Found(w, "loads", k) if k * 4 >= 3 * sum(c.values()) else None
+
+    def ends(self):
+        """Where Block 3's static data ends: (the Floor's, the model's)."""
+        return self.F[2], self.M[2]
 
     def registry(self, prim):
         """(the Floor's address, the model's) of a primitive's row (8 words from 0x200000, the id first)."""

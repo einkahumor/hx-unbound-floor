@@ -66,6 +66,9 @@ TAB2_BASE_PTR, TAB2_CNT_INSN = 0x280E027C, 0x280E01DC
 BLIST_PTR_TAB, BLIST_CNT_TAB = 0x28134220, 0x28134350
 SUBCAT_CNT, SUBCAT_NAMES = 0x28134480, 0x281344CC
 CAVE, CAVE_END = 0x10011870, 0x10020000
+# The Rack's and the LT's segment 0 end elsewhere (models/build_model.py, which exchanges the numbers in this source, not
+# this text): their tables' hole gives or gets the difference, so every module behind it is where the Floor's is
+CAVE_MOVED = CAVE - int("10011870", 16)
 # Segment 1's tail (local SRAM bank 2, focus_emmc.VA .. focus_emmc.END) is shared with Look A (stage_look.py), which puts
 # its parts at LOOK_A .. RESERVE after the build and refuses a build whose segment 1 runs into them. A module that would
 # end past LOOK_A goes to RESERVE instead (the 4 KB Look A leaves free, up to focus_emmc.END), and the bytes between stay
@@ -399,8 +402,10 @@ def sdram_tables(im, cave, a1, a2, la, cut=0):
     if sf and FN6A:                                    # NAM Full: the hole's end is stage_full's (every NAM block: the
         hi = sf.hole_end(hi - cut)                     # three-model end, so the title and the meter stay where they were)
         del cave[hi - CAVE:]
-    elif cut:                                          # NAM_SIDECHAIN: its rows are in SDRAM only; the hole's end, and so
-        hi -= cut                                      # every module after it, stays where it is without them
+    elif cut or CAVE_MOVED:                            # NAM_SIDECHAIN: its rows are in SDRAM only; the hole's end, and so
+        hi -= cut + CAVE_MOVED                         # every module after it, stays where it is without them
+        assert hi > lo, "no room for the tables' hole"
+        cave += bytes(max(0, hi - CAVE - len(cave)))
         del cave[hi - CAVE:]
     at = TABLES_HOME - E2_COPY[0]
     built = hashlib.md5(copy[:at] + blob + copy[at + len(blob):]).hexdigest()
@@ -514,7 +519,7 @@ def build_e0(e0, src_ni, new_ni, n_params, xeno_ni=None, names=None, extras=(), 
     if METRO and not FN6A:                             # the metronome without NAM Full: its room in the tables' hole (the
         import stage_metro                             # store's next free word, else the hole's start), which
         size = stage_metro.room_size()                 # stage_metro fills after Look A (NAM Full: stage_full's tail)
-        at = sh.take("metro", size) if sh else hole[0]
+        at = sh.take("metro", size) if sh else stage_metro.first_home(hole[0])
         assert hole and hole[0] <= at and at + size <= hole[1], f"the metronome's room {at:#x} ({size} B) is not in the hole"
         metro = dict(at=at, size=size)
         if st:                                         # the store's boot hook's target and its two calls, which the
@@ -868,7 +873,7 @@ def verify(e0, src_ni, new_ni, addrs, xeno_ni=None, extras=(), sc_ni=None):
     if hole:                                           # NAM_TABLES_SDRAM: the tables inside the Entry 2 copy, zeros in the cave
         n = hole[1] - hole[0]
         cut = bool(sf and FN6A and sf.fn_all_blocks())     # NAM Full with every NAM block: the hole ends at HOLE_END
-        span = hole[3] - (sc_bytes() if nsc else 0)         # (the Sidechain/Key rows are in SDRAM only)
+        span = hole[3] - (sc_bytes() if nsc else 0) - (0 if sf and FN6A else CAVE_MOVED)   # (the Sidechain/Key rows are in SDRAM only)
         assert (n < span and hole[1] == sf.HOLE_END) if cut and n != span else n == span, \
             f"the hole ({n} B) is not the tables' span ({hole[3]} B)"
         assert all(TABLES_HOME <= va < TABLES_HOME + hole[3] for va in [a1, a2] + [va for _, _, va in la])
