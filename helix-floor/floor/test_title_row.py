@@ -264,7 +264,14 @@ def test_install_writes_module_and_window():
     code = TR.load()[0]
     assert im.rd(TR.HOME, len(code)) == code
     assert im.rd(TR.SITE, 8) == TR.site_patch()[TR.SITE]
-    assert struct.unpack("<I", im.rd(TR.SITE + 4, 4))[0] == (TR.HOME + TR.load()[1]["tr_entry"]) | 1
+    entry = TR.HOME + TR.load()[1]["tr_entry"]
+    if TR.SITE % 4 == 0:
+        assert struct.unpack("<I", im.rd(TR.SITE + 4, 4))[0] == entry | 1
+    else:                                           # (the LT's: a direct branch)
+        h1, h2 = struct.unpack("<2H", im.rd(TR.SITE, 4))
+        s = h1 >> 10 & 1
+        far = (h1 & 0x3FF) << 12 | (h2 & 0x7FF) << 1 | (h2 >> 13 & 1 ^ s ^ 1) << 23 | (h2 >> 11 & 1 ^ s ^ 1) << 22
+        assert h1 >> 11 == 0x1E and h2 & 0xD000 == 0x9000 and TR.SITE + 4 + far - (s << 24) == entry
 
 
 @needs_stock

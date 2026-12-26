@@ -14,7 +14,7 @@ Status 2026-12-26: **the page builds HX Unbound for both, experimental; nothing 
 | Metronome | not yet: its mode is drawn on the Floor's strips and rings | not yet |
 
 Emulator tests (`models/run_tests.py FLOOR.hxf MODEL.hxf --builds DIR`, each single test that passes on the Floor here, without the
-compiler): **LT 505 of 540, Rack 506 of 540**. The others belong to a part the model does not get (NAM Full, the store, the Rack's
+compiler): **LT 514 of 540, Rack 506 of 540**. The others belong to a part the model does not get (NAM Full, the store, the Rack's
 Look A), name the Floor's own bytes or order, or meet the LT's Home button (below). Five real faults were found this way and fixed;
 an emulator does not replace a unit.
 

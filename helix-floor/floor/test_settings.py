@@ -169,9 +169,10 @@ def test_pictures():
     picture store."""
     import pictures_settings as P
     assert S.GROUPS.index("pictures") == 7 and "pictures" not in S.ALWAYS
-    for s, key in zip(P.SETTINGS, ("pictures.blocks", "pictures.focus_view"), strict=True):
+    lt = os.environ.get("HELIX_MODEL") == "lt"      # (Focus View is Off there: Home is the stock's)
+    for s, key, first in zip(P.SETTINGS, ("pictures.blocks", "pictures.focus_view"), (P.ON, P.OFF if lt else P.ON), strict=True):
         S.check(s)
-        assert (s.key, s.choices[P.OFF], s.choices[P.ON], s.default, s.category) == (key, "Off", "On", P.ON, S.UNBOUND)
+        assert (s.key, s.choices[P.OFF], s.choices[P.ON], s.default, s.category) == (key, "Off", "On", first, S.UNBOUND)
     assert P.wanted({"NAM_EMMC_ART": "1"}) and not P.wanted({})
     assert P.AT == 0x284E8A68 and P.OFF_IS == (S.PACK_WORD | 1 << P.LSB) >> 27 << 1 | 1
     m = types.SimpleNamespace(ENABLED=True, SETTINGS=P.SETTINGS, SETTINGS_TITLE=P.SETTINGS_TITLE, __name__=P.__name__)
