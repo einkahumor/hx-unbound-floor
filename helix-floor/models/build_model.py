@@ -59,6 +59,12 @@ HAND = {0x2815C1AC: ("literal", 0x1000E2C8, 0), 0x28166654: ("literal", 0x1000E2
         0x2814EA34: ("from", 0x2814EA2C, 8), 0x28090308: ("call", 0x200), 0x281F2030: ("literal", 0x281060F8, 8)}
 
 
+NO_ADDRESS = {0x10032E2E: "browse.bin: a text's first bytes"}
+
+
+AUDIO = (0x20000000, 0x20010000)              # the audio core's program and memory: the same program but for the unit's letter
+
+
 def ours(path):
     p = os.path.realpath(path)
     return p.startswith(TOP + os.sep) and "site-packages" not in p and not p.startswith(HERE + os.sep)
@@ -70,35 +76,66 @@ def mov16(h, i):
 
 def places(code):
     """[(kind, offset, offset of the movt or None, value)] of the addresses Thumb code may hold: "word" aligned words that an
-    ldr literal reads, "data" the other aligned words, "mov" movw / movt pairs of one register."""
-    h, out, read = struct.unpack(f"<{len(code) // 2}H", code[:len(code) & ~1]), [], set()
-    for i, x in enumerate(h):
+    ldr literal reads, "data" the other aligned words, "mov" movw / movt pairs of one register (also a movw whose movt is where
+    the next jump goes), "half" a movt with an address's upper half and no movw before it. Read instruction by instruction, past the literal pools: the second half of a long
+    instruction is never taken for an ldr."""
+    h, out, read, last = struct.unpack(f"<{len(code) // 2}H", code[:len(code) & ~1]), [], set(), {}
+    i = 0
+
+    def jump(t):
+        if 0 <= t < len(h) - 1 and h[t] & 0xFBF0 == 0xF2C0 and not h[t + 1] & 0x8000 and h[t + 1] >> 8 & 15 in last:
+            k = last[h[t + 1] >> 8 & 15]
+            if i - k <= 8:
+                out.append(("mov", 2 * k, 2 * t, mov16(h, t) << 16 | mov16(h, k)))
+    while i < len(h):
+        x = h[i]
+        if 2 * i in read:
+            i += 2
+            continue
+        if x & 0xF800 == 0xE000:
+            jump(i + 2 + ((x & 0x7FF ^ 0x400) - 0x400))
+        elif x & 0xF000 == 0xD000 and x & 0xF00 < 0xE00:
+            jump(i + 2 + ((x & 0xFF ^ 0x80) - 0x80))
         if x & 0xF800 == 0x4800:
             read.add((2 * i + 4 & ~3) + 4 * (x & 255))
-        elif x in (0xF8DF, 0xF85F) and i + 1 < len(h):
-            read.add((2 * i + 4 & ~3) + (h[i + 1] & 0xFFF) * (1 if x == 0xF8DF else -1))
-        elif x & 0xFBF0 == 0xF240 and i + 1 < len(h) and not h[i + 1] & 0x8000:
-            for j in range(i + 2, min(i + 24, len(h) - 1)):
-                if h[j] & 0xFBF0 == 0xF2C0 and h[j + 1] & 0x8F00 == h[i + 1] & 0x8F00:
-                    out.append(("mov", 2 * i, 2 * j, mov16(h, j) << 16 | mov16(h, i)))
-                    break
+        elif x >= 0xE800 and i + 1 < len(h):
+            y = h[i + 1]
+            if x in (0xF8DF, 0xF85F):
+                read.add((2 * i + 4 & ~3) + (y & 0xFFF) * (1 if x == 0xF8DF else -1))
+            elif x & 0xFBF0 == 0xF240 and not y & 0x8000:
+                last[y >> 8 & 15] = i
+            elif x & 0xFBF0 == 0xF2C0 and not y & 0x8000:
+                k, hi = last.pop(y >> 8 & 15, None), mov16(h, i) << 16
+                if k is not None and i - k <= 64:
+                    out.append(("mov", 2 * k, 2 * i, hi | mov16(h, k)))
+                elif is_addr(hi):
+                    out.append(("half", 2 * i, None, hi))
+            elif x & 0xFFF0 == 0xE8D0 and y & 0xFFE0 == 0xF000:              # tbb / tbh: its table ends at the nearest target
+                at, end, wide = 2 * i + 4, len(code), 1 + (y >> 4 & 1)
+                while at < end:
+                    end = min(end, 2 * i + 4 + 2 * int.from_bytes(code[at:at + wide], "little"))
+                    at += wide
+                i = (at + 1) // 2 - 2
+            i += 1
+        i += 1
     out += [("word" if o in read else "data", o, None, struct.unpack_from("<I", code, o)[0]) for o in range(0, len(code) - 3, 4)]
     return out
 
 
 def exchange(code, changes):
-    """code with {offset: [old, new]} (an offset "a/b" is a movw / movt pair)."""
-    b = bytearray(code)
+    """code with {offset: [old, new]} (an offset "a/b" is a movw / movt pair; two movw may share a movt)."""
+    b, done = bytearray(code), {}
     for at, (old, new) in changes.items():
         old, new = int(old, 16), int(new, 16)
         if "/" not in at:
-            assert struct.unpack_from("<I", b, int(at, 16))[0] == old, f"{at}: another module than the table's"
+            assert struct.unpack_from("<I", code, int(at, 16))[0] == old, f"{at}: another module than the table's"
             struct.pack_into("<I", b, int(at, 16), new)
             continue
         lo, hi = (int(x, 16) for x in at.split("/"))
         for o, was, v in ((lo, old & 0xFFFF, new & 0xFFFF), (hi, old >> 16, new >> 16)):
-            h = struct.unpack_from("<2H", b, o)
+            h = struct.unpack_from("<2H", code, o)
             assert mov16(h, 0) == was, f"{at}: another module than the table's"
+            assert done.setdefault(o, v) == v, f"{at}: one movt for two addresses that differ in it on this model"
             struct.pack_into("<2H", b, o, h[0] & 0xFBF0 | v >> 12 | (v >> 11 & 1) << 10, h[1] & 0x8F00 | (v >> 8 & 7) << 12 | v & 255)
     return bytes(b)
 
@@ -114,9 +151,10 @@ class Table:
         self.numbers = d.get("numbers", {})
         self.code, self.md5s = d.get("code", {}), {}
 
-    def module(self, name, code):
+    def module(self, name, code, strict=True):
         c = self.code.get(name)
         assert c is None or c["sha"] == hashlib.sha256(code).hexdigest()[:16], f"{name} is newer than models/{self.name}.json"
+        assert not (strict and c and c["unknown"]), f"{name} names addresses not known on the {self.name}: {', '.join(c['unknown'][:8])}"
         return exchange(code, c["at"]) if c else code
 
     def number(self, v):
@@ -129,7 +167,7 @@ class Table:
         for f in os.listdir(M4) if not self.md5s else ():
             if f.endswith(".bin"):
                 b = _open(os.path.join(M4, f), "rb").read()
-                self.md5s[hashlib.md5(b).hexdigest()] = hashlib.md5(self.module(f, b)).hexdigest()
+                self.md5s[hashlib.md5(b).hexdigest()] = hashlib.md5(self.module(f, b, False)).hexdigest()
         text = re.sub(r'"([0-9a-f]{32})"', lambda x: f'"{self.md5s.get(x[1], x[1])}"', text)
         return re.sub(r'"(0x[0-9a-fA-F]{8})"', lambda x: f'"{self.number(int(x[1], 16)):#x}"', text)
 
@@ -353,11 +391,13 @@ def make_table(floor, model):
     old = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
     hand, keep = {}, old.get("ours", {})
     copy_end, cave = relink.sm.E2_COPY[1], relink.sm.CAVE
+    a, b = (p.rd(AUDIO[0], 0x66C4) for p in (m.F, m.M))
+    assert [i for i in range(len(a)) if a[i] != b[i]] == [0x521E], "the audio core's program is another one"
     found, unknown, text, code, several = {}, {}, {}, {}, []
 
     def here(v):
         """A place of ours, or no address that a model could have elsewhere."""
-        return (0x28000000 <= v < copy_end - 0x1000 or cave <= v <= 0x10020000 or v >= 0x28600000 or f"{v:#x}" in keep
+        return (AUDIO[0] <= v < AUDIO[1] or 0x28000000 <= v < copy_end - 0x1000 or cave <= v <= 0x10020000 or v >= 0x28600000 or f"{v:#x}" in keep
                 or v & 0xFFFFFF == 0 or f"{v & ~1:#x}" in keep)
 
     def there(v):
@@ -375,7 +415,10 @@ def make_table(floor, model):
     def module(name, b, named):
         at, open_ = {}, []
         for kind, o, hi, v in places(b):
-            if not is_addr(v) or here(v) or kind == "data" and not {v, v ^ 1} & named:
+            if not is_addr(v) or here(v) or kind == "data" and not {v, v ^ 1} & named or v in NO_ADDRESS:
+                continue
+            if kind == "half":
+                open_.append(f"{v:#x} (a movt at {o:#x})")
                 continue
             w = there(v)
             if w is None:
