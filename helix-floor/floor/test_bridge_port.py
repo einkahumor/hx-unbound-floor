@@ -140,8 +140,9 @@ def test_call_site():
     """The 4-byte patch at the boot's call reaches the module (bl range) and decodes back."""
     raw = bp.bl(bp.SITE, BASE)
     assert bp.bl_target(bp.SITE, raw) == BASE
-    assert bp.bl_target(bp.SITE, bytes.fromhex("d3f77dfb")) == 0x280e9080
-    assert bp.bl(bp.SITE, 0x280e9080) == bytes.fromhex("d3f77dfb")
+    if not os.environ.get("HELIX_MODEL"):                 # (the Floor's own bytes there)
+        assert bp.bl_target(bp.SITE, bytes.fromhex("d3f77dfb")) == 0x280e9080
+        assert bp.bl(bp.SITE, 0x280e9080) == bytes.fromhex("d3f77dfb")
     print(f"call site: {bp.SITE:#x} bl {BASE:#x} = {raw.hex()}")
 
 

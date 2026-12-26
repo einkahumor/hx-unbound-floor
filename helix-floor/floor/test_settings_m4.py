@@ -12,6 +12,7 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import arm_guards  # noqa: E402
 import ir_filter  # noqa: E402
 import settings as S  # noqa: E402
 from unicorn import Uc, UC_ARCH_ARM, UC_MODE_THUMB, UC_HOOK_CODE  # noqa: E402
@@ -409,10 +410,13 @@ def test_build_layout():
     hooks = {0x2814EA2C: "fs_limits", 0x280FA758: "fs_keep", 0x280941C0: "fs_text", 0x281514A4: "fs_saved",
              0x28150828: "fs_gv", 0x28150BE8: "fs_lg", 0x28150BAC: "fs_cls", 0x28094020: "fs_lab",
              0x28150CB0: "fs_step", 0x28150930: "fs_reset"}
-    assert set(p) == (set(hooks) | {0x280C3E9C} | set(S.TAB_HOOKS) | set(S.TAB_CODE) | set(S.TAB_LITERALS)
+    relays = {va for va in p if arm_guards.RELAYS <= va < arm_guards.RELAYS + 0x100}      # (none on the Floor: its sites are aligned)
+    assert len(relays) == sum(va % 4 != 0 for va in {**hooks, **S.TAB_HOOKS})
+    assert set(p) - relays == (set(hooks) | {0x280C3E9C} | set(S.TAB_HOOKS) | set(S.TAB_CODE) | set(S.TAB_LITERALS)
                       | {S.GRID_X, S.GRID_ICON_Y, S.GRID_LABEL_Y}), "no label patches: the vids' labels are a hook's"
     for va, sym in {**hooks, **S.TAB_HOOKS}.items():
-        assert p[va] == bytes.fromhex("5ff800f0") + struct.pack("<I", (BASE + syms[sym]) | 1), sym
+        jump = bytes.fromhex("5ff800f0") + struct.pack("<I", (BASE + syms[sym]) | 1)
+        assert p[va] == jump if va % 4 == 0 else jump in [p[r] for r in relays], sym
     assert p[0x280C3E9C] == struct.pack("<H", 0xD3)
     assert S.patches(BASE, syms, (), S.Placement([])) == {}
     try:

@@ -43,6 +43,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import m0_click  # noqa: E402
 import metro_bank  # noqa: E402
+import metro_prebuilt  # noqa: E402
 
 M4 = os.path.join(HERE, "m4")
 LOOK = json.load(open(os.path.join(HERE, "m4", "look_a.json")))   # Look A's prebuilt parts, and its places:
@@ -221,6 +222,12 @@ def boot_stub(at, inits):
 def room_size():
     """The room a build without NAM Full reserves: the module, its tail and the boot stub (its largest)."""
     return m4_size() + len(boot_stub(0x10000000, [(f"i{k}", 1) for k in range(STUB_INITS)]))
+
+
+def first_home(start):
+    """Without the store: the first place of metro_prebuilt.PLACES from the tables' hole's start on (on the Floor the
+    start itself)."""
+    return min(at for at, _ in metro_prebuilt.PLACES if at >= start)
 
 
 def bank():

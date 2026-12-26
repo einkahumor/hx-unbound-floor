@@ -29,6 +29,7 @@ IDS = {"L": TAP_ID, "R": TAIL_ID}
 STOCK_CRC, STOCK_RECS, DM_WORDS = it.STOCK_CRC, it.STOCK_RECS, it.DM_WORDS
 KEYS = (["Self", "Guitar", "Aux", "Mic"] + [f"Return {k}" for k in range(1, 5)] + ["Return 1-2", "Return 3-4"]
         + [f"USB {k}-{k + 1}" for k in (1, 3, 5, 7)])
+KEYS = it.named(KEYS)
 N_IDX = len(KEYS)
 # (range start, its first link channel, the DSP0 reader); a pair's channel = 2 * (index - start) + side
 PAIRS = [(10, 36, it.USB), (8, 24, it.RET)]

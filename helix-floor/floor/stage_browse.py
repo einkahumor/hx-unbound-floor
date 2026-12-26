@@ -86,7 +86,7 @@ def apply_e0(e0, patches=None):
                      "build writes this site")
         if any(a < at + 4 and at < a + n for a, n in runtime):
             sys.exit(f"stage_browse: {at:#x} is a site the metronome writes at run time")
-        if at + 2 in targets:
+        if at + 2 in targets and arm_guards.branches_to(base, e0[off:off + size], at + 2):
             sys.exit(f"stage_browse: a branch lands inside the hooked site {at:#x}")
     for at, _, new in patches:
         im.wr(at, new)

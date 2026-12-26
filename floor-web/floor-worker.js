@@ -65,13 +65,33 @@ var REFERENCE = {        // mix -> MD5 of its PC build (build_floor2.py <stock> 
   "SPMNLCIVUKBOH5": "cb6d33169fa5a41b78f56d6600b95033",
 };
 var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor (short-list mixes only), before the tag
-  // none: the 3-Band Comp fix changed every mix; SPMN (cf799a52...) and SPMNU (126cfb46...) ran on a Floor without it
+  // (the 3-Band Comp fix changed every mix; SPMN (cf799a52...) and SPMNU (126cfb46...) ran on a Floor without it)
+  "SPMNLCIVUKBOH5": "cb6d33169fa5a41b78f56d6600b95033",      // ALL5, 2026-12-26
+};
+// The same for the Helix LT and Rack (models/build_model.py): not one of them has run on a unit yet.
+var MODEL_REFERENCE = {
+  Helix_LT: {
+    "none": "21a185902afad36966aeb832349eec3f",
+    "U": "89508513a144a7ae28a796cd96f261e3",
+    "SPMNU": "5fb292066654ff91a4e58cacc5fd1b8b",
+    "SPMNLU": "65ba921edb88a2019ff4213355f45add",
+    "SPMNLVU": "1e8551863ef06592575454d83e2f6acd",
+    "SPMNUKBO": "f6089197046574099deceff401cea69a",
+    "SMNLVUKBO": "a690c4f101abf2af58de8f7dec095656",
+  },
+  Helix_Rack: {
+    "none": "a92a4d3675cb20bf3ee435480ed320f3",
+    "U": "4a6bc2d1677a1f3b74e569f8fdca6dba",
+    "SPMNU": "c0d1bdb6683a4a90babca813f4e7776d",
+    "SPMNUKBO": "c7203b8a9e66bbc332fd4dad5130ed39",
+    "SPMNIUKBOH5": "ff7cc7b2c01219ab5993e3a5b63cdd08",
+  },
 };
 // The fingerprint of what the builds read (SOURCES, FULL_SOURCES, NAMES_CSV, SPLASH, BASE_ENV, TOGGLE_ENV; build_floor2.py)
 // when REFERENCE was made.
 // tests/test_floor_web_build.py fails when they change: rebuild the table with helix-floor/scripts/builder_references.py
 // <stock .hxf> (the short list: about 5 minutes).
-var INPUTS_SHA256 = "6e356fb68beab59e0301cea015be341f8de47f8d1540d20965e57808bb52f699";
+var INPUTS_SHA256 = "53081724f145b79f06f865b4d3a1efc13256a3b9f883f8f060baff0648d558db";
 
 // Every build: the faster two-NAM kernel layout, the DSP rewrites, the editor's screen mirror, the stopped-clock fix,
 // the model tables in SDRAM, the metronome (helix-floor/floor/stage_metro.py; Off until it is switched on in Global
@@ -389,6 +409,21 @@ var FULL_SOURCES = [
   "helix-floor/floor/m4/look_panel_far_nam_note_violet_browse.bin",
 ];
 
+// The Floor's options in a Helix LT or Rack file (helix-floor/models/build_model.py: build_floor2.py with the model's addresses,
+// docs/MODELS_PORT.md). Fetched by the first such build only, with FULL_SOURCES (build_floor2.py is among them).
+var MODEL_SOURCES = [
+  "helix-floor/models/build_model.py",
+  "helix-floor/models/relink.py",
+  "helix-floor/floor/test_phones_menu.py",           // (build_floor2.py runs it on a build with H)
+];
+var MODEL_TABLES = {
+  Helix_LT: ["helix-floor/models/lt.json", "helix-floor/models/lt_dsp_opt_floor.json"],
+  Helix_Rack: ["helix-floor/models/rack.json", "helix-floor/models/rack_dsp_opt_floor.json"],
+};
+// What the page offers there (build_model.py CAN has the store too: it writes the memory card raw, and how these models use
+// theirs is not checked yet).
+var MODEL_MIX = { Helix_LT: "SPMDWNLIVUKBO5", Helix_Rack: "SPMDWNIUKBOH5" };
+
 var DRIVER = [
   "import contextlib, hashlib, io, os, runpy, sys",
   "os.chdir('/repo')",
@@ -489,6 +524,42 @@ async function buildOther(stock, options, made) {
   handOver(name, options, { mix: null, reference: "none", tested: false, live: null });
 }
 
+// The Floor's options for a Helix LT or Rack: build_model.py makes the whole build in one step
+async function buildModel(stock, options) {
+  var n = 0, of = 3 + (options.tag ? 1 : 0), mix = mixOf(options) || "none";
+  function step(text) { post({ type: "progress", step: ++n, of: of, text: text }); }
+  step("Loading Python and the build tools (first time: about a minute)");
+  if (!py) await boot();
+  var run = py.globals.get("run"), md5 = py.globals.get("md5");
+  py.FS.mkdirTree("/work/fn");
+  py.FS.writeFile("/work/stock.hxf", new Uint8Array(stock));
+  step("Checking your file");
+  var got = md5("/work/stock.hxf"), model = MODELS[got];
+  if (!MODEL_MIX[model]) throw new Error("This is not Line 6's 3.80.0 file for Helix LT or Rack (" + got + ").");
+  for (var c of mix === "none" ? "" : mix)
+    if (MODEL_MIX[model].indexOf(c) < 0) throw new Error("Option " + c + " can't be in a build for " + model.replace(/_/g, " ") + ".");
+  if (!fullLoaded) {
+    for (var i = 0; i < FULL_SOURCES.length; i++) await put(FULL_SOURCES[i]);
+    fullLoaded = true;
+  }
+  for (var f of MODEL_SOURCES.concat(MODEL_TABLES[model], options.names ? [NAMES_CSV] : [])) await put(f);
+  step("Building the firmware (a few minutes; the browser may look stuck)");
+  py.globals.get("setenv")(py.toPy(new Map(Object.entries({ NAM_STAGE_DIR: "/work/fn", METRONOME: "0", BROWSE: "1" }))));
+  var live = null;
+  try {
+    post({ type: "log", text: run(py.toPy(["helix-floor/models/build_model.py", "/work/stock.hxf", "--mix", mix, "-o", "/work/fn/out.hxf"])) });
+    try { live = JSON.parse(py.FS.readFile("/work/fn/out.hxf.live.json", { encoding: "utf8" })); } catch (e) { }
+    py.FS.rename("/work/fn/out.hxf", "/work/out.hxf");
+  } finally {
+    py.runPython("import shutil; shutil.rmtree('/work/fn', ignore_errors=True)");
+    py.FS.unlink("/work/stock.hxf");
+  }
+  var ref = (MODEL_REFERENCE[model] || {})[mix], out = ref ? md5("/work/out.hxf") : null;
+  if (options.tag) { step("Adding the build tag"); finish(run, options.tag); }
+  handOver(model + "_v3.80.0_UNBOUND" + (mix === "none" ? "" : "_" + mix), options, { mix: mix, live: live,
+    reference: !ref ? "none" : ref === out ? "match" : "differs", tested: false });
+}
+
 // The finished /work/out.hxf to the page
 function handOver(name, options, more) {
   var bytes = py.FS.readFile("/work/out.hxf"), sum = py.globals.get("md5")("/work/out.hxf");
@@ -501,6 +572,7 @@ function handOver(name, options, more) {
 
 async function build(stock, options, made) {
   if (options.tag && !TAG_RULE.test(options.tag)) throw new Error("The build tag: 1 to 9 letters, digits, spaces or . _ + -");
+  if (options.other && options.unbound) return buildModel(stock, options);
   if (options.other) return buildOther(stock, options, made);
   if (options.full && options.pedal) throw new Error("NAM Full already includes NAM Pedal and Lite blocks: switch NAM Pedal and Lite blocks off.");
   if (options.look && !(options.meter && options.focus)) throw new Error("The new screens need the DSP meter and Focus View: switch both on too.");
@@ -601,6 +673,14 @@ async function build(stock, options, made) {
     reference: !ref ? "none" : ref === out ? "match" : "differs", tested: !!ref && TESTED[mix] === out });
 }
 
+// A build that stops because its modules are too big says so in the page's words, with the build's own line behind it
+function explain(text, o) {
+  var m = /AssertionError: (.*(?:do(?:es)? not fit|bytes, room).*)/.exec(text);
+  if (!m) return text;
+  return "These options do not fit in the firmware's free room together: switch one of them off" +
+    (o.other || o.full || o.store ? "." : ", or the NAM store on (its builds have more room).") + "\n(" + m[1] + ")";
+}
+
 self.onmessage = function (ev) {
-  build(ev.data.stock, ev.data.options, ev.data.made).catch(function (err) { post({ type: "error", text: String(err && err.message || err) }); });
+  build(ev.data.stock, ev.data.options, ev.data.made).catch(function (err) { post({ type: "error", text: explain(String(err && err.message || err), ev.data.options) }); });
 };

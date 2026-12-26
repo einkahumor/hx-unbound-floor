@@ -28,7 +28,7 @@ import sys
 
 import os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from arm_guards import Asm, COND, cmpi, movs  # noqa: E402
+from arm_guards import Asm, COND, cmpi, movs, site_jump  # noqa: E402
 
 SITE_A, SITE_A_STOCK = 0x280AC164, bytes.fromhex("337b0f2b00f00481")
 SITE_B, SITE_B_STOCK = 0x280AD37C, bytes.fromhex("2b7b0f2b05d0")
@@ -203,9 +203,9 @@ def site_patches(ca, cb):
     """{address: bytes} for the two sites and the relay."""
     import patch_amp
     # ldr.w pc, [pc, #0] reads Align(site + 4, 4): the literal right after it only when the site is 0 mod 4
-    # (the Helix LT port's boot blue screen: its site A is 2 mod 4)
-    assert SITE_A % 4 == 0 and RELAY % 4 == 0, "a literal-jump site is not word aligned"
-    return {SITE_A: struct.pack("<HHI", 0xF8DF, 0xF000, ca | 1),
+    # (the Helix LT port's boot blue screen: its site A is 2 mod 4). site_jump takes another way there.
+    assert RELAY % 4 == 0, "a literal-jump site is not word aligned"
+    return {**site_jump(SITE_A, ca, 0),
             SITE_B: patch_amp.thumb_bw(SITE_B, RELAY) + b"\x00\xbf",
             RELAY: struct.pack("<HHI", 0xF8DF, 0xF000, cb | 1)}
 

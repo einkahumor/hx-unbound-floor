@@ -111,7 +111,7 @@ and `NAM_TABLES_SDRAM` are headnoodle's.
       their Global Settings first.
     - **How to answer:** Install a build without Look A and compare settings before and after, noting all pages first.
     - **Needs:** A Floor.
-    - **Source:** FINDINGS.md:909; floor-web/index.html:109.
+    - **Source:** FINDINGS.md:909; floor-web/index.html:110.
 
 13. **Does the stock partition table's one-sector overlap (partition 12's last data sector `0x12090c` is partition 11's
     header) matter?**
@@ -280,14 +280,14 @@ and `NAM_TABLES_SDRAM` are headnoodle's.
     - **Source:** helix-floor/floor/stage_look.py:22.
 
 38. **Which build ran on each Floor, and has any current builder reference image run on one?**
-    - **Why it matters / what it unlocks:** The per-mix Floor record. The page's "tested" list is
-      empty, so it warns on every mix until a build's current file has run on a Floor. Open points: the image on the test Floor 2026-11-27 15:35 to 11-28 21:17 (d7d321b2, 807b4dbb or
+    - **Why it matters / what it unlocks:** The per-mix Floor record. The page's "tested" list
+      holds one mix (SPMNLCIVUKBOH5, ALL5 2026-12-26), so it warns on every other until its current file has run on a Floor. Open points: the image on the test Floor 2026-11-27 15:35 to 11-28 21:17 (d7d321b2, 807b4dbb or
       aee26983), whether SPMNL 21a39fdc (Look A) has been on the owner's Floor since 2026-12-02 and its checklist result,
       and which build froze on 2026-12-02.
     - **How to answer:** Ask the owner and savedadodo; record the result of that build; read the `0x4f`
       answer logs; flash one mix.
     - **Needs:** A person (the owner, savedadodo); a Floor to flash (needs the owner's yes).
-    - **Source:** floor-web/floor-worker.js:67-69.
+    - **Source:** floor-web/floor-worker.js:67-70.
 
 39. **Does Look A work with `NAM_TABLES_SDRAM=1` (tables at `0x28001000`)?**
     - **Why it matters / what it unlocks:** Turning headnoodle's flag on for everyone (PR #46).
@@ -301,14 +301,14 @@ and `NAM_TABLES_SDRAM` are headnoodle's.
       reuse needs address-based placement; the default-on step needs a run on a second Floor.
     - **How to answer:** Decide whether to add an address-placed allocator; follow-up PR; regenerate references.
     - **Needs:** A person (the owner; savedadodo's or the owner's Floor for the run).
-    - **Source:** floor/stage_main.py:493.
+    - **Source:** floor/stage_main.py:498.
 
 41. **What declared DSP cost do main builds use: 3600 or 3250?**
     - **Why it matters / what it unlocks:** HX Edit budgets NAM at 48% and refuses swaps (issue #23). README says 3600
       with the mirror off; builder images have 3250 with the mirror on, those with NAM Full too (the Full-only fallback 3600).
     - **How to answer:** Read the `DSP_COST` default in `stage_main`; decide which wording is true.
     - **Needs:** Offline reading; a person (the owner).
-    - **Source:** FINDINGS.md:881; helix-floor/README.md:31; floor-web/floor-worker.js:81-88.
+    - **Source:** FINDINGS.md:881; helix-floor/README.md:31; floor-web/floor-worker.js:101-108.
 
 42. **What are SHARC heaps d, e, f and g for (heap e is about 21K words in Block 1)?**
     - **Why it matters / what it unlocks:** Heap e is the only large unexplained on-chip memory. If over-sized it could

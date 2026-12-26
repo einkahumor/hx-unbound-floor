@@ -221,9 +221,9 @@ def paint_patch(va=HOME):
 
 
 def site_patch(va=HOME):
-    """{SITE: 8 bytes}: ldr.w pc, [pc, #0]; .word (the module at va)'s tr_entry | 1."""
-    assert SITE % 4 == 0, "a literal-jump site must be word aligned"
-    return {SITE: struct.pack("<HHI", 0xF8DF, 0xF000, (va + load()[1]["tr_entry"]) | 1)}
+    """{SITE: 8 bytes}: ldr.w pc, [pc, #0]; .word (the module at va)'s tr_entry | 1; b.w where SITE is not word aligned."""
+    import arm_guards
+    return arm_guards.site_jump(SITE, va + load()[1]["tr_entry"], 1)
 
 
 def bl(at, to):

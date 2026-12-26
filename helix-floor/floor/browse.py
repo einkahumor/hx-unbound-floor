@@ -213,7 +213,8 @@ def hooks(parts=None):
     parts = PARTS if parts is None else parts_of(parts)
     tables = (("presets", CORE_HOOKS), ("presets", PRESET_HOOKS), (None, DRAW_HOOKS), ("picker", PICKER_HOOKS),
               ("wheel", WHEEL_HOOKS), ("chain", CHAIN_HOOKS), ("chain", CHAIN_DRAW_HOOKS))
-    out = tuple(h for part, table in tables for h in table if (part or DRAW_PARTS[h[4]]) in parts)
+    out = tuple(dict.fromkeys(h for part, table in tables for h in table if (part or DRAW_PARTS[h[4]]) in parts))
+    # (dict.fromkeys: on the LT two of the Floor's sites are one)
     assert len({h[0] for h in out}) == len(out), "a site is hooked twice"
     return out
 

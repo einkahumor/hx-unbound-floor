@@ -97,9 +97,20 @@ def icons():
 
 
 class Screen(be.Rig):
+    focus_on = os.environ.get("HELIX_MODEL") == "lt"    # Focus View is Off there until it is switched on: these tests want it
+
+    def _boot_look_a(self):
+        self._focus()
+        super()._boot_look_a()
+
+    def _focus(self):
+        if self.focus_on:
+            self.setting("pictures.focus_view", 1)
+
     def __init__(self, look, feature):
         self.store = icons()
         super().__init__(os.environ[IMAGES[look]])
+        self._focus()
         self.present = False                            # frames are handed over in render()
         self.ids = {}                                   # a block's preset id, where it is not its category's number
         self.syms = None

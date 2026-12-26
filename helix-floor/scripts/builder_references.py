@@ -51,6 +51,8 @@ def inputs(text=None):
     text = text or worker_text()
     files = re.findall(r'"([\w/.-]+)"', block(text, "SOURCES"))
     files += re.findall(r'"([\w/.-]+)"', block(text, "FULL_SOURCES"))   # (NAM Full builds only)
+    files += re.findall(r'"([\w/.-]+)"', block(text, "MODEL_SOURCES"))  # (Helix LT and Rack builds only)
+    files += re.findall(r'"([\w/.-]+)"', block(text, "MODEL_TABLES"))
     files += [re.search(rf'var {n} = "([^"]+)"', text).group(1) for n in ("NAMES_CSV", "SPLASH")]
     return files
 
@@ -126,6 +128,36 @@ OUR_REFERENCE_MIXES = ("SPMNU", "SPMNUK", "SPMNUH", "SPMNUKOH", "SPDNUKOH", "SPW
                        "SPMNLCIVUKOH5", "SMNLFIVU5", "SPMNUKB", "SPMNLCIVUKBOH5")
 
 
+# Helix LT and Rack (models/build_model.py, the page's MODEL_MIX): the plain one, the fixes alone, the page's default, and the
+# fullest of each kind.
+MODEL_MIXES = {"Helix_LT": ("none", "U", "SPMNU", "SPMNLU", "SPMNLVU", "SPMNUKBO", "SMNLVUKBO"),
+               "Helix_Rack": ("none", "U", "SPMNU", "SPMNUKBO", "SPMNIUKBOH5")}
+
+
+def model_references(stock, out_dir):
+    """Builds MODEL_MIXES for the model that `stock` is for, as the page does, and writes them into MODEL_REFERENCE."""
+    text = open(WORKER, encoding="utf-8", newline="").read()
+    model = dict(re.findall(r'"([0-9a-f]{32})": "(\w+)"', block(text, "MODELS"))).get(md5(stock))
+    if model not in MODEL_MIXES:
+        sys.exit(f"{stock}: not the stock 3.80.0 file for Helix LT or Rack")
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("NAM_", "LOOK_", "FN6"))}
+    rows = {}
+    for mix in MODEL_MIXES[model]:
+        out = os.path.join(out_dir, f"{model}_{mix}.hxf")
+        r = subprocess.run([sys.executable, os.path.join(ROOT, "helix-floor", "models", "build_model.py"), stock, "--mix", mix, "-o", out],
+                           cwd=ROOT, capture_output=True, text=True, env={**env, "PYTHONUTF8": "1", "METRONOME": "0", "BROWSE": "1",
+                                                                          "NAM_STAGE_DIR": os.path.join(out_dir, "st_" + model)})
+        if r.returncode:
+            sys.exit(f"{model} {mix} failed:\n{r.stdout[-2000:]}{r.stderr[-2000:]}")
+        rows[mix] = md5(out)
+        print(f"{model} {mix:12} {rows[mix]}", flush=True)
+    nl = "\r\n" if "\r\n" in text else "\n"
+    row = f"  {model}: {{" + "".join(f'{nl}    "{m}": "{v}",' for m, v in rows.items()) + f"{nl}  }},"
+    text, n = re.subn(rf"(var MODEL_REFERENCE = \{{(?:.|\n)*?)  {model}: \{{[^}}]*\}},", lambda x: x[1] + row, text, count=1)
+    assert n == 1, "MODEL_REFERENCE"
+    open(WORKER, "w", encoding="utf-8", newline="").write(text)
+
+
 def page_mixes():
     """Every mix the worker can build, in its order (build_floor2.page_mixes, the one definition)."""
     sys.path.insert(0, FLOOR)
@@ -195,8 +227,16 @@ def main():
     ap.add_argument("--out", default=os.path.join(ROOT, "build", "references"))
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--all", action="store_true", help="build every mix the worker can build (an audit: writes nothing)")
+    ap.add_argument("--model", action="append", default=[], metavar="STOCK.hxf",
+                    help="only this: the references of Helix LT or Rack, from its stock file (may be given twice)")
     ap.add_argument("-n", type=int, help="builds at once (build_mixes_parallel.py's default without it)")
     a = ap.parse_args()
+    if a.model:
+        out_dir = os.path.abspath(a.out)
+        os.makedirs(out_dir, exist_ok=True)
+        for f in a.model:
+            model_references(os.path.abspath(f), out_dir)
+        return
     check, stock = a.check or a.all, a.stock and os.path.abspath(a.stock)
     ref, fp = recorded()
     now = fingerprint()

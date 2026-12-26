@@ -316,6 +316,31 @@ def tramp_bytes():
     return struct.pack("<HHI", 0xF8DF, 0xF000, CAVE | 1)
 
 
+def is_literal(seg2_va, seg2, at):
+    """Is the word at `at` (word aligned down) a pointer that an `ldr rX, [pc, #]` before it loads? Its halves can read as
+    branches (branch_targets counts data as code): on the Rack one of them "lands" in a hooked site."""
+    w = (at & ~3) - seg2_va
+    v = struct.unpack_from("<I", seg2, w)[0]
+    if not (0x10000000 <= v < 0x10100000 or 0x20000000 <= v < 0x20080000 or 0x28000000 <= v < 0x2A000000):
+        return False
+    for k in range(max(0, w - 0x1004) & ~1, w, 2):
+        h, h2 = struct.unpack_from("<2H", seg2, k)
+        off = (h & 0xFF) * 4 if h & 0xF800 == 0x4800 else h2 & 0xFFF if h == 0xF8DF else None
+        if off is not None and (seg2_va + k + 4 & ~3) + off == at & ~3:
+            return True
+    return False
+
+
+def branches_to(seg2_va, seg2, target):
+    """Where branch_targets finds a branch to `target`, without the literals (is_literal)."""
+    out = []
+    for k in range(0, len(seg2) - 3, 2):
+        h = seg2[k + 1]
+        if h & 0xF0 in (0xE0, 0xD0, 0xB0, 0xF0) and target in branch_targets(seg2_va + k, seg2[k:k + (4 if h & 0xF8 == 0xF0 else 2)]):
+            out.append(seg2_va + k)
+    return [a for a in out if not is_literal(seg2_va, seg2, a)]
+
+
 def branch_targets(seg2_va, seg2):
     """Every b / bl / b.w / b<cond>(.w) / cbz / cbnz target in seg2 (a linear halfword sweep: over-approximates,
     data decoded as code included)."""
@@ -367,3 +392,23 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+RELAYS = 0x2807A800                     # in the unused DSP program copy: 8 bytes each, only for sites that are not word aligned
+
+
+def site_jump(at, target, relay, literal=b"\xdf\xf8\x00\xf0"):
+    """{address: bytes} of a jump at `at` (8 bytes): ldr.w pc, [pc] (`literal`) + the address. Where `at` is not word aligned
+    that would read the wrong word (some sites on the Rack and LT): there b.w; nop; nop to the target, or to such a jump at
+    RELAYS + 8 * relay if the target is out of a branch's reach (16 MB). Every site has a relay number of its own."""
+    far = literal + struct.pack("<I", target | 1)
+    if at % 4 == 0:
+        return {at: far}
+    d, out = (target & ~1) - at - 4, {}
+    if not -1 << 24 <= d < 1 << 24:
+        out[RELAYS + 8 * relay] = far
+        d = RELAYS + 8 * relay - at - 4
+    s = d >> 24 & 1
+    out[at] = struct.pack("<4H", 0xF000 | s << 10 | d >> 12 & 0x3FF,
+                          0x9000 | (d >> 23 & 1 ^ s ^ 1) << 13 | (d >> 22 & 1 ^ s ^ 1) << 11 | d >> 1 & 0x7FF, 0xBF00, 0xBF00)
+    return out

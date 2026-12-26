@@ -759,16 +759,12 @@ def patches(base, syms, entries, placement):
     if not entries:
         return {}
     assert syms.get("ub_pages"), "a build with settings has an Unbound page (the pack-word repaint is its hook)"
-    out = {LIMITS: tramp(base + syms["fs_limits"]), RESET: tramp(base + syms["fs_keep"]),
-           TEXT: tramp(base + syms["fs_text"]), SAVED: tramp(base + syms["fs_saved"])}
-    for va, sym in VID_HOOKS.items():
-        assert va % 4 == 0
-        out[va] = tramp(base + syms[sym])
+    import arm_guards
+    out, hooks = {}, {LIMITS: "fs_limits", RESET: "fs_keep", TEXT: "fs_text", SAVED: "fs_saved", **VID_HOOKS, **TAB_HOOKS}
+    for k, (va, sym) in enumerate(hooks.items()):
+        out.update(arm_guards.site_jump(va, base + syms[sym], 8 + k, tramp(0)[:4]))
     for e, slot in placement.slots:
         out[slot] = struct.pack("<H", e.place.vid)
-    for va, sym in TAB_HOOKS.items():
-        assert va % 4 == 0, f"{va:#x}: an 8-byte trampoline needs a word-aligned site"
-        out[va] = tramp(base + syms[sym])
     for va, (_, ours) in TAB_CODE.items():
         out[va] = ours
     for va, (sym, _) in TAB_LITERALS.items():

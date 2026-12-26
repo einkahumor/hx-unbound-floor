@@ -181,12 +181,11 @@ def bl(at, to):
 
 
 def site_patches(cave_t, cave_c=None):
-    # ldr.w pc, [pc, #0] reads Align(its address + 4, 4): at ICON_SITE (0 mod 4) right away; 10 bytes, as the stock
-    # instructions it replaces
-    assert ICON_SITE % 4 == 0
+    # (ICON_SITE: 10 bytes, as the stock instructions it replaces)
     p = {TITLE_SITE: bl(TITLE_SITE, cave_t)}
     if cave_c is not None:
-        p[ICON_SITE] = struct.pack("<HHI", 0xF8DF, 0xF000, cave_c | 1) + b"\x00\xbf"
+        import arm_guards
+        p.update({va: b + b"\x00\xbf" * (va == ICON_SITE) for va, b in arm_guards.site_jump(ICON_SITE, cave_c, 2).items()})
     return p
 
 

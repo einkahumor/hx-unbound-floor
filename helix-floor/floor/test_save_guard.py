@@ -139,7 +139,7 @@ class Cpu:
                 self.r[r(ops[0].reg)] = ((pc + 4) & ~3) + ops[1].imm
             elif m == "movs":
                 self.r[r(ops[0].reg)] = ops[1].imm; self.n, self.z = False, ops[1].imm == 0
-            elif m in ("blo", "bne", "beq", "b", "blt", "bge", "bls", "bhi", "bhs"):
+            elif m in ("blo", "bne", "beq", "b", "b.w", "blt", "bge", "bls", "bhi", "bhs"):
                 if self.cond(ins.cc):
                     self.r[15] = ops[0].imm; continue
             elif m in ("push", "push.w"):

@@ -169,9 +169,10 @@ def test_pictures():
     picture store."""
     import pictures_settings as P
     assert S.GROUPS.index("pictures") == 7 and "pictures" not in S.ALWAYS
-    for s, key in zip(P.SETTINGS, ("pictures.blocks", "pictures.focus_view"), strict=True):
+    lt = os.environ.get("HELIX_MODEL") == "lt"      # (Focus View is Off there: Home is the stock's)
+    for s, key, first in zip(P.SETTINGS, ("pictures.blocks", "pictures.focus_view"), (P.ON, P.OFF if lt else P.ON), strict=True):
         S.check(s)
-        assert (s.key, s.choices[P.OFF], s.choices[P.ON], s.default, s.category) == (key, "Off", "On", P.ON, S.UNBOUND)
+        assert (s.key, s.choices[P.OFF], s.choices[P.ON], s.default, s.category) == (key, "Off", "On", first, S.UNBOUND)
     assert P.wanted({"NAM_EMMC_ART": "1"}) and not P.wanted({})
     assert P.AT == 0x284E8A68 and P.OFF_IS == (S.PACK_WORD | 1 << P.LSB) >> 27 << 1 | 1
     m = types.SimpleNamespace(ENABLED=True, SETTINGS=P.SETTINGS, SETTINGS_TITLE=P.SETTINGS_TITLE, __name__=P.__name__)
@@ -476,7 +477,8 @@ def test_feature_order_is_stable():
 
 
 def test_tab_sites():
-    assert all(va % 4 == 0 for va in S.TAB_HOOKS), "8-byte trampolines need word-aligned sites"
+    assert all(va % 4 == 0 for va in S.TAB_HOOKS) or os.environ.get("HELIX_MODEL"), \
+        "8-byte trampolines need word-aligned sites"                        # (the LT and Rack: arm_guards.site_jump's relays)
     assert S.TAB_CODE[S.GRID_MAP] == (bytes.fromhex("0001020304050000"), bytes.fromhex("00010203040506ff")), \
         "the grid map and its two pad bytes, checked as one"
     assert S.GRID_MAP + 6 not in S.TAB_CODE
