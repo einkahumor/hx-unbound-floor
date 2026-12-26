@@ -63,6 +63,7 @@ HAND = {0x2815C1AC: ("literal", 0x1000E2C8, 0), 0x28166654: ("literal", 0x1000E2
         0x2814EA34: ("from", 0x2814EA2C, 8), 0x28090308: ("call", 0x200), 0x281F2030: ("literal", 0x281060F8, 8),
         0x28115982: ("call", 0x200), 0x28093292: ("call", 0x200), 0x280C3210: ("case", 0x280C320A, 5), 0x280C32EA: ("case", 0x280C320A, 2),
         0x281973C9: ("from", 0x281973AC, 0x1D), 0x285B9710: ("from", 0x285A3F50, 0x157C0),      # a widget's flag; line 55 of the picture
+        0x281C98C4: ("from", 0x281C927C, 20 * 0x50 + 8),                      # the editor's command 0x50: its check (m4/live_bulk.s)
         0x280B075E: ("case", 0x280B0414, 0), 0x280B06C4: ("case", 0x280B0414, 2), 0x280AC354: ("pool", 0x280AC1F0)}
 # The same for one model, where it differs from the Floor in more than addresses.
 # Key Listen Output's knob: the LT's Ins/Outs pages are others. The block picker's press closes it: the LT sets no r0 before the
@@ -76,6 +77,7 @@ NO_ADDRESS = {0x10032E2E: "browse.bin: a text's first bytes", 0x20010E4F: "look_
               0x28100000: "look_boot.c: the range the view's node lies in"}
 
 
+DATA = 0x28156D20                             # the Floor's image ends here: data from here on (before it: routines and constants)
 AUDIO = (0x20000000, 0x20010000)              # the audio core's program and memory: the same program but for the unit's letter
 
 
@@ -142,8 +144,9 @@ def places(code):
     return out
 
 
-def exchange(code, changes):
-    """code with {offset: [old, new]} (an offset "a/b" is a movw / movt pair). Two movw may share a movt, one of them with a jump
+def exchange(code, changes, made={}):
+    """code with {offset: [old, new]} (an offset "a/b" is a movw / movt pair), and made: {offset: [old, new, the instruction]} of
+    the `add.w rd, rn, #n` that make a routine's address from another's (derived.py): those load it behind the module's end. Two movw may share a movt, one of them with a jump
     to it (`movw; b movt`): where the two then differ in it, that one gets a movt of its own behind the module's end."""
     b, done, own = bytearray(code), {}, []
 
@@ -168,6 +171,16 @@ def exchange(code, changes):
         at = len(b)
         b[lo:lo + 4] = branch_w(lo, at)
         b += put(lo, old & 0xFFFF, new & 0xFFFF) + put(hi, old >> 16, new >> 16) + branch_w(at + 8, hi + 4)
+    for at, (_, new, _) in made.items():
+        o, v = int(at, 16), int(new, 16)
+        h = struct.unpack_from("<2H", code, o)
+        assert h[0] & 0xFBF0 in (0xF100, 0xF1A0, 0xF200, 0xF2A0) and not h[1] & 0x8000, f"{at}: not an add or sub of a number"
+        rd, back = h[1] >> 8 & 15, len(b) + -len(b) % 4
+        assert rd < 13, f"{at}: into r{rd}"
+        b += bytes(-len(b) % 4)
+        b[o:o + 4] = branch_w(o, back)
+        b += b"".join(struct.pack("<2H", op | x >> 12 | (x >> 11 & 1) << 10, (x >> 8 & 7) << 12 | rd << 8 | x & 255)
+                      for op, x in ((0xF240, v & 0xFFFF), (0xF2C0, v >> 16))) + branch_w(back + 8, o + 4)
     for at, (old, new) in changes.items():
         if "/" not in at:
             assert struct.unpack_from("<I", code, int(at, 16))[0] == int(old, 16), f"{at}: another module than the table's"
@@ -197,7 +210,7 @@ class Table:
         c = self.code.get(name)
         assert c is None or c["sha"] == hashlib.sha256(code).hexdigest()[:16], f"{name} is newer than models/{self.name}.json"
         assert not (strict and c and c["unknown"]), f"{name} names addresses not known on the {self.name}: {', '.join(c['unknown'][:8])}"
-        return exchange(code, c["at"]) if c else code
+        return exchange(code, c["at"], c.get("made", {})) if c else code
 
     def number(self, v):
         """An address (or a segment's length) anywhere: the model's."""
@@ -291,11 +304,11 @@ def install(table):
 
 
 def sources():
-    """{file: tree} of every source the builder may load, with the checks it runs on the build (test_*.py)."""
+    """{file: tree} of every source the builder may load, with the tests that can run on a build (--run) and the files those load."""
     out = {}
-    for folder in (FLOOR, os.path.join(TOP, "tools"), os.path.join(TOP, "tools", "sharc")):
+    for folder in (FLOOR, os.path.join(FLOOR, "auto"), os.path.join(TOP, "tools"), os.path.join(TOP, "tools", "sharc")):
         for f in sorted(os.listdir(folder)):
-            if f.endswith(".py") and not f.endswith(("_emu.py", "_live.py")):
+            if f.endswith(".py"):
                 out[os.path.join(folder, f)] = ast.parse(open(os.path.join(folder, f), encoding="utf-8").read())
     return out
 
@@ -581,6 +594,64 @@ def by_hand(m, v):
     return q and (q.at, "the only call of that function there" if kind == "call" else "the long call's stub for that function")
 
 
+# Data that a compiled loop reaches only where derived() reads on past its last row (it does not count the rows): behind the
+# model list's 17 rows, and the pointer behind the last of the Command Center's 24 pictures.
+PAST_ROWS = ((0x2818A324, 0x2818A984), (0x2819767C, 0x281976A4))
+
+
+def tidy(sure):
+    """The sure data places without those that moved alone while both their neighbours moved alike (an instruction read as a
+    pointer)."""
+    s = sorted(x for x in sure if x[0] >= DATA)
+    while True:
+        k = [x for i, x in enumerate(s) if not 0 < i < len(s) - 1 or s[i - 1][1] - s[i - 1][0] != s[i + 1][1] - s[i + 1][0]
+             or x[1] - x[0] == s[i - 1][1] - s[i - 1][0]]
+        if len(k) == len(s):
+            return s
+        s = k
+
+
+def made_addresses(b, at, there, here, sure, table):
+    """-> ({offset: [old, new, instruction]} of the routines' addresses that a module makes from others and that lie elsewhere
+    on the model, what is not right and cannot be put right)."""
+    import bisect
+    import derived
+    ch, made, bad = collections.defaultdict(dict), collections.defaultdict(dict), {}
+    for k, (old, new) in at.items():
+        ch[int(k.split("/")[-1], 16)][int(old, 16)] = int(new, 16)
+    words, memo = {o for kind, o, _, _ in places(b) if kind == "word"}, {}
+
+    def right(old, new):
+        if here(old) or any(lo <= old < hi for lo, hi in PAST_ROWS):
+            return True
+        if old >= DATA:                                                      # a field: the sure places on both sides moved as far
+            i = bisect.bisect_left(sure, (old, 0))
+            near = [w - v == new - old for v, w in sure[max(i - 1, 0):i + 1]]
+            if all(near):
+                return True
+        if old not in memo:
+            memo[old] = there(old)
+        return memo[old] is not None and memo[old] in (new, new ^ 1) or (any(near) if old >= DATA and memo[old] is None else False)
+    for _ in range(20):
+        again, bad = False, {}
+        for u in derived.derived(b, 0, ch, words, made):
+            if u.old < DATA and u.kind == "mem" and u.base[0] is not None and right(*u.base) and table(*u.base, u.old):
+                continue
+            if not is_addr(u.old) or right(u.old, u.new) or u.base[0] is not None and is_addr(u.base[0]) and not right(*u.base):
+                continue
+            if u.kind == "value" and u.old < DATA and memo.get(u.old) and u.size == 4 and u.op.startswith(("add", "sub")) \
+                    and u.at not in made:
+                made[u.at][u.old], again = memo[u.old], True
+                ops = made.setdefault("ops", {})
+                ops[u.at] = u.op
+            else:
+                bad[f"{u.old:#x} (made at {u.at:#x}: {u.op})"] = 1
+        if not again:
+            break
+    ops = made.pop("ops", {})
+    return {f"{o:#x}": [f"{old:#x}", f"{new:#x}", ops[o]] for o, x in made.items() for old, new in x.items()}, sorted(bad)
+
+
 def make_table(floor, model):
     import relink
     m = relink.Map(floor, model)
@@ -653,9 +724,26 @@ def make_table(floor, model):
             its = {x for x in its if m.M.rd(x, 4) == struct.pack("<I", w)}
         return its.pop() if len(its) == 1 else None
 
+    sure = tidy(m.sure)
+
+    def table(f, g, to):
+        """Is the stock's table of pointers and numbers at f, up to the word at `to`, the same on the model at g?"""
+        n = (to - f) // 4 + 1
+        if not 0 < n <= 64 or f & 3 or m.F.rd(f, 4 * n) is None or m.M.rd(g, 4 * n) is None:
+            return False
+        return all(v == w or is_addr(v) and m(v) and m(v).at == w for v, w in
+                   zip(struct.unpack(f"<{n}I", m.F.rd(f, 4 * n)), struct.unpack(f"<{n}I", m.M.rd(g, 4 * n))))
+
     def module(name, b, named):
         at, open_ = {}, []
         for kind, o, hi, v in places(b):
+            if kind == "mov" and is_addr(-v & 0xFFFFFFFF) and not here(-v & 0xFFFFFFFF):        # (x - address: a range check)
+                w = there(-v & 0xFFFFFFFF)
+                if w is None:
+                    open_.append(f"-{-v & 0xFFFFFFFF:#x}")
+                else:
+                    at[f"{o:#x}/{hi:#x}"] = [f"{v:#x}", f"{-w & 0xFFFFFFFF:#x}"]
+                continue
             if not is_addr(v) or here(v) or kind == "data" and not {v, v ^ 1} & named or v in NO_ADDRESS:
                 continue
             if kind == "half":
@@ -666,7 +754,10 @@ def make_table(floor, model):
                 open_.append(f"{v:#x}")
             elif w != v:
                 at[f"{o:#x}" if hi is None else f"{o:#x}/{hi:#x}"] = [f"{v:#x}", f"{w:#x}"]
-        code[name] = {"sha": hashlib.sha256(b).hexdigest()[:16], "unknown": sorted(set(open_)), "at": at}
+        made, bad = made_addresses(b, at, there, here, sure, table)
+        code[name] = {"sha": hashlib.sha256(b).hexdigest()[:16], "unknown": sorted(set(open_)) + bad, "at": at}
+        if made:
+            code[name]["made"] = made
     for file, tree in sources().items():
         f = os.path.basename(file)
         for v, n in pairs(tree):
@@ -763,6 +854,8 @@ def loose_jumps(stock, built):
 def main(argv):
     if argv[:1] == ["--table"]:
         return make_table(argv[1], argv[2])
+    run = argv[:1] == ["--run"]                                              # --run MODEL.hxf SCRIPT ARGS..: a test, say
+    argv = argv[run:]
     md5 = hashlib.md5(open(argv[0], "rb").read()).hexdigest()
     if md5 not in MODELS:
         raise SystemExit("not Line 6's own 3.80.0 file of the Helix Rack or LT")
@@ -772,6 +865,13 @@ def main(argv):
     install(table)
     script = os.path.join(FLOOR, "build_floor2.py")
     sys.path.insert(0, FLOOR)
+    if run:
+        script = os.path.realpath(argv[1])
+        os.environ["HX_FLOOR_HXF"] = argv[0]
+        sys.path.insert(0, os.path.dirname(script))
+        sys.argv = [script] + argv[2:]
+        runpy.run_path(script, run_name="__main__")
+        return
     sys.argv = [script] + argv
     runpy.run_path(script, run_name="__main__")
     if "-o" in argv:
