@@ -28,8 +28,8 @@ var SPLASH = "helix-floor/floor/splash/unbound_boot.png";
 
 // A mix is a letter per toggle that is on: S boot screen, P NAM Pedal + NAM Lite 16 / 14, M DSP meter and Focus View (D the
 // meter alone, W Focus View alone),
-// N real-gear names, L the new screens (Look A, helix-floor/floor/stage_look.py; needs M), C the NAM capture store (a
-// preview: helix-floor/floor/stage_store.py; without it the NAM blocks play captures from User IR slots), F NAM Full (not
+// N real-gear names (both sets; the Floor's setting chooses), L the new screens (Look A, helix-floor/floor/stage_look.py; needs M), C the NAM capture store
+// (helix-floor/floor/stage_store.py; without it the NAM blocks play captures from User IR slots), F NAM Full (not
 // with P; it includes the store, so a NAM Full mix has no C), I the IR/NAM filter (helix-floor/floor/ir_filter.py), V live look, a preview (the bridge port 0x03F1 with its reply
 // lock, bridge_port.py, and per-block looks, block_look.py; needs M), U the fixes of Line 6's own faults: the USB stall and
 // click (models/usb_fix.py, on the finished file), the stereo 3-Band Comp (stage_3band_fix.py) and the stereo Horizon Drive
@@ -39,30 +39,30 @@ var SPLASH = "helix-floor/floor/splash/unbound_boot.png";
 // REFERENCE holds a short list of mixes (helix-floor/scripts/builder_references.py REFERENCE_MIXES says why these):
 // the page builds every mix, and a build of a mix not on it reports reference "none" (not checked against a PC build).
 var REFERENCE = {        // mix -> MD5 of its PC build (build_floor2.py <stock> --mix <mix>): builder_references.py writes it
-  "": "68b00e2517ac6f0368623ef8b295e0d3",
-  "M": "c92e41946783bec290e8049155c73b80",
-  "SPMN": "4e1553895744c9c6915db4e842405ef4",
-  "C": "55108c791b268f3735294df11ff946b0",
-  "SPMC": "01c1f6fe66425bd2efc354284707a3b3",
-  "F": "3d6f4de9c2acf57463ea969cdf39b9e8",
-  "SMNLF": "0b937fb0509695b455c9fc06f8bc20f4",
-  "SPMLI": "0f721a3afd78e8b89439ec8add97fd5c",
-  "MNLFI": "6359ce204e4bd1e39686df99ce57fc5c",
-  "SPMNLV": "da9d81fb1969d693aab91350019f0b0d",
-  "PMNLCIV": "06e6fcc145edb7189a55660f5cbea88b",
-  "SMNLFIV": "8b641da8d1bedf04c999bb33a19bca27",
-  "SPMNU": "ecdb31cf35bbe8bd913611e1155c8acc",
-  "SPMNUK": "f94fcd64fe232f424bc6a5a2b5065eb5",
-  "SPMNUH": "3c508e4aeb88f83269fed92e592a084e",
-  "SPMNUKOH": "6e051d96a5f1abeb6c585c236f8f3ae0",
-  "SPDNUKOH": "8ab3ec333c38f1947f589a6b61f49ff1",
-  "SPWNUKOH": "d52a1ba6bc02483ccd0cc12ee8d8fca4",
-  "SPMNLCIVUKOH": "767877f31e434ac62fea0efcee150ace",
-  "SMNLFIVU": "4e0ee2fe5013100c6f51b1f6603f6ed1",
-  "SPMNLCIVUKOH5": "d5fbf707b31a04a00af984df41d5b4fd",
-  "SMNLFIVU5": "019847b5b13471e2d62562c7cf126734",
-  "SPMNUKB": "2ca71321f98cee1723b5594b983a5efc",
-  "SPMNLCIVUKBOH5": "a0a6e3e5ce13528b53e5bd795c9c05f3",
+  "": "1de566f12a66f8ba4f49ac3766ae74b5",
+  "M": "5cc3145c70f7200a8075bf0570fed004",
+  "SPMN": "e6f25b5ae3b1d0b93b56ced971b46e73",
+  "C": "2f3a669726844ceedb2031fbb668b837",
+  "SPMC": "592fd2dd02db87071b542d467a5266bb",
+  "F": "8344018cb2749171f83f7e98f8c6efb3",
+  "SMNLF": "dc74552b0532444de36869d15747a2d1",
+  "SPMLI": "fca7be632abfa84df6b77bb8812d12e4",
+  "MNLFI": "e8622d69d624580d7bf26c19edf12b6a",
+  "SPMNLV": "b23dc4d745e7f1fca3c30bd0dd0049d5",
+  "PMNLCIV": "9b12eabb2c9480afc1ae04e672bf831f",
+  "SMNLFIV": "b1a00d4a4022606645a04c56479be449",
+  "SPMNU": "b38313ddcd676f4fe60202d049d701c4",
+  "SPMNUK": "208f19e71c715dabeacf677803bf3eb2",
+  "SPMNUH": "8d6a01cf25c516667099159a901af443",
+  "SPMNUKOH": "52a574b8a59550f8f672c2edc8ca9aec",
+  "SPDNUKOH": "4115db8ee2a7b15c202e8acb69ab3189",
+  "SPWNUKOH": "7213405a15ed5b71b48834f03a5253ab",
+  "SPMNLCIVUKOH": "f408cce0640a25dab0527513568f9a4f",
+  "SMNLFIVU": "90d05c29d7370cfc3ca04777fdf9a8fc",
+  "SPMNLCIVUKOH5": "5f7b92f3555be0efc20b3cf8820a5543",
+  "SMNLFIVU5": "d5b47904b7173b0091395d15dcb4ec88",
+  "SPMNUKB": "5b22f8915aa92e74e53339afb0187e55",
+  "SPMNLCIVUKBOH5": "cb6d33169fa5a41b78f56d6600b95033",
 };
 var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor (short-list mixes only), before the tag
   // none: the 3-Band Comp fix changed every mix; SPMN (cf799a52...) and SPMNU (126cfb46...) ran on a Floor without it
@@ -71,7 +71,7 @@ var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor
 // when REFERENCE was made.
 // tests/test_floor_web_build.py fails when they change: rebuild the table with helix-floor/scripts/builder_references.py
 // <stock .hxf> (the short list: about 5 minutes).
-var INPUTS_SHA256 = "785d9f345476ce429faaf483ead13e1052e4bc636daf8ced7da649fb4ad92d5a";
+var INPUTS_SHA256 = "6e356fb68beab59e0301cea015be341f8de47f8d1540d20965e57808bb52f699";
 
 // Every build: the faster two-NAM kernel layout, the DSP rewrites, the editor's screen mirror, the stopped-clock fix,
 // the model tables in SDRAM, the metronome (helix-floor/floor/stage_metro.py; Off until it is switched on in Global
@@ -96,7 +96,7 @@ var TOGGLE_ENV = {
   focus: { NAM_DSP_METER: "1", NAM_FOCUS_VIEW: "1", NAM_EMMC_ART: "1" },   // (its code is in the meter's module)
   focusOnly: { NAM_METER_HIDDEN: "1" },              // Focus View without the meter: the bars stay off
   names: { NAM_NAMES: "/work/names.csv" },
-  store: { NAM_STORE_CMD: "1", NAM_STORE_EMMC: "1",  // the NAM capture store (a preview; NAM Full has it too)
+  store: { NAM_STORE_CMD: "1", NAM_STORE_EMMC: "1",  // the NAM capture store (NAM Full has it too)
            NAM_STORE_LITE: "1", NAM_STORE_TITLE: "1", NAM_LITE_POOL: "1", NAM_RELEASE: "1" },
   full: {},                                          // NAM Full (build_floor2.py --mix: its --full image)
   filter: { NAM_IR_FILTER: "1" },                    // IR/NAM filter: knob 1 of IR and NAM blocks keeps to slots of their kind
@@ -141,6 +141,12 @@ var SOURCES = [
   "helix-floor/floor/ir_filter.py",
   "helix-floor/floor/settings.py",
   "helix-floor/floor/look_settings.py",
+  "helix-floor/floor/interface_settings.py",
+  "helix-floor/floor/pictures_settings.py",
+  "helix-floor/floor/names_settings.py",
+  "helix-floor/floor/model_names.py",                  // both sets of model names (the mixes with N)
+  "helix-floor/floor/m4/names.bin",
+  "helix-floor/floor/m4/names.json",
   "helix-floor/floor/version_knob_settings.py",
   "helix-floor/floor/metro_settings.py",
   "helix-floor/floor/stage_metro.py",                // the metronome (every build)
@@ -272,14 +278,14 @@ var SOURCES = [
   "helix-floor/floor/m4/metronome_100119a4_look.bin",
   "helix-floor/floor/m4/metronome_100119a4_1001fd7f.bin",
   "helix-floor/floor/m4/metronome_100119a4_1001f9d7.bin",
-  "helix-floor/floor/m4/metronome_100119a4_10014361.bin",
+  "helix-floor/floor/m4/metronome_100119a4_100143a1.bin",
   "helix-floor/floor/m4/metronome_10016000_look.bin",
   "helix-floor/floor/m4/metronome_10016000_1001fd7f.bin",
   "helix-floor/floor/m4/metronome_10016000_1001f9d7.bin",
-  "helix-floor/floor/m4/metronome_10016000_100189bd.bin",
+  "helix-floor/floor/m4/metronome_10016000_100189fd.bin",
   "helix-floor/floor/m4/metronome_10018000_look.bin",
   "helix-floor/floor/m4/metronome_10018000_1001f9d7.bin",
-  "helix-floor/floor/m4/metronome_10018000_1001a9bd.bin",
+  "helix-floor/floor/m4/metronome_10018000_1001a9fd.bin",
   "helix-floor/floor/m4/browse.json",            // browsing settings' code, compiled ahead of time (m4/browse.json lists it)
   "helix-floor/floor/m4/browse.bin",
   "helix-floor/floor/m4/look_panel_browse.bin",
@@ -364,7 +370,7 @@ var FULL_SOURCES = [
   "helix-floor/floor/m4/nam_title.json",
   "helix-floor/floor/amp_list.py",                   // the NAM features (NAM_FEATURES: every mix with NAM Full and Look A)
   "helix-floor/floor/full_note.py",
-  "helix-floor/floor/path_note.py",                  // (without the new screens: "Used by NAM Full" in the stock text)
+  "helix-floor/floor/path_note.py",                  // ("Used by NAM Full" on the stock's screens)
   "helix-floor/floor/m4/path_note.bin",
   "helix-floor/floor/version_knob.py",
   "helix-floor/floor/m4/amp_list.bin",

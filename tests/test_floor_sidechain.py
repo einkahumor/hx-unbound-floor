@@ -1088,24 +1088,40 @@ def test_filter_stage_and_check(built_ef):
 
 
 def test_filter_names_follow_the_real_ones(built_ef):
-    """NAM_NAMES=real_names.csv: the stock Mutant Filter reads "Mu-Tron III", so the Sidechain one does too; the
-    Autofilter has no real name."""
+    """NAM_NAMES=real_names.csv: with the Floor's setting on Real the stock Mutant Filter reads "Mu-Tron III", so the Sidechain
+    one does too, in the list and in its title; the Autofilter has no real name. The image itself has Line 6's names."""
+    import model_names as mn
     import patch_amp as pa
     import stage_main as sm
     d = built_ef[0]
     env = {**EF_ENV, "NAM_KEY_TITLE": "1", "NAM_NAMES": str(ROOT / "helix-floor" / "names" / "real_names.csv")}
     log = run(FLOOR / "stage_main.py", d / "ef3.l6ia", d / "ef6.l6ia", env=env)
-    for text in ("'Mu-Tron III Key' for preset ids [449, 450]", "'Korg A3 Key' for preset ids [442, 443]",
-                 "'Autofilter Key' for preset ids [451, 452]"):
+    for text in ("'Mutant Filter Key' for preset ids [449, 450]", "'Autofilter Key' for preset ids [451, 452]",
+                 "with the second set of names 'Mu-Tron III Key' for 449, 'Mu-Tron III Key' for 450",
+                 "'Korg A3 Key' for 442, 'Korg A3 Key' for 443"):
         assert text in log, text
+    assert "'Autofilter Key' for 451" not in log
     for path, want in (("ef4.l6ia", ["Mutant Filter Key", "Mutant Filter Key Stereo", "Mystery Filter Key",
                                      "Mystery Filter Key Stereo", "Autofilter Key", "Autofilter Key Stereo"]),
-                       ("ef6.l6ia", ["Mu-Tron III", "Mu-Tron III St", "Korg A3", "Korg A3 Stereo", "Autofilter",
+                       ("ef6.l6ia", ["Mutant Filter", "Mutant Filter St", "Mystery Filter", "Mystery Filt St", "Autofilter",
                                      "Autofilter St"])):
-        im = sm.Image(pa.get_entry_swapped(pa.load_l6ia_from_any(str(d / path))[0], 0))
+        data = pa.load_l6ia_from_any(str(d / path))[0]
+        im = sm.Image(pa.get_entry_swapped(data, 0))
         lp, lc = im.u32(sm.BLIST_PTR_TAB + 4 * 39), im.u32(sm.BLIST_CNT_TAB + 4 * 39)
         assert [im.rd(lp + 48 * k + 14, 26).split(b"\0")[0].decode() for k in range(lc)] == want
         assert sm.TABLES_HOME <= lp < sm.E2_COPY[1]
+        nis = [im.u32(lp + 48 * k + 4) for k in range(lc)]
+        shorts = [im.rd(im.u32(sm.TAB2_BASE_PTR) + 44 * i + 4, 16) for n in nis for i in range(900)
+                  if im.u32(im.u32(sm.TAB2_BASE_PTR) + 44 * i) == n]
+    # the pack: ordered, and for each of ours the names the image has now and the real one
+    pack = [mn.RECORD.unpack(im.rd(mn.PACK + mn.RECORD.size * k, mn.RECORD.size)) for k in range(im.u32(mn.HOME + mn.HEAD_COUNT))]
+    assert [r[0] for r in pack] == sorted({r[0] for r in pack})
+    have = {r[0]: r[1:] for r in pack}
+    real = ["Mu-Tron III", "Mu-Tron III St", "Korg A3", "Korg A3 Stereo", None, None]
+    for k, (n, name) in enumerate(zip(nis, real)):
+        assert (n in have) == (name is not None)
+        if name:
+            assert have[n] == (name.encode().ljust(16, b"\0"), shorts[k], im.rd(lp + 48 * k + 14, 26)), name
 
 
 def test_filters_only_add(built_ef):

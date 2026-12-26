@@ -28,10 +28,10 @@ TOOLS = ROOT / "tools"
 NAMES = ROOT / "helix-floor" / "names" / "real_names.csv"
 # stage_main's environment and Entry 0's MD5 with the flag off: the same pins as test_floor_tables_sdram.MIXES
 MIXES = {
-    "plain": ({}, "a766925d0c94a7dd78a355a5dc8c3db2"),
+    "plain": ({}, "bdd5f1e9b169e19aed9b05b9025698a9"),
     "web_MN": ({"NAM_PAIR": "1", "NAM_NOSENT": "1", "NAM_LB_B0": "2", "NAM_SCREEN_MIRROR": "1", "NAM_CLK_STOP": "1",
                 "NAM_DSP_COST": "3250", "NAM_DSP_METER": "1",
-                "NAM_FOCUS_VIEW": "1", "NAM_EMMC_ART": "1", "NAM_NAMES": str(NAMES)}, "81478d6466d856764b6a9270360dfbbd"),
+                "NAM_FOCUS_VIEW": "1", "NAM_EMMC_ART": "1", "NAM_NAMES": str(NAMES)}, "c0cadf6642f5ad6551e45f10ce6a93ea"),
 }
 TAIL = (sm.E2_COPY[1], 0x280A0000)      # a fake seg2 tail holding the literal and the stock list
 

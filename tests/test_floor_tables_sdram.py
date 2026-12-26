@@ -38,16 +38,16 @@ HOME = sm.TABLES_HOME
 # settings now live on Global Settings > Unbound, so every build with the meter has the framework's module and patches.
 # The filter mix was re-pinned for #39's switch and NAM Full's knob branch; both meter mixes for the settings packs (their
 # builds have the settings module and the info module's _set variant; m4/ir_filter.bin is 892 B).
-# Both again 2026-12-25: real_names.csv said "Ampeg Octo Comp" (with that name back they have the old MD5s).
+# With upstream's name "Ampeg Octo Comp" back, the two with names have its MD5s: a1bb2fc5, d00687ee (checked 2026-12-26).
 # the stock Entry 2 copy's MD5 without the title row's 4 KB at 0x28030000 (title_row.HOME..HOME_END)
 E2_COPY_BUT_TITLE_ROW_MD5 = "d692e31e4cc99623199deabf1e23a50a"
 MIXES = {
-    "plain": ({}, "a766925d0c94a7dd78a355a5dc8c3db2"),
+    "plain": ({}, "bdd5f1e9b169e19aed9b05b9025698a9"),
     "mirror_meter_filter_names": ({"NAM_SCREEN_MIRROR": "1", "NAM_DSP_METER": "1", "NAM_IR_FILTER": "1",
-                                   "NAM_NAMES": str(NAMES)}, "a23cc80546de1fe7dfdc64139fde5321"),
+                                   "NAM_NAMES": str(NAMES)}, "751bc395d0bb38d0eea2b26efc0bad3d"),
     "web_MN": ({"NAM_PAIR": "1", "NAM_NOSENT": "1", "NAM_LB_B0": "2", "NAM_SCREEN_MIRROR": "1", "NAM_CLK_STOP": "1",
                 "NAM_DSP_COST": "3250", "NAM_DSP_METER": "1",
-                "NAM_FOCUS_VIEW": "1", "NAM_EMMC_ART": "1", "NAM_NAMES": str(NAMES)}, "81478d6466d856764b6a9270360dfbbd"),
+                "NAM_FOCUS_VIEW": "1", "NAM_EMMC_ART": "1", "NAM_NAMES": str(NAMES)}, "c0cadf6642f5ad6551e45f10ce6a93ea"),
 }
 # the default mixes' table addresses with the flag on: Table 1 (824 rows of 12 B), Table 2 (824 rows of 44 B), the
 # browser lists (11,0) and (11,2) (95 items of 48 B) and the new folder (12,2) (1 item)
@@ -186,6 +186,13 @@ def test_flag_on_differs_only_where_it_should(builds, mix):
     tr = title_row.HOME - sm.E2_COPY[0]
     n_tr = title_row.HOME_END - title_row.HOME
     assert off_copy[tr:tr + n_tr] == title_row.blob(store=False)
+    if "NAM_NAMES" in MIXES[mix][0]:                                  # and both sets of model names (model_names.py)
+        import model_names
+        mn, n_mn = model_names.HOME - sm.E2_COPY[0], model_names.HOME_END - model_names.HOME
+        assert off_copy[mn:mn + 4] == struct.pack("<I", model_names.MAGIC)
+        stock = sm.Image(builds("plain")[0]).rd(model_names.HOME, n_mn)
+        assert hashlib.md5(stock).hexdigest() == model_names.HOME_MD5
+        off_copy = off_copy[:mn] + stock + off_copy[mn + n_mn:]
     assert hashlib.md5(off_copy[:tr] + off_copy[tr + n_tr:]).hexdigest() == E2_COPY_BUT_TITLE_ROW_MD5
     copy = im_on.rd(sm.E2_COPY[0], sm.E2_COPY[1] - sm.E2_COPY[0])
     at = HOME - sm.E2_COPY[0]

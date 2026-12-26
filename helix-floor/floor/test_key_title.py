@@ -23,7 +23,7 @@ CAVE = 0x28070000                                  # stage_main.KEY_HOME (in rea
 DESC, NAMEBUF = 0x20300000, 0x20020000
 
 
-def setup(pid, title_pids=(HGK, HGKS), icon_pids=(HGKS,)):
+def setup(pid, title_pids=(HGK, HGKS), icon_pids=(HGKS,), real=None):
     code, ot, oc = kt.build(list(title_pids), list(icon_pids))
     c = t.Cpu()
     c.load(CAVE, code)
@@ -38,6 +38,8 @@ def setup(pid, title_pids=(HGK, HGKS), icon_pids=(HGKS,)):
         c.w8(DESC + 1 + k, b)
     c.w8(DESC + 12, 3); c.w8(DESC + 13, 3)
     c.load(NAMEBUF, b"Hard Gate\0")
+    if real is not None:
+        c.load(0x2802000C, struct.pack("<I", real))         # model_names.py: the set of names in place
     return c, regs, oc
 
 
@@ -115,6 +117,19 @@ def main():
         cases.append((f"C, 32 blocks: {p}", run_icon(p, b"Sidechain", **kw), STEREO_ICON if p in ids[1::2] else NOT_STER))
     cases.append(("T, 32 blocks: 64 bytes, NUL padded", run_title(ids[-1], **kw)[1], b"Block 15 Key".ljust(64, b"\0")))
     cases.append(("T, 32 blocks: 382 + 0x10000 -> the stock name", run_title(HGK + 0x10000, **kw)[0], b"Hard Gate"))
+    # both sets of names (model_names.py): the title of the set in place, for few blocks and for many
+    import model_names
+    cases.append(("the word that says which set", model_names.HOME + model_names.HEAD_STATE, kt.NAMES_SET))
+    three = [(HGK, "Hard Gate Key", "Hard Gate Key"), (449, "Mutant Filter Key", "Mu-Tron III Key"), (450, "Mutant Filter Key", "Mu-Tron III Key")]
+    many = [(p, f"Block {k // 2} Key", f"Gear {k // 2} Key") for k, p in enumerate(ids)] + three[1:]
+    for what, trio in (("3", three), ("34", many)):
+        kw = {"title_pids": trio, "icon_pids": (450,)}
+        for real in (0, 1):
+            for p in [x[0] for x in trio] + [122, 448, 451, 0x10000 + 449]:
+                want = {x[0]: x[1 + real] for x in trio}.get(p, "Hard Gate").encode()
+                cases.append((f"T, both sets, {what} blocks: {p}, set {real} -> {want.decode()!r}", run_title(p, real=real, **kw)[1], want.ljust(64, b"\0") if p in [x[0] for x in trio] else run_title(p, real=real, **kw)[1]))
+                cases.append((f"T, both sets, {what} blocks: {p}, set {real}: the text", run_title(p, real=real, **kw)[0], want))
+        cases.append((f"C, both sets, {what} blocks", [run_icon(p, b"Sidechain", **kw) for p in (450, 449)], [STEREO_ICON, NOT_STER]))
     code, ot, oc = kt.build([HGK], [])
     cases.append(("no stereo model: no icon hook", (oc, sorted(kt.site_patches(CAVE + ot, oc))), (None, [TITLE + 2])))
     stock = {TITLE: "4846" "21f0aaf8", ICON: "584a" "199b" "9342" "00f09a81"}

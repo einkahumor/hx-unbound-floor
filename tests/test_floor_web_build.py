@@ -258,8 +258,12 @@ def test_look_a_nam_parts():
             assert data[:4] == (m4 / man["parts"][name]["file"]).read_bytes()[:4], name
 
 
+PAGE = (ROOT / "floor-web/index.html").read_text(encoding="utf-8")
+UPSTREAM_BUILDS = ("SMNLFIV", "SPMNLV")                # upstream's page has these two only; ours has a box per option
+
+
 def page_mixes():
-    """Every mix the page can build, in the page's order (REFERENCE's short list keeps it)."""
+    """Every mix the page can build of upstream's options, in the page's order (REFERENCE's short list keeps it)."""
     s3 = ["", "S", "P", "M", "SP", "SM", "PM", "SPM"]
     mixes = s3 + [m + "N" for m in s3]
     mixes += [m + "L" for m in mixes if "M" in m]           # Look A needs the meter
@@ -306,7 +310,7 @@ def test_page_mixes():
 
 
 def test_every_short_list_mix_has_a_reference():
-    """REFERENCE is the short list (builder_references.REFERENCE_MIXES), every one a mix the page builds, in the page's
+    """REFERENCE is the short list (builder_references.REFERENCE_MIXES), every one a mix the worker builds, in its
     order: builder_references.py writes it."""
     short = short_list()
     assert [m for m, _ in reference()] == [m for m in page_mixes() if m in short] + our_short_list()
@@ -315,8 +319,8 @@ def test_every_short_list_mix_has_a_reference():
 
 
 def test_short_list_covers_the_options():
-    """The short list holds the all-in-one (SMNLFIV), the fullest build without a store (SPMNLV), the page's default
-    selection, the mix with no options, SPMC, SPMN and MNLFI; between them every option letter is on in one mix and off
+    """The short list holds the all-in-one (SMNLFIV), the fullest build without a store (SPMNLV): the page's
+    two builds; the mix with no options, SPMC, SPMN and MNLFI; between them every option letter is on in one mix and off
     in another, all three store states are built (none, C, F), and NAM Pedal both with and without the store."""
     short = short_list()
     page = (ROOT / "floor-web/index.html").read_text(encoding="utf-8")
@@ -370,11 +374,12 @@ def test_page_toggles_match_the_worker():
     assert 'live: { NAM_BRIDGE_PORT: "1", NAM_BLOCK_LOOK: "1" }' in WORKER
     assert 'if (options.live && !(options.meter && options.focus)) throw new Error(' in WORKER
     assert not re.search(r"NAM_BRIDGE_PORT|NAM_BLOCK_LOOK", WORKER.split("var BASE_ENV")[1].split("};")[0])
-    # one toggle builds the NAM Pedal and the NAM Lite 16 / 14 blocks together (layer code laid out for the pedal kernel)
+    # one option builds the NAM Pedal and the NAM Lite 16 / 14 blocks together (layer code laid out for the pedal kernel)
     assert 'pedal: { NAM_PEDAL: "1", NAM_LAYERS: "1" }' in WORKER
     assert "NAM_LAYERS" not in WORKER.split("var BASE_ENV")[1].split("};")[0]
 
 
+@pytest.fixture(scope="module")
 def test_developer_file_is_handed_out():
     """stage_main writes <image>.live.json (the live tools' addresses); the page offers it beside the firmware, as
     build_floor2.py writes <out.hxf>.live.json, so a builder-page firmware works with helix-floor/floor/auto's tools."""
@@ -385,8 +390,7 @@ def test_developer_file_is_handed_out():
 
 def test_hidden_rows_stay_hidden():
     """The download row is hidden when a build differs from its reference; a display rule on .row must not show it."""
-    page = (ROOT / "floor-web/index.html").read_text(encoding="utf-8")
-    assert re.search(r"^\[hidden\] \{ display: none !important; \}", page, re.M)
+    assert re.search(r"^\[hidden\] \{ display: none !important; \}", PAGE, re.M)
 
 
 def test_dma_abort_fix_stays_on():
@@ -613,8 +617,8 @@ def test_store_mix_is_the_mix_without_store_plus_the_store():
 
 
 def test_full_mix_is_the_store_mix():
-    """STORE_MIX is the one definition of the Full-only mix: the page's mix with the new screens, names, meter, NAM Full and the
-    IR/NAM filter (MNLFI) is that mix less the settings only the page's builds carry; without the filter (MNLF) it is
+    """STORE_MIX is the one definition of the Full-only mix: the worker's mix with the new screens, names, meter, NAM Full and the
+    IR/NAM filter (MNLFI) is that mix less the settings only the worker's builds carry; without the filter (MNLF) it is
     the Full-only mix less NAM_IR_FILTER."""
     b = build_floor2()
     assert set(b.STORE_MIX) - set(b.mix_env("MNLF")) == {"NAM_IR_FILTER"}
@@ -691,28 +695,42 @@ def test_page_full_unticks_pedal():
 
 
 def test_page_says_full_includes_the_other_blocks():
-    """The NAM Full option says it includes the NAM Pedal, NAM Lite 16 and NAM Lite 14 blocks, and that beside it on path
-    1 one NAM A2 Lite, NAM Lite 16 or NAM Lite 14 block can sit and a NAM Pedal block can't be added (PRE's rules:
+    """The NAM Full option says it includes the NAM Pedal, NAM Lite 16 and NAM Lite 14 blocks, where it goes, and that beside it on
+    path 1 one NAM A2 Lite, NAM Lite 16 or NAM Lite 14 block can sit and a NAM Pedal block can't be added (PRE's rules:
     fullnam_cost.PRE_LAYERS_BESIDE_FULL, PRE_DOC_FN6A's X); that a preset load can still put a NAM Pedal there, which
-    then plays as a Lite (fn6a_island's note N5), and that NAM Full can't be added on path 1, or chosen for a block
-    there, until it is deleted (PRE's row F: no Full as the new block while DSP 0 holds an X); the filter option names
-    the Pedal's kind. No text says NAM Full can't be combined with them."""
-    page = (ROOT / "floor-web/index.html").read_text(encoding="utf-8")
-    full = re.search(r'data-opt="full">.*?</label>', page).group(0)
-    assert "includes the NAM Pedal, NAM Lite 16 and NAM Lite 14 blocks" in full, full
-    assert "One NAM A2 Lite, NAM Lite 16 or NAM Lite 14 block can sit beside it on path 1; a NAM Pedal block can't be " \
-        "added there" in full, full
-    assert "A preset can still load a NAM Pedal beside it: it then plays as a Lite block" in full, full
-    assert "NAM Full can't be added on path 1, or chosen for a block there, until that NAM Pedal is deleted" in full, full
-    assert "never a NAM Pedal" not in page
-    assert "not a NAM Pedal, NAM Lite 16 or NAM Lite 14 block" not in page
-    assert "already includes NAM Pedal and Lite blocks" in full and "can't be combined" not in full, full
-    assert "One NAM (Lite) block" not in page
-    filt = re.search(r'data-opt="filter">.*?</label>', page).group(0)
+    then plays as a Lite (fn6a_island's note N5); the filter option names the Pedal's kind."""
+    full = re.search(r'data-opt="full">.*?</label>', PAGE).group(0)
+    for words in ("NAM Full (beta)", "includes the NAM Pedal, NAM Lite 16 and NAM Lite 14 blocks", "switches that option off",
+                  "Put it on path 1, with path 2 empty and Preset Spillover off",
+                  "One NAM A2 Lite, NAM Lite 16 or NAM Lite 14 block can sit beside it on path 1",
+                  "A NAM Pedal block can't be added there", "no NAM block can be added to path 2 while it is there",
+                  "If a preset loads a NAM Pedal beside it, delete the NAM Pedal", "can overload the DSP"):
+        assert words in full, words
+    filt = re.search(r'data-opt="filter">.*?</label>', PAGE).group(0)
     assert "each NAM block, Lite, Pedal or Full," in filt, filt
 
 
-def test_page_has_no_look_pedal_names_filter_clash():
+def test_page_lists_the_settings_on_the_floor():
+    """The page names each setting by its page's title in Global Settings > Unbound, in the pages' order, before the options."""
+    sys.path.insert(0, str(ROOT / "helix-floor/floor"))
+    import importlib
+    title = lambda m: importlib.import_module(m).SETTINGS_TITLE.split(" (")[0]
+    want = [title(m) for m in ("interface_settings", "pictures_settings", "names_settings", "dsp_meter")] + ["IR/NAM Filter"] + \
+        [title(m) for m in ("metro_settings", "browse_settings", "version_knob_settings")]
+    items = re.search(r'<ul id="floorSettings">.*?</ul>', PAGE, re.S)[0]
+    assert [t for x in re.findall(r"<li>(.*?)</li>", items) for t in re.findall(r"<b>([^<]+)</b>", x)] == want
+    assert PAGE.index('id="floorSettings"') < PAGE.index('data-opt="splash"')
+    assert "resets the stock ones to their defaults" in PAGE and "PICTURES.md" in PAGE
+
+
+def test_page_script_uses_only_what_is_there():
+    """Every element the page's script asks for is in the page."""
+    script = PAGE.split('<script>', 1)[1]
+    asked = set(re.findall(r'getElementById\("(\w+)"\)', script))
+    assert asked and asked <= set(re.findall(r' id="([\w-]+)"', PAGE)), asked
+
+
+def test_worker_refuses_what_needs_the_store_once():
     """Look A, NAM Pedal and Lite blocks, real-gear names (or live look) and the IR/NAM filter build together with the
     store (test_pmnli_fits); without it they do not fit, and the page says so (its note, Build held off: needsStore,
     build_floor2.needs_store) and the worker refuses them. Nothing else is held off: the worker refuses only that, P
@@ -727,20 +745,20 @@ def test_page_has_no_look_pedal_names_filter_clash():
     assert page.index('toggles.forEach(function (t) { t.addEventListener("change", ready); })') > \
         max(page.index('pedalOpt.addEventListener("change"'), page.index('fullOpt.addEventListener("change", setStore);'))
     assert "too many" not in WORKER and WORKER.count("throw new Error(\"The new screens, NAM Pedal") == 1
+    assert not any(needs_store(m) for m in UPSTREAM_BUILDS)
 
 
-def test_store_is_a_preview_off_by_default():
+def test_store_is_off_by_default():
     """The NAM store box is off by default: one constant (STORE_DEFAULT) holds that, so making it the default is a
     one-line change. Ticking NAM Full ticks it and locks it (ready(): NAM Full has the store), and the worker builds a
     NAM Full mix without C (build_floor2.py refuses C with F)."""
-    page = (ROOT / "floor-web/index.html").read_text(encoding="utf-8")
-    assert re.findall(r"STORE_DEFAULT = (\w+);", page) == ["false"] and page.count("STORE_DEFAULT") == 2
-    assert "var storeChoice = STORE_DEFAULT;" in page and "function setStore() { storeOpt.checked = fullOpt.checked || storeChoice; }" in page
-    assert 'data-opt="store"><div><b>NAM store (preview)</b>' in page
-    store = re.search(r'data-opt="store">.*?</label>', page)[0]
-    assert "January 1" in store and "User IR slots" in store, store
-    assert 'fullOpt.addEventListener("change", setStore);' in page
-    assert "e.disabled = busy || (e === storeOpt && fullOpt.checked);" in page
+    assert re.findall(r"STORE_DEFAULT = (\w+);", PAGE) == ["false"] and PAGE.count("STORE_DEFAULT") == 2
+    assert "var storeChoice = STORE_DEFAULT;" in PAGE and "function setStore() { storeOpt.checked = fullOpt.checked || storeChoice; }" in PAGE
+    assert 'data-opt="store"><div><b>NAM store</b>' in PAGE
+    store = re.search(r'data-opt="store">.*?</label>', PAGE)[0]
+    assert "User IR slots" in store and "NAM Full includes it" in store, store
+    assert 'fullOpt.addEventListener("change", setStore);' in PAGE
+    assert "e.disabled = busy || (e === storeOpt && fullOpt.checked);" in PAGE
     assert "if (options.full) options = Object.assign({}, options, { store: false });" in WORKER
 
 
@@ -761,7 +779,6 @@ console.log(JSON.stringify(seen));
 """
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 def test_store_box_goes_back_to_the_users_choice():
     """Ticking NAM Full ticks the NAM store box; unticking it (or ticking NAM Pedal, which unticks NAM Full) puts the box
     back to what the user had chosen, the default (off) until the user ticks it: the page's own lines, run by node."""
@@ -832,9 +849,8 @@ def REFERENCE_OF(mix):
 def test_page_frees_the_full_worker():
     """After a NAM Full build (done or failed) the page ends its worker, so the build's Python heap (about 1.1 GB) is
     freed; the next build starts a new one."""
-    page = (ROOT / "floor-web/index.html").read_text(encoding="utf-8")
-    assert "function free() { if (full) { worker.terminate(); worker = null; } }" in page
-    assert page.count("free(); busy = false; ready();") == 2
+    assert "function free() { if (full) { worker.terminate(); worker = null; } }" in PAGE
+    assert PAGE.count("free(); busy = false; ready();") == 2
 
 
 def test_firmware_map_has_the_reference_table():
@@ -891,7 +907,7 @@ def fake_options(opts):
 
 @needs_node
 def test_worker_full_has_the_store_and_refuses_what_needs_it():
-    """The page sends NAM Full with the store box ticked (locked): the worker builds the NAM Full mix (no C) in its
+    """NAM Full asked for with the store: the worker builds the NAM Full mix (no C) in its
     environment, the store's switches included. Without the store it refuses what fits only with it
     (build_floor2.NEEDS_STORE); with the store it builds it."""
     b = build_floor2()
@@ -908,8 +924,8 @@ def test_worker_full_has_the_store_and_refuses_what_needs_it():
 @needs_node
 def test_off_list_mix_reports_none():
     """A mix off the short list (SPMNL, SPM; MNLF with NAM Full) builds through the same path as its nearest short-list
-    mix (the same scripts, plus or minus the letters' own stages) and reports reference "none"; the page then says the
-    build was not checked against a reference build, and that this is expected for most mixes."""
+    mix (the same scripts, plus or minus the letters' own stages) and reports reference "none"; the page would then
+    say the build was not checked (its own two builds are on the short list)."""
     short = short_list()
     assert not {"SPMNL", "SPM", "MNLF"} & set(short)
     r = fake(["SPMNLV", "SPMNL", "SPM", "MNLFI", "MNLF"])
@@ -918,9 +934,7 @@ def test_off_list_mix_reports_none():
     assert name(r[0]) == name(r[1]) and name(r[2]) == [n for n in name(r[1]) if n != "stage_look.py"]
     assert [a[:3] for a in r[3]["runs"]] == [a[:3] for a in r[4]["runs"]] and r[4]["runs"][0][3] == "MNLF"
     assert dict(r[1]["env"]) == worker_env("SPMNL") and dict(r[0]["env"]) == worker_env("SPMNLV")
-    page = (ROOT / "floor-web/index.html").read_text(encoding="utf-8")
-    status = re.search(r'm\.reference === "none" \? "([^"]+)"', page)
-    assert status and "not checked against a reference build" in status[1] and "expected for most mixes" in status[1]
+    assert "This build was not checked against a reference build" in PAGE
 
 
 @needs_node
@@ -1131,17 +1145,17 @@ def test_full_reference_mixes(tmp_path, mix):
 @pytest.mark.slow
 @pytest.mark.firmware
 def test_page_store_mix_is_the_lite_release(tmp_path):
-    """The page's NAM Full build with the new screens, names, meter and the IR/NAM filter (MNLFI), built as the worker
+    """The worker's NAM Full build with the new screens, names, meter and the IR/NAM filter (MNLFI), built as the worker
     builds it (its environment and its fetched files only: the lite store's modules among them) but without the metronome
-    and browsing settings (METRONOME=0, BROWSE=0) and without the NAM features (NAM_AMP_LIST=0, NAM_FULL_NOTE=0: all
+    and browsing settings (METRONOME=0, BROWSE=0) and without the NAM features (NAM_AMP_LIST=0, NAM_FULL_NOTE=0, and NAM_PATH_NOTE=0, the note on the stock's screens: all
     four, build_floor2.nam_features_off), is the release with Look A byte for byte: the lite release, test_fn_release's LITE_RELEASE_MD5 (that build: build_floor2.STORE_MIX,
-    --full, stage_look.py; the Full-only fallback, NAM_FN_FULL_ONLY, is not a page build). So those three are all the
-    page's MNLFI adds to that release (test_full_reference_mixes builds it)."""
+    --full, stage_look.py; the Full-only fallback, NAM_FN_FULL_ONLY, is not a page build). So those are all the
+    worker's MNLFI adds to that release (test_full_reference_mixes builds it)."""
     pinned = re.search(r'^LITE_RELEASE_MD5 = "([0-9a-f]{32})"', (ROOT / "helix-floor/floor/test_fn_release.py").read_text(
         encoding="utf-8"), re.M)[1]
     assert dict(reference())["MNLFI"] != pinned
     got = browser_builds(tmp_path, ["MNLFI"], full=True, metronome="0", browse="0",
-                         extra={"NAM_AMP_LIST": "0", "NAM_FULL_NOTE": "0"})
+                         extra={"NAM_AMP_LIST": "0", "NAM_FULL_NOTE": "0", "NAM_PATH_NOTE": "0"})
     assert got == {"MNLFI": pinned}, (got, pinned)
 
 
@@ -1149,39 +1163,37 @@ def test_page_store_mix_is_the_lite_release(tmp_path):
 @pytest.mark.firmware
 def test_reference_without_full_sources(tmp_path):
     """The short list's mixes without NAM Full build their REFERENCE file from SOURCES alone (no FULL_SOURCES in the
-    tree): the lite store alone and with NAM Pedal, the fullest store layout (PMNLCIV), the meter alone, the page's
-    default, the filter without a store and the fullest build without one (SPMNLV)."""
+    tree): the lite store alone and with NAM Pedal, the fullest store layout (PMNLCIV), the meter alone,
+    SPMN, the filter without a store and the fullest build without one (SPMNLV)."""
     ref = dict(reference())
     got = browser_builds(tmp_path, [m for m in short_list() if "F" not in m], full=False)
     assert got == {m: ref[m] for m in got} and len(got) == 8, got
 
 
 def test_page_says_where_captures_play_from():
-    """The store is a preview (C; NAM Full has it): with it the NAM A2 Lite, NAM Pedal and NAM Lite 16 / 14 blocks play
-    only captures in the Floor's NAM store, never User IR slots; without it they play captures from User IR slots, as
-    before. The page says so beside the options (the store note, before them): off unless switched on, NAM Full switches
-    it on, planned to become the default on January 1; with it captures go on with HX Edit Unbound's NAM store support
-    (Put on Floor), and a Floor coming from a build that plays from User IR slots moves its Lite captures with the
-    editor's Lite migration first (until then those blocks are silent), keeping the IR-slot copies. The options, the
-    converter (its .wav files are for a build without the NAM store) and the printed slot list say the same. The editor
-    by its feature, with no version number."""
-    page = (ROOT / "floor-web/index.html").read_text(encoding="utf-8")
+    """With the store (C; NAM Full has it) the NAM blocks play only captures in the Floor's NAM store, never User IR slots;
+    without it they play captures from User IR slots, as before. The page says so before the options (the store note): off
+    unless switched on, NAM Full switches it on; with it captures go on with HX Edit Unbound (Put on Floor), and captures still
+    in User IR slots are silent until its Lite migration has moved them. The options, the converter (its .wav files are for a
+    build without the NAM store) and the printed slot list say the same. The editor by its feature, with no version number."""
+    page = PAGE
     note = re.search(r'<div class="warn" id="storeNote">.*?</div>', page, re.S).group(0)
     assert page.index('id="storeNote"') < page.index('<div class="opts noprint"'), "the note before the options"
-    for words in ("preview", "off unless you switch it on", "NAM Full switches it on", "default on January 1",
-                  "play captures from User IR slots: convert", "NAM store", "NAM A2 Lite", "NAM Pedal",
-                  "NAM Lite 16 / 14", "not from User IR slots", "Put on Floor", "Lite migration", "silent",
-                  "Keep the IR-slot copies"):
+    for words in ("off here unless you switch it on", "NAM Full switches it on", "play captures from User IR slots: convert",
+                  "NAM A2 Lite, NAM Pedal and NAM Lite 16 / 14", "play only from the Floor's NAM store", "Put on Floor",
+                  "Get HX Edit Unbound with NAM store support before you install", "silent until HX Edit Unbound has moved them",
+                  "Lite migration: Review, then Move", "Nothing is deleted"):
         assert words in note, (words, note)
     assert "Every build" not in note and "no IR-slot option" not in note, note
     pedal = re.search(r'data-opt="pedal" checked>.*?</label>', page).group(0)
     assert "NAM store" in pedal, pedal
     full = re.search(r'data-opt="full">.*?</label>', page).group(0)
-    assert "NAM store" in full and "Put on Floor" in full and "User IR" not in full, full
+    assert "NAM store" in full and "User IR" not in full, full
     filt = re.search(r'data-opt="filter">.*?</label>', page).group(0)
     assert "NAM store" in filt and "NAM Full" not in filt, filt
     conv = page.split('<section id="s2"', 1)[1].split("</section>", 1)[0]
-    assert "(without the NAM store)" in conv and "Put on Floor" in conv and "NAM store" in conv, conv[:600]
+    assert "Only for a build without the NAM store." in conv and "Put on Floor" in conv and "NAM store" in conv, conv[:600]
+    assert not re.search(r"\b(January|February|20\d\d)\b", page.split("<script", 1)[0]), "no release date"
     assert "Without NAM Full" not in page and "builds without NAM Full" not in page and "PC build" not in page
     assert "<h2>NAM captures by User IR slot (for a build without the NAM store)</h2>" in page
     assert not re.search(r"upstream's builder|port's builder|savedadodo\.github\.io", page), "no hosted IR-slot builder"

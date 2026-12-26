@@ -3,6 +3,8 @@
 the block title in the parameter section reads "Hard Gate Key" for both; the stereo model gets the stock stereo
 icon right of the title. Entry 4's names, Table 2's short names and the preset ids stay as they are.
 
+With both sets of model names (model_names.py) each block has a title for each set, and the code asks which is in place.
+
 Picker: stage_sidechain.e0_rows writes Model.picker, 16 characters at most (list_name), into the folder items (item + 14) instead of Model.display.
 The title code (0x280abe2c; r6 = the block's descriptor for the whole function, set once at its start: +1 preset
 id (word), +12 category, +13 subcategory) reads that same field for its name (0x28148dd0 -> 0x28126cac), so:
@@ -51,10 +53,18 @@ def groups(titles):
     """[(title, [preset ids])] in the order the titles first come."""
     out = {}
     for x in titles:
-        pid, text = (x, TEXT) if isinstance(x, int) else x
+        pid, text = (x, TEXT) if isinstance(x, int) else x[:2]
         out.setdefault(text, []).append(pid)
     assert all(0 < len(s) <= 25 for s in out) and len({p for ps in out.values() for p in ps}) == len(titles), titles
     return list(out.items())
+
+
+def second(titles):
+    """{preset id: its title with the second set of names}, or None: titles of (preset id, title, second title), in a build with
+    both sets (model_names.py), whose code then goes by the set in place (NAMES_SET)."""
+    n = sum(not isinstance(x, int) and len(x) == 3 for x in titles)
+    assert n in (0, len(titles)) and all(0 < len(x[2]) <= 25 for x in titles[:n]), titles
+    return {x[0]: x[2] for x in titles} if n else None
 
 
 def ldr(rt, rn, off): assert off % 4 == 0 and off < 128; return sg._t16(0x6800 | off << 4 | rn << 3 | rt)      # ldr rt, [rn, #off]
@@ -62,20 +72,27 @@ def ldr(rt, rn, off): assert off % 4 == 0 and off < 128; return sg._t16(0x6800 |
 
 # Up to 26 blocks (TBA1): a compare per preset id, as passed on the unit. More: their texts and branches are out of reach
 # (1020 and 256 bytes), so the id is searched in a table of rows (preset id, the way from the row to its title).
+# With both sets of names it is always the table, its rows with a second way, to the title of the second set.
 MAX_COMPARES, ROW = 26, 8
+NAMES_SET = 0x2802000C                                                # model_names.py's head: 1 while the second set is in place
 
 
-def _find_title(a, grp):
+def _find_title(a, grp, row=ROW):
     """r3 = the preset id -> r0 = its title, or the stock name (sb). Flags and r1, r2 lost."""
     n = sum(len(pids) for _, pids in grp)
     a.adr(1, "row0_0")
     a.raw(sg.movs(2, n))
     a.label("t_loop")
     a.raw(ldr(0, 1, 0)); a.raw(eg.cmp_reg(0, 3)); a.bcc(EQ, "t_found")
-    a.raw(sg.addsi(1, ROW)); a.raw(lt.subsi(2, 1)); a.bcc(sg.Asm.NE, "t_loop")
+    a.raw(sg.addsi(1, row)); a.raw(lt.subsi(2, 1)); a.bcc(sg.Asm.NE, "t_loop")
     a.raw(sg.mov(0, SB)); a.bcc(EQ, "t_call")                            # (r2 = 0, and mov keeps the flags)
     a.label("t_found")
-    a.raw(ldr(0, 1, 4)); a.raw(lt.add_reg(0, 1))
+    a.raw(ldr(0, 1, 4))
+    if row > ROW:
+        a.ldr_lit(2, "names_set"); a.raw(ldr(2, 2, 0)); a.raw(sg.cmpi(2, 0)); a.bcc(EQ, "t_way")
+        a.raw(ldr(0, 1, 8))
+        a.label("t_way")
+    a.raw(lt.add_reg(0, 1))
 
 
 def _program(titles, icon_pids):
@@ -83,9 +100,11 @@ def _program(titles, icon_pids):
     a.label("T")
     a.raw(ldrw_pid(3))
     grp = groups(titles)
-    table = len(titles) > MAX_COMPARES
+    two = second(titles)
+    table = len(titles) > MAX_COMPARES or two is not None
+    row = ROW + 4 * (two is not None)
     if table:
-        _find_title(a, grp)
+        _find_title(a, grp, row)
         a.label("t_call")
     elif len(grp) == 1:
         for p in grp[0][1]:
@@ -113,15 +132,21 @@ def _program(titles, icon_pids):
         a.label("c_icon")
         a.ldr_lit(PC, "stereo_icon")
     a.word("set_text", SET_TEXT | 1)
+    if two is not None:
+        a.word("names_set", NAMES_SET)
     if icon_pids:
         for name, va in (("not_ster", NOT_STER), ("ster_path", STER_PATH), ("stereo_icon", STEREO_ICON)):
             a.word(name, va | 1)
         a.word("ster", STER)
     if table:                                                            # (the texts follow the rows: words, no gaps)
         rows = [(p, j) for j, (_, pids) in enumerate(grp) for p in pids]
+        texts = list(dict.fromkeys([s for s, _ in grp] + list((two or {}).values())))
         for k, (p, j) in enumerate(rows):
             a.word(f"row{k}_0", p)
-            a.word(f"row{k}_1", ROW * (len(rows) - k) + TEXT_LEN * j)
+            a.word(f"row{k}_1", row * (len(rows) - k) + TEXT_LEN * j)
+            if two:
+                a.word(f"row{k}_2", row * (len(rows) - k) + TEXT_LEN * texts.index(two[p]))
+        grp = [(s, None) for s in texts]
     for j, (s, _) in enumerate(grp):
         text = s.encode("latin1").ljust(TEXT_LEN, b"\0")
         for k in range(0, TEXT_LEN, 4):
@@ -177,6 +202,8 @@ def apply(im, put, log, titles, icon_pids=()):
         im.wr(site, b)
     log.append(f"Key title (hooks T + C): {len(code)} B at {va:#x}; title {TITLE_SITE:#x} -> {va + ot:#x} "
                f"({', '.join(f'{s!r} for preset ids {ps}' for s, ps in groups(titles))})" +
+               (f", with the second set of names {', '.join(f'{s!r} for {p}' for p, s in second(titles).items() if s != dict(x[:2] for x in titles)[p])}"
+                if second(titles) else "") +
                (f", stereo icon {ICON_SITE:#x} -> {va + oc:#x} (preset ids {list(icon_pids)} -> {STEREO_ICON:#x})"
                 if oc is not None else ""))
     return va, ot, oc, tuple(titles), tuple(icon_pids)

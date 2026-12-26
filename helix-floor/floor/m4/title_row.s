@@ -190,7 +190,8 @@ tr_param:
 @ Model it names, else -1. In place of the app's own call of EDITED (FAN_SITE: another view than home is on show), and
 @ tr_param's. The Model of NAM Full's hidden block on path 2 (ENGINE_PID), which only the build itself sets (a preset with
 @ another capture loads, for one), is no edit of the preset's: EDITED is not called and r0 = 0. Only while the engine lock
-@ hides that block (fullnam_lock.py's LOCKED: Preset Spillover off, a NAM Full on path 1); else its Model can be turned.
+@ hides that block (fullnam_lock.py's LOCKED: Preset Spillover off, a NAM Full on path 1; its developer UNLOCK word, 0 at boot,
+@ is not looked at here); else its Model can be turned.
 tr_edit:
     push {r4-r6, lr}
     mov r5, r0
@@ -321,13 +322,18 @@ tr_shows:
     pop {r4-r6, pc}
 
 @ tr_notice: the home view's handler comes here with a setting notice of an ID it does not answer (r3 the ID; the DSP
-@ meter's build points the branch at NOTICE_SITE here): the meter's settings word goes to the handler's own request for a
-@ paint of the view, any other ID to the handler's end, as in the stock.
+@ meter's build points the branch at NOTICE_SITE here): the meter's settings word and Block Pictures' go to the handler's own
+@ request for a paint of the view, any other ID to the handler's end, as in the stock.
 tr_notice:
     cmp r3, #METER_WORD
     beq.w tr_n_paint
-    b.w tr_n_end
+    cmp r3, #PICTURES_WORD
+    bne.w tr_n_end
+    ldr r3, =REDRAW                 @ the block panel's title has the block's picture too: both layers
+    blx r3
+    b.w tr_n_whole                  @ and every item of the home view, as nothing else brings them back when Focus View closes
     .equ tr_n_paint, tr_state + NOTICE_PAINT
+    .equ tr_n_whole, tr_state + NOTICE_WHOLE
     .equ tr_n_end, tr_state + NOTICE_END
 
 @ tr_word: r0 = k -> r0 = the k-th word of tr_words (r1, r2 used)
@@ -363,12 +369,19 @@ tr_picture:
 1:  add sp, #8
     pop {r4, pc}
 
-@ tp_of: r0 = a block id, r1 = its preset id -> r0 = its capture's picture (0: none), r1 = its side
+@ tp_of: r0 = a block id, r1 = its preset id -> r0 = its capture's picture (0: none, or Block Pictures at Off), r1 = its side
 tp_of:
     push {r4-r6, lr}
     sub sp, #0x20
     mov r6, r0
     mov r4, r1
+    ldr r5, =PICTURES_AT                @ pictures_settings.py
+    ldr r0, [r5]
+    lsrs r1, r0, #27
+    ubfx r0, r0, #PICTURES_LSB, #1
+    orr r0, r0, r1, lsl #1
+    cmp r0, #PICTURES_OFF
+    beq tp_none
     ldr r5, =ICONS
     ldr r0, [r5]
     ldr r1, =ICONS_MAGIC
@@ -468,7 +481,7 @@ ta_fav:
     addhi r7, r3
     cmp r7, r0
     bhs ta_out
-    sub sp, #0x34
+    sub sp, #0x38                       @ (13 words, and the stack 8-byte aligned)
     mov r0, r8
     mov r1, r7
     mov r2, sp
@@ -476,7 +489,7 @@ ta_fav:
     blx r6
     mov r0, sp
     bl tc_type
-    add sp, #0x34
+    add sp, #0x38
     cmp r0, #NAMP                       @ the Pedal is the last
     bhi ta_out
     ite eq

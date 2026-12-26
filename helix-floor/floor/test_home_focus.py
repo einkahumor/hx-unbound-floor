@@ -146,6 +146,90 @@ def test_home_under_another_layer_or_mode_does_not_flip(home):
         home.home()
 
 
+def say(s, value):
+    """Focus View's setting written as by an editor, its notice, and the frames it asks for; -> the last."""
+    s.setting("pictures.focus_view", value)
+    s.mu.mem_write(be.NOTICE_BUF, struct.pack("<I2BHI", 0, 9, 0x19, 0, 62) + bytes(16))
+    s.call(be.FAN_OUT, be.NOTICE_BUF, count=80_000_000)
+    return finished(s)
+
+
+def finished(s, most=4):
+    """The frames that are asked for; -> the finished one."""
+    out = None
+    for _ in range(most):
+        if out and not s.byte(dc.REQUESTS):
+            break
+        s.mu.mem_write(dc.REQUESTS, b"\0")
+        out = s.render()
+    return out
+
+
+@pytest.fixture
+def switched(home):
+    yield home
+    home.setting("pictures.focus_view", 1)
+    home.render()
+
+
+def test_home_with_the_setting_off_is_the_stocks(switched):
+    """Never Focus View, and no key of the module's own; with the setting On again it is there."""
+    s, seen = switched, []
+    say(s, 0)
+    s.tap(HOME_KEY)
+    was = [s.render() for _ in range(3)][-1]
+    hook = s.mu.hook_add(UC_HOOK_CODE, lambda uc, *a: seen.append(bytes(uc.mem_read(uc.reg_read(UC_ARM_REG_R0), 8))),
+                         begin=dsp_meter.POST + 8, end=dsp_meter.POST + 8)
+    s.mu.ctl_flush_tb()
+    try:
+        for _ in range(3):
+            s.tap(HOME_KEY)
+            now = [s.render() for _ in range(3)][-1]
+            assert s.flag() == 0 and len(changed(now, was)) == 0
+    finally:
+        s.mu.hook_del(hook)
+        s.mu.ctl_flush_tb()
+    assert len(seen) == 6, "only the presses and releases themselves"
+    say(s, 1)
+    s.tap(HOME_KEY)
+    assert s.flag() == 1
+
+
+@pytest.mark.parametrize("where", ["a block", "an empty block", "the Action menu"])
+def test_the_setting_goes_off_while_it_is_open(switched, where):
+    """It closes with the next paint: the frame is as if it had never been open."""
+    s, block = switched, 3 if where == "an empty block" else 2
+
+    def at(on):
+        if s.byte(PANEL_MODE):
+            s.tap(HOME_KEY)
+        s.setting("pictures.focus_view", 1)
+        s.mu.mem_write(s.meter + CFG + 2, b"\0")
+        s.grid(LAYOUT, BLOCKS, block)
+        s.mu.mem_write(FRAMES, bytes(2 * SIZE))
+        s.mu.mem_write(HOME + 0x5F, b"\1")
+        s.refresh()
+        settle = [s.render() for _ in range(3)][-1]
+        if on:
+            s.tap(HOME_KEY)
+            assert s.flag() == 1
+            settle = [s.render() for _ in range(3)][-1]
+        if where == "the Action menu":
+            s.tap(ACTION_KEY)
+            settle = [s.render() for _ in range(3)][-1]
+        return settle
+    want, opened = chain_of(at(0)), at(1)
+    if where == "a block":
+        assert chain_of(opened) != want
+    got = say(s, 0)
+    assert s.flag() == 0 and s.byte(s.meter + CFG + 140) == 0
+    late = 8 if s.look == "A" else 0            # (the path corners' last pixels, a paint later)
+    assert sum(a != b for a, b in zip(chain_of(got), want)) <= late
+    assert chain_of([s.render() for _ in range(3)][-1]) == want
+    if where == "the Action menu":
+        s.tap(HOME_KEY)
+
+
 ONE_ROW = ((0, None, None, 0, 0), (0, None, None, 0, 0))
 
 
@@ -466,3 +550,86 @@ def test_home_pressed_while_focus_view_paints_the_chain(home, monkeypatch, press
     home.refresh()
     paints(home)
     assert home.flag() == 1 - presses % 2
+
+
+SELECTED = 0x281043E8                                   # the selected block's id: a paint asks it for Focus View's picture
+
+
+@pytest.mark.parametrize("presses", (1, 2))
+def test_home_pressed_just_before_focus_view_paints_the_chain(home, monkeypatch, presses):
+    """A press while the paint of an empty slot looks which block is selected (its flag read, not lent yet) is not undone
+    after it: at each of those looks."""
+    own = [(home.meter, home.meter + CFG), (look_panel.FAR_VA, look_panel.FAR_VA + 0x10000)]
+    looks = []
+
+    def paint(nth):
+        home.grid(LAYOUT, BLOCKS, 3)
+        focus(home, 1)
+        home.refresh()
+        paints(home)
+        looks.clear()
+
+        def look(uc, *_):
+            if not home.flag() or not any(a <= uc.reg_read(UC_ARM_REG_LR) < b for a, b in own):
+                return
+            looks.append(uc.reg_read(UC_ARM_REG_LR))
+            if len(looks) - 1 != nth:
+                return
+            kept = uc.context_save()
+            with monkeypatch.context() as m:
+                m.setattr(be.me, "SP", be.me.SP - 0x8000)               # the button task has its own stack
+                for _ in range(presses):
+                    home.post(1, HOME_KEY, 1)
+                    home.post(1, HOME_KEY, 2)
+            uc.context_restore(kept)
+        hook = home.mu.hook_add(UC_HOOK_CODE, look, begin=SELECTED, end=SELECTED + 1)
+        home.mu.ctl_flush_tb()
+        try:
+            home.refresh()
+            home.render()
+        finally:
+            home.mu.hook_del(hook)
+            home.mu.ctl_flush_tb()
+        return len(looks)
+    count = paint(None)
+    assert count and home.flag() == 1
+    for nth in range(count):
+        assert paint(nth) > nth
+        assert home.flag() == 1 - presses % 2, nth
+        home.refresh()
+        paints(home)
+        assert home.flag() == 1 - presses % 2, nth
+
+
+TITLE_ICON, NOTICE_ICON = 0x281B899C, 0x281B8A08        # the title's icon and a notice's, in one place (+0x1d shown)
+NOTICE, NOTICE_END, PANEL_INIT, PANEL_DRAW, PANEL_LAYER = 0x280CD194, 0x280CD240, 0x280CE260, 0x280ADCA8, 0x28185254
+
+
+def test_a_notices_icon_stays_when_the_knobs_are_drawn_again(home):
+    """The warning triangle in the title's place, whatever Look A had there; the block's own picture after the notice."""
+    if home.look != "A":
+        pytest.skip("Look A's title pictures")
+    x, y, side = 8, 303, 38                             # m4/look_panel.c THUMB_X, THUMB_Y
+
+    def icon():
+        px = pixels(home.render(layer=1))
+        return [px[800 * j + x:800 * j + x + side] for j in range(y, y + side)]
+
+    def draw_panel():
+        home.call(PANEL_DRAW, PANEL_LAYER, 1, count=100_000_000)
+        return icon()
+    home.grid(LAYOUT, BLOCKS, 2)
+    home.call(PANEL_INIT, count=100_000_000)
+    before = draw_panel()
+    home.mu.mem_write(0x29D00C00, b"Snapshots 1-8 have no Lite 16\0")
+    home.call(NOTICE, 0x29D00C00, 10000)
+    try:
+        shown = icon()
+        assert home.byte(NOTICE_ICON + 0x1D) == 1 != home.byte(TITLE_ICON + 0x1D)
+        assert any(map(any, shown)) and shown != before
+        for _ in range(2):                              # (the other frame buffer's first paint, and one after it)
+            assert icon() == shown
+        assert draw_panel() == shown == icon()
+    finally:
+        home.call(NOTICE_END)
+    assert icon() == before

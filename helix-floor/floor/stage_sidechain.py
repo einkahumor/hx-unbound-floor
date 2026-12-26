@@ -1823,17 +1823,20 @@ def extra_table_bytes(lays=LAYS):
 
 
 def names_in(im, smain, mod):
-    """(item name, short name, title) of a model in this image. With real-gear names (NAM_NAMES) the stock model's menu
-    item has another name than stock ("Mu-Tron III" for Mutant Filter): then ours follow it."""
-    item, short, title = item_name(mod), mod.short, mod.title
+    """(item name, short name, title) of a model in this image. When the stock model's menu item has another name than
+    stock ("Mu-Tron III" for Mutant Filter), ours follow it. (A build with NAM_NAMES has Line 6's names here: real_names.)"""
     if mod.src_pid is None or not mod.listed:          # (a hidden model has no menu item to follow)
-        return item, short, title
+        return item_name(mod), mod.short, mod.title
     idx, stock = 4 * mod.cat + mod.folder, mod.title[:-len(" Key")]
     lp, lc = im.u32(smain.BLIST_PTR_TAB + 4 * idx), im.u32(smain.BLIST_CNT_TAB + 4 * idx)
     (it_,) = [x for x in (im.rd(lp + 48 * k, 48) for k in range(lc)) if struct.unpack_from('<H', x, 12)[0] == mod.src_pid]
     real = it_[14:40].split(b'\0')[0].decode('latin1').split(" (")[0]      # (less NAM_COST_LABELS' " (3%)")
-    if real == stock:
-        return item, short, title
+    return (item_name(mod), mod.short, mod.title) if real == stock else names_like(mod, real)
+
+
+def names_like(mod, real):
+    """names_in for a stock model called `real`."""
+    stock = mod.title[:-len(" Key")]
     assert mod.display.startswith(stock)
     item = list_name(real, mod.folder) if KEY_TITLE else real + mod.display[len(stock):]
     short = real + " Key" + (" St" if mod.folder and len(real) <= 9 else "")
@@ -1843,6 +1846,24 @@ def names_in(im, smain, mod):
         short = short.removesuffix(" St")
     assert len(short) <= 16 and len(item) <= 25, f"'{real}' leaves no room for Key"
     return item, short, real + " Key"
+
+
+def real_names(db, names, lays=LAYS):
+    """The blocks' second set of names (model_names.py: the Floor's setting Model Names chooses) for {name index of a stock
+    model: its real name} -> ([(name index, real, short, item)] as model_names.records gives them, {preset id: title}). The
+    module has one real name for the list and for under the block: the list's, which tells mono and stereo apart."""
+    import model_names
+    recs, titles = [], {}
+    for lay in lays:
+        mod = lay.model
+        real = names.get(pa.find_model(db, mod.src)['words'][2])
+        if real is None or mod.src_pid is None or not mod.listed:      # (as names_in)
+            continue
+        item, short, title = names_like(mod, real.split(" (")[0])      # ("Dyna Comp (new)": less its note)
+        recs.append((pa.find_model(db, mod.name)['words'][2], model_names.field(item if len(item) <= ITEM_MAX else short, 16),
+                     model_names.field(mod.short, 16), model_names.field(item_name(mod)[:25], 26)))
+        titles[mod.pid] = title
+    return recs, titles
 
 
 def gone_ids(lays=LAYS):
