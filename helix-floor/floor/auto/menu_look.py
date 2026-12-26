@@ -1,6 +1,7 @@
-"""Pictures of the model list's folders: menu_look.py DIR RAIL TAB [TAB ...]  (RAIL: 3 Dynamics, 5 Modulation, 6 Delay, 9 Filter;
+"""Pictures of the model list's folders: menu_look.py DIR RAIL TAB [TAB ...]  (RAIL: 2 Distortion, 3 Dynamics, 5 Modulation, 6 Delay, 9 Filter;
 TAB: 0 Mono, 1 Stereo, 2 Legacy, 3 Sidechain). The scratch preset's edit buffer, nothing is chosen or saved. HX_LOOK=1: a build with
-the new screens. Each folder's first and last page, DIR/menu_RAIL_TAB_first.png and _last.png. Stock lists only so far (DFK2)."""
+the new screens. Each folder's first and last page, DIR/menu_RAIL_TAB_first.png and _last.png. Stock lists only so far (DFK2). HX_ITEMS=8,16: the pages with those items instead (0 = the
+first), _8.png and so on (NUM1)."""
 import os
 import sys
 
@@ -23,7 +24,10 @@ def main(argv=None):
             u.settle(1)
             try:
                 for tab in map(int, tabs):
-                    for word, turns in (("first", ["turn:joy:-1"] * 16), ("last", ["turn:joy:1"] * 40)):
+                    pages = [("first", ["turn:joy:-1"] * 16), ("last", ["turn:joy:1"] * 40)]
+                    if os.environ.get("HX_ITEMS"):
+                        pages = [(n, ["turn:joy:-1"] * 40 + ["turn:joy:1"] * int(n)) for n in os.environ["HX_ITEMS"].split(",")]
+                    for word, turns in pages:
                         u.set_blob(uc.test_blob(u.get_blob()))
                         u.select_block(1)
                         u.events(uc.list_steps(int(rail), tab, ["press:joy_right"] + ["turn:joy:-1"] * 6 + ["turn:joy:1"] * tab
