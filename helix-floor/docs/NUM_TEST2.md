@@ -1,6 +1,6 @@
 # NUM2: user defaults for the block numbers above 832 (`NAM_KEY_NEW_DEFAULTS=1`)
 
-Status: **built and checked offline 2026-12-26, not flashed.** The owner asked to look into it while NUM1 is being tested. Flashing needs the owner's yes.
+Status: **built and checked offline 2026-12-26. The owner has said yes to the flash once NUM1 has passed; handed to the other session.**
 Needs `NAM_KEY_NEW_IDS=1`.
 
 | Tag | What it has | MD5 |
@@ -34,7 +34,7 @@ Line 6's whole file code runs in an emulator, on a memory card made in the test.
 - Power cut at 12 points of the first save: always the old or the new file, and it goes on working.
 - **Back to stock or NUM1 with the longer file:** all stock defaults are there, saving works. Back on NUM2 the new ones are still there.
 - NUM1 is unchanged byte for byte (`c8d77d80`) without the flag.
-- The whole test suite is still running.
+- Whole test suite: 411 passed, none failed, 8 skipped (they need Stomp files or tools that aren't on this computer).
 - Not covered: the menu and its messages, and the real card. Only the Floor shows those.
 
 ## Checks on the unit (after NUM1 has passed)
