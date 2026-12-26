@@ -44,7 +44,8 @@ Voice Box and V Tron stay lost: Key Listen's code sits in theirs.
 - Each of the 22 checks was followed step by step: 834 and 835 go the way of the stock LA Studio Comp, 833 ends where it did.
 - The tests notice when any one of the 40 changes is taken back.
 - Searched for more tables or files that go by the number: none.
-- The new tests and those of the firmware map pass. The whole test suite is still running.
+- Whole test suite: 401 passed, 8 skipped (they need Stomp files or tools that aren't on this computer). Its first run had one failure: the new source
+  file was missing from the web builder's list, so the page couldn't have built. Fixed.
 - Not covered: whole screens, saving to the memory, USB with an editor. Only the Floor shows those.
 
 ## Checks on the unit
