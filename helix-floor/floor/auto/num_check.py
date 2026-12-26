@@ -1,8 +1,10 @@
 """Blocks with numbers above Line 6's 832 (NUM1: LA Studio Comp Key 834, Stereo 835) in the Floor's own edit commands. The scratch
-preset's edit buffer, nothing is saved.
+preset's edit buffer, no preset is saved.
 
   num_check.py edits DIR      bypass, move, change to the stock block and back, bypass by snapshot; the block reads the same after each
   num_check.py look DIR       the Action menu's pages with the block selected (pictures)
+  num_check.py defaults DIR   Action menu, page 2: User Default on 834 and 835 must save nothing and change no other block's default; on
+                              stock's 120 (which must have none) it saves one, and Factory Default clears it again. WRITES 120's default
   num_check.py paste DIR K1 K2    Action menu: knob K1 (Copy Block), the next empty place, knob K2 (Paste Block); the copy reads the same
 
 Exit: 0 passed, 1 not, 2 stopped."""
@@ -15,6 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "hx")]
 import unit_check as uc  # noqa: E402
 
+PAIRS = {"edits": ((834, 120), (835, 125), (120, 125)), "defaults": ()}         # (block, a stock block to change to); 120 = the control
 KNOBS = {0: 0.7, 1: 0.4, 6: 11, 7: 200.0, 8: 5000.0}                             # Key = USB 3-4, Low Cut 200, High Cut 5 k
 
 
@@ -31,12 +34,26 @@ def setup(u, model):
     blob = u.get_blob()
     magic, sec = hx_ctl.decode_preset(blob)
     for k, v in KNOBS.items():
+        if k > 5 and model <= 832:                                               # (stock's block has no Key and no cuts)
+            continue
         sec[0][22][uc.PATH_A[0]][20][11][4][k] = v
     u.set_blob(hx_ctl.encode_preset(magic, sec, like=blob))
     got = uc.path_a(u.get_blob(), 0)
     if set(got) != {0} or got[0][0] != model:
         raise uc.Fail(f"the scratch preset reads {got}")
     return got[0][2]
+
+
+def let_go():
+    """An open that fails half way leaves its USB link claimed (HxCtl has no clean-up of its own): release it, or every retry here
+    finds the interface busy (NUM1, 2026-12-26)."""
+    import hx_ctl
+    for st in list(hx_ctl._STREAMS):
+        hx_ctl._STREAMS.remove(st)
+        try:
+            st.link.close()
+        except Exception:  # noqa: BLE001
+            pass
 
 
 def near(a, b):
@@ -51,8 +68,16 @@ def edits(u, model, twin):
         r = subprocess.run([uc.FRETWIRE, *map(str, args)], capture_output=True, text=True, timeout=60)
         if r.returncode:
             bad.append(f"{' '.join(map(str, args))}: exit {r.returncode} {(r.stderr or r.stdout).strip().splitlines()[-1:]}")
-        time.sleep(0.7)
-        return uc.path_a(u.get_blob(), 0)
+        for wait in (2, 3, 5, 0):                    # (the USB interface is free again a moment after Fretwire's end)
+            time.sleep(wait or 0.5)
+            try:
+                return uc.path_a(u.get_blob(), 0)
+            except (Exception, SystemExit) as e:  # noqa: BLE001
+                print(f"  note: reading after {' '.join(map(str, args))}: {type(e).__name__}: {str(e)[:120]}")
+                u.close()
+                let_go()
+                if not wait:
+                    raise uc.Fail(f"the Floor could not be read after {args}: {e}") from e
 
     def want(what, got, slot, pid, on, params):
         ok = set(got) == {slot} and got[slot][0] == pid and got[slot][1] is on and (params is None or near(got[slot][2], params))
@@ -76,6 +101,57 @@ def edits(u, model, twin):
     return bad
 
 
+def defaults(u, d):
+    """-> what is wrong. The others: stock's LA Studio pair, the two Legacy blocks, the ends of the list, those saved on the owner's unit."""
+    import user_default as ud
+    watch, bad = [0, 1, 120, 125, 422, 423, 584, 803, 811, 831, 832, 834, 835], []
+
+    def read_all():
+        u.close()
+        return {m: ud.read(m) for m in watch}
+
+    def press(model, knob, name):
+        u.select_block(0)
+        u.settle(0.3)
+        u.select_block(uc.wire_slot(0, 0))
+        u.settle(0.5)
+        u.events(["press:action", "press:page_right"])
+        u.events([f"press:knob{knob}"], settle=0.4)
+        uc.save_png(u.frame(), os.path.join(d, f"default_{model}_{name}.png"))
+        u.settle(1.5)
+        u.events(["press:home"])
+
+    def fresh(model):
+        u.set_blob(uc.test_blob(u.get_blob()))
+        u.add_block(uc.wire_slot(0, 0), model)
+        return uc.path_a(u.get_blob(), 0)[0][2]
+    before = read_all()
+    print("  before:", {m: r[:60] for m, r in before.items()})
+    if before[120] != "none":
+        raise uc.Fail("120 has a saved default: not touched")
+    for model in (834, 835, 120):
+        setup(u, model)
+        factory = fresh(model)
+        want = setup(u, model)
+        if near(want, factory):
+            raise uc.Fail(f"{model}: the knobs did not move")
+        press(model, 2, "saved")
+        after = read_all()
+        moved = [m for m in watch if after[m] != before[m]]
+        got = fresh(model)
+        ok = (moved == [] and near(got, factory)) if model > 832 else (moved == [120] and near(got, want))
+        print(f"  {'ok  ' if ok else 'BAD '} {model} User Default: records changed {moved}; a new one has {[round(float(x), 3) for x in got]}")
+        bad += [] if ok else [f"{model} User Default"]
+    if after[120] != "none":
+        press(120, 1, "factory")
+        after, got = read_all(), fresh(120)
+        ok = after == before and near(got, factory)
+        print(f"  {'ok  ' if ok else 'BAD '} 120 Factory Default: all records as before {after == before}; a new one has "
+              f"{[round(float(x), 3) for x in got]}")
+        bad += [] if ok else ["120 Factory Default"]
+    return bad
+
+
 def main(argv=None):
     what, d, *rest = argv or sys.argv[1:]
     os.makedirs(d, exist_ok=True)
@@ -84,10 +160,14 @@ def main(argv=None):
         u = uc.Unit()
         try:
             c = u.current()
-            if (c.get("raw") or {}).get("117"):
+            left = {b[0] for b in uc.path_a(u.get_blob(), 0).values()}       # (a stopped run's own block may stand there)
+            ours = (c["setlist"], c["preset"] % 128, c["name"]) == (7, 127, "New Preset") and left and left <= {834, 835, 120, 125}
+            if (c.get("raw") or {}).get("117") and not ours:
                 raise uc.Fail("the preset that is on has unsaved edits: nothing was changed")
             try:
-                for model, twin in ((834, 120), (835, 125)):
+                if what == "defaults":
+                    bad = defaults(u, d)
+                for model, twin in PAIRS.get(what, PAIRS["edits"][:2]):
                     if what == "edits":
                         bad += [f"{model} {b}" for b in edits(u, model, twin)]
                         continue
@@ -116,7 +196,7 @@ def main(argv=None):
                     print(f"  {'ok  ' if ok else 'BAD '} {model} copied and pasted: {got}")
                     bad += [] if ok else [f"{model} paste"]
             finally:
-                u.select(c["setlist"], c["preset"] % 128)
+                u.select(*((0, 0) if ours else (c["setlist"], c["preset"] % 128)))
         except uc.Fail as e:
             print("STOPPED:", e)
             return 2
