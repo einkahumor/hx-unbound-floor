@@ -47,8 +47,19 @@ pa.SHARC_BLOB0_WORDS = BLOB0_STOCK
 pa.SHARC_BLOB0_MAX_WORDS = BLOB0_CAP
 
 
-def _floor_copy(fn):
+FIRST_NAME = 0x1094                       # HD2_AmpNAMLite's string number, which the prebuilt modules know
+
+
+def _source(fn):
+    """The function's source for the Floor's model count. The Helix LT's database has one string less than the Floor's and the
+    Rack's (`Aux`): it gets that one first, so the numbers of the NAM models' strings are the same on all three."""
     src = inspect.getsource(fn).replace("864", str(N_MODELS))
+    a = "    i_name = string(new_name)\n"
+    return src.replace(a, f"    if nstr + 1 == {FIRST_NAME}:\n        string('Aux')\n    assert nstr + len(added) >= {FIRST_NAME}\n" + a)
+
+
+def _floor_copy(fn):
+    src = _source(fn)
     ns = {}
     exec(compile(src, f"<floor {fn.__name__}>", "exec"), pa.__dict__, ns)
     return ns[fn.__name__]
@@ -289,7 +300,7 @@ if MULTI or FN6A:
 add_model_entry3 = _floor_copy(pa.add_model_entry3)
 add_model_entry4 = _floor_copy(pa.add_model_entry4)
 # FN6a: add_model_entry3 with extra string meta records (the engine's displayParamCount), as GR_METER's patch does
-_src3 = inspect.getsource(pa.add_model_entry3).replace("864", str(N_MODELS))
+_src3 = _source(pa.add_model_entry3)
 _a3 = "    # one state per parameter map input node"
 _d3 = "def add_model_entry3(e3, src, new_name, display_name, blob_index, nam):"
 assert _src3.count(_a3) == 1 and _src3.count(_d3) == 1
@@ -507,7 +518,7 @@ def fn6a_selfcheck(e_db, e_gl, clarity, nam, sdram_words, db6, gl6):
             f"identical, model {N_MODELS}'s record identical, blob {N_MODELS} = FN5's + the LIM_TAG row, groups "
             f"{list(FN6A_GROUPS)} + {added}"]
 if GR_METER:                                    # + meta gainReductionMeterCount '1' (a string record, as stock)
-    _src = inspect.getsource(pa.add_model_entry3).replace("864", str(N_MODELS))
+    _src = _source(pa.add_model_entry3)
     _a = "    # one state per parameter map input node"
     assert _src.count(_a) == 1
     _src = _src.replace(_a, "    meta += struct.pack('<3I', string('gainReductionMeterCount'), 7, string('1'))\n"
