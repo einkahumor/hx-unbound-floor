@@ -67,7 +67,7 @@ def test_the_lt_port_agrees():
     assert {hex(a): hex(m(a).at) for a in LT_PORT} == {hex(a): hex(b) for a, b in LT_PORT.items()}
 
 
-@pytest.mark.parametrize("model, least", [("LT", 290), ("Rack", 312)])
+@pytest.mark.parametrize("model, least", [("LT", 290), ("Rack", 310)])
 def test_the_places_we_patch_are_found(model, least):
     m = arm(model)
     hooks, _ = relink.floor_places()

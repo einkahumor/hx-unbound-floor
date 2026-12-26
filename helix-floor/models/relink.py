@@ -39,9 +39,22 @@ ADDR = ((0x10000000, 0x10100000), (0x20000000, 0x20080000), (0x28000000, 0x2A000
 GRAM = 10                    # halfwords that must be unique in both programs to start a run
 GAP = 64                     # bytes between two such places that still make one run
 FAR = 0x4000                 # `between`: how far the neighbours may be
+LONG = 40                                    # halfwords: a run this long is no chance
 
 
 VENEER = bytes.fromhex("5ff800f0")
+
+
+# The screens (views) register at the start with VIEW_REGISTER(paint, handler, data), the panels (layers) likewise; each gets the
+# next node of a pool, 0x18 bytes: {state, paint, handler, data, ..}. The same eight screens in the same order on all three;
+# the LT registers one more before them (0x2808044a, called at 0x2811c950, the screens at 0x2811c958), the Rack one after them
+# (0x28119d26, after 0x28119d08). The first layer is the panel with the title and the knobs on all three.
+VIEW_REGISTER, VIEWS, VIEW_NODES, NODE = 0x2808A974, 8, 0x28175308, 0x18
+BEFORE = {"LT": 1, "Rack": 0}
+LAYER_NODES = 0x281737D0
+# Other structs whose fields the sources name: (start, end). The start must be sure, and the sure places around a field must have
+# moved as far as the start.
+STRUCTS = ((0x28185254, 0x281852B8), (0x2818C104, 0x2818C21C), (0x284E03C0, 0x284E8C80), (0x281EE44C, 0x281EE480))
 
 
 def is_addr(v):
@@ -131,12 +144,14 @@ class Map:
         self.F, self.M = Program(floor), Program(model)
         assert self.F.model == "Floor" and self.M.model != "Floor", (self.F.model, self.M.model)
         self.runs = self._runs()
-        self.code = {}
+        self.code, self.views = {}, None
         for a, b, n in sorted(self.runs, key=lambda r: -r[2]):
             for x in range(n):
                 self.code.setdefault(a + 2 * x, (b + 2 * x, n))
         self.refs = self._refs()
-        self.sure = sorted((v, c.most_common(1)[0][0]) for v, c in self.refs.items() if len(c) == 1 and sum(c.values()) >= 2)
+        sure = sorted((v, c[0]) for v, c in self.refs.items() if c and (c[1] >= 2 or c[2] >= LONG))
+        self.sure = [(v, w) for i, (v, w) in enumerate(sure)              # (two instructions can read as a pointer: such a
+                     if any(b - a == w - v for a, b in sure[max(0, i - 4):i + 5] if a != v)]     # one has no company)
 
     def _runs(self):
         g1, a1 = self.F.grams()
@@ -160,42 +175,121 @@ class Map:
         return sorted(out)
 
     def _refs(self):
-        """{Floor address: {the model's: places}} from literals and calls at places that line up."""
-        out = collections.defaultdict(collections.Counter)
-        for a, (b, _) in self.code.items():
+        """{Floor address: {the model's: [places, the longest run one is in]}} from literals and calls at places that line up.
+        Small functions that differ only in a literal line up in the wrong order now and then: the longest run decides."""
+        out = collections.defaultdict(dict)
+
+        def add(v, w, n):
+            c = out[v].setdefault(w, [0, 0])
+            c[0], c[1] = c[0] + 1, max(c[1], n)
+        for a, (b, n) in self.code.items():
             p, q = self.F.rd(a, 4), self.M.rd(b, 4)
             if not p or not q:
                 continue
             if not a & 3 and not b & 3:
                 v, w = struct.unpack("<I", p)[0], struct.unpack("<I", q)[0]
                 if is_addr(v) and is_addr(w):
-                    out[v][w] += 1
+                    add(v, w, n)
             (p, p2), (q, q2) = struct.unpack("<2H", p), struct.unpack("<2H", q)
             if p & 0xF800 == 0xF000 == q & 0xF800 and p2 & 0x9000 == 0x9000 == q2 & 0x9000:
-                out[a + 4 + branch(p, p2) | 1][b + 4 + branch(q, q2) | 1] += 1
-        return out
+                add(a + 4 + branch(p, p2) | 1, b + 4 + branch(q, q2) | 1, n)
+        self.base = {v: max(out[v].items(), key=lambda x: x[1][1])[0] for v in (VIEW_NODES, LAYER_NODES)}      # (the longest run's)
+        return {v: self._pick(c) for v, c in out.items()}
+
+    @staticmethod
+    def _pick(c):
+        """-> (the model's address, places, longest run) of what the refs say, or None: most places, or by far the longest run."""
+        o = sorted(c.items(), key=lambda x: (-x[1][0], -x[1][1]))
+        (w, (k, n)), rest = o[0], o[1:]
+        if k * 4 >= 3 * sum(x[0] for x in c.values()) or k >= 4 and k >= 4 * rest[0][1][0]:
+            return w, k, n
+        o = sorted(c.items(), key=lambda x: -x[1][1])
+        (w, (k, n)), second = o[0], o[1][1][1]
+        return (w, 1, n) if n >= LONG and n >= 3 * second else None
 
     def __call__(self, v):
         """The model's address of the Floor's v -> Found or None. The Thumb bit stays as given."""
+        if self.F.rd(v & ~1, 2) is None:
+            if self.views is None:
+                self.views = self.screens()
+            for a, k, b in self.views:
+                if a <= v <= k:
+                    return Found(v + b - a, "screen", 1)
+            if VIEW_NODES <= v < VIEW_NODES + 8 + VIEWS * NODE:
+                return Found(self.base[VIEW_NODES] + v - VIEW_NODES + BEFORE[self.M.model] * NODE * (v >= VIEW_NODES + 8), "node", 1)
+            if LAYER_NODES <= v < LAYER_NODES + 8 + NODE:
+                return Found(self.base[LAYER_NODES] + v - LAYER_NODES, "node", 1)
         c = self.refs.get(v) or self.refs.get(v | 1) or (self.refs.get(v & ~1) if v & 1 else None)
         run = self.code.get(v & ~1)
+        inside = self.F.rd(v & ~1, 2) is not None
         if c:
-            (w, k), = c.most_common(1)
-            w = w & ~1 | v & 1 if (self.F.rd(v & ~1, 2) or v & 1) else w
+            w, k, n = c
+            w = w & ~1 | v & 1 if (inside or v & 1) else w
             if run and run[0] | v & 1 != w:
                 return Found(run[0] | v & 1, "code", run[1]) if run[1] >= 40 and run[1] > 8 * k else None
-            if k * 4 < 3 * sum(c.values()) or (k == 1 and self.F.rd(v & ~1, 2) is None and not self._as_near(v, w)):
-                return None
-            return Found(w, "refs", k)
+            if inside or k > 1 or n >= LONG or self._as_near(v, w):
+                return Found(w, "refs", k)
         if run:
             return Found(run[0] | v & 1, "code", run[1])
-        if self.F.rd(v & ~1, 2) is None:                               # data outside the image
-            i = bisect.bisect_left(self.sure, (v, 0))
-            if 0 < i < len(self.sure):
-                (a, b), (c, d) = self.sure[i - 1], self.sure[i]
-                if b - a == d - c and v - a <= FAR and c - v <= FAR:
-                    return Found(v + b - a, "between", 2)
+        r = None if inside else self._between(v)
+        if r and any(a < v < e and self(a) and self(a).at - a == r.at - v for a, e in STRUCTS):
+            return Found(r.at, "struct", 1)
         return None
+
+    def _between(self, v):
+        """Data outside the image that no code names: the distance of the sure places on both sides. A GUESS, right for a field
+        of a struct, wrong for an object of its own: taken only for STRUCTS."""
+        i = bisect.bisect_left(self.sure, (v, 0))
+        if 0 < i < len(self.sure):
+            (a, b), (c, d) = self.sure[i - 1], self.sure[i]
+            if b - a == d - c and v - a <= FAR and c - v <= FAR:
+                return Found(v + b - a, "between", 2)
+        return None
+
+    def _registered(self, p, fn):
+        """[(call, {r0: .., r1: .., r2: ..}, the literals after it)] of the calls of `fn` in the function that has most of them."""
+        calls = []
+        for d, b in p.segs:
+            h = struct.unpack(f"<{len(b) // 2}H", b[:len(b) & ~1])
+            calls += [d + 2 * i for i in range(len(h) - 1) if h[i] & 0xF800 == 0xF000 and h[i + 1] & 0xD000 == 0xD000
+                      and d + 2 * i + 4 + branch(h[i], h[i + 1]) == fn]
+        groups = []
+        for c in calls:
+            if groups and c - groups[-1][-1] <= 0x200:
+                groups[-1].append(c)
+            else:
+                groups.append([c])
+        first, out = max(groups, key=len)[0], []
+
+        def literals(lo, hi):
+            regs = {}
+            for x in range(lo, hi, 2):
+                h, h2 = struct.unpack("<2H", p.rd(x, 4))
+                rd, off = (h >> 8 & 7, (h & 255) * 4) if h & 0xF800 == 0x4800 else (h2 >> 12, h2 & 0xFFF) if h == 0xF8DF else (None, 0)
+                if rd is not None:
+                    regs[rd] = struct.unpack("<I", p.rd((x + 4 & ~3) + off, 4))[0]
+            return regs
+        for c in max(groups, key=len):
+            out.append((c, literals(max(c - 20, out[-1][0] + 4 if out else first - 20), c), literals(c + 4, c + 20)))
+        return out
+
+    def screens(self):
+        """The screens (views) in the order they register at the start, from both programs: [(the Floor's data, its end, the
+        model's data)] where the data has the same size, and how many register before them on the model. A view's data ends at
+        the word that keeps its node, written right after the call."""
+        both = []
+        for p, fn in ((self.F, VIEW_REGISTER), (self.M, self(VIEW_REGISTER | 1).at & ~1)):
+            rows, r = [], self._registered(p, fn)
+            for k, (_, regs, after) in enumerate(r[:VIEWS]):
+                keeps = [x for x in after.values() if regs.get(2) and regs[2] < x <= regs[2] + 0x4000]
+                rows.append((regs.get(2), min(keeps) if keeps else None))
+            both.append(rows)
+        return [(a, k, b) for (a, k), (b, m) in zip(*both) if a and b and k and m and k - a == m - b]
+
+    def _as_near(self, v, w):
+        """Did data with a single reference move as far as a sure neighbour? (Four such places disagreed with LoyK's LT port.)"""
+        i = bisect.bisect_left(self.sure, (v, 0))
+        return any(abs(a - v) <= FAR and b - a == w - v for a, b in self.sure[max(i - 1, 0):i + 2] if a != v)
 
     def veneer(self, v):
         """A long call's stub (`ldr.w pc, [pc, #-0]` and its word; v: the stub or its word): the model's, by the function it
