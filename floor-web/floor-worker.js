@@ -65,7 +65,7 @@ var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor
 // when REFERENCE was made.
 // tests/test_floor_web_build.py fails when they change: rebuild the table with helix-floor/scripts/builder_references.py
 // <stock .hxf> (the short list: about 5 minutes).
-var INPUTS_SHA256 = "6e62071aa6f5a71bdcfdb346ad39568483e97a10ffdad4e6e91f7c7b1f0921a7";
+var INPUTS_SHA256 = "84795f0a632a40f4b026b5e8f8a9f9152dd37bf78920bb260ba0f6774b0220d1";
 
 // Every build: the faster two-NAM kernel layout, the DSP rewrites, the editor's screen mirror, the stopped-clock fix,
 // the model tables in SDRAM, the metronome (helix-floor/floor/stage_metro.py; Off until it is switched on in Global
