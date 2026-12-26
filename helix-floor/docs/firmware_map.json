@@ -3912,6 +3912,21 @@
    "evidence_note": "2026-12-03 flag-on build of main: boots, pointers hold SDRAM addresses, NAM loads, same after cold boot"
   },
   {
+   "id": "jump-relays",
+   "space": "arm",
+   "start": "0x2807a800",
+   "end": "0x2807a900",
+   "owner": "nam-core",
+   "kind": "fixed",
+   "within": "tables-sdram-zone",
+   "what": "Helix LT and Rack builds only: 32 relays of 8 bytes (ldr.w pc, [pc] + the address) for patched sites that are not word aligned there and whose module is out of a branch's reach. Relay numbers: 0 IR title, 1 title row, 2 the key's icon, 8 and up the settings' hooks. No Floor build writes here (every site is aligned).",
+   "when": "HELIX_MODEL=lt|rack",
+   "persist": "image",
+   "source": "helix-floor/floor/arm_guards.py",
+   "evidence": "EMU",
+   "evidence_note": "the settings, title and names tests run on both models' programs (models/run_tests.py, 2026-12-26); no unit"
+  },
+  {
    "id": "bridge-port",
    "space": "arm",
    "start": "0x28078000",

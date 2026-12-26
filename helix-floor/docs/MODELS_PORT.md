@@ -1,6 +1,20 @@
 # HX Unbound for the Helix LT and Rack, from the Floor's builder
 
-Status 2026-12-26: **feasible; started. No build for either model yet, nothing has run on a unit.**
+Status 2026-12-26: **the page builds HX Unbound for both, experimental; nothing has run on a unit.**
+
+| Option | LT | Rack |
+|---|---|---|
+| Plain (NAM A2 Lite, faster DSP code, browsing settings) | builds | builds |
+| Boot screen, Pedal and Lite blocks, DSP meter, Focus View, names, IR/NAM filter, fixes, pedal over USB | builds | builds |
+| Hard gate with a key, other blocks with a key, Key Listen Output | builds (the Key list says "No Aux", "No Mic", "No Ret 3" ..) | builds |
+| Headphones Monitor with Return 3/4 | no Return 3/4 there | builds |
+| New screens (Look A), live look | builds; start, home and browsing checked in the emulator | not enough fast memory (about 5.5 KB) |
+| NAM store | builds, **not on the page**: it writes the memory card raw, and how these models use theirs is not checked | the same |
+| NAM Full | not yet (its DSP program does not fit) | not yet |
+| Metronome | not yet: its mode is drawn on the Floor's strips and rings | not yet |
+
+Emulator tests (`models/run_tests.py`), of those that pass on the Floor here: LT 80 of 95, Rack 77 of 94. The others are for a part the
+model does not get, or set the Floor's own bytes up by hand; none is a fault found in a build.
 
 ## Why it can work
 
@@ -36,17 +50,27 @@ Not a copy of the builder per model, and no `if LT` at each address: upstream ch
    by shape, the rest by hand with the reason.
 3. The builder's stages run as they are, with their stock addresses read through that table. An address without an entry stops the
    build. The checks of stock bytes stay: they compare with the model's own bytes at a place of the same shape.
-4. The prebuilt modules (`m4/*.bin`): their addresses are words in them, exchanged the same way. Modules in C can hide an address
-   as another one plus an offset: those need compiling again per model (zig).
+4. The prebuilt modules (`m4/*.bin`): their addresses are exchanged in the finished code, no compiler needed. A compiler hides them
+   in more ways than a word: an address made from another (`add r1, r5, #0x358`), negated ones in range checks, tables it worked
+   out, one `movt` for two addresses. `derived.py` follows the registers through the code, Floor and model side by side; where a sum
+   comes out wrong, a detour behind the module's end makes the right address.
 5. The page offers a model only the options that build for it and pass the same checks as the Floor's.
 
-Order: Rack first (its models and graphs are the Floor's), plain mix; then the LT; then option by option.
+Use: `models/build_model.py MODEL.hxf --mix SPMNU -o OUT.hxf`; the tables again after a source changed:
+`models/build_model.py --table FLOOR.hxf MODEL.hxf` (30 s, needs capstone); a test on a model's program:
+`models/build_model.py --run MODEL.hxf floor/test_x.py MODEL.hxf`, all of them: `models/run_tests.py FLOOR.hxf MODEL.hxf`; the page's
+reference files: `scripts/builder_references.py --model MODEL.hxf`. A real difference between the models is data in the Floor's
+source, chosen by the environment's `HELIX_MODEL` (`input_tap.MISSING`).
 
 ## What differs and needs care
 
 - **Room.** Free space after segment 0: Floor 59,280 bytes, LT 60,760, **Rack 53,160**. Rack builds with much in them need
   `NAM_TABLES_SDRAM=1`, and modules with a fixed place in 0x10011870..0x10013058 need another one there.
-- **Screens and controls.** LT: no scribble strips. Rack: another front panel. The new screens (Look A) come last, if at all.
+- **Screens and controls.** LT: no scribble strips. Rack: neither strips nor rings, another front panel.
+- **Inputs.** The LT's own input list has no Aux, Mic, Return 3, Return 4 and Return 3/4 (read by running it); the numbers are the
+  Floor's. A preset's Key keeps its number on every model.
+- **Jumps.** Some patched places are not word aligned there, so a jump goes by a relay at 0x2807A800 (`arm_guards.site_jump`).
+- **Memory card.** The LT and Rack may lay theirs out differently: a read-only look at one unit comes before the NAM store.
 - **Rack's primitive table** has one row more than the Floor's; ids are the same.
 - **LT's model database** is 56 bytes shorter and its Entry 15 is the Floor's; the Rack's Entry 15 is short.
 - **DSP cost, long runs, recovery:** measured on Floors only.
