@@ -75,6 +75,8 @@ VIEWS = ((0x2809372C, 0x28093728, 0x280936C8, 0x28093730),      # 0 home
          (0x28093780, 0x2809377C, 0x280936FC, 0x28093784))      # Global Settings
 # layer 1 (the block inspector: run only by home_wheel()) and layer 5 (the setlist inspector)
 COMMON_PAINT, INSPECTOR_HANDLER, MAIN_NODE, INSPECTOR_NODE = 0x2809378C, 0x280937B0, 0x28093700, 0x280937B4
+# the LT's own ninth, its Play view (view 8): set-up, data, paint, handler, the node's place (as text: the LT's addresses already)
+PLAY_VIEW = [int(x, 16) for x in ("280fc078", "281904a0", "280fbd45", "280fbf09", "281916a8")]
 FIRST_VIEW = 0x20000000 + 0xFFF0                 # (LT: where the rig keeps the node of the view the rig does not run)
 UI_INIT = 0x2808AA94                              # the screen system: its locks and node pools
 INITS = ((0x280D36F0, GRID), (0x280D7488, HOME), (0x280D15CC, LIST), (0x280D0ADC, LIST_INSPECTOR),
@@ -205,6 +207,10 @@ class Rig(me.Floor):
             self._register(VIEW_REG, self._nothing(), self._nothing(), 0, FIRST_VIEW)
         for paint, handler, data, var in VIEWS:
             self._register(VIEW_REG, self.get(paint), self.get(handler), self.get(data), self.get(var))
+        if os.environ.get("HELIX_MODEL") == "lt":
+            init, data, paint, handler, var = PLAY_VIEW
+            self.call(init, data, count=40_000_000)
+            self._register(VIEW_REG, paint, handler, data, var)
         self._register(LAYER_REG, self.get(COMMON_PAINT), self._nothing(), LAYER_MAIN, self.get(MAIN_NODE))
         self._register(LAYER_REG, self.get(COMMON_PAINT), self.get(INSPECTOR_HANDLER), LIST_INSPECTOR,
                        self.get(INSPECTOR_NODE))

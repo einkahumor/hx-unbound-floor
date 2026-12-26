@@ -85,6 +85,15 @@ DATA = 0x28156D20                             # the Floor's image ends here: dat
 AUDIO = (0x20000000, 0x20010000)              # the audio core's program and memory: the same program but for the unit's letter
 
 
+# What a module does otherwise on a model: {model: ((module, how its name starts; its bytes; the bytes there), ..)}.
+# LT: Home is the stock's way between its two home views (Edit and Play), so Focus View, which takes that key, is Off until it is
+# switched on (pictures_settings.FOCUS_DEFAULT). A field at 0 is a setting's default, so the bit now says On:
+#   fe_focus: subs r1, #PICTURES_OFF; clz r1, r1; lsrs r1, r1, #5 (1 where the bit is set) -> subs; it ne; movne r1, #1; nop
+#   the first-time question (look_ask.h ANSWER_SET, word 62's bit 12): both answers leave Focus View Off
+#   Look A's start (look_boot.c redraw): Home twice with Focus View Off too (to Play view and back), not the joystick and Home
+OTHER = {"lt": (("focus_emmc.bin", "1539b1fa81f14909", "153918bf012100bf"),
+                ("look_boot_", "3e000000001000000010000000000000", "3e000000001000000000000000000000"),
+                ("look_boot_", "4007c0f20a083cd4", "4007c0f20a0800bf"))}
 STOCK_END = 0x29822B44                      # the Floor's: the first byte of SDRAM that no stock code names; ours from 0x29830000
 FRAMES = (0x285A3F50, 0xBB800)              # the two screen buffers, side by side: the first one's start, the bytes of one
 PLACE = {"title_row.bin": 0x28030000}        # where a module lies that branches to the stock code (title_row.HOME)
@@ -237,7 +246,13 @@ class Table:
         c = self.code.get(name)
         assert c is None or c["sha"] == hashlib.sha256(code).hexdigest()[:16], f"{name} is newer than models/{self.name}.json"
         assert not (strict and c and c["unknown"]), f"{name} names addresses not known on the {self.name}: {', '.join(c['unknown'][:8])}"
-        return exchange(code, c["at"], c.get("made", {}), c.get("leaves", {})) if c else code
+        out = exchange(code, c["at"], c.get("made", {}), c.get("leaves", {})) if c else code
+        for start, old, new in OTHER.get(self.name, ()):
+            if name.startswith(start):
+                old, new = bytes.fromhex(old), bytes.fromhex(new)
+                assert out.count(old) == 1 and len(old) == len(new), f"{name}: not what OTHER knows"
+                out = out.replace(old, new)
+        return out
 
     def number(self, v):
         """An address (or a segment's length) anywhere: the model's."""
@@ -987,7 +1002,7 @@ def whole_pages():
     stock_hook = u.Uc.hook_add
 
     def hook_add(self, kind, call, user_data=None, begin=1, end=0, *a, **k):
-        if begin == end and 0x28000000 <= begin < 0x2A000000:                # (a stub in place of a stock routine)
+        if begin <= end <= begin + 1 and 0x28000000 <= begin < 0x2A000000:                # (a stub in place of a stock routine)
             mem_map(self, begin, 2)
         return stock_hook(self, kind, call, user_data, begin, end, *a, **k)
     u.Uc.mem_map, u.Uc.mem_write, u.Uc.hook_add = mem_map, mem_write, hook_add

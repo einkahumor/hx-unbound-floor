@@ -71,27 +71,27 @@ var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor
 // The same for the Helix LT and Rack (models/build_model.py): not one of them has run on a unit yet.
 var MODEL_REFERENCE = {
   Helix_LT: {
-    "none": "b6ecf5167a0f5b53c3da97e6b6179fc8",
-    "U": "2bd08728c5ec3e7c658ab275cd3513a6",
-    "SPMNU": "d8837c31a104fd9f189d6eb3e4927c4b",
-    "SPMNLU": "ca53d7da69a33c02b27497d00b7708d6",
-    "SPMNLVU": "886e1b595e59744c84dcfe946430ddcb",
-    "SPMNUKBO": "2c9040e9a6d0774ef38a894b6532ac07",
-    "SMNLVUKBO": "b8b491f18beace910e86a616697ec481",
+    "none": "21a185902afad36966aeb832349eec3f",
+    "U": "89508513a144a7ae28a796cd96f261e3",
+    "SPMNU": "5fb292066654ff91a4e58cacc5fd1b8b",
+    "SPMNLU": "65ba921edb88a2019ff4213355f45add",
+    "SPMNLVU": "1e8551863ef06592575454d83e2f6acd",
+    "SPMNUKBO": "f6089197046574099deceff401cea69a",
+    "SMNLVUKBO": "a690c4f101abf2af58de8f7dec095656",
   },
   Helix_Rack: {
-    "none": "4c04825134d71e751d376d4bb51ac0d4",
-    "U": "64da07428c02e26094d50a398add4ef2",
-    "SPMNU": "ee5f166ba240c4d8e31c08f6f0ce283b",
-    "SPMNUKBO": "520760a4169ed25540de844f763513e1",
-    "SPMNIUKBOH5": "0ee081f7472a3296c1115a149a37c284",
+    "none": "a92a4d3675cb20bf3ee435480ed320f3",
+    "U": "4a6bc2d1677a1f3b74e569f8fdca6dba",
+    "SPMNU": "c0d1bdb6683a4a90babca813f4e7776d",
+    "SPMNUKBO": "c7203b8a9e66bbc332fd4dad5130ed39",
+    "SPMNIUKBOH5": "ff7cc7b2c01219ab5993e3a5b63cdd08",
   },
 };
 // The fingerprint of what the builds read (SOURCES, FULL_SOURCES, NAMES_CSV, SPLASH, BASE_ENV, TOGGLE_ENV; build_floor2.py)
 // when REFERENCE was made.
 // tests/test_floor_web_build.py fails when they change: rebuild the table with helix-floor/scripts/builder_references.py
 // <stock .hxf> (the short list: about 5 minutes).
-var INPUTS_SHA256 = "fff4fe53d41d898cdb55ac1a479ae568d6f92cfd2f5237448cff117836165e1b";
+var INPUTS_SHA256 = "53081724f145b79f06f865b4d3a1efc13256a3b9f883f8f060baff0648d558db";
 
 // Every build: the faster two-NAM kernel layout, the DSP rewrites, the editor's screen mirror, the stopped-clock fix,
 // the model tables in SDRAM, the metronome (helix-floor/floor/stage_metro.py; Off until it is switched on in Global

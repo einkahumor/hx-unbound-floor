@@ -140,7 +140,7 @@ def main(path):
     md = cs.Cs(cs.CS_ARCH_ARM, cs.CS_MODE_THUMB | cs.CS_MODE_MCLASS)
     for ret in LOOPS:
         i = next(md.disasm(bytes(u.mu.mem_read(ret - 5, 4)), ret - 5))
-        assert (i.mnemonic, i.op_str) == ("bl", "#0x28156af0"), (hex(ret), i.mnemonic, i.op_str)
+        assert (i.mnemonic, i.op_str) == ("bl", f"#{0x28156AF0:#x}"), (hex(ret), i.mnemonic, i.op_str)
 
     u.home()
     for fb in FBS:

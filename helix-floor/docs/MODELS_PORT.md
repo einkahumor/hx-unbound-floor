@@ -13,8 +13,18 @@ Status 2026-12-26: **the page builds HX Unbound for both, experimental; nothing 
 | NAM Full | not yet (its DSP program does not fit) | not yet |
 | Metronome | not yet: its mode is drawn on the Floor's strips and rings | not yet |
 
-Emulator tests (`models/run_tests.py`), of those that pass on the Floor here: LT 80 of 95, Rack 77 of 94. The others are for a part the
-model does not get, or set the Floor's own bytes up by hand; none is a fault found in a build.
+Emulator tests (`models/run_tests.py FLOOR.hxf MODEL.hxf --builds DIR`, each single test that passes on the Floor here, without the
+compiler): **LT 505 of 540, Rack 506 of 540**. The others belong to a part the model does not get (NAM Full, the store, the Rack's
+Look A), name the Floor's own bytes or order, or meet the LT's Home button (below). Five real faults were found this way and fixed;
+an emulator does not replace a unit.
+
+| Fault (2026-12-26, before any build was given out) | Where |
+|---|---|
+| A module's branches to the stock code kept the Floor's targets: the DSP meter's settings notice would have hung the unit | LT, Rack |
+| The stock's memory goes on past the second screen buffer: Look A's level bars and tuner screen kept the Floor's addresses | LT |
+| Four variables (the app's key and encoder listeners among them) taken for code | Rack |
+| Focus View took the Home button, the LT's only way between Edit and Play view: it starts switched off there | LT |
+| Look A's start left the LT in Play view | LT |
 
 ## Why it can work
 
@@ -67,6 +77,10 @@ source, chosen by the environment's `HELIX_MODEL` (`input_tap.MISSING`).
 - **Room.** Free space after segment 0: Floor 59,280 bytes, LT 60,760, **Rack 53,160**. Rack builds with much in them need
   `NAM_TABLES_SDRAM=1`, and modules with a fixed place in 0x10011870..0x10013058 need another one there.
 - **Screens and controls.** LT: no scribble strips. Rack: neither strips nor rings, another front panel.
+- **The LT's two home views.** Edit (0) and Play (8), each reached by Home, the last one kept in setting 0x4A
+  (`floor/test_lt_home.py`). What a prebuilt module does otherwise there is in `build_model.py` OTHER.
+- **Memory above the screen buffers.** The stock's own ends at 0x29822B44 on the Floor, about 0x2982B8CC on the LT; ours begins at
+  0x29830000 on all three.
 - **Inputs.** The LT's own input list has no Aux, Mic, Return 3, Return 4 and Return 3/4 (read by running it); the numbers are the
   Floor's. A preset's Key keeps its number on every model.
 - **Jumps.** Some patched places are not word aligned there, so a jump goes by a relay at 0x2807A800 (`arm_guards.site_jump`).
