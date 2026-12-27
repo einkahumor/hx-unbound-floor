@@ -1,0 +1,34 @@
+Hi all. On my fork, the Floor's builder page can now build HX Unbound for the Rack too, from your own stock 3.80.0 file.
+
+**No build has been installed on a Rack yet.** I only have a Floor, so this has only run in an emulator (506 of the 540 tests that pass for the Floor; the rest cover parts the Rack doesn't get, or expect the Floor's own layout). It may not start on a real unit. I'm looking for someone to try it.
+
+Page: https://einkahumor.github.io/hx-unbound-floor/floor-web/ (choose your file, then tick "HX Unbound (experimental)")
+Code: [`hx-unbound-for-all`](https://github.com/einkahumor/hx-unbound-floor/tree/hx-unbound-for-all), notes in [MODELS_PORT.md](https://github.com/einkahumor/hx-unbound-floor/blob/hx-unbound-for-all/helix-floor/docs/MODELS_PORT.md)
+
+**What it can build for the Rack**
+- NAM A2 Lite, Pedal and Lite 16 / 14
+- DSP meter, Focus View, real-gear names, boot screen
+- IR/NAM filter
+- Hard Gate and other blocks with a key input, Key Listen Output
+- Headphones Monitor with more sources
+- Fixes for Line 6's USB stall and clicks, build tag
+
+**Not yet:** the new screens (Look A; about 5.5 KB of fast memory short), the NAM store, NAM Full, the metronome.
+
+**Before you start:** back up your presets and IRs, and have Line 6's stock 3.80.0 file and Line 6 Updater ready. To recover, hold knobs 1 + 6 while switching on, then install the stock file in Offline Mode. That's from Line 6's support page; I've only done the Floor's version. Keep the volume low, and don't use it at a gig.
+
+**Please go in this order, and stop if something is wrong:**
+1. Only the fixes and a build tag. Does it start, show the tag, connect to HX Edit and sound normal?
+2. Tick HX Unbound, with every other new box off. Convert a capture on the page, import it as a User IR and play it through a NAM A2 Lite block.
+3. Add the boot screen, DSP meter, Focus View and names. With the meter you can read what a NAM block costs on a Rack, which is still open in the list above.
+4. Then one option at a time. Before installing any other firmware, set Headphones Monitor back to Multi, 1/4" or XLR.
+
+For each step, please post the options, the MD5 the page shows, and what worked or didn't.
+
+@samuellloydshelby @mighty190E you both offered to test. Would one of you like to try step 1?
+
+**Planned next:** fixing what you find, then a read-only check of how the Rack uses its memory card (needed before the NAM store), then NAM Full, the new screens and the metronome. If it works out, I'd like to offer it here as PRs.
+
+Thanks to Nekoshin00, whose Rack port showed that this works on real hardware.
+
+🤖 Drafted with [Claude Code](https://claude.com/claude-code)
