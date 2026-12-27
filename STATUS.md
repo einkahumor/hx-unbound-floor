@@ -37,10 +37,15 @@ One page that builds for every Helix model, with all of the owner's additions **
    **At the next flash (owner's OK, 2026-12-27):** after `preflash.py apply`, set Headphones Monitor (158) to 2 = 1/4"; read it on the first start, before
    anything writes settings. 1 = an install resets it, so the "back to Multi, 1/4" or XLR" warning can go and Headphones Monitor can become standard too;
    2 = it survives, the warning stays.
-   Small upstream bug to fix or report: the IR/NAM filter (letter I) rounds knob 1 of every new block to its display step (`ALL_TEST6.md`).
+   **With the next build:** merge `fix/ir-filter-first-knob` (worktree `~/Code/hx-unbound-floor-fk`, from upstream's main, local): the IR/NAM filter (letter I)
+   rounded knob 1 of every new block. It changes SPMNLCIVUKBOH5's file, so the page's tested mark goes until that build has run on the Floor.
+   Fixes go upstream apart from features: a branch and a PR for each (owner, 2026-12-27).
 5. LT / Rack: first testers, memory card look, store. Look A on the Rack and the metronome need zig.
 6. Later: **Digital Input** (S/PDIF + Variax, S/PDIF only, AES on the Variax jack) and Headphones Monitor's Digital options: `helix-floor/docs/DIGITAL_INPUT_PLAN.md`
    (agreed 2026-12-27, not started). First: can the Variax converter be muted by itself; does the Variax jack take AES.
+
+7. Later: **Send, Return and FX Loop over USB and Digital** (owner, 2026-12-27; not started): 6 new blocks beside the stock ones (each mono and stereo), numbers from
+   866, one port list for USB and Digital: To, From, both in FX Loop. Mono offers single ports, stereo pairs. USB first; Digital in needs point 6.
 
 ## How to
 
