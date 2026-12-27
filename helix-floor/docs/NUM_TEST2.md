@@ -18,7 +18,9 @@ Needs `NAM_KEY_NEW_IDS=1`.
 - **Fix in NUM2C:** the first save or clear of any block fills the file from its real end up to 868. One rule for new and stock numbers.
 - **Stock 3.80 has the same fault by itself:** on a file from older firmware, saving a default for block 820 makes 812 to 819 turn up as saved (seen in the
   emulator). NUM2C doesn't.
-- **Cleaning the Floor:** "clear user default" for each of 812 to 832. That is Line 6's own code and writes a proper "none saved".
+- **What it did in practice:** little. Every one of these blocks that can be placed alone still loaded with factory values (four "With Pan" cabs can't be placed alone).
+- **Cleaning the Floor: done.** The Floor's own USB command "clear user default" for each of 812 to 832 (operation 111, handler `0x280eefa4`, which calls `0x28127180`; body as
+  for 109 = read: {64: number, 106: false}; 110 saves). The defaults are exactly as before the flash again. Script in the other session's tree: `default_gap.py`.
 - The owner's file is 869 records long now. So the lengthening itself can't be tested again on this Floor. The offline tests do it with files of 700, 812 and
   832 records; the old NUM2 fails them.
 

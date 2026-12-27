@@ -1,7 +1,8 @@
 # NUM3: every sidechain block on a number of its own, and "Sidechain" on the screen
 
-Status: **built and checked offline 2026-12-27. Goes on the Floor once NUM2C ([NUM_TEST2.md](NUM_TEST2.md)) has passed** (the owner's permission of 2026-12-26: "do the rest
-of the blocks the same way ... You have my permission to build that and pass it on to the other session").
+Status: **built and checked offline 2026-12-27. NUM2C ([NUM_TEST2.md](NUM_TEST2.md)) has passed; NUM3 is being flashed**, with the owner's yes to the
+other session. That one's merged build is `42990cfe`. In it Hard Gate Stereo is 518 (383 is upstream's), and Key Listen Output is an option of its own that isn't in
+this mix, so "SC Listen Output" in Global Settings (check 8) can't be seen there.
 
 | Tag | What it has | MD5 |
 |---|---|---|
@@ -73,4 +74,4 @@ of the blocks the same way ... You have my permission to build that and pass it 
 8. **SC Listen:** On shows "SC Listen On", leaving the preset turns it off ("SC Listen Off"), Global Settings -> Ins/Outs shows "SC Listen Output".
 9. **Sound, short check for each of the 19 effects, mono and stereo:** Sidechain = Self like the stock block; Sidechain = USB 3-4 reacts to the key only.
 
-Stop and go back if a preset changes by itself, a stock block gets or loses a default, or the Floor hangs. **Recovery:** ALL5.
+Stop and go back if a preset changes by itself, a stock block gets or loses a default, or the Floor hangs. **Recovery:** NUM2C.
