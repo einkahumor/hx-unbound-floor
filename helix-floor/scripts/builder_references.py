@@ -125,7 +125,8 @@ def recorded(text=None):
 # TESTED (a mix run on a Floor) may only name short-list mixes (tests/test_floor_web_build.py).
 REFERENCE_MIXES = ("", "M", "SPMN", "C", "SPMC", "F", "SMNLF", "SPMLI", "MNLFI", "SPMNLV", "PMNLCIV", "SMNLFIV")
 OUR_REFERENCE_MIXES = ("SPMNU", "SPMNUK", "SPMNUH", "SPMNUKOH", "SPDNUKOH", "SPWNUKOH", "SPMNLCIVUKOH", "SMNLFIVU",
-                       "SPMNLCIVUKOH5", "SMNLFIVU5", "SPMNUKB", "SPMNLCIVUKBOH5")
+                       "SPMNLCIVUKOH5", "SMNLFIVU5", "SPMNUKB", "SPMNLCIVUKBOH5",
+                       "SMNLFIVUKBOH5")
 
 
 # Helix LT and Rack (models/build_model.py, the page's MODEL_MIX): the plain one, the fixes alone, the page's default, and the

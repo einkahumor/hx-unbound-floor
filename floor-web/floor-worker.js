@@ -34,7 +34,7 @@ var SPLASH = "helix-floor/floor/splash/unbound_boot.png";
 // lock, bridge_port.py, and per-block looks, block_look.py; needs M), U the fixes of Line 6's own faults: the USB stall and
 // click (models/usb_fix.py, on the finished file), the stereo 3-Band Comp (stage_3band_fix.py) and the stereo Horizon Drive
 // (stage_hdrive_fix.py), K Hard Gate with a sidechain (stage_sidechain.py), O SC Listen Output (key_listen_settings.py; needs K),
-// H Headphones Monitor + Return 3/4 (stage_phones_menu.py), 5 the expression pedal over USB (screen_mirror.py PEDAL). K and H not with F yet (build_floor2.py NOT_WITH_FULL).
+// H Headphones Monitor + Return 3/4 (stage_phones_menu.py), 5 the expression pedal over USB (screen_mirror.py PEDAL).
 // (P builds the extra NAM blocks together: the layer code is laid out for the pedal kernel.)
 // REFERENCE holds a short list of mixes (helix-floor/scripts/builder_references.py REFERENCE_MIXES says why these):
 // the page builds every mix, and a build of a mix not on it reports reference "none" (not checked against a PC build).
@@ -63,6 +63,7 @@ var REFERENCE = {        // mix -> MD5 of its PC build (build_floor2.py <stock> 
   "SMNLFIVU5": "b489eb6838f0eee6427429ea340f93f4",
   "SPMNUKB": "7b34ed923ab9d494e771d6c65ba7f2d2",
   "SPMNLCIVUKBOH5": "3ed14c0ecec3a9af966a4cc82c59b2c8",
+  "SMNLFIVUKBOH5": "0dd7a7d25391c1d4417252d362ea2d42",
 };
 var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor (short-list mixes only), before the tag
   // (the 3-Band Comp fix changed every mix; SPMN (cf799a52...) and SPMNU (126cfb46...) ran on a Floor without it)
@@ -91,7 +92,7 @@ var MODEL_REFERENCE = {
 // when REFERENCE was made.
 // tests/test_floor_web_build.py fails when they change: rebuild the table with helix-floor/scripts/builder_references.py
 // <stock .hxf> (the short list: about 5 minutes).
-var INPUTS_SHA256 = "da5d6731344f87a3ac1b4e80e1ed61cf072fee861b8dbb459332be9d49e3c0ce";
+var INPUTS_SHA256 = "1430222f42224b227ea0a1c73239653468d387cee9f4426ae17976a9acef86ab";
 
 // Every build: the faster two-NAM kernel layout, the DSP rewrites, the editor's screen mirror, the stopped-clock fix,
 // the model tables in SDRAM, the metronome (helix-floor/floor/stage_metro.py; Off until it is switched on in Global
@@ -370,6 +371,7 @@ var FULL_SOURCES = [
   "helix-floor/floor/fn6c_images.py",
   "helix-floor/floor/fn6c_tone.py",
   "helix-floor/floor/fn_arm_checks.py",
+  "helix-floor/floor/full_classes.py",               // (NAM Full with K or H)
   "helix-floor/floor/fn_irq.py",
   "helix-floor/floor/fn_link_hook.py",
   "helix-floor/floor/fn_overlay.py",
@@ -581,7 +583,6 @@ async function build(stock, options, made) {
   if (options.full && options.pedal) throw new Error("NAM Full already includes NAM Pedal and Lite blocks: switch NAM Pedal and Lite blocks off.");
   if (options.look && !(options.meter && options.focus)) throw new Error("The new screens need the DSP meter and Focus View: switch both on too.");
   if (options.live && !(options.meter && options.focus)) throw new Error("Live look needs the DSP meter and Focus View: switch both on too.");
-  if (options.full && (options.key || options.phones)) throw new Error("NAM Full can't be in one build with the hard gate or Headphones Monitor yet: switch one of them off.");
   if (options.keymore && !options.key) throw new Error("More sidechain blocks need the hard gate with a sidechain: switch it on too.");
   if (options.keyout && !options.key) throw new Error("SC Listen Output needs the hard gate with a sidechain: switch it on too.");
   if (options.look && options.pedal && options.filter && (options.names || options.live) && !options.store && !options.full)

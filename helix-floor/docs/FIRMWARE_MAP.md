@@ -2904,6 +2904,7 @@ Memory section's table of measured sizes. Groups:
 | `NAM_FULL_A2` | diagnostic | unset (the release's blank Full table) | Absolute path of an A2 8-channel Full .nam capture built in as the Full's table (debug and comparison builds only; the capture is not in the repository) |  | helix-floor/floor/nam_full_floor.py:871 | test_fn_release.py |  |
 | `NAM_FN_OVERLAY` | diagnostic | unset (the release build) | The debug twin's selector, a local folder: set, --full and a single --mix with C build the debug twin (fn_profile; such a --mix refuses an -o name without _DEBUG), unset … |  | helix-floor/floor/fn_overlay.py:27 | test_fn_release.py |  |
 | `NAM_FN_FULL_ONLY` | tool | unset (the release and the debug twin take the Lite store) | Set to 1: NAM Full builds the Full-only fallback, its profile without fn_profile.LITE (no NAM_STORE_LITE, no NAM_LITE_POOL): the NAM store with Lite captures in the User … |  | helix-floor/floor/fn_profile.py:38 | test_lite_build.py, test_fn_release.py |  |
+| `FN_H4_MOVED` | tool | unset; build_floor2.py sets it for a mix with NAM Full (F) and Headphones Monitor (H) | Headphones Monitor's five members move DSP 1's render entries (H4) 40 words up: fn1_layout.REC and H4_TAIL follow, fx.15 gets one render object more and holds stage.3 … |  | helix-floor/floor/fn1_layout.py:177 | tests/test_full_with_sidechain.py, full_classes.py check, full_moved_proof.py |  |
 | `FN_IMAGE_L_SLOT` | tool | unset (a process takes its own profile's: 192 words, 190 with NAM_FN_FULL_ONLY=1); build_floor2.py --full sets it | Image L's slot size in words, which selects Blob 0's layout row (fn6a_island.IMAGE_L_SLOT; fn6a_images.slot_span, fn6b_images.ROWS, fn6b_island.K_F0L13_ROWS): 192 in the … |  | helix-floor/floor/fn6a_island.py:180 | test_fn_slot192.py, test_fn_pair_layout.py |  |
 | `NAM_DISPLAY` | experimental | NAM A2 Lite (stage_main's display name) unless set; build_floor2's FN2_ENV sets "NAM A2 Full", FN6A_ENV and --full leave it unset | Display name of the NAM model under NAM_FULL=1 (stage_full.configure) | NAM_FULL | helix-floor/floor/stage_full.py:164 |  | none: the FN6c image that ran on a Floor (2026-12-09) leaves it unset |
 | `NAM_EP_KNOBS` | experimental | off | DSP 0's endpoint with the Input / Ch Vol level knobs (fn2_ep) |  | helix-floor/floor/fn2_ep.py:1013 | test_fn_release.py (the release kernel assembles with the endpoint); no endpoint test in the repo | the FN6c image with the store debug ops on (before the release profile; its modules in the seg0 cave and after segment 1) run on a Floor, passed 2026-12-09; the release … |
@@ -3059,6 +3060,7 @@ carries a tested mark [code] (the Floor builds table below).
 | SMNLFIVU5 | `b489eb6838f0eee6427429ea340f93f4` | no |
 | SPMNUKB | `7b34ed923ab9d494e771d6c65ba7f2d2` | no |
 | SPMNLCIVUKBOH5 | `3ed14c0ecec3a9af966a4cc82c59b2c8` | no |
+| SMNLFIVUKBOH5 | `0dd7a7d25391c1d4417252d362ea2d42` | no |
 <!-- END TABLE -->
 
 ### Which builds have run on a Floor

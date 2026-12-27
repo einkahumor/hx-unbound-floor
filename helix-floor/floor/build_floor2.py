@@ -310,7 +310,8 @@ def our_mixes():
     return ["U", "D", "W", "K", "KO", "H", "SPDN", "SPWN", "SPMNU", "SPDNU", "SPWNU", "SPMNUK", "SPMNUKO", "SPMNUH", "SPMNUKOH",
             "SPDNUKOH", "SPWNUKOH", "SPMNLUKOH", "SPMNLVUKOH", "SPMLIUKOH", "SPMNCUKOH", "SPDNCIUKOH", "SPMNLCIVUKOH",
             "DFU", "WFU", "SMNLFIVU", "5", "SPMNU5", "SPMNUKOH5", "SPMNLCIVUKOH5", "SMNLFIVU5",
-            "KB", "SPMNUKB", "SPMNUKBOH", "SPMNLUKBOH", "SPMNCUKBOH", "SPMNLCIVUKBOH5"]
+            "KB", "SPMNUKB", "SPMNUKBOH", "SPMNLUKBOH", "SPMNCUKBOH", "SPMNLCIVUKBOH5",
+            "FK", "FH", "NFKBOH", "DFUKBOH", "WFUKBOH", "SMNLFIVUKBOH5"]
 
 
 def page_mixes():
@@ -348,9 +349,8 @@ def mix_check(mix):
     return mix
 
 
-# NAM Full's kernel knows the graph library's class table and DSP 1's graph by address (fn1_layout CLASS_TABLE, REC;
-# fn2_checks asserts both); the hard gate moves the table, Headphones Monitor changes the graph.
-NOT_WITH_FULL = "NAM Full can't be in one build with the hard gate or Headphones Monitor yet: switch one of them off."
+# (NAM Full's kernel knows the graph library's class table and DSP 1's graph by address, fn1_layout CLASS_TABLE and REC; K moves the table,
+# H changes the graph: full_classes.py and fn1_layout.H4_MOVED make them fit)
 NEEDS_STORE = ("The new screens, NAM Pedal and Lite blocks and the IR/NAM filter, with real-gear names or live look, do "
                "not fit in the firmware's free room together without the NAM store: with the store their modules move into "
                "the larger space the store build makes, so switch the NAM store on (or one of them off).")

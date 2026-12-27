@@ -675,10 +675,8 @@ def test_full_refuses_pedal():
         with pytest.raises(SystemExit, match="^" + re.escape(b.NEEDS_STORE) + "$"):
             b.mix_check(mix)
     assert b.NEEDS_STORE in WORKER
-    for mix in ("FK", "SMNFH", "SMNLFIVUKOH"):            # NAM Full's kernel knows by address what K and H move
-        with pytest.raises(SystemExit, match="^" + re.escape(b.NOT_WITH_FULL) + "$"):
-            b.mix_check(mix)
-    assert b.NOT_WITH_FULL in WORKER
+    for mix in ("KF", "SMNFH", "SMNLFIVUKOH"):            # NAM Full with what moves its addresses (full_classes.py)
+        assert b.mix_check(mix) == "".join(c for c in b.MIX_LETTERS if c in mix)
     with pytest.raises(SystemExit, match="^SC Listen Output needs the hard gate"):
         b.mix_check("SPMNO")
     for mix in ("DL", "WV", "MD", "DW"):                  # Look A and live look need both; M is D and W together
@@ -997,8 +995,8 @@ def test_worker_runs_each_mix():
     bad = fake(["SPMNF", "LF"])
     assert "NAM Pedal" in bad[0]["result"]["error"] and bad[0]["runs"] == [] and bad[0]["fetched"] == []
     assert "meter" in bad[1]["result"]["error"] and bad[1]["runs"] == []
-    no = fake(["SMNFKU", "SMNFH", "SPMNO", "SPMNB", "SPDNL", "WV"])
-    assert [b["result"]["error"][:20] for b in no] == ["NAM Full can't be in"] * 2 + ["SC Listen Output nee", "More sidechain block",
+    no = fake(["SPMNO", "SPMNB", "SPDNL", "WV"])
+    assert [b["result"]["error"][:20] for b in no] == ["SC Listen Output nee", "More sidechain block",
                                                        "The new screens need",
                                                        "Live look needs the "] and not any(b["runs"] for b in no)
 
