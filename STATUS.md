@@ -15,19 +15,18 @@ One page that builds for every Helix model, with all of the owner's additions **
 ## State
 
 - Page `floor-web/` works for Floor, LT, Rack, Stomp, Stomp XL, HX Effects. Based on upstream `a3dd4c2` (#118), upstream's newest on 2026-12-27.
-- Last web builder build on the Floor: **ALL5** (every option but NAM Full), passed. `2ea1ac70`. It had the old block numbers and names.
-- On the Floor now: **NUM3** (`42990cfe`), passed 2026-12-27: the newest key blocks, no Look A, no NAM store. Recovery: NUM2C (`e8ee8ef6`) or ALL5.
+- On the Floor now: **ALL6** (`fc98a2b5`), passed 2026-12-27 (scripted; `helix-floor/docs/ALL_TEST6.md`): the web builder's fullest mix, every option but NAM Full,
+  with the sidechain blocks' own numbers and every Legacy effect. Recovery: NUM3 (`42990cfe`).
   Finished builds are in `~/Code/floor-builds`. **Never flash** NUM2, CE1 and the others listed in the report, section 3.
 - LT and Rack: they build and pass the emulator tests, and never ran on a unit (`helix-floor/docs/MODELS_PORT.md`).
 - The page is not published, and the two drafts for upstream's issues (`drafts/` on `build-log`) are not posted: the owner's decision.
 
 ## Next, in this order
 
-1. **Done 2026-12-27, offline only, not pushed:** `hx-unbound-for-all-ngk` is merged here (with the sidechain report's last commits). Letter K shows "Sidechain" / "SC";
+1. **Done and on the Floor (ALL6) 2026-12-27, not pushed:** `hx-unbound-for-all-ngk` is merged here (with the sidechain report's last commits). Letter K shows "Sidechain" / "SC";
    letter B gives every sidechain block a number of its own, 834 to 865, with saved defaults. The page's texts say so.
    **V Tron and Voice Box are back too:** SC Listen's DSP code moved from theirs (`0x449`) to 45 words nothing runs (`0x8cd0d`; `docs/LISTEN_FIX_2026-12-25.md`).
-   The proof is static (`scripts/dsp_dead_code.py`), so the next build on the Floor has to show it: SC Listen and Clear Listen, V Tron, Voice Box,
-   the wahs, a round of stock blocks. No Legacy effect is lost any more.
+   Passed on the unit: SC Listen and Clear Listen, V Tron, Voice Box, the wahs, the stock sound paths. No Legacy effect is lost any more.
 2. Upstream: #119, #120 and #121 were open on 2026-12-27 (Powercab volume, page text). After they are merged: a trial merge of upstream's `release/page-tested`
    had conflicts in many files.
 3. **NAM Full in one build with the key blocks and Headphones Monitor.** The largest piece: NAM Full's DSP program has the class table's address and DSP 1's
@@ -38,6 +37,7 @@ One page that builds for every Helix model, with all of the owner's additions **
    **At the next flash (owner's OK, 2026-12-27):** after `preflash.py apply`, set Headphones Monitor (158) to 2 = 1/4"; read it on the first start, before
    anything writes settings. 1 = an install resets it, so the "back to Multi, 1/4" or XLR" warning can go and Headphones Monitor can become standard too;
    2 = it survives, the warning stays.
+   Small upstream bug to fix or report: the IR/NAM filter (letter I) rounds knob 1 of every new block to its display step (`ALL_TEST6.md`).
 5. LT / Rack: first testers, memory card look, store. Look A on the Rack and the metronome need zig.
 6. Later: **Digital Input** (S/PDIF + Variax, S/PDIF only, AES on the Variax jack) and Headphones Monitor's Digital options: `helix-floor/docs/DIGITAL_INPUT_PLAN.md`
    (agreed 2026-12-27, not started). First: can the Variax converter be muted by itself; does the Variax jack take AES.
@@ -54,4 +54,5 @@ One page that builds for every Helix model, with all of the owner's additions **
 - After changing anything a build reads: `helix-floor/scripts/builder_references.py STOCK`, `helix-floor/scripts/firmware_map.py check`, and
   `pytest tests/test_floor_web_build.py tests/test_firmware_map.py`.
 - Build, flash and test routine: skill `helix-floor-build`. Checks on the Pi: `~/floor-ce` (source: worktree `~/Code/hx-unbound-floor-ucg`,
-  branch `floor-unit-checks-usb`). For NUM3's numbers: `HX_NEW_IDS=2 HX_KEYS=pairs`.
+  branch `floor-unit-checks-usb`). For ALL6's numbers: `HX_NEW_IDS=3 HX_KEYS=pairs`;
+  all its checks: `all6_run.sh`. After a check that lost the Floor: `scratch_clear.py 1`.

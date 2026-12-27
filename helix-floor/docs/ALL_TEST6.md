@@ -1,6 +1,6 @@
 # ALL6: every option but NAM Full, with the sidechain blocks' own numbers and V Tron and Voice Box back
 
-Status: **flashed 2026-12-27 from the Pi (18.0 min), starts, tag ALL6; tests running**
+Status: **PASSED on the unit 2026-12-27 (scripted)**; flashed from the Pi (18.0 min). By hand, if wanted: point 7
 
 ## Build
 
@@ -50,7 +50,7 @@ Risk: medium. One new thing on the DSP, proven offline only; the rest ran before
 Recovery: NUM3 (42990cfe), from the Pi; else footswitches 6 + 12 at power-on, then Line 6 Updater in Offline Mode.
 Before installing other firmware: Headphones Monitor back to 1..3 (pi_run.sh flash does it itself).
 
-## Results, 2026-12-27 (the USB timeouts below are still being repeated)
+## Results, 2026-12-27
 
 | Check | Result |
 |---|---|
@@ -61,8 +61,10 @@ Before installing other firmware: Headphones Monitor back to 1..3 (pi_run.sh fla
 | Wahs; delays | 13/13; 7/7 |
 | Sound paths (`audio_check.py`) | 52/52, no clicks |
 | Menus, knob pages, edits, a saved preset | PASS; pictures right |
-| Sidechain blocks by sound | 104/112: Mutant Filter 5, Autofilter 1, LA Studio Comp 2; misses of the same kind on ALL5, NUM1 or NUM3 |
-| 3-Band Comp; key cuts; flanger | 18/18; 6/6; 18 of 18 done, then the unit didn't answer |
+| Sidechain blocks by sound | 104/112: Mutant Filter 5 and Autofilter 1 are Aux's noise (`--twins`: 8/8), LA Studio Comp 2 is the known mono key side |
+| 3-Band Comp; key cuts; flanger | 18/18; 6/6; 20/20 (the first run lost the Floor after 18) |
+| Transient Shaper; Horizon Drive; V Tron and Voice Box at the end | 10/16 as on every build; PASS; PASS |
+| Backup after all tests | as before the flash |
 
 **All 844 blocks (`db_look.py`):** every block that is not a "WithPan" cab (refused, -21, as before) loads. 88 differ from the file, none by a fault of this build:
 
@@ -72,5 +74,6 @@ Before installing other firmware: Headphones Monitor back to 1..3 (pi_run.sh fla
 - IR blocks start on slot 7, the first with an IR: the filter's purpose.
 - Note values read 1/4: stock remembers the last one (`persistent: note`). 584 is the owner's saved default. Loopers have no values to read.
 
-**USB:** the flanger check's connection ended at a tempo write (5 s without an answer, new connections fine 2 s later); the edit check had to read again after 5 of 24 steps,
-NUM3 after 0 of 47. Being repeated (`all6_run.sh again`).
+**USB, not this build's:** a new connection right after Fretwire's `snapshot` starts badly in 8 of 40 cases (the first answer is cut off or an old message);
+without a snapshot change before it, 0 of 80 (`reopen_check.py`). The edit check stops or reads again because of it; on NUM1 and NUM3 it ended the same way
+("Resource busy"). Whether stock does it too is not known. The flanger check lost the Floor once at a tempo write and passed when repeated; SDK1's swell check lost it once too.

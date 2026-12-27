@@ -66,7 +66,7 @@ var REFERENCE = {        // mix -> MD5 of its PC build (build_floor2.py <stock> 
 };
 var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor (short-list mixes only), before the tag
   // (the 3-Band Comp fix changed every mix; SPMN (cf799a52...) and SPMNU (126cfb46...) ran on a Floor without it)
-  // (the sidechain blocks' own numbers and names changed SPMNLCIVUKBOH5: ALL5, cb6d3316..., ran on 2026-12-26 without them)
+  "SPMNLCIVUKBOH5": "53df0de67a330b8dcb85c1ada477270d",      // ALL6, 2026-12-27
 };
 // The same for the Helix LT and Rack (models/build_model.py): not one of them has run on a unit yet.
 var MODEL_REFERENCE = {
