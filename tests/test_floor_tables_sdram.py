@@ -44,7 +44,7 @@ E2_COPY_BUT_TITLE_ROW_MD5 = "d692e31e4cc99623199deabf1e23a50a"
 MIXES = {
     "plain": ({}, "bdd5f1e9b169e19aed9b05b9025698a9"),
     "mirror_meter_filter_names": ({"NAM_SCREEN_MIRROR": "1", "NAM_DSP_METER": "1", "NAM_IR_FILTER": "1",
-                                   "NAM_NAMES": str(NAMES)}, "751bc395d0bb38d0eea2b26efc0bad3d"),
+                                   "NAM_NAMES": str(NAMES)}, "e3007c473a82b1d578d88abccdebf6d0"),
     "web_MN": ({"NAM_PAIR": "1", "NAM_NOSENT": "1", "NAM_LB_B0": "2", "NAM_SCREEN_MIRROR": "1", "NAM_CLK_STOP": "1",
                 "NAM_DSP_COST": "3250", "NAM_DSP_METER": "1",
                 "NAM_FOCUS_VIEW": "1", "NAM_EMMC_ART": "1", "NAM_NAMES": str(NAMES)}, "c0cadf6642f5ad6551e45f10ce6a93ea"),
