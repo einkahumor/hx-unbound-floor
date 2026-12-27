@@ -122,7 +122,7 @@ def unpark(s4, pre, kept):
         assert len(out) == len(raw) and find(out, b) == hits
         new[e], at[e] = out, hits
     _write(s4, d, new[E_DSP], new[E_GL])
-    check(s4)
+    check(s4, finished=False)                          # (later steps move the Full table once more: place_table, on the finished image)
     return (f"full_classes: the class table moved {old_off:#x} -> {new_off:#x} (DM {L.BLOB0_DM + new_off:#x}); NAM Full's two class words "
             f"set in Entry 2 at {at[E_DSP][0]:#x} and in image F, Entry 5 at {at[E_GL][0]:#x}")
 
@@ -197,8 +197,8 @@ def check_table(d):
     return f"the loader reads the Full table at sector {want[0]:#x} + {want[1]:#x}"
 
 
-def check(path):
-    """The finished image: each copy of the kernel holds the class words of this image's class table, and no copy others'; the loader reads
+def check(path, finished=True):
+    """Each copy of the kernel holds the class words of this image's class table, and no copy others'; in the finished image the loader reads
     the built-in table where it is."""
     d = _load(path)
     e5 = pa.get_entry_swapped(d, E_GL)
@@ -207,7 +207,7 @@ def check(path):
         assert len(find(raw, pair(L.BLOB0_DM + off))) == COPIES[e], f"Entry {e}: NAM Full's class words do not fit this image's class table"
         assert off == L.CLASS_TABLE - L.BLOB0_DM or not find(raw, pair(L.CLASS_TABLE)), f"Entry {e}: a copy with the old class words"
     n, end = records(e5)
-    table = check_table(d)
+    table = check_table(d) if finished else "the Full table's place not set yet"
     return (f"full_classes check: NAM Full's class words = the class table at {off:#x} (Entry 2 and image F); DSP 1's graph of {n} members "
             f"lays the 16 block records where fn1_layout has them, H4 cursor {end:#x}; {table} PASS")
 
