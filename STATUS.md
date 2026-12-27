@@ -15,7 +15,7 @@ One page that builds for every Helix model, with all of the owner's additions **
 ## State
 
 - Page `floor-web/` works for Floor, LT, Rack, Stomp, Stomp XL, HX Effects. Based on upstream `a3dd4c2` (#118), upstream's newest on 2026-12-27.
-- Last web builder build on the Floor: **ALL5** (every option but NAM Full), passed. `2ea1ac70`.
+- Last web builder build on the Floor: **ALL5** (every option but NAM Full), passed. `2ea1ac70`. It had the old block numbers and names.
 - On the Floor now: **NUM3** (`42990cfe`), passed 2026-12-27: the newest key blocks, no Look A, no NAM store. Recovery: NUM2C (`e8ee8ef6`) or ALL5.
   Finished builds are in `~/Code/floor-builds`. **Never flash** NUM2, CE1 and the others listed in the report, section 3.
 - LT and Rack: they build and pass the emulator tests, and never ran on a unit (`helix-floor/docs/MODELS_PORT.md`).
@@ -23,12 +23,13 @@ One page that builds for every Helix model, with all of the owner's additions **
 
 ## Next, in this order
 
-1. `git fetch` upstream and the fork; read what is new (open on 2026-12-27: #119 and #121 Powercab volume, #120 page text).
-2. First bring the last commits of `claude/pensive-wright-en0ye8` (docs only, after 4573ad1) into `hx-unbound-for-all-ngk`: the way is in its report,
-   "For the next session". Then **merge `hx-unbound-for-all-ngk` into this branch.** It has NUM3: all blocks from 834 up, their saved defaults, "Sidechain" / "SC" on the screen instead of
-   "Key". A trial merge had conflicts in 9 files (report, section 9). Then: the four switches `NAM_KEY_NEW_IDS`, `NAM_KEY_NEW_DEFAULTS`, `NAM_KEY_NEW_IDS_ALL`,
-   `NAM_KEY_SC_NAMES` go to letters K and B, the page's texts say Sidechain, new references, tests.
-   The new numbers were never built together with Look A, the store, Key Listen Output or the pedal option.
+1. **Done 2026-12-27, offline only, not pushed:** `hx-unbound-for-all-ngk` is merged here (with the sidechain report's last commits). Letter K shows "Sidechain" / "SC";
+   letter B gives every sidechain block a number of its own, 834 to 865, with saved defaults. The page's texts say so.
+   **V Tron and Voice Box are back too:** SC Listen's DSP code moved from theirs (`0x449`) to 45 words nothing runs (`0x8cd0d`; `docs/LISTEN_FIX_2026-12-25.md`).
+   The proof is static (`scripts/dsp_dead_code.py`), so the next build on the Floor has to show it: SC Listen and Clear Listen, V Tron, Voice Box,
+   the wahs, a round of stock blocks. No Legacy effect is lost any more.
+2. Upstream: #119, #120 and #121 were open on 2026-12-27 (Powercab volume, page text). After they are merged: a trial merge of upstream's `release/page-tested`
+   had conflicts in many files.
 3. **NAM Full in one build with the key blocks and Headphones Monitor.** The largest piece: NAM Full's DSP program has the class table's address and DSP 1's
    graph written into it, and ours move both (`fn1_layout`, `fn2_checks`).
 4. Build with a tag, flash (the owner's word for each build), test, record.
@@ -40,7 +41,8 @@ One page that builds for every Helix model, with all of the owner's additions **
 - Python: `~/Code/hx-unbound-floor-ngk/.venv/bin/python`. Stock file: `~/Code/Helix_Floor_v3.80.0_0x7d01f5efb.hxf` (`HX_FLOOR_HXF`).
 - PC build: `helix-floor/floor/build_floor2.py STOCK --mix SPMNLCIVUKBOH5 --tag TAG -o OUT.hxf` (`NAM_STAGE_DIR` = a folder of its own for each parallel build).
 - NUM3's build: on `-ngk`, the four switches = 1, `--mix SPMNUKGXYABERJTQ367891Z420H --tag NUM3`.
-- LT / Rack: `helix-floor/models/build_model.py MODEL.hxf --mix SPMNU -o OUT.hxf`.
+- LT / Rack: `helix-floor/models/build_model.py MODEL.hxf --mix SPMNU -o OUT.hxf`. Their stock files are in iCloud Drive, Downloads. After a change to a source they read:
+  `build_model.py --table FLOOR.hxf MODEL.hxf` for both, then `builder_references.py FLOOR.hxf --model LT.hxf --model RACK.hxf`, then the Floor's references once more.
 - Page: `python3 -m http.server 8765 --bind 127.0.0.1` here, then http://localhost:8765/floor-web/
 - After changing anything a build reads: `helix-floor/scripts/builder_references.py STOCK`, `helix-floor/scripts/firmware_map.py check`, and
   `pytest tests/test_floor_web_build.py tests/test_firmware_map.py`.
