@@ -1,4 +1,4 @@
-<!-- POSTED 2026-12-28 as Suddl3/hx-unbound-floor#123. PR from einkahumor:fix/ir-filter-first-knob (c9b741f) to Suddl3:main. Title:
+<!-- POSTED 2026-12-27 as Suddl3/hx-unbound-floor#123. PR from einkahumor:fix/ir-filter-first-knob (c9b741f) to Suddl3:main. Title:
      IR / NAM slot filter: new blocks keep knob 1's exact default -->
 
 With the IR/NAM filter in the build, some new blocks start with knob 1 slightly off its default. For example, AM Ring Mod starts at 1300 Hz instead of 1280, and MM4 Jet Flanger at 0.60 instead of 0.55.

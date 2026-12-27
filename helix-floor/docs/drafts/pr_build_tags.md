@@ -1,4 +1,4 @@
-<!-- POSTED 2026-12-28 as Suddl3/hx-unbound-floor#122. PR from einkahumor:floor-build-tag (be280ec) to Suddl3:main. Title:
+<!-- POSTED 2026-12-27 as Suddl3/hx-unbound-floor#122. PR from einkahumor:floor-build-tag (be280ec) to Suddl3:main. Title:
      Build tags: see on the Floor which test build is installed (build_floor2.py --tag) -->
 
 `build_floor2.py --tag ABC1` shows a short tag on the Floor, so you can tell which test build is installed. This is the first of the three things I offered in #76.
