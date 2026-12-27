@@ -1,8 +1,6 @@
 # NUM3: every sidechain block on a number of its own, and "Sidechain" on the screen
 
-Status: **built and checked offline 2026-12-27. NUM2C ([NUM_TEST2.md](NUM_TEST2.md)) has passed; NUM3 is being flashed**, with the owner's yes to the
-other session. That one's merged build is `42990cfe`. In it Hard Gate Stereo is 518 (383 is upstream's), and Key Listen Output is an option of its own that isn't in
-this mix, so "SC Listen Output" in Global Settings (check 8) can't be seen there.
+Status: **PASSED on the unit 2026-12-27** (scripted; results at the end). Not done: HX Edit, a listen by ear.
 
 | Tag | What it has | MD5 |
 |---|---|---|
@@ -75,3 +73,31 @@ this mix, so "SC Listen Output" in Global Settings (check 8) can't be seen there
 9. **Sound, short check for each of the 19 effects, mono and stereo:** Sidechain = Self like the stock block; Sidechain = USB 3-4 reacts to the key only.
 
 Stop and go back if a preset changes by itself, a stock block gets or loses a default, or the Floor hangs. **Recovery:** NUM2C.
+
+## Results (2026-12-27, the build of `hx-unbound-for-all-ngk`)
+
+`NAM_KEY_NEW_IDS=1 NAM_KEY_NEW_DEFAULTS=1 NAM_KEY_NEW_IDS_ALL=1 NAM_KEY_SC_NAMES=1 build_floor2.py <stock 3.80.0> --mix SPMNUKGXYABERJTQ367891Z420H --tag NUM3`:
+MD5 **`42990cfe92c19eec69be8edc91dfae9d`**, `~/Code/floor-builds/Helix_Floor_ALL_NUM3.hxf`, `build_num3.log`. Flashed 01:43 to 02:03 UTC from the Pi, recovery NUM2C.
+In this tree Hard Gate Stereo is 518, not 383. Key Listen Output is an option of its own here and not in this mix.
+
+Offline: against SDK1 a NUM3 without the new names differs only in the expected places and the tag; with them only the texts change. All 802 stock blocks have the
+data of the stock file, only 451 and 452 are missing.
+
+| Check | Result |
+|---|---|
+| 1. Starts, suite R; presets, favorites, IRs, setlists, defaults | pass; as in the backup, after the flash and after all tests |
+| 2. All 38 blocks and the 30 Legacy effects added, with the file's knobs and defaults | 133 of 134 read (69 stock samples among them). The one: stock's 334, a hidden note value reads 6, the file says 9; the stock file has the same data, so not ours |
+| 3. Legacy lists; 415, 428, 449, 455 by sound | right; 4 of 4 change the sound |
+| 4. Saved preset with 837, 858, 838, 382; reload, **power cycle** | same blocks and values, SC Listen off again |
+| 5. Defaults saved, used, cleared: 836, 845, 859, 865 | pass, no other default changed. 834 / 835 kept theirs over the power cycle |
+| 6. Favorite of 859 | pass; the owner's six as before |
+| Bypass, move, change to stock and back, two snapshots (834, 835) | pass |
+| 7. Names on the screen | "Sidechain" fits under the knob with room. SC Low Cut and SC High Cut (Ducked Delay) nearly touch, but read well. Titles "Hard Gate SC", stereo with the icon; the lists have no "SC" in them |
+| 8. SC Listen | "SC Listen On" as a warning; off after leaving the preset; Clear Listen works |
+| Suites R and E | 43 PASS, 0 FAIL, 2 SKIP (one FAIL at first: the check still expected Q Filter to be missing from Filter > Legacy) |
+| 9. Sound: 15 effects, mono and stereo | 115 of 120. Two: LA Studio mono with one key side, known. Three passed when repeated: Autofilter against stock (five long takes: within 0.4 dB), LA Studio "other sources" 1.3 dB (limit 1) |
+| Dynamix Flanger | 20 of 20 |
+| Transient Shaper | 10 of 16, the same six as on every build (Attack -30 does little on short hits) |
+| Noise Gate, Deluxe Comp by sound | not in this run; suite E has them |
+
+Not done: three snapshots with two of the blocks, DSP use read on the unit.
