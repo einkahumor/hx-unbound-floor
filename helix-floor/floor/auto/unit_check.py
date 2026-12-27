@@ -450,9 +450,9 @@ HGK, HGKS = 382, 518                                  # Hard Gate Key, Hard Gate
 #                                                     block was 383 up to HGT1 / CE1 (--old-keys; NAM Full's now)
 NGK, NGKS = 381, 605                                  # Noise Gate Key, mono and stereo (NAM_KEY_NOISE, builds since NGK1)
 # The key blocks' numbers: HX_NEW_IDS=1 as in NUM1 and NUM2 (LA Studio above Line 6's 832), 2 as in NUM3 (all that took a Legacy effect's;
-# docs/NUM_TEST3.md on hx-unbound-for-all-ngk). Tables here and in the other checks name the old number, no() gives the build's.
+# docs/NUM_TEST3.md on hx-unbound-for-all-ngk), 3 as in ALL6 (V Tron and Voice Box are back too). Tables here and in the other checks name the old number, no() gives the build's.
 _NEW = [(422, 423), (435, 436), (449, 450), (442, 443), (451, 452), (415, 416), (430, 433), (420, 421), (418, 419), (424, 425), (426, 427), (428, 429),
-        (431, 434), (453, 454), (455, 456), (457, 458)][:{"1": 1, "2": 16}.get(os.environ.get("HX_NEW_IDS"), 0)]
+        (431, 434), (453, 454), (455, 456), (457, 458)][:{"1": 1, "2": 16, "3": 16}.get(os.environ.get("HX_NEW_IDS"), 0)]
 _NEW = {old: 834 + 2 * k + s for k, pair in enumerate(_NEW) for s, old in enumerate(pair)}
 
 
@@ -975,7 +975,8 @@ def e_hgk_picker(ctx):
 
 
 @check("E", "legacy_filters", "a build with Key Listen: Filter -> Legacy starts with Q Filter (442: V Tron 452 and Voice Box "
-                              "451 are gone, Key Listen has their DSP room) and ends with Comet Trails (438); both load")
+                              "451 are gone up to NUM3, Key Listen had their DSP room; HX_NEW_IDS=3: with Voice Box, as stock) and ends "
+                              "with Comet Trails (438); both load")
 def e_legacy_filters(ctx):
     need_feature(ctx, "hgk", "E/hgk_picker")
     got = []
@@ -988,9 +989,10 @@ def e_legacy_filters(ctx):
         ctx.unit.events(["press:joy_press", "press:home"])
         got.append([m[0] for m in blocks(ctx).values()])
     first = 440 if "mut" in ctx.expect and no(442) == 442 else 442    # (the filters with a key took Q Filter's number and five more, up to NUM2)
+    first = 451 if os.environ.get("HX_NEW_IDS") == "3" else first    # (ALL6: Key Listen's code is elsewhere)
     if got != [[first], [438]]:
         raise Fail(f"Filter -> Legacy: first {got[0]}, last {got[1]}, expected {first} and 438 (e_legacy_*.png)")
-    return PASS, f"Filter -> Legacy: first {'Obi Wah' if first == 440 else 'Q Filter'} ({first}), last Comet Trails (438)"
+    return PASS, f"Filter -> Legacy: first { {440: 'Obi Wah', 442: 'Q Filter', 451: 'Voice Box'}[first]} ({first}), last Comet Trails (438)"
 
 
 @check("E", "hgk_load", "HX Edit's add-block (command 39) puts Hard Gate Key + Hard Gate Key Stereo on path 1A; they read "
