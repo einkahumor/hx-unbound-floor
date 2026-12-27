@@ -987,7 +987,7 @@ def e_legacy_filters(ctx):
         shot(ctx, "e_legacy_" + ("last" if got else "first"))
         ctx.unit.events(["press:joy_press", "press:home"])
         got.append([m[0] for m in blocks(ctx).values()])
-    first = 440 if "mut" in ctx.expect else 442          # (the filters with a key take Q Filter's number and five more)
+    first = 440 if "mut" in ctx.expect and no(442) == 442 else 442    # (the filters with a key took Q Filter's number and five more, up to NUM2)
     if got != [[first], [438]]:
         raise Fail(f"Filter -> Legacy: first {got[0]}, last {got[1]}, expected {first} and 438 (e_legacy_*.png)")
     return PASS, f"Filter -> Legacy: first {'Obi Wah' if first == 440 else 'Q Filter'} ({first}), last Comet Trails (438)"

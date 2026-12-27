@@ -308,6 +308,8 @@ def one_default(models):
                 raise uc.Fail(f"{model} has a saved default: not touched")
             global KNOBS
             KNOBS = knobs(model)
+            u.select(7, 127)
+            u.settle(1)
             factory = fresh(u, model)
             want = setup(u, model)
             if near(want, factory):
@@ -354,6 +356,8 @@ def pages(models):
             for k, f in enumerate(kinds[:5]):
                 uc.save_png(f, os.path.join(d, f"{name}_{k}.png"))
             print(f"  {name}: {len(shots)} pictures, {len(kinds)} different")
+        u.select(7, 127)                                                          # (the scratch preset, as setup() does)
+        u.settle(1)
         for n, model in enumerate(models):
             fresh(u, model)
             u.select_block(0)
