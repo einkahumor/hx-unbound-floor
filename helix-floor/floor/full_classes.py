@@ -12,6 +12,11 @@ NAM Full's own checks (fn2_checks, fn6c_checks, stage_model.fn6a_model_checks) c
 so they run without the two features' DSP side:
     park(s4, pre, kept)   s4 with Entries 2 and 5 from `pre` (the image right before stage_sidechain); s4 as it was goes to `kept`
     unpark(s4, pre, kept) Entries 2 and 5 back from `kept`, and the two numbers set to the class table's new place
+
+The third number is the ARM's: NAM Full's loader (nam_afb) reads the built-in Full table from the memory card by sector and byte, where Entry 5
+holds it (nam_afb.TPL_SECTOR). The two features make the parts of Entry 5 before Blob 0 longer, and the table moves with Blob 0. Left alone, the
+loader finds no table, switches itself off (reason 4) and Full stays silent (NFU3, 2026-12-27). On the finished image:
+    place_table(s4)       the loader's sector, byte and sector count set to the table's place
 Both check what they do: nothing but Entries 2 and 5 is swapped, nobody changed them in between, stage_sidechain moved none of NAM Full's
 words, and only the two numbers' bytes change, each found once per copy of the kernel (Entry 2, and image F in Blob 0)."""
 import os
@@ -28,11 +33,14 @@ import l6ia  # noqa: E402
 import patch_amp as pa  # noqa: E402
 import graph_lib as gl  # noqa: E402
 import fn1_layout as L  # noqa: E402
+import nam_afb as AF  # noqa: E402
 
 E_DSP, E_GL = 2, 5
 CLASSES = (L.FX_HARNESS_MONO, L.NULL_MODEL_MONO)       # in the kernel's order: R12 (the harness), R13 (the model)
 COPIES = {E_DSP: 1, E_GL: 1}                           # the kernel in the DSP program, image F in Blob 0
 DSP1, SLOT = 0x600001, 0x600006                        # DSP 1's path graph; its 16 block slots' class
+FULL_TABLE = 0x297FDE                                  # the built-in Full table in DSP 1's memory (stage_full.FULL_TABLE_BASE), so in Blob 0
+PART5 = range(0x9110, 0x9110 + 0xF7F000 // 512)        # Entry 5's sectors on the memory card (fn6c_images.PART5_SECTOR)
 STOCK_LEN = 0x7A612                                    # Blob 0 up to here is stage_slots2's / stage_model's graph
 
 
@@ -138,8 +146,60 @@ def records(e5):
     return len(t), end
 
 
+def table_place(e5):
+    """The built-in Full table in Entry 5 -> the loader's four words for it (nam_afb.CFG tpl_*): its first sector on the card, the byte in it,
+    how many sectors to read, the table's hash. The table lies where stage_slots2 put it in Blob 0, and once in the whole entry."""
+    w = gl.e2_words(e5)
+    k = w[w[3] + 1] + FULL_TABLE - L.BLOB0_DM
+    t = list(w[k: k + AF.TABLE_WORDS])
+    assert FULL_TABLE + AF.TABLE_WORDS <= L.BLOB0_DM + w[w[3]] and t[:2] == [AF.MAGIC, AF.TABLE_COUNT], "no Full table in Blob 0"
+    assert find(e5, struct.pack("<2I", AF.MAGIC, AF.TABLE_COUNT)) == [4 * k], "the Full table is in Entry 5 more than once"
+    at, off = divmod(4 * k, 512)
+    n = -(-(off + 4 * AF.TABLE_WORDS) // 512)
+    assert 512 * n <= AF.MRGBUF - AF.TPLBUF, f"{n} sectors do not fit the loader's buffer"
+    return PART5.start + at, off, n, AF.tpl_hash(t)
+
+
+def loader_words(e0, h):
+    """The loader's (offset in Entry 0, sector, byte, sector count) for the table with the hash h."""
+    hits = []
+    for k in find(e0, struct.pack("<I", h)):
+        sector, off, n = struct.unpack_from("<3I", e0, k - 12)
+        if k % 4 == 0 and sector in PART5 and off < 512 and n in (106, 107):
+            hits.append(k - 12)
+    assert len(hits) == 1, f"the loader's words for the Full table: {len(hits)} places in Entry 0"
+    return (hits[0], *struct.unpack_from("<3I", e0, hits[0]))
+
+
+def place_table(s4):
+    """The loader's words := the table's place in this image's Entry 5; nothing else of the image changes. -> a log line."""
+    d = _load(s4)
+    want = table_place(pa.get_entry_swapped(d, E_GL))
+    e0 = pa.get_entry_swapped(d, 0)
+    k, *had = loader_words(e0, want[3])
+    if tuple(had) == want[:3]:
+        return f"full_classes: the Full table is at sector {want[0]:#x} + {want[1]:#x}, where the loader reads it"
+    new = l6ia.fix_internal_crcs(e0[:k] + struct.pack("<3I", *want[:3]) + e0[k + 12:])
+    img = bytes(l6ia.rebuild_archive(d, {0: new})[0])
+    assert len(img) == len(d) and pa.get_entry_swapped(img, 0) == new
+    assert all(pa.get_entry_swapped(img, j) == pa.get_entry_swapped(d, j) for j in range(1, len(l6ia.parse(d))))
+    open(s4, "wb").write(img)
+    return (f"full_classes: the Full table moved on the card, sector {had[0]:#x} + {had[1]:#x} -> {want[0]:#x} + {want[1]:#x}; the loader's "
+            f"words set (Entry 0 at {k:#x})")
+
+
+def check_table(d):
+    """The finished image: the loader reads the built-in Full table where Entry 5 has it."""
+    want = table_place(pa.get_entry_swapped(d, E_GL))
+    k, *had = loader_words(pa.get_entry_swapped(d, 0), want[3])
+    assert tuple(had) == want[:3], (f"NAM Full's loader reads the Full table at sector {had[0]:#x} + {had[1]:#x} ({had[2]} sectors), Entry 5 "
+                                    f"has it at {want[0]:#x} + {want[1]:#x}: Full would stay silent")
+    return f"the loader reads the Full table at sector {want[0]:#x} + {want[1]:#x}"
+
+
 def check(path):
-    """The finished image: each copy of the kernel holds the class words of this image's class table, and no copy others'."""
+    """The finished image: each copy of the kernel holds the class words of this image's class table, and no copy others'; the loader reads
+    the built-in table where it is."""
     d = _load(path)
     e5 = pa.get_entry_swapped(d, E_GL)
     off = class_offset(e5)
@@ -147,8 +207,9 @@ def check(path):
         assert len(find(raw, pair(L.BLOB0_DM + off))) == COPIES[e], f"Entry {e}: NAM Full's class words do not fit this image's class table"
         assert off == L.CLASS_TABLE - L.BLOB0_DM or not find(raw, pair(L.CLASS_TABLE)), f"Entry {e}: a copy with the old class words"
     n, end = records(e5)
+    table = check_table(d)
     return (f"full_classes check: NAM Full's class words = the class table at {off:#x} (Entry 2 and image F); DSP 1's graph of {n} members "
-            f"lays the 16 block records where fn1_layout has them, H4 cursor {end:#x} PASS")
+            f"lays the 16 block records where fn1_layout has them, H4 cursor {end:#x}; {table} PASS")
 
 
 if __name__ == "__main__":

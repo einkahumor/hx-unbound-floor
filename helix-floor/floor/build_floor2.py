@@ -1348,7 +1348,8 @@ def _main():
         import usb_fix_stage                 # after the metronome, which appends to that core's segment
         print(usb_fix_stage.apply_l6ia(s4, s4))
         assert "ALL OK" in bf.run(os.path.join(TOOLS, "l6ia_verify.py"), s4)
-    if s3pre:                                # NAM Full's addresses against the finished image's graph
+    if s3pre:                                # NAM Full's addresses against the finished image's graph; the loader's place of the
+        print(full_classes.place_table(s4))  # Full table on the memory card, which moves with the two features' parts of Entry 5
         print(full_classes.check(s4))
     if tag is not None:                      # last, on the finished image: Entry 0's two version strings only
         bf.run(os.path.join(HERE, "stage_build_tag.py"), s4, s4 + ".tag", "--tag", tag)   # (it checks that)

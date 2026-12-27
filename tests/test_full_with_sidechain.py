@@ -158,3 +158,53 @@ def test_moved_words_are_addresses_only():
         pytest.skip("HX_FULL_PAIR: the builds SMNLFIVU5 and SMNLFIVUH5")
     r = subprocess.run([sys.executable, os.path.join(FLOOR, "full_moved_proof.py"), *pair.split(":")], capture_output=True, text=True)
     assert r.returncode == 0 and r.stdout.rstrip().splitlines()[-1].startswith("PASS"), r.stdout + r.stderr
+
+
+def image_with_table(front, words=(0x101AD, 0xA4, 106), tail=()):
+    """(Entry 0, Entry 5) of a small image: `front` words before Blob 0, the built-in Full table in Blob 0, the loader's words for it."""
+    import full_classes as fc
+    import fn1_layout as L
+    import nam_afb as A
+    t = list(A.tables()["builtin"])
+    b = [0] * (fc.FULL_TABLE - L.BLOB0_DM) + t + list(tail)
+    e5 = struct.pack("<%dI" % (6 + front + len(b)), 0, 0, 0, 4, len(b), 6 + front, *bytes(front), *b)
+    return bytes(400) + struct.pack("<4I", *words, A.tpl_hash(t)) + bytes(64), e5
+
+
+def test_full_table_place():
+    """The loader's words follow the table: sector, byte and sector count from Entry 5's own layout; one table and one set of words only."""
+    import full_classes as fc
+    import nam_afb as A
+    for front in (0, 1, 127, 4211):
+        e0, e5 = image_with_table(front)
+        sector, off, n, h = fc.table_place(e5)
+        at = (sector - 0x9110) * 512 + off
+        assert e5[at: at + 8] == struct.pack("<2I", A.MAGIC, A.TABLE_COUNT) and off < 512
+        assert (n - 1) * 512 < off + 4 * A.TABLE_WORDS <= n * 512
+        assert fc.loader_words(e0, h) == (400, 0x101AD, 0xA4, 106)
+    with pytest.raises(AssertionError, match="more than once"):
+        fc.table_place(image_with_table(0, tail=[A.MAGIC, A.TABLE_COUNT])[1])
+    e0, e5 = image_with_table(0)
+    with pytest.raises(AssertionError, match="2 places"):
+        fc.loader_words(e0 + e0, fc.table_place(e5)[3])
+
+
+def test_loader_finds_the_moved_table():
+    """NAM Full's loader in the emulator, the table on the card where NFU3's Entry 5 has it: with the old words it switches itself off
+    (reason 4: NFU3 on the unit, 2026-12-27), with the image's own it loads the table and sends it to the DSP."""
+    pytest.importorskip("unicorn")
+    import nam_afb as A
+    import test_afb as T
+    sector, off = 0x101CE, 0x70
+    for words, good in (((A.TPL_SECTOR, A.TPL_OFF), False), ((sector, off), True)):
+        rig = T.Rig(module=A.build(T.lock_info(T.lock_module()[1]), *words, tab=T.tab()))
+        img = bytes(off) + struct.pack("<%dI" % len(rig.template), *rig.template)
+        img += bytes(-len(img) % 512)
+        old = {A.TPL_SECTOR + k: bytes(512) for k in range(sector - A.TPL_SECTOR)}
+        rig.card = {**old, **{sector + k: img[512 * k: 512 * k + 512] for k in range(len(img) // 512)}}
+        T.started(rig, run=good)
+        if good:
+            assert rig.sb(0x28) == A.STATE_ON and rig.reserve == rig.template
+        else:
+            rig.run(60)
+            assert (rig.sb(0x28), rig.sb(0x2C)) == (A.STATE_OFF, 4) and not rig.pushes
