@@ -35,6 +35,9 @@ One page that builds for every Helix model, with all of the owner's additions **
    After it: the sidechain blocks become part of the standard build, no longer an option on the page (owner, 2026-12-27). Until then Sidechain and
    Headphones Monitor stay options. The letters K and B stay in the builder, for test builds.
 4. Build with a tag, flash (the owner's word for each build), test, record.
+   **At the next flash (owner's OK, 2026-12-27):** after `preflash.py apply`, set Headphones Monitor (158) to 2 = 1/4"; read it on the first start, before
+   anything writes settings. 1 = an install resets it, so the "back to Multi, 1/4" or XLR" warning can go and Headphones Monitor can become standard too;
+   2 = it survives, the warning stays.
 5. LT / Rack: first testers, memory card look, store. Look A on the Rack and the metronome need zig.
 
 ## How to
