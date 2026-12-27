@@ -1,7 +1,6 @@
 # NUM2: user defaults for the block numbers above 832 (`NAM_KEY_NEW_DEFAULTS=1`)
 
-Status: **NUM2 failed on the Floor on 2026-12-27, one fault, see below. NUM2C is the corrected build: checked offline, for the queue.** The owner has said yes to
-flashing a corrected build of this one.
+Status: **NUM2 FAILED on the unit 2026-12-27, one fault, see below. NUM2C, the corrected build, PASSED on the unit 2026-12-27** (scripted; results at the end).
 Needs `NAM_KEY_NEW_IDS=1`.
 
 | Tag | What it has | MD5 |
@@ -87,3 +86,27 @@ one in question may have changed.
 6. Go back to the build before: stock blocks' defaults as in the backup.
 
 Stop and go back if a stock block loses its default or the Floor hangs.
+
+## Results (2026-12-27, builds of `hx-unbound-for-all-ngk`)
+
+| Build | MD5 | Flashed (UTC) | Result |
+|---|---|---|---|
+| NUM2 | `6456c581a56a9885845eed86a3aadd5d` | 2026-12-26 23:52 to 2026-12-27 00:12 | **FAILED** at the first save |
+| NUM2C | `e8ee8ef6884aedbe5e06b244806b9023` | 2026-12-27 00:44 to 01:03 | **PASSED** |
+
+| Check | NUM2 | NUM2C |
+|---|---|---|
+| Starts, suite R | pass | pass |
+| Presets, favorites, IRs, setlists, saved defaults after the flash | as in the backup | as in the backup |
+| A default saved on 834, then 835 | right values, Key Listen stored as off; **812 to 832 turned up as saved, empty** | right values, no other default changed |
+| The same for stock blocks 831 and 120 | pass (after the clean-up) | pass |
+| Cleared again (Factory Default) | pass | pass, each alone |
+| Power cycle with both saved | pass | not done: with NUM3 |
+| Suites R and E, all key blocks | not run | 43 PASS, 0 FAIL, 2 SKIP |
+| LA Studio by sound | not run | 6/8, the two known one-sided misses |
+
+- **Clean-up:** the 21 empty records were cleared with the Floor's own command 111 (`{64: model, 106: false}`, handler `0x280eefa4`, which calls `0x28127180`):
+  `floor/auto/default_gap.py` on `floor-unit-checks-usb`. 812 alone first, all defaults compared, then the rest. Everything as before the flash.
+- With the empty records there, each of 812 to 832 that can be placed alone still loaded with factory values.
+- 832 itself (a "With Pan" cab) can't be placed alone, so 831 stood in for it.
+- Step 6 (back to an older build) was not done.
