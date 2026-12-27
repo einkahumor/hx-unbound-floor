@@ -124,6 +124,7 @@ The web builder runs this same command for a NAM Full mix. Default output build/
 """
 import hashlib
 import os
+import shutil
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -337,8 +338,6 @@ def mix_check(mix):
         sys.exit("The new screens need the DSP meter and Focus View: switch both on too.")
     if "V" in mix and "M" not in mix:
         sys.exit("Live look needs the DSP meter and Focus View: switch both on too.")
-    if "F" in mix and set("KH") & set(mix):
-        sys.exit(NOT_WITH_FULL)
     if "B" in mix and "K" not in mix:
         sys.exit("More sidechain blocks need the hard gate with a sidechain: switch it on too.")
     if "O" in mix and "K" not in mix:
@@ -1154,7 +1153,10 @@ def _main():
     if fixh:                                         # (stage_hdrive_fix.py, docs/HDF_TEST1.md)
         bf.run(os.path.join(HERE, "stage_hdrive_fix.py"), s3, s3 + ".fixh")
         os.replace(s3 + ".fixh", s3)
+    s3pre = s3 + ".pre" if fn6c and key else None    # (full_classes.py: the image NAM Full's DSP checks compare with)
     if key:                                  # Dynamics -> Sidechain: Hard Gate Key, mono and stereo (stage_sidechain.py)
+        if s3pre:
+            shutil.copyfile(s3, s3pre)
         bf.run(os.path.join(HERE, "stage_sidechain.py"), s3, s3 + ".sc")
         os.replace(s3 + ".sc", s3)
     mlog = bf.run(os.path.join(HERE, "stage_main.py"), s3, s4)
@@ -1175,7 +1177,6 @@ def _main():
         fn6b_island.pins()                   # stage: FN6a's kernel for the pins)
         import fullnam_cost
         assert fullnam_cost.LITES_WITH_FULL == 1, "fullnam_cost: LITES_WITH_FULL is not 1 under NAM_FN6B=1"
-        import shutil
         import fn_arm_checks
         import fn2_checks
         import fn6c_checks
@@ -1185,10 +1186,13 @@ def _main():
         assert {k: os.environ.get(k) for k in fn_profile.OWNED} == {k: prof.get(k) for k in fn_profile.OWNED}, \
             "this process's profile variables are not the profile's"
         arm = fn_arm_checks.fn6a_arm_checks(s3, s4, mlog)    # (stage_main's output does not depend on the FN6c switches)
+        if s3pre:                            # the Sidechain blocks' Entries 2 / 5 aside until NAM Full's checks are done
+            import full_classes
+            full_classes.park(s4, s3pre, s4 + ".sc")
         tables = fn_arm_checks.tables_hole(mlog)
         assert arm.get("LITES_WITH_FULL") == 1, arm.get("LITES_WITH_FULL")
         _lwf_pin(1, mlog)
-        fn1j = fn2_checks.fn2_checks(s2, s3, s4, klog, mlog, _ldr_blocks, kernel=FN3_KERNEL, arm=False,
+        fn1j = fn2_checks.fn2_checks(s2, s3pre or s3, s4, klog, mlog, _ldr_blocks, kernel=FN3_KERNEL, arm=False,
                                      blob0_extra=fn6b_res["append_words"])
         s4m, s4l = s4 + ".stage_main", s4 + ".locked"
         shutil.copyfile(s4, s4m)             # stage_main's output (fn6c_checks: Entry 2 / 5 unchanged after the stages)
@@ -1207,9 +1211,9 @@ def _main():
         print(f"FN6c lock: the UNLOCK word at {unlock_check(s4, linfo):#x} is 0 (C6 0b: kept in both profiles)")
         import json
         import stage_model                   # D1's model check on the final image (env-independent)
-        models_chk = stage_model.fn6a_model_checks(s4)
+        models_chk = stage_model.fn6a_model_checks(s3pre or s4)      # (with the Sidechain blocks: before their models)
         print(f"FN6c models (D1 fn6a_model_checks): {models_chk}")
-        g2 = fn6c_checks.fn6c_checks(s4, fn6b_res, linfo, finfo, fn6c_on, s2=s2, s3=s3, s4m=s4m, s4l=s4l, klog=klog,
+        g2 = fn6c_checks.fn6c_checks(s4, fn6b_res, linfo, finfo, fn6c_on, s2=s2, s3=s3pre or s3, s4m=s4m, s4l=s4l, klog=klog,
                                      kline=fn6c_kline, variant=FN6C_BUILDS[FULL_FLAG][0], modules=modules,
                                      pool=prof.get("NAM_LITE_POOL") == "1")   # (Entry 5's Lite images: the profile's)
         release_decode_check(finfo, fn6c_kline)
@@ -1231,6 +1235,10 @@ def _main():
         store_lite = store_lite or os.environ.get("NAM_STORE_LITE") == "1"   # (the version knob's vk_sb, below)
         for k in list(full_env) + ["NAM_MAX_BLOCKS"]:
             del os.environ[k]
+        if s3pre:                            # the Sidechain blocks' DSP side back, NAM Full's class words to the moved table
+            print(full_classes.unpark(s4, s3pre, s4 + ".sc"))
+            os.remove(s4 + ".sc")
+            os.remove(s3pre)
         checked = hashlib.md5(open(s4, "rb").read()).hexdigest()    # the s4 every check above read
         print(f"build_floor2: FN6c checked s4 md5 {checked}")
     os.environ.pop("NAM_DIAG", None)
