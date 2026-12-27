@@ -18,21 +18,21 @@ import unit_check as uc  # noqa: E402
 
 SETLIST, PRESET, EMPTY, NAME = 7, 127, "New Preset", "KEY TEST"
 # slot on path 1: (preset id, {parameter: value}); Key by its index in the 14-item list: 11 = USB 3-4, 1 = Guitar, 6 = Return 3
-BLOCKS = {1: (431, {0: 0.25, 11: 11, 12: 200.0, 13: 5000.0, 15: True, 16: 9}),     # Ducked Delay Key, Time = 1/8
-          2: (428, {0: 0.7, 4: 1, 5: 150.0, 6: 4000.0}),                         # Ampeg Opto Comp Key
+BLOCKS = {1: (uc.no(431), {0: 0.25, 11: 11, 12: 200.0, 13: 5000.0, 15: True, 16: 9}),     # Ducked Delay Key, Time = 1/8
+          2: (uc.no(428), {0: 0.7, 4: 1, 5: 150.0, 6: 4000.0}),                         # Ampeg Opto Comp Key
           3: (586, {0: 12.0, 6: 6, 7: 100.0, 8: 8000.0}),                        # Transient Shaper Key
           4: (382, {5: 11, 6: 300.0, 7: 3000.0})}                                # Hard Gate Key
 if os.environ.get("HX_SAVED") == "dfk":                                          # DFK2's
-    BLOCKS = {1: (453, {1: 1, 13: 11, 14: 200.0, 15: 5000.0, 17: 9, 18: True}),   # Dynamix Flanger Key, Envelope, Speed = 1/8
+    BLOCKS = {1: (uc.no(453), {1: 1, 13: 11, 14: 200.0, 15: 5000.0, 17: 9, 18: True}),   # Dynamix Flanger Key, Envelope, Speed = 1/8
               2: (587, {0: 12.0, 6: 6, 7: 100.0, 8: 8000.0}),                    # Transient Shaper Key Stereo
               4: BLOCKS[4]}
 if os.environ.get("HX_SAVED") == "sdk":                                          # SDK1's: the stereo Adriatic Swell Key, Time = 1/8
-    BLOCKS = {1: (456, {13: 11, 14: 200.0, 15: 5000.0, 17: 9, 18: True}), 2: (457, {11: 1, 12: 150.0, 13: 4000.0}), 4: BLOCKS[4]}
+    BLOCKS = {1: (uc.no(456), {13: 11, 14: 200.0, 15: 5000.0, 17: 9, 18: True}), 2: (uc.no(457), {11: 1, 12: 150.0, 13: 4000.0}), 4: BLOCKS[4]}
 if os.environ.get("HX_SAVED") == "num":                                          # NUM1's: LA Studio Comp Key on 834 and 835
     BLOCKS = {1: (834, {0: 0.7, 1: 0.4, 6: 11, 7: 200.0, 8: 5000.0}), 2: (835, {0: 0.3, 1: 0.6, 6: 1, 7: 150.0, 8: 4000.0}),
               4: BLOCKS[4]}
 if os.environ.get("HX_SAVED") == "hdf":                                          # HDF1's: Gate Range on Extended, stock block
-    BLOCKS = {1: (583, {3: 1.0, 4: True}), 2: (431, {0: 0.25, 11: 11, 12: 200.0}), 3: (453, {1: 1, 13: 11, 14: 200.0}), 4: BLOCKS[4]}
+    BLOCKS = {1: (583, {3: 1.0, 4: True}), 2: (uc.no(431), {0: 0.25, 11: 11, 12: 200.0}), 3: (uc.no(453), {1: 1, 13: 11, 14: 200.0}), 4: BLOCKS[4]}
 
 
 def blocks(u):

@@ -11,6 +11,8 @@ preset's edit buffer, no preset is saved.
                               a power cycle), cleared; HX_BACKUP = a Fretwire backup from before, every stock default is compared with it
   num_check.py paste DIR K1 K2    Action menu: knob K1 (Copy Block), the next empty place, knob K2 (Paste Block); the copy reads the same
 
+  num_check.py savedef DIR MODEL...    a default saved, used and cleared for each block; every default is compared after each press (NUM2C)
+
 Exit: 0 passed, 1 not, 2 stopped."""
 import os
 import subprocess
@@ -21,7 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "hx")]
 import unit_check as uc  # noqa: E402
 
-PAIRS = {"edits": ((834, 120), (835, 125), (120, 125)), "defaults": (), "add": (), "favorite": (), "newdef-save": (), "newdef-read": (), "newdef-clear": ()}         # (block, a stock block to change to); 120 = the control
+PAIRS = {"edits": ((834, 120), (835, 125), (120, 125)), "defaults": (), "add": (), "favorite": (), "newdef-save": (), "newdef-read": (), "newdef-clear": (), "savedef": ()}         # (block, a stock block to change to); 120 = the control
 KNOBS = {0: 0.7, 1: 0.4, 6: 11, 7: 200.0, 8: 5000.0}                             # Key = USB 3-4, Low Cut 200, High Cut 5 k
 
 
@@ -267,6 +269,64 @@ def new_defaults(what):
     return run
 
 
+def one_default(models):
+    """savedef: for each block a default saved, used by a new block, cleared; after each press every default is read (stock's from a Fretwire
+    backup, amp and cab forms too; NEAR over command 109) and only the one in question may differ. WRITES these blocks' defaults."""
+    def run(u, d):
+        import json
+
+        import user_default as ud
+        near_ones, bad, n = sorted({833, 834, 835, 836, 865, 866, 868, 869, *models}), [], [0]
+
+        def every():
+            u.close()
+            n[0] += 1
+            out = os.path.abspath(os.path.join(d, f"all-{n[0]}.json"))
+            for turn in (1, 2):
+                r = subprocess.run([uc.FRETWIRE, "backup-device", "--color", "never", out], capture_output=True, text=True, timeout=240)
+                if r.returncode == 0:
+                    break
+                time.sleep(5)
+            else:
+                raise uc.Fail("no backup")
+            j = json.load(open(out))
+            got = {f"{x['model']}/{x['cab_kind']}": x["record_hex"] for x in j["user_defaults"]}
+            for m in near_ones:
+                if f"{m}/None" not in got and (r := ud.read(m)) != "none":
+                    got[f"{m}/None"] = r
+            wake(u)
+            return got, [p["raw_hex"][8:] for p in j["presets"]], j["favorites"]
+
+        def ok(good, text):
+            print(f"  {'ok  ' if good else 'BAD '} {text}", flush=True)
+            bad.extend([] if good else [text[:60]])
+        start = every()
+        print("  saved at the start:", sorted(start[0]))
+        for model in models:
+            if f"{model}/None" in start[0]:
+                raise uc.Fail(f"{model} has a saved default: not touched")
+            global KNOBS
+            KNOBS = OTHER.get(model, OURS[834])
+            factory = fresh(u, model)
+            want = setup(u, model)
+            if near(want, factory):
+                raise uc.Fail(f"{model}: the knobs did not move")
+            press(u, d, model, 2, "saved")
+            now = every()
+            ok(set(now[0]) - set(start[0]) == {f"{model}/None"} and all(now[0][k] == v for k, v in start[0].items()) and now[1:] == start[1:],
+               f"{model} saved: new {sorted(set(now[0]) - set(start[0]))}, all others, presets and favorites as before")
+            got = fresh(u, model)
+            ok(near(got, want), f"{model}: a new one has the saved values: {[round(float(x), 3) for x in got]}")
+            press(u, d, model, 1, "cleared")
+            ok(every() == start, f"{model} cleared: everything as at the start")
+            ok(near(fresh(u, model), factory), f"{model}: a new one has factory settings")
+        return bad
+    return run
+
+
+OTHER = {831: {1: 0.5, 2: 5.0}, 120: {0: 0.7, 1: 0.4}, 125: {0: 0.7, 1: 0.4}}     # (a cab: position, distance)
+
+
 def everywhere(u):
     """{(path, index): (model, values)} of every block on both paths."""
     _, sec = uc.decode(u.get_blob())
@@ -350,12 +410,14 @@ def main(argv=None):
         try:
             c = u.current()
             left = {b[0] for b in uc.path_a(u.get_blob(), 0).values()}       # (a stopped run's own block may stand there)
-            ours = (c["setlist"], c["preset"] % 128, c["name"]) == (7, 127, "New Preset") and left and left <= {834, 835, 120, 125}
+            ours = (c["setlist"], c["preset"] % 128, c["name"]) == (7, 127, "New Preset") and left and all(m > 833 or m in (120, 125, 831) for m in left)
             if (c.get("raw") or {}).get("117") and not ours:
                 raise uc.Fail("the preset that is on has unsaved edits: nothing was changed")
             try:
                 if what in WHOLE:
                     bad = WHOLE[what](u, d)
+                if what == "savedef":
+                    bad = one_default([int(m) for m in rest])(u, d)
                 for model, twin in PAIRS.get(what, PAIRS["edits"][:2]):
                     if what == "edits":
                         bad += [f"{model} {b}" for b in edits(u, model, twin)]

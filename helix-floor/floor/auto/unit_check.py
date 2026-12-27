@@ -449,26 +449,41 @@ WAH, WAH_PATH = 272, (12, 10)       # stock UK Wah 846 = real name Vox V846 (HD2
 HGK, HGKS = 382, 518                                  # Hard Gate Key, Hard Gate Key Stereo (preset ids); the stereo
 #                                                     block was 383 up to HGT1 / CE1 (--old-keys; NAM Full's now)
 NGK, NGKS = 381, 605                                  # Noise Gate Key, mono and stereo (NAM_KEY_NOISE, builds since NGK1)
-DCK, DCKS = 435, 436                                  # Deluxe Comp Key, mono and stereo (NAM_KEY_COMP, SKP1; stock's Vetta
+# The key blocks' numbers: HX_NEW_IDS=1 as in NUM1 and NUM2 (LA Studio above Line 6's 832), 2 as in NUM3 (all that took a Legacy effect's;
+# docs/NUM_TEST3.md on hx-unbound-for-all-ngk). Tables here and in the other checks name the old number, no() gives the build's.
+_NEW = [(422, 423), (435, 436), (449, 450), (442, 443), (451, 452), (415, 416), (430, 433), (420, 421), (418, 419), (424, 425), (426, 427), (428, 429),
+        (431, 434), (453, 454), (455, 456), (457, 458)][:{"1": 1, "2": 16}.get(os.environ.get("HX_NEW_IDS"), 0)]
+_NEW = {old: 834 + 2 * k + s for k, pair in enumerate(_NEW) for s, old in enumerate(pair)}
+
+
+def no(old):
+    return _NEW.get(old, old)
+
+
+def old_no(new):
+    return {v: k for k, v in _NEW.items()}.get(new, new)
+
+
+DCK, DCKS = no(435), no(436)                             # Deluxe Comp Key, mono and stereo (NAM_KEY_COMP, SKP1; stock's Vetta
 #                                                     Comp / Juice elsewhere)
-LAS = (834, 835) if os.environ.get("HX_NEW_IDS") == "1" else (422, 423)     # NUM1: numbers above Line 6's 832 (NAM_KEY_NEW_IDS)
+LAS = no(422), no(423)
 OTHERS = {   # the later key blocks (2026-12-25): --expect name: (what, mono, stereo, parameters, Key's index, Key Listen's page, knob)
-    "swl": ("Autoswell Key (NAM_KEY_SWELL)", 415, 416, 10, 6, 2, 4),
-    "hzn": ("Horizon Gate Key (NAM_KEY_HORIZON)", 430, 433, 8, 4, 2, 2),
-    "mut": ("Mutant Filter Key (NAM_KEY_ENVF)", 449, 450, 11, 7, 2, 5),
-    "mys": ("Mystery Filter Key (NAM_KEY_ENVF)", 442, 443, 11, 7, 2, 5),
-    "aft": ("Autofilter Key (NAM_KEY_ENVF)", 451, 452, 15, 11, 3, 3),
-    "roc": ("Rochester Comp Key (NAM_KEY_ROCHESTER)", 420, 421, 12, 8, 2, 6),
-    "kin": ("Kinky Comp Key (NAM_KEY_KINKY)", 418, 419, 9, 5, 2, 3),
+    "swl": ("Autoswell Key (NAM_KEY_SWELL)", no(415), no(416), 10, 6, 2, 4),
+    "hzn": ("Horizon Gate Key (NAM_KEY_HORIZON)", no(430), no(433), 8, 4, 2, 2),
+    "mut": ("Mutant Filter Key (NAM_KEY_ENVF)", no(449), no(450), 11, 7, 2, 5),
+    "mys": ("Mystery Filter Key (NAM_KEY_ENVF)", no(442), no(443), 11, 7, 2, 5),
+    "aft": ("Autofilter Key (NAM_KEY_ENVF)", no(451), no(452), 15, 11, 3, 3),
+    "roc": ("Rochester Comp Key (NAM_KEY_ROCHESTER)", no(420), no(421), 12, 8, 2, 6),
+    "kin": ("Kinky Comp Key (NAM_KEY_KINKY)", no(418), no(419), 9, 5, 2, 3),
     "las": ("LA Studio Comp Key (NAM_KEY_STUDIO)", *LAS, 10, 6, 2, 4),
-    "rsq": ("Red Squeeze Key (NAM_KEY_SQUEEZE)", 424, 425, 7, 3, 2, 1),
-    "tbc": ("3-Band Comp Key (NAM_KEY_3BAND)", 426, 427, 16, 12, 3, 4),      # (stock Legacy models have these ids elsewhere)
-    "opt": ("Ampeg Opto Comp Key (NAM_KEY_OPTO)", 428, 429, 8, 4, 2, 2),
-    "tsh": ("Transient Shaper Key (NAM_KEY_TRANSIENT)", 586, 587, 10, 6, 2, 4),
-    "ddl": ("Ducked Delay Key (NAM_KEY_DELAY)", 431, 434, 15, 11, 3, 3),
-    "dfk": ("Dynamix Flanger Key (NAM_KEY_FLANGER)", 453, 454, 17, 13, 3, 5),
-    "adr": ("Adriatic Swell Key (NAM_KEY_SWELL_DELAY)", 455, 456, 15, 11, 3, 3),
-    "vin": ("Vintage Swell Key (NAM_KEY_SWELL_DELAY)", 457, 458, 15, 11, 3, 3)}
+    "rsq": ("Red Squeeze Key (NAM_KEY_SQUEEZE)", no(424), no(425), 7, 3, 2, 1),
+    "tbc": ("3-Band Comp Key (NAM_KEY_3BAND)", no(426), no(427), 16, 12, 3, 4),      # (stock Legacy models have these ids elsewhere)
+    "opt": ("Ampeg Opto Comp Key (NAM_KEY_OPTO)", no(428), no(429), 8, 4, 2, 2),
+    "tsh": ("Transient Shaper Key (NAM_KEY_TRANSIENT)", no(586), no(587), 10, 6, 2, 4),
+    "ddl": ("Ducked Delay Key (NAM_KEY_DELAY)", no(431), no(434), 15, 11, 3, 3),
+    "dfk": ("Dynamix Flanger Key (NAM_KEY_FLANGER)", no(453), no(454), 17, 13, 3, 5),
+    "adr": ("Adriatic Swell Key (NAM_KEY_SWELL_DELAY)", no(455), no(456), 15, 11, 3, 3),
+    "vin": ("Vintage Swell Key (NAM_KEY_SWELL_DELAY)", no(457), no(458), 15, 11, 3, 3)}
 MORE = {"tbc": 1, "ddl": 1, "adr": 2, "vin": 1}       # knobs the stereo block has more before Key (Detector; Scale; Scale, Spread; Scale)
 HIDDEN = {"ddl": [False, 6, False],                   # values after Key Listen that no knob shows: tempo sync off, 1/4; Trails off
           "dfk": [6, False],                          # 1/4, tempo sync off (stock's order here); a delay's last one is Trails

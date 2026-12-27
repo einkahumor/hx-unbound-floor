@@ -49,39 +49,41 @@ sys.path[:0] = [HERE, os.path.join(HERE, "hx")]
 import audio_check as ac  # noqa: E402
 import block_sound_check as bs  # noqa: E402
 import unit_check as uc  # noqa: E402
+from unit_check import no  # noqa: E402
 
 BLOCKS = {   # name: (kind, Key's index, ((preset id, stock twin's id, stereo), ...)); the twins: stage_sidechain's src_pid
     "hgk": ("gate", 5, ((382, 122, False), (518, 127, True))),
-    "swl": ("gate", 6, ((415, 361, False), (416, 362, True))),
-    "hzn": ("gate", 4, ((430, 597, False), (433, 598, True))),
-    "mut": ("filter", 7, ((449, 137, False), (450, 139, True))),
-    "mys": ("filter", 7, ((442, 138, False), (443, 140, True))),
-    "aft": ("filter", 11, ((451, 300, False), (452, 301, True))),
-    "roc": ("comp", 8, ((420, 557, False), (421, 558, True))),
-    "kin": ("comp", 5, ((418, 476, False), (419, 477, True))),
+    "swl": ("gate", 6, ((no(415), 361, False), (no(416), 362, True))),
+    "hzn": ("gate", 4, ((no(430), 597, False), (no(433), 598, True))),
+    "mut": ("filter", 7, ((no(449), 137, False), (no(450), 139, True))),
+    "mys": ("filter", 7, ((no(442), 138, False), (no(443), 140, True))),
+    "aft": ("filter", 11, ((no(451), 300, False), (no(452), 301, True))),
+    "roc": ("comp", 8, ((no(420), 557, False), (no(421), 558, True))),
+    "kin": ("comp", 5, ((no(418), 476, False), (no(419), 477, True))),
     "las": ("comp", 6, ((uc.LAS[0], 120, False), (uc.LAS[1], 125, True))),
-    "rsq": ("comp", 3, ((424, 121, False), (425, 126, True))),
-    "tbc": ("comp", 12, ((426, 367, False), (427, 368, True))),
-    "opt": ("comp", 4, ((428, 651, False), (429, 652, True))),
-    "ddl": ("comp", 11, ((431, 77, False), (434, 85, True))),        # the key turns the repeats down: heard alone (KNOBS)
+    "rsq": ("comp", 3, ((no(424), 121, False), (no(425), 126, True))),
+    "tbc": ("comp", 12, ((no(426), 367, False), (no(427), 368, True))),
+    "opt": ("comp", 4, ((no(428), 651, False), (no(429), 652, True))),
+    "ddl": ("comp", 11, ((no(431), 77, False), (no(434), 85, True))),        # the key turns the repeats down: heard alone (KNOBS)
     "tsh": ("shaper", 6, ((586, None, False), (587, None, True))),   # no stock block in a menu: --shaper only
-    "adr": ("gate", 11, ((455, 345, False), (456, 346, True))),       # a swell in front of a delay: Mix 0 %, the dry sound alone (KNOBS)
-    "vin": ("gate", 11, ((457, 347, False), (458, 348, True))),
-    "dfk": ("flanger", 13, ((453, 304, False), (454, 305, True)))}   # the key moves a delay, not a level: --flanger only
-KEY_AT = {427: 13, 434: 12, 456: 13, 458: 12}  # the stereo blocks with more knobs before Key (Detector, Scale, Spread)
+    "adr": ("gate", 11, ((no(455), 345, False), (no(456), 346, True))),       # a swell in front of a delay: Mix 0 %, the dry sound alone (KNOBS)
+    "vin": ("gate", 11, ((no(457), 347, False), (no(458), 348, True))),
+    "dfk": ("flanger", 13, ((no(453), 304, False), (no(454), 305, True)))}   # the key moves a delay, not a level: --flanger only
+KEY_AT = {no(427): 13, no(434): 12, no(456): 13, no(458): 12}  # the stereo blocks with more knobs before Key (Detector, Scale, Spread)
 _DUCK = [0.1, 0.0, 60.0, 10300.0, 1.0, 0.0], [0.49, 1.0, 0.05, 0.1]      # Time .. Level; Threshold, Ducking, attack, release
-KNOBS = {431: _DUCK[0] + _DUCK[1], 434: _DUCK[0] + [1.0] + _DUCK[1]}     # 100 ms, no feedback, only the repeats
+KNOBS = {no(431): _DUCK[0] + _DUCK[1], no(434): _DUCK[0] + [1.0] + _DUCK[1]}     # 100 ms, no feedback, only the repeats
 
 
 def swell_knobs(pid, time=0.5, feedback=0.0, mix=0.0, attack=0.1):
     """The stock knobs of a swell delay, ours or stock's, with its noise and modulation off."""
+    pid = uc.old_no(pid)
     if pid in (456, 346):                      # Time Scale Feedback Noise Size Mix Rate Depth Spread Level Headroom Threshold Attack
         return [time, 1.0, feedback, 0.0, 2, mix, 0.1, 0.0, 0.0, 0.0, 0.0, -60.0, attack]
     head = [time, feedback, 0.0, 2] if pid in (455, 345) else [time, feedback, 7, 7]
     return head + [mix, 0.0, 0.1, 0.0] + [1.0] * (pid in (458, 348)) + [0.0, -60.0, attack]
 
 
-KNOBS.update({p: swell_knobs(p) for p in (455, 456, 457, 458)})
+KNOBS.update({p: swell_knobs(p) for p in map(no, (455, 456, 457, 458))})
 PAIR, LEFT, RIGHT = "USB 3-4", "USB 3", "USB 4"
 XLR = ("XLR L", "XLR R")
 
@@ -111,7 +113,7 @@ def judge_filter(with_key, without, silence):
     return bad
 
 
-OWN_SIDE = (429, 434)                          # a detector per side with no link, as stock: USB 3 works the left only, USB 4 the right
+OWN_SIDE = (no(429), no(434))                          # a detector per side with no link, as stock: USB 3 works the left only, USB 4 the right
 
 
 def judge_comp(with_key, without, silence, sides=XLR):
@@ -169,7 +171,7 @@ def split(put, fl):
         print(f"{'PASS' if ok else 'FAIL'}  {name}: {detail}", flush=True)
     ac.REC_N = 3 * ac.RATE
     try:
-        for pid in (426, 427):
+        for pid in (no(426), no(427)):
             for lox, want in ((200.0, {60: "low", 1000: "mid", 8000: "high"}), (100.0, {250: "mid"}), (500.0, {250: "low"})):
                 knobs = [2, 0.035, 0.2, lox, 4000.0]
                 areas["low"] = (30, 0.7 * lox)                 # (below the crossover: 100-150 Hz is mid at Lo X 100)
@@ -182,10 +184,10 @@ def split(put, fl):
                     say(f"{pid} tbc, Lo X {lox:.0f} Hz, key {hz} Hz", down[own] >= 4 and all(v <= 1.5 for b, v in down.items() if b != own),
                         ", ".join(f"{b} {-v:+.1f}" for b, v in down.items()) + f" dB (expected: only {own} down)")
         for det in (0, 1):
-            full = put(427, key=PAIR, at=12)
+            full = put(no(427), key=PAIR, at=12)
             print(f"427 reads Detector {full[12]!r}", flush=True)
             full[3:5], full[12] = [200.0, 4000.0], type(full[12])(det)
-            put(427, params=full, key=PAIR, at=12)
+            put(no(427), params=full, key=PAIR, at=12)
             rest = take()
             for tone, mine in ((LEFT, "XLR L"), (RIGHT, "XLR R")):
                 rec = take(1000, tone)
@@ -193,10 +195,10 @@ def split(put, fl):
                 other = d[XLR[1] if mine == XLR[0] else XLR[0]]
                 say(f"427 tbc, Detector {det}, {tone} alone", d[mine] >= 4 and (other >= 4 if det else abs(other) <= 1.5),
                     ", ".join(f"{o} {-v:+.1f}" for o, v in d.items()) + f" dB (expected: {'both' if det else mine} down)")
-        for pid in (368, 427):
+        for pid in (368, no(427)):
             for lox in (200.0, 400.0):
                 put(pid, params=[2, 0.035, 0.2, lox, 3000.0, 2.0, 0.0, 3.5, 0.0, -60.0, 0.0, -60.0], key="Self",
-                    at=12 if pid == 427 else None)
+                    at=12 if pid == no(427) else None)
                 rec = take()
                 d = [level(rec["XLR L"], lo, hi) - level(rec["XLR R"], lo, hi) for lo, hi in ((50, 200), (200, 400), (400, 1000))]
                 say(f"{pid}, only the low band, Lo X {lox:.0f} Hz, left - right", max(map(abs, d)) <= 0.5,
@@ -911,14 +913,14 @@ def main(argv=None):
                     continue
                 for pid, twin, stereo in models:
                     for key, sides in (("Guitar", {"Guitar": XLR}), (PAIR, {LEFT: XLR, RIGHT: XLR})):
-                        if pid in (433, *OWN_SIDE) and key == PAIR:
+                        if pid in (no(433), *OWN_SIDE) and key == PAIR:
                             sides = {LEFT: XLR[:1], RIGHT: XLR[1:]}
                         put(pid, key=key, at=at)
                         without = heard([s for s in ac.SOURCES if s not in sides and s != "Aux"])
                         silence = heard([]) if kind != "gate" else None
                         for tone, outs in sides.items():
                             x = heard([tone])
-                            bad = judge_gate(x, without, outs, 6 if pid == 430 and key == PAIR else 15) if kind == "gate" else \
+                            bad = judge_gate(x, without, outs, 6 if pid == no(430) and key == PAIR else 15) if kind == "gate" else \
                                 judge_filter(x, without, silence) if kind == "filter" else judge_comp(x, without, silence, outs)
                             say(f"{pid} {tag}{' stereo' if stereo else ''}, Key {key}, {tone}", bad, ("key", x), ("no key", without))
                     ours = put(pid, key="Self", at=at)
