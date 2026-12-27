@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """NAM Full with Headphones Monitor against the same mix without: every word of NAM Full that differs is an address into DSP 1's H4 part, moved
-by the amount fn1_layout says (H4_ADD, the tail's H4_ADD + H4_FX15, stage.3 to fx.15's chunk), or the model table's sum.
+by the amount fn1_layout says (H4_ADD, the tail's H4_ADD + H4_FX15, stage.3 to fx.15's chunk), or the word of the model table that keeps its sum.
 
     python full_moved_proof.py WITHOUT.hxf WITH.hxf          (e.g. the mixes SMNLFIVU5 and SMNLFIVUH5)
 """
@@ -47,6 +47,7 @@ def main():
     import graph_lib as gl
     import patch_amp as pa
     import fn1_layout as L
+    import nam_full_floor as K
     l0, l1 = layout(False), layout(True)
     at, hi = mover(l0, l1)
     same_b03 = {n: s for n, s in l0["span"].items() if n not in {x[2] for x in l0["b1"]}}
@@ -74,8 +75,11 @@ def main():
     left = []
     tab = b0.index(0x464E4D31, start)                     # the model table: magic, count, the sum of the words after them
     summed, n = tab + 2, b0[tab + 1]
+    spare = tab + K.MODEL_HDR + K.RNG_WORDS                # the last unused range's hi (nam_full_floor.model_table)
     assert b0[tab: tab + 2] == b1[tab: tab + 2] and all(sum(b[tab + 3: tab + 3 + n]) & 0xFFFFFFFF == b[summed] for b in (b0, b1)), \
         "the model table's sum"
+    assert b0[summed] == b1[summed] and b0[spare - 1: spare + 1] == list(K.RNG_NONE) and b1[spare - 1] == K.RNG_NONE[0], \
+        "the model table's sum is not the released builds': no stored capture would load"
     code = {}                                             # image F / L: 48-bit code as packed words; judged as instructions
     for k, x, y in data:
         for bits, add in ((32, 0), (20, 0), (19, 0x80000)):  # a word; an address under flags / a count; a chain pointer (19 bits)
@@ -84,7 +88,7 @@ def main():
                 moved.setdefault((x & lo | add, y & lo | add), []).append(f"Blob 0 {k:#x}")
                 break
         else:
-            if k != summed:
+            if k != spare:
                 code[k] = (x, y)
     raw0, raw1 = (struct.pack("<%dI" % len(b), *b) for b in (b0, b1))
     done = set()
@@ -109,7 +113,7 @@ def main():
         print("  other, Entry 2:", *b)
     for k, x, y in left[:40]:
         print(f"  other, Blob 0 {k:#x}: {x:#010x} -> {y:#010x}")
-    print("PASS: nothing but moved addresses (and the model table's sum, right in both)" if not bad and not left else "FAIL")
+    print("PASS: nothing but moved addresses (and the word that keeps the model table's sum)" if not bad and not left else "FAIL")
     return 1 if bad or left else 0
 
 

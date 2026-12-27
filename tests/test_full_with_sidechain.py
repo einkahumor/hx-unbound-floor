@@ -208,3 +208,42 @@ def test_loader_finds_the_moved_table():
         else:
             rig.run(60)
             assert (rig.sb(0x28), rig.sb(0x2C)) == (A.STATE_OFF, 4) and not rig.pushes
+
+
+MOVED_CAPTURE = """
+import json, struct
+import nam_afb as A, nam_full_raw as R, test_afb as T
+raw = {{int(k): bytes.fromhex(v) for k, v in json.load(open({path!r})).items()}}
+out = []
+for n, r in raw.items():
+    rig = T.started(sel=n, store={{n: r}})
+    t = rig.reserve
+    out.append((rig.sb(0x38) == n and rig.sb(0x2C) == 0, t == R.merge(R.template(), r), sum(t[3:]) & 0xFFFFFFFF == t[2]))
+vm = R.value_map()
+print(repr((out, R._runs(vm.floats) + R._runs(vm.ints), A.tables()["builtin"])))
+"""
+
+
+def test_stored_captures_load_into_the_moved_table(tmp_path):
+    """Captures made for the released builds, on the loader of a build with Headphones Monitor (NFU4 refused them: their sum covers the
+    addresses that build moves). HX_FULL_CAPTURES=<nam_put.py bundle>: the owner's own too."""
+    pytest.importorskip("unicorn")
+    import base64
+    import json
+    import full_classes as fc
+    import nam_afb as A
+    import nam_full_raw as R
+    import test_afb as T
+    raw = {1: T.capture_raw(), 2: T.random_raw(1)}
+    if os.environ.get("HX_FULL_CAPTURES"):
+        raw.update({10 + i["idx"]: base64.b64decode(i["data"]) for i in json.load(open(os.environ["HX_FULL_CAPTURES"])) if i["place"] == 0})
+    path = tmp_path / "raw.json"
+    path.write_text(json.dumps({k: v.hex() for k, v in raw.items()}))
+    got, runs, table = child(MOVED_CAPTURE.format(path=str(path)), True)
+    assert len(got) == len(raw) and all(all(g) for g in got), got
+    vm = R.value_map()
+    assert runs == R._runs(vm.floats) + R._runs(vm.ints)
+    mine = A.tables()["builtin"]
+    assert table != mine and table[2] == mine[2]
+    e5 = [struct.pack("<%dI" % len(t), *t) for t in (mine, table, table[:131] + [0] + table[132:])]
+    assert [fc.table_fixed(e) == fc.TABLE_FIXED for e in e5] == [True, True, False]

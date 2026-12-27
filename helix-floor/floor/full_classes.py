@@ -17,6 +17,9 @@ The third number is the ARM's: NAM Full's loader (nam_afb) reads the built-in Fu
 holds it (nam_afb.TPL_SECTOR). The two features make the parts of Entry 5 before Blob 0 longer, and the table moves with Blob 0. Left alone, the
 loader finds no table, switches itself off (reason 4) and Full stays silent (NFU3, 2026-12-27). On the finished image:
     place_table(s4)       the loader's sector, byte and sector count set to the table's place
+A stored capture brings the sum of the whole table with it, addresses included, as the released builds have them. The addresses Headphones
+Monitor moves would change that sum, and the loader refuses the capture (reason 0x202: NFU4, 2026-12-27). nam_full_floor.model_table keeps the
+sum with an unused word of the table; check_table compares it in the finished image.
 Both check what they do: nothing but Entries 2 and 5 is swapped, nobody changed them in between, stage_sidechain moved none of NAM Full's
 words, and only the two numbers' bytes change, each found once per copy of the kernel (Entry 2, and image F in Blob 0)."""
 import os
@@ -41,6 +44,7 @@ COPIES = {E_DSP: 1, E_GL: 1}                           # the kernel in the DSP p
 DSP1, SLOT = 0x600001, 0x600006                        # DSP 1's path graph; its 16 block slots' class
 FULL_TABLE = 0x297FDE                                  # the built-in Full table in DSP 1's memory (stage_full.FULL_TABLE_BASE), so in Blob 0
 PART5 = range(0x9110, 0x9110 + 0xF7F000 // 512)        # Entry 5's sectors on the memory card (fn6c_images.PART5_SECTOR)
+TABLE_FIXED = 0x5BFB3633                               # the sum of the table's words that no capture brings, in every released build
 STOCK_LEN = 0x7A612                                    # Blob 0 up to here is stage_slots2's / stage_model's graph
 
 
@@ -160,6 +164,15 @@ def table_place(e5):
     return PART5.start + at, off, n, AF.tpl_hash(t)
 
 
+def table_fixed(e5):
+    """The sum of the built-in Full table's words that a stored capture does not bring (nam_afb's run table), the sum word itself aside."""
+    at = find(e5, struct.pack("<2I", AF.MAGIC, AF.TABLE_COUNT))[0]
+    t = list(struct.unpack_from(f"<{AF.TABLE_WORDS}I", e5, at))
+    for p, n in AF.tables()["runs"]:
+        t[p: p + n] = [0] * n
+    return sum(t[3:]) & 0xFFFFFFFF
+
+
 def loader_words(e0, h):
     """The loader's (offset in Entry 0, sector, byte, sector count) for the table with the hash h."""
     hits = []
@@ -194,7 +207,10 @@ def check_table(d):
     k, *had = loader_words(pa.get_entry_swapped(d, 0), want[3])
     assert tuple(had) == want[:3], (f"NAM Full's loader reads the Full table at sector {had[0]:#x} + {had[1]:#x} ({had[2]} sectors), Entry 5 "
                                     f"has it at {want[0]:#x} + {want[1]:#x}: Full would stay silent")
-    return f"the loader reads the Full table at sector {want[0]:#x} + {want[1]:#x}"
+    fixed = table_fixed(pa.get_entry_swapped(d, E_GL))
+    assert fixed == TABLE_FIXED, (f"the Full table's own words add up to {fixed:#x}, the released builds' to {TABLE_FIXED:#x}: the loader would "
+                                  "refuse every stored capture (reason 0x202)")
+    return f"the loader reads the Full table at sector {want[0]:#x} + {want[1]:#x}, its sum fits the stored captures"
 
 
 def check(path, finished=True):

@@ -845,6 +845,7 @@ SEL_ABS, SEL_I0, SEL_I8, SEL_SD = range(4)
 F_FILL, F_FREE = 1 << 24, 1 << 25        # item header flags (below)
 KEY_MASK = 0x033FFFFF                    # a header's offset, base, F_FILL, F_FREE (not the value base, not the range)
 RNG_NONE = (0x7FFFFFFF, 0)               # an unused range: matches no item
+BUILTIN_SUM = 0x5BFB5131                 # the built-in table's sum in every released build (fn1_layout.H4_MOVED off)
 RUN_MAX = 512                            # the rolling checksum's runs: at most this many words (multiples of 8)
 SDRAM_NEED = MAP.sdram_total             # the far rings and their mirrors (0xBD00)
 FADE_STEP = struct.unpack("<I", struct.pack("<f", 1.0 / L.FADE_SAMPLES))[0]
@@ -1051,6 +1052,10 @@ def model_table(w=None):
         items += [h | k << 26, n] + pay
     lst = [x for r in rng + [RNG_NONE] * (RNG_N - len(rng)) for x in r]
     body = [RNG_WORDS] + lst + items
+    if L.H4_MOVED:                                        # a stored capture brings the sum of the whole table, made for the layout without
+        assert len(rng) < RNG_N                           # Headphones Monitor: the last, unused range's hi takes up what the moved
+        body[RNG_WORDS] = ((BUILTIN_SUM - sum(body)) & M32 if w is None else   # addresses add (its lo alone refuses every item)
+                           model_table()[MODEL_HDR + RNG_WORDS])
     tab = [MODEL_MAGIC, len(body), sum(body) & M32] + body
     _TABLES[key] = tab
     if w is None:
