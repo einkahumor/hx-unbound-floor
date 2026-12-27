@@ -1,6 +1,12 @@
 # NUM1: block numbers above 832 (`NAM_KEY_NEW_IDS=1`)
 
-Status: **built and checked offline 2026-12-26. The owner has said yes to the flash (not to the HX Edit check, item 10); handed to the other session.**
+Status: **passed on the Floor on 2026-12-26.** HX Edit (item 10) was not tried, the owner didn't agree to that.
+
+**Result** (other session, its merged build `d99bfab7`, flashed 21:50 to 22:08 UTC): suites R+E 43 pass, 0 fail, 2 skipped. 834 and 835: save, reload, power cycle, menus,
+add, move, swap, copy, two snapshots, favorite: all good. LA Studio Comp by sound 6 of 8; the other two are the known one, the mono block hears half the
+level when only one key side has a signal. The other key blocks 111 of 112: Autofilter Key stereo (452) missed "other sources move it" by 1.6 dB. That is scatter of the
+check, not a fault: in the repeat 452 passed and 451 missed instead (2.1 dB, limit 2).
+
 The Floor has ALL5 on it, the other session's mix of everything, so that is the build to go back to. Needs `NAM_KEY_STUDIO=1` and `NAM_TABLES_SDRAM=1`.
 
 | Tag | What it has | MD5 |
