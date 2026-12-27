@@ -16,6 +16,11 @@ Found offline while adding Kinky Comp and Rochester Comp. **Don't use a build wi
 - `0x838`, `0x2392`, `0xe` and `0x205` are also in no graph and no blob, but the stock code beside them jumps into theirs.
   Only their ids are free, not their code.
 
+- **Since 2026-12-27 both filters are back** (offline only, not yet run on a unit): ListenRead / ListenOut is in `0x8cd0d..0x8cd3a`, a square root and a
+  fast sine of the C library that nothing in Entry 2 reaches. `scripts/dsp_dead_code.py` follows every jump, call, loop end, interrupt vector,
+  constant and data word of the on-chip and DDR2 code, the C compiler's own call (`CJUMP`) too; the test `test_nothing_runs_the_code_listen_takes`
+  runs it. The same 45 instructions are at the same address, unreached, in the LT's and the Rack's 3.80.0.
+
 ## 2. One instruction of 16 delays was zeroed in every build with stereo keys
 
 - **Which:** Adriatic Delay, Bucket Brigade, Elephant Man, Vintage Digital (and V2), Swell Vintage Digital, Swell Adriatic and Criss

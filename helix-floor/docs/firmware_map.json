@@ -7306,21 +7306,7 @@
    "addr": "0x200598",
    "len": 8,
    "stock": "primitive registry record of 0x105, which no graph and no model blob uses",
-   "becomes": "ListenRead / ListenOut (key_listen.py, key_listen_out.py) in 0x449's code, ISA 0x8d793..0x8d7c1",
-   "owner": "sidechain",
-   "when": "NAM_KEY_LISTEN=1",
-   "installed": "build",
-   "source": "helix-floor/docs/LISTEN_FIX_2026-12-25.md",
-   "evidence": "CODE",
-   "evidence_note": ""
-  },
-  {
-   "id": "sharc-registry-0x449",
-   "space": "sharc",
-   "addr": "0x200268",
-   "len": 8,
-   "stock": "primitive registry record of 0x449: only the Legacy filters V Tron and Voice Box run it",
-   "becomes": "enters at ListenRead's RTS; both models are gone from Table 1 and the browser (stage_sidechain.LISTEN_GONE)",
+   "becomes": "ListenRead / ListenOut (key_listen.py, key_listen_out.py) in an unused square root and sine of the C library, ISA 0x8cd0d..0x8cd3a (scripts/dsp_dead_code.py)",
    "owner": "sidechain",
    "when": "NAM_KEY_LISTEN=1",
    "installed": "build",
@@ -22042,7 +22028,7 @@
   {
    "name": "NAM_KEY_LISTEN",
    "default": "off",
-   "what": "Key Listen on Hard Gate Key: hear the key (after Key Low / High Cut) on the headphones; ListenWrite / ListenRead (bus 11, DSP0 -> link 2 / 3 -> DSP1's headphone read) and nam-lite GK30's guards (save, load, flow, clipboard, exclusive, assignments, Clear Listen, warning). Its DSP code takes that of the Legacy filters V Tron and Voice Box (preset ids 452, 451): both models leave the build (docs/LISTEN_FIX_2026-12-25.md)",
+   "what": "Key Listen on Hard Gate Key: hear the key (after Key Low / High Cut) on the headphones; ListenWrite / ListenRead (bus 11, DSP0 -> link 2 / 3 -> DSP1's headphone read) and nam-lite GK30's guards (save, load, flow, clipboard, exclusive, assignments, Clear Listen, warning). Its DSP code is in 0x105's and in an unused sine's; until 2026-12-27 in that of the Legacy filters V Tron and Voice Box, which left the build (docs/LISTEN_FIX_2026-12-25.md)",
    "needs": [
     "NAM_KEY_FILTERS"
    ],
@@ -22495,7 +22481,7 @@
   {
    "name": "NAM_KEY_NEW_IDS_ALL",
    "default": "off (builder B)",
-   "what": "The other 30 sidechain blocks on numbers of their own as well, 836..865 (NUM_TEST3.md), so 30 of the 32 Legacy effects they had replaced are back; Voice Box and V Tron stay gone (Key Listen's code)",
+   "what": "The other 30 sidechain blocks on numbers of their own as well, 836..865 (NUM_TEST3.md), so the 32 Legacy effects they had replaced are back",
    "needs": [
     "NAM_KEY_NEW_IDS"
    ],
@@ -23088,7 +23074,7 @@
   },
   {
    "mix": "SPMNUK",
-   "reference_md5": "8c44e8bd933b4d3fb70614006cd1d22f",
+   "reference_md5": "0572d3bf3117cb049d330df511884a92",
    "tested_mark": false
   },
   {
@@ -23098,22 +23084,22 @@
   },
   {
    "mix": "SPMNUKOH",
-   "reference_md5": "2fc116945b57f155025b05bbbef46f52",
+   "reference_md5": "d51927bf815f16387328f8f01b2e9aef",
    "tested_mark": false
   },
   {
    "mix": "SPDNUKOH",
-   "reference_md5": "069ee24eff4357a35bf982ba53610599",
+   "reference_md5": "9322be3488835cb66493b59ce8098104",
    "tested_mark": false
   },
   {
    "mix": "SPWNUKOH",
-   "reference_md5": "e305596cc7a1332ef40512d5f2f04486",
+   "reference_md5": "6e4f08bc6516a7e0d1113a32a8226b54",
    "tested_mark": false
   },
   {
    "mix": "SPMNLCIVUKOH",
-   "reference_md5": "5b4bdce6584563a0d8379e580a822849",
+   "reference_md5": "6e827f0cf4ee675cd4b21bbd6e0464c8",
    "tested_mark": false
   },
   {
@@ -23123,7 +23109,7 @@
   },
   {
    "mix": "SPMNLCIVUKOH5",
-   "reference_md5": "2fd8e50890c94ca44333fdeaeb1eeddb",
+   "reference_md5": "afb13052e3633b1ba6586dc3c1e860b1",
    "tested_mark": false
   },
   {
@@ -23133,12 +23119,12 @@
   },
   {
    "mix": "SPMNUKB",
-   "reference_md5": "0bc9eba2bcb7e74a38a6756c8d43eba0",
+   "reference_md5": "7b34ed923ab9d494e771d6c65ba7f2d2",
    "tested_mark": false
   },
   {
    "mix": "SPMNLCIVUKBOH5",
-   "reference_md5": "1d324e5c0290538656050f9ba25d4cc3",
+   "reference_md5": "53df0de67a330b8dcb85c1ada477270d",
    "tested_mark": false
   }
  ],

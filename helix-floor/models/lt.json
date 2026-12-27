@@ -1613,65 +1613,17 @@
    "0x2815d088",
    "the long call's stub for that function"
   ],
-  "0x28091f96": [
-   "0x28092514",
-   "call 1 of 2 of 0x28139a24 in 0x28091f38"
-  ],
   "0x280920c8": [
    "0x28092696",
    "call 2 of 2 of 0x280d1ae4 in 0x28091f38"
-  ],
-  "0x280925c0": [
-   "0x28092b9a",
-   "call 2 of 2 of 0x28147dc8 in 0x28091f38"
-  ],
-  "0x2809256c": [
-   "0x28092b46",
-   "call 2 of 2 of 0x28147e94 in 0x28091f38"
-  ],
-  "0x2809247a": [
-   "0x28092652",
-   "call 1 of 1 of 0x280a9530 in 0x28091f38"
   ],
   "0x28092382": [
    "0x28092974",
    "call 1 of 4 of 0x28138c80 in 0x28091f38"
   ],
-  "0x280924d6": [
-   "0x280929ca",
-   "call 2 of 2 of 0x28139c4c in 0x28091f38, one there"
-  ],
-  "0x280921ca": [
-   "0x280929ca",
-   "call 1 of 2 of 0x28139c4c in 0x28091f38, one there"
-  ],
-  "0x28092362": [
-   "0x28092576",
-   "call 1 of 1 of 0x28139ac0 in 0x28091f38"
-  ],
-  "0x28092578": [
-   "0x28092b52",
-   "call 2 of 4 of 0x28138c80 in 0x28091f38"
-  ],
-  "0x2809238a": [
-   "0x2809297c",
-   "call 3 of 4 of 0x281043ec in 0x28091f38"
-  ],
-  "0x28092466": [
-   "0x2809263e",
-   "call 1 of 1 of 0x280bd660 in 0x28091f38"
-  ],
-  "0x2809223c": [
-   "0x280927f6",
-   "call 1 of 4 of 0x281043ec in 0x28091f38"
-  ],
   "0x28092264": [
    "0x2809282e",
    "call 1 of 1 of 0x28148a8c in 0x28091f38"
-  ],
-  "0x2809259a": [
-   "0x28092b74",
-   "call 1 of 2 of 0x28147dc8 in 0x28091f38"
   ],
   "0x28092376": [
    "0x28092968",
@@ -1681,33 +1633,81 @@
    "0x28092ba6",
    "call 4 of 4 of 0x28138c80 in 0x28091f38"
   ],
-  "0x280922b6": [
-   "0x28092894",
-   "call 2 of 2 of 0x28139bb0 in 0x28091f38"
+  "0x2809247a": [
+   "0x28092652",
+   "call 1 of 1 of 0x280a9530 in 0x28091f38"
   ],
-  "0x28092170": [
-   "0x28092740",
-   "call 1 of 2 of 0x28139bb0 in 0x28091f38"
+  "0x2809223c": [
+   "0x280927f6",
+   "call 1 of 4 of 0x281043ec in 0x28091f38"
   ],
-  "0x28092580": [
-   "0x28092b5a",
-   "call 4 of 4 of 0x281043ec in 0x28091f38"
-  ],
-  "0x28092316": [
-   "0x280928fc",
-   "call 2 of 2 of 0x28139a24 in 0x28091f38"
+  "0x280924d6": [
+   "0x280929ca",
+   "call 2 of 2 of 0x28139c4c in 0x28091f38, one there"
   ],
   "0x280925a6": [
    "0x28092b80",
    "call 3 of 4 of 0x28138c80 in 0x28091f38"
   ],
-  "0x2809246e": [
-   "0x28092646",
-   "call 1 of 1 of 0x280a94b4 in 0x28091f38"
+  "0x28092170": [
+   "0x28092740",
+   "call 1 of 2 of 0x28139bb0 in 0x28091f38"
+  ],
+  "0x2809259a": [
+   "0x28092b74",
+   "call 1 of 2 of 0x28147dc8 in 0x28091f38"
   ],
   "0x2809226e": [
    "0x28092838",
    "call 2 of 4 of 0x281043ec in 0x28091f38"
+  ],
+  "0x2809246e": [
+   "0x28092646",
+   "call 1 of 1 of 0x280a94b4 in 0x28091f38"
+  ],
+  "0x28092466": [
+   "0x2809263e",
+   "call 1 of 1 of 0x280bd660 in 0x28091f38"
+  ],
+  "0x28091f96": [
+   "0x28092514",
+   "call 1 of 2 of 0x28139a24 in 0x28091f38"
+  ],
+  "0x2809256c": [
+   "0x28092b46",
+   "call 2 of 2 of 0x28147e94 in 0x28091f38"
+  ],
+  "0x28092316": [
+   "0x280928fc",
+   "call 2 of 2 of 0x28139a24 in 0x28091f38"
+  ],
+  "0x280925c0": [
+   "0x28092b9a",
+   "call 2 of 2 of 0x28147dc8 in 0x28091f38"
+  ],
+  "0x28092578": [
+   "0x28092b52",
+   "call 2 of 4 of 0x28138c80 in 0x28091f38"
+  ],
+  "0x280921ca": [
+   "0x280929ca",
+   "call 1 of 2 of 0x28139c4c in 0x28091f38, one there"
+  ],
+  "0x28092362": [
+   "0x28092576",
+   "call 1 of 1 of 0x28139ac0 in 0x28091f38"
+  ],
+  "0x2809238a": [
+   "0x2809297c",
+   "call 3 of 4 of 0x281043ec in 0x28091f38"
+  ],
+  "0x280922b6": [
+   "0x28092894",
+   "call 2 of 2 of 0x28139bb0 in 0x28091f38"
+  ],
+  "0x28092580": [
+   "0x28092b5a",
+   "call 4 of 4 of 0x281043ec in 0x28091f38"
   ],
   "0x280a1f95": [
    "0x280a22bf",
@@ -2132,14 +2132,6 @@
    "0x8ea47",
    "a word of a primitive's row"
   ],
-  "key_listen.py:0x8d793": [
-   "0x8d78c",
-   "a word of a primitive's row"
-  ],
-  "key_listen.py:0x8d7c1": [
-   "0x8d7ba",
-   "a word of a primitive's row"
-  ],
   "key_listen.py:0x8ea06": [
    "0x8e9ff",
    "a word of a primitive's row"
@@ -2152,9 +2144,9 @@
    "0x8d0d6",
    "a word of a primitive's row"
   ],
-  "key_listen.py:0xc85ebf6": [
-   "0x4b74612a",
-   "the instructions 0x8d78c..0x8d7ba"
+  "key_listen.py:0x9e6203de": [
+   "0x9e6203de",
+   "the instructions 0x8cd0d..0x8cd3a"
   ],
   "key_listen.py:0x9a01565d": [
    "0x37b5fe30",
@@ -2862,24 +2854,24 @@
   "f0b581b00c4641f60001c2f6fa110a68": "test_amp_list.py",
   "a73c417efb5be91f17b1202bc629294f": "test_cb_log_live.py",
   "80ab36c630b9f20d72ffaede017512f9": "test_fn6c_main.py",
-  "9081d28997fd597d34c6b086b55f3528": "test_fn_release.py",
-  "ddeaf8688eaa52df17ddf3017bb641a1": "test_fn_release.py",
-  "3e163e621b03b02077caf17fd4ee09dc": "test_fn_release.py",
   "13d77a0def32f599fc9a7c2ae8397905": "test_fn_release.py",
   "69e20acc8590bac2b33d608ed705ea7c": "test_fn_release.py",
-  "e3e9b5d4b5729280d158ec0351e91035": "test_fn_release.py",
-  "5cc1a287fc38c1e7831b5989da3f1c1d": "test_fn_release.py",
-  "c4c9d939aff54b6b121f4c9a87a54442": "test_fn_release.py",
+  "3e163e621b03b02077caf17fd4ee09dc": "test_fn_release.py",
   "b972aad274d3d97c874cc9458d9226e9": "test_fn_release.py",
+  "9081d28997fd597d34c6b086b55f3528": "test_fn_release.py",
+  "e3e9b5d4b5729280d158ec0351e91035": "test_fn_release.py",
+  "c4c9d939aff54b6b121f4c9a87a54442": "test_fn_release.py",
+  "5cc1a287fc38c1e7831b5989da3f1c1d": "test_fn_release.py",
+  "ddeaf8688eaa52df17ddf3017bb641a1": "test_fn_release.py",
   "0e878090d875d928e223942d2b7ee5bc": "test_lite_build.py",
   "034b03ebc101d1e90031c2e903317047": "test_look_panel.py",
   "da5e6b11feafc6acdc0db8387db9642d": "test_settings.py",
   "09b40de25b6d26415eb9581ec3b0c038": "test_stage_metro.py",
   "024b1b6803b97047fff738badc971b28": "version_knob.py",
-  "dc971b28cc8a1b28fc8a1b282c8b1b28": "version_knob.py",
-  "6278931e0f2b3ff670af01a151f823f0": "version_knob.py",
   "1bbe9a84978dfeeaa225a46227d57a4f": "version_knob.py",
-  "2de9f04f2ded028ba5b007460df11e00": "version_knob.py"
+  "6278931e0f2b3ff670af01a151f823f0": "version_knob.py",
+  "2de9f04f2ded028ba5b007460df11e00": "version_knob.py",
+  "dc971b28cc8a1b28fc8a1b282c8b1b28": "version_knob.py"
  },
  "bytes_open": [],
  "stock_bytes": {

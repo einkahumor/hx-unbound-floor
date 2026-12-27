@@ -135,8 +135,7 @@ def assemble():
 def rows(syms):
     row_lw = kl.rows(kl.assemble()[1])[kl.LW_REC]
     return {kl.LW_REC: row_lw,
-            LO_REC: [LO_ID, STOCK_INIT, 0, 0, syms["LC"], syms["LO"], 1, 0],   # stock init, 1 DM word (GK32G)
-            kl.OLD_REC: kl.old_row(syms)}
+            LO_REC: [LO_ID, STOCK_INIT, 0, 0, syms["LC"], syms["LO"], 1, 0]}   # stock init, 1 DM word (GK32G)
 
 
 def e2_blocks(pm, dm, pack_l48, pack_l32):

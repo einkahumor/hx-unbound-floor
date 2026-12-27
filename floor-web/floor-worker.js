@@ -52,17 +52,17 @@ var REFERENCE = {        // mix -> MD5 of its PC build (build_floor2.py <stock> 
   "PMNLCIV": "9b12eabb2c9480afc1ae04e672bf831f",
   "SMNLFIV": "b1a00d4a4022606645a04c56479be449",
   "SPMNU": "b38313ddcd676f4fe60202d049d701c4",
-  "SPMNUK": "8c44e8bd933b4d3fb70614006cd1d22f",
+  "SPMNUK": "0572d3bf3117cb049d330df511884a92",
   "SPMNUH": "8d6a01cf25c516667099159a901af443",
-  "SPMNUKOH": "2fc116945b57f155025b05bbbef46f52",
-  "SPDNUKOH": "069ee24eff4357a35bf982ba53610599",
-  "SPWNUKOH": "e305596cc7a1332ef40512d5f2f04486",
-  "SPMNLCIVUKOH": "5b4bdce6584563a0d8379e580a822849",
+  "SPMNUKOH": "d51927bf815f16387328f8f01b2e9aef",
+  "SPDNUKOH": "9322be3488835cb66493b59ce8098104",
+  "SPWNUKOH": "6e4f08bc6516a7e0d1113a32a8226b54",
+  "SPMNLCIVUKOH": "6e827f0cf4ee675cd4b21bbd6e0464c8",
   "SMNLFIVU": "90d05c29d7370cfc3ca04777fdf9a8fc",
-  "SPMNLCIVUKOH5": "2fd8e50890c94ca44333fdeaeb1eeddb",
+  "SPMNLCIVUKOH5": "afb13052e3633b1ba6586dc3c1e860b1",
   "SMNLFIVU5": "d5b47904b7173b0091395d15dcb4ec88",
-  "SPMNUKB": "0bc9eba2bcb7e74a38a6756c8d43eba0",
-  "SPMNLCIVUKBOH5": "1d324e5c0290538656050f9ba25d4cc3",
+  "SPMNUKB": "7b34ed923ab9d494e771d6c65ba7f2d2",
+  "SPMNLCIVUKBOH5": "53df0de67a330b8dcb85c1ada477270d",
 };
 var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor (short-list mixes only), before the tag
   // (the 3-Band Comp fix changed every mix; SPMN (cf799a52...) and SPMNU (126cfb46...) ran on a Floor without it)
@@ -76,22 +76,22 @@ var MODEL_REFERENCE = {
     "SPMNU": "5fb292066654ff91a4e58cacc5fd1b8b",
     "SPMNLU": "65ba921edb88a2019ff4213355f45add",
     "SPMNLVU": "1e8551863ef06592575454d83e2f6acd",
-    "SPMNUKBO": "b9a95065524af7e4bb87608911c28a01",
-    "SMNLVUKBO": "1f6719ba7eeafceeb31898da9e157a2c",
+    "SPMNUKBO": "4eb47392c793bc1b3d23b9330a7fc27f",
+    "SMNLVUKBO": "a45e75c7885baa4668a07038b949f892",
   },
   Helix_Rack: {
     "none": "a92a4d3675cb20bf3ee435480ed320f3",
     "U": "4a6bc2d1677a1f3b74e569f8fdca6dba",
     "SPMNU": "c0d1bdb6683a4a90babca813f4e7776d",
-    "SPMNUKBO": "22384e7a34befaa482fbd1c04d124e63",
-    "SPMNIUKBOH5": "cfea533cdf06978698bc556841065692",
+    "SPMNUKBO": "ae32dc97dbf0dfcdca6b028755c5692d",
+    "SPMNIUKBOH5": "aaaafb523cd30b3ad3b612b9e6e9eed9",
   },
 };
 // The fingerprint of what the builds read (SOURCES, FULL_SOURCES, NAMES_CSV, SPLASH, BASE_ENV, TOGGLE_ENV; build_floor2.py)
 // when REFERENCE was made.
 // tests/test_floor_web_build.py fails when they change: rebuild the table with helix-floor/scripts/builder_references.py
 // <stock .hxf> (the short list: about 5 minutes).
-var INPUTS_SHA256 = "c8d55b69e521ee54202f2067995381c2ee61e736ab39d083f51a3d4a65f26bed";
+var INPUTS_SHA256 = "5b46fda4f99c141c23ee00d9d982b55f8450b607a685d39eab3f390ea05d91e8";
 
 // Every build: the faster two-NAM kernel layout, the DSP rewrites, the editor's screen mirror, the stopped-clock fix,
 // the model tables in SDRAM, the metronome (helix-floor/floor/stage_metro.py; Off until it is switched on in Global

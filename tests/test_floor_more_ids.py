@@ -34,7 +34,6 @@ if mi.ALL:                                             # Deluxe Comp, Mutant, My
         (430, 597), (433, 598), (420, 557), (421, 558), (418, 476), (419, 477), (424, 121), (425, 126), (426, 367), (427, 368),
         (428, 651), (429, 652), (431, 77), (434, 85), (453, 304), (454, 305), (455, 345), (456, 346), (457, 347), (458, 348)])})
 OURS, LEGACY, SRC = tuple(MOVED), tuple(x for x, _ in MOVED.values()), tuple(x for _, x in MOVED.values())
-GONE = (451, 452)                                      # Voice Box and V Tron: gone from every build with Key Listen (stage_sidechain.LISTEN_GONE)
 FAR = [869, 870, 1023, 1024, 4096, 0xFFFF, 0x10000, 0x7FFFFFFF, 0xFFFFFFFF]
 OLD = [n for n in range(834) if n not in LEGACY] + FAR  # every number that has to answer as before: 833 and the far ones too
 SPARE = list(range(max(OURS) + 1, mi.COUNT))                     # known to the tables now, no block's: as the free numbers below 833
@@ -249,9 +248,7 @@ def test_start_up_fills_the_tables_at_home(units):
     t1 = on.u32(sm.TAB1_BASE_PTRS[0]) - 0x28000000
     assert all(t1 <= i < t1 + 12 * 1000 or mi.HOME - 0x28000000 <= i < mi.HOME_END - 0x28000000 for i in changed), "a stray write"
     for n in range(833):
-        if n in LEGACY and n in GONE:
-            assert on.map[n] == 0xFFFFFFFF and on.item[n] == 0 and off.kind[n], n
-        elif n in LEGACY:                              # the Legacy effects have their numbers again
+        if n in LEGACY:                              # the Legacy effects have their numbers again
             assert on.map[n] == stock.map[n] and on.kind[n][:14] == stock.kind[n][:14] and off.map[n] != on.map[n]
         else:
             assert (on.map[n], on.kind[n]) == (off.map[n], off.kind[n]), n
@@ -282,8 +279,6 @@ def test_lookups_answer_as_before(units):
         got = ask(on, n)
         assert got == ask(off, n), n
         assert (got[0], got[5]) == ((0, 0) if n < 833 else (-3, -301)), n       # (833 and above: refused)
-    for n in set(LEGACY) & set(GONE):                  # as a number no block ever had
-        assert ask(on, n) == ask(off, free_number(off)), n
     for new, old in zip(OURS, LEGACY):
         assert ask(on, new) == ask(off, old)
     for n in SPARE:

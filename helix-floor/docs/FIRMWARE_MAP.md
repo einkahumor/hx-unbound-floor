@@ -1301,8 +1301,7 @@ Some sites carry two features on purpose, each named in the other's `shares_site
 | sharc: `0x200088` | 8 | nam-core | primitive registry record of unused id 0x128 (8 words [id, init, f2, f3, ctrl, process, dm, pm]) | [0x128, 0x61343a, 0, 0x61349e, 0x613387, kernel entry, 0x58a, 0x1be] (0x822's handlers, NAM kernel as process) | build | Floor |  |
 | sharc: `0x2000d8` | 8 | sidechain | primitive registry record of 0x100, which no graph and no model blob uses | InputTap (input_tap.py) in 0x100's and 0x209's code, ISA 0x8d0a5..0x8d0cb and 0x8d3c1..0x8d3d6 | build | code |  |
 | sharc: `0x2000e8` | 8 | sidechain | primitive registry record of 0x838, which no graph and no model blob uses (its code is shared: only the id is free) | ListenWrite (key_listen.py) in 0x105's code, ISA 0x8ea2d..0x8ea4e; with NAM_KEY_LISTEN_OUT=1 also ListenOut's control | build | code |  |
-| sharc: `0x200268` | 8 | sidechain | primitive registry record of 0x449: only the Legacy filters V Tron and Voice Box run it | enters at ListenRead's RTS; both models are gone from Table 1 and the browser (stage_sidechain.LISTEN_GONE) | build | code |  |
-| sharc: `0x200598` | 8 | sidechain | primitive registry record of 0x105, which no graph and no model blob uses | ListenRead / ListenOut (key_listen.py, key_listen_out.py) in 0x449's code, ISA 0x8d793..0x8d7c1 | build | code |  |
+| sharc: `0x200598` | 8 | sidechain | primitive registry record of 0x105, which no graph and no model blob uses | ListenRead / ListenOut (key_listen.py, key_listen_out.py) in an unused square root and sine of the C library, ISA 0x8cd0d..0x8cd3a (scripts/dsp_dead_code.py) | build | code |  |
 | sharc-parcel: `0x126a48` | 75 | dsp-opt | stock SHARC code (small, /3 decimator of every 6x-oversampled amp and drive): 75 16-bit parcels at parcel addresses 0x126a48..0x126a93 (end exclusive) of Entry 2; … | nocaseguy's rewrite: 34 parcels changed in place in the loader block that last loads them (region offset 462, 0 relocated); Entry 2 length unchanged | build | code |  |
 | sharc-parcel: `0x1270ff` | 48 | dsp-opt | stock SHARC code (small, kernel 0x269): 48 16-bit parcels at parcel addresses 0x1270ff..0x12712f (end exclusive) of Entry 2; SHA-256 of the range checked | nocaseguy's rewrite: 24 parcels changed in place in the loader block that last loads them (region offset 603, 0 relocated); Entry 2 length unchanged | build | code |  |
 | sharc-parcel: `0x12712f` | 111 | dsp-opt | stock SHARC code (small, kernel 0x2711): 111 16-bit parcels at parcel addresses 0x12712f..0x12719e (end exclusive) of Entry 2; SHA-256 of the range checked | nocaseguy's rewrite: 14 parcels changed in place in the loader block that last loads them (region offset 603, 0 relocated); Entry 2 length unchanged | build | code |  |
@@ -2960,7 +2959,7 @@ Memory section's table of measured sizes. Groups:
 | `NAM_3BAND_FIX` | everyday | off (builder U) | A fault of Line 6's in the stock stereo 3-Band Comp (TBC_TEST1.md, stage_3band_fix.py): Lo X Freq never reached the left low band's first filter, which stayed at 1000 … |  | helix-floor/floor/build_floor2.py:1148 | tests/test_3band_fix.py | TBA1 2026-12-25 (branch hx-unbound-for-all-ngk): stock stereo block, low band left = right, 0.0 dB; not yet from this branch |
 | `NAM_HDRIVE_FIX` | everyday | off (builder U) | A fault of Line 6's in the stock stereo Horizon Drive (HDF_TEST1.md, stage_hdrive_fix.py): Gate Range never reached the left side's gate. |  | helix-floor/floor/build_floor2.py:1156 | tests/test_floor_sidechain.py | HDF1 2026-12-25 (branch hx-unbound-for-all-ngk): Gate Range on Extended, left = right at four levels; not yet from this branch |
 | `NAM_KEY_NEW_DEFAULTS` | experimental | off (builder B) | Saved defaults ('save as user default') for the block numbers above 832 too (NUM_TEST2.md): the first save or clear of any block fills Line 6's file of them with blank … | NAM_KEY_NEW_IDS | helix-floor/floor/more_ids.py:36 | tests/test_floor_key_defaults.py | 2026-12-27 NUM2 failed, NUM2C passed on the unit (NUM_TEST2.md) |
-| `NAM_KEY_NEW_IDS_ALL` | experimental | off (builder B) | The other 30 sidechain blocks on numbers of their own as well, 836..865 (NUM_TEST3.md), so 30 of the 32 Legacy effects they had replaced are back; Voice Box and V Tron … | NAM_KEY_NEW_IDS | helix-floor/floor/more_ids.py:37 | tests/test_floor_more_ids.py | 2026-12-27 passed on the unit: NUM3 (NUM_TEST3.md) |
+| `NAM_KEY_NEW_IDS_ALL` | experimental | off (builder B) | The other 30 sidechain blocks on numbers of their own as well, 836..865 (NUM_TEST3.md), so the 32 Legacy effects they had replaced are back | NAM_KEY_NEW_IDS | helix-floor/floor/more_ids.py:37 | tests/test_floor_more_ids.py | 2026-12-27 passed on the unit: NUM3 (NUM_TEST3.md) |
 | `NAM_KEY_SC_NAMES` | experimental | off (builder K) | 'SC' and 'Sidechain' on the screen where the key blocks said 'Key' (NUM_TEST3.md, key_words.py): block names, the source knob, SC Listen and its messages and setting. | NAM_SIDECHAIN | helix-floor/floor/key_words.py:8 | tests/test_floor_key_names.py | 2026-12-27 passed on the unit: NUM3 (NUM_TEST3.md) |
 | `NAM_KEY_NEW_IDS` | experimental | off (builder B) | Block numbers above stock's 832 (NUM_TEST1.md, more_ids.py): LA Studio Comp Key takes 834 / 835 instead of 422 / 423, so Fuzz Pi and Heavy Dist stay. | NAM_KEY_STUDIO, NAM_TABLES_SDRAM | helix-floor/floor/more_ids.py:35 | tests/test_floor_more_ids.py | 2026-12-26 passed on the unit: NUM1 (NUM_TEST1.md) |
 <!-- END TABLE -->
@@ -3049,17 +3048,17 @@ carries a tested mark [code] (the Floor builds table below).
 | PMNLCIV | `9b12eabb2c9480afc1ae04e672bf831f` | no |
 | SMNLFIV | `b1a00d4a4022606645a04c56479be449` | no |
 | SPMNU | `b38313ddcd676f4fe60202d049d701c4` | no |
-| SPMNUK | `8c44e8bd933b4d3fb70614006cd1d22f` | no |
+| SPMNUK | `0572d3bf3117cb049d330df511884a92` | no |
 | SPMNUH | `8d6a01cf25c516667099159a901af443` | no |
-| SPMNUKOH | `2fc116945b57f155025b05bbbef46f52` | no |
-| SPDNUKOH | `069ee24eff4357a35bf982ba53610599` | no |
-| SPWNUKOH | `e305596cc7a1332ef40512d5f2f04486` | no |
-| SPMNLCIVUKOH | `5b4bdce6584563a0d8379e580a822849` | no |
+| SPMNUKOH | `d51927bf815f16387328f8f01b2e9aef` | no |
+| SPDNUKOH | `9322be3488835cb66493b59ce8098104` | no |
+| SPWNUKOH | `6e4f08bc6516a7e0d1113a32a8226b54` | no |
+| SPMNLCIVUKOH | `6e827f0cf4ee675cd4b21bbd6e0464c8` | no |
 | SMNLFIVU | `90d05c29d7370cfc3ca04777fdf9a8fc` | no |
-| SPMNLCIVUKOH5 | `2fd8e50890c94ca44333fdeaeb1eeddb` | no |
+| SPMNLCIVUKOH5 | `afb13052e3633b1ba6586dc3c1e860b1` | no |
 | SMNLFIVU5 | `d5b47904b7173b0091395d15dcb4ec88` | no |
-| SPMNUKB | `0bc9eba2bcb7e74a38a6756c8d43eba0` | no |
-| SPMNLCIVUKBOH5 | `1d324e5c0290538656050f9ba25d4cc3` | no |
+| SPMNUKB | `7b34ed923ab9d494e771d6c65ba7f2d2` | no |
+| SPMNLCIVUKBOH5 | `53df0de67a330b8dcb85c1ada477270d` | no |
 <!-- END TABLE -->
 
 ### Which builds have run on a Floor

@@ -2105,10 +2105,6 @@
    "0x2005a0",
    "the same primitive's row"
   ],
-  "key_listen.py:0x200268": [
-   "0x200270",
-   "the same primitive's row"
-  ],
   "key_listen.py:0x200590": [
    "0x200598",
    "the same primitive's row"
@@ -2141,14 +2137,6 @@
    "0x8ea4d",
    "a word of a primitive's row"
   ],
-  "key_listen.py:0x8d793": [
-   "0x8d792",
-   "a word of a primitive's row"
-  ],
-  "key_listen.py:0x8d7c1": [
-   "0x8d7c0",
-   "a word of a primitive's row"
-  ],
   "key_listen.py:0x8ea06": [
    "0x8ea05",
    "a word of a primitive's row"
@@ -2177,14 +2165,6 @@
    "0x8d0dc",
    "a word of a primitive's row"
   ],
-  "key_listen.py:0x61050f": [
-   "0x6107f3",
-   "a word of a primitive's row"
-  ],
-  "key_listen.py:0x610292": [
-   "0x610576",
-   "a word of a primitive's row"
-  ],
   "key_listen.py:0x616497": [
    "0x61677b",
    "a word of a primitive's row"
@@ -2209,9 +2189,9 @@
    "0x611e5f",
    "a word of a primitive's row"
   ],
-  "key_listen.py:0xc85ebf6": [
-   "0x37617468",
-   "the instructions 0x8d792..0x8d7c0"
+  "key_listen.py:0x9e6203de": [
+   "0x9e6203de",
+   "the instructions 0x8cd0d..0x8cd3a"
   ],
   "key_listen.py:0x9a01565d": [
    "0x7decfff8",
@@ -2936,24 +2916,24 @@
   "f0b581b00c4641f60001c2f6fa110a68": "test_amp_list.py",
   "a73c417efb5be91f17b1202bc629294f": "test_cb_log_live.py",
   "80ab36c630b9f20d72ffaede017512f9": "test_fn6c_main.py",
+  "b972aad274d3d97c874cc9458d9226e9": "test_fn_release.py",
+  "13d77a0def32f599fc9a7c2ae8397905": "test_fn_release.py",
   "c4c9d939aff54b6b121f4c9a87a54442": "test_fn_release.py",
+  "5cc1a287fc38c1e7831b5989da3f1c1d": "test_fn_release.py",
+  "ddeaf8688eaa52df17ddf3017bb641a1": "test_fn_release.py",
+  "3e163e621b03b02077caf17fd4ee09dc": "test_fn_release.py",
   "e3e9b5d4b5729280d158ec0351e91035": "test_fn_release.py",
   "9081d28997fd597d34c6b086b55f3528": "test_fn_release.py",
   "69e20acc8590bac2b33d608ed705ea7c": "test_fn_release.py",
-  "3e163e621b03b02077caf17fd4ee09dc": "test_fn_release.py",
-  "b972aad274d3d97c874cc9458d9226e9": "test_fn_release.py",
-  "ddeaf8688eaa52df17ddf3017bb641a1": "test_fn_release.py",
-  "5cc1a287fc38c1e7831b5989da3f1c1d": "test_fn_release.py",
-  "13d77a0def32f599fc9a7c2ae8397905": "test_fn_release.py",
   "0e878090d875d928e223942d2b7ee5bc": "test_lite_build.py",
   "034b03ebc101d1e90031c2e903317047": "test_look_panel.py",
   "da5e6b11feafc6acdc0db8387db9642d": "test_settings.py",
   "09b40de25b6d26415eb9581ec3b0c038": "test_stage_metro.py",
-  "dc971b28cc8a1b28fc8a1b282c8b1b28": "version_knob.py",
-  "1bbe9a84978dfeeaa225a46227d57a4f": "version_knob.py",
+  "2de9f04f2ded028ba5b007460df11e00": "version_knob.py",
   "024b1b6803b97047fff738badc971b28": "version_knob.py",
+  "1bbe9a84978dfeeaa225a46227d57a4f": "version_knob.py",
   "6278931e0f2b3ff670af01a151f823f0": "version_knob.py",
-  "2de9f04f2ded028ba5b007460df11e00": "version_knob.py"
+  "dc971b28cc8a1b28fc8a1b282c8b1b28": "version_knob.py"
  },
  "bytes_open": [],
  "stock_bytes": {

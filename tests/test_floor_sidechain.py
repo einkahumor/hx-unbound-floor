@@ -63,7 +63,7 @@ def test_key_listen_layout():
     assert c.types == [0, 0, it.TAP_ID, sc.BIQUAD, sc.BIQUAD, sc.CORE, sc.LEVEL, kl.LW_ID, 0]
     assert c.n_par == 9 and c.cost == 205 and c.lw_member == 7 and c.slot_move == {3: 6, 4: 7, 5: 9}
     assert (kl.SLOT, kl.PORT, kl.LBUS, kl.HBUS) == (9, 0, 11, 10) and kl.LABELS == ("Off", "On")
-    assert (kl.LW_ID, kl.LR_ID, kl.OLD_ID) == (0x838, 0x105, 0x449)
+    assert (kl.LW_ID, kl.LR_ID) == (0x838, 0x105)
     code, syms = kl.assemble()                             # in two dead areas, clear of the stock code kept beside them
     assert all(any(lo <= a < hi for lo, hi in kl.AREA_CRC) and not any(lo <= a < hi for lo, hi in kl.KEEP) for a in code)
     assert syms["LW"] == kl.AREA_W[0] and syms["LR"] == kl.AREA_R[0] and kl.WAH_REC not in kl.rows(syms)
@@ -322,7 +322,7 @@ def test_key_listen_out_layout():
     assert (klo.MIN, klo.MAX, klo.DEFAULT, klo.LO_ID) == (1, 4, 1, kl.LR_ID)
     code, syms = klo.assemble()                            # ListenWrite as Key Listen's; in the same two areas
     assert all(any(lo <= a < hi for lo, hi in kl.AREA_CRC) for a in code) and syms["LW"] == kl.assemble()[1]["LW"]
-    assert set(klo.rows(syms)) == set(kl.rows(kl.assemble()[1])) == {kl.LW_REC, kl.LR_REC, kl.OLD_REC}
+    assert set(klo.rows(syms)) == set(kl.rows(kl.assemble()[1])) == {kl.LW_REC, kl.LR_REC}
 
 
 @pytest.fixture(scope="module")
@@ -760,7 +760,7 @@ def test_reclaimed_ids_are_safe(stock):
     assert sc.reclaimed(im, sm, db, rows, lays[:1]) == [] and menus() == was
     assert sc.reclaimed(im, sm, db, rows, lays) == [435, 436] == sc.gone_ids(lays)
     heard = [sc.Layout(True, True, model=m) for m in (sc.MONO, sc.COMP, sc.COMP_ST)]
-    assert sc.gone_ids(heard) == [435, 436, 451, 452] and sc.gone_ids(heard[:1]) == [451, 452]  # (their code is ListenOut's)
+    assert sc.gone_ids(heard) == [435, 436] and sc.gone_ids(heard[:1]) == []                   # (Key Listen takes no block)
     now = menus()
     assert [i for i in was if was[i] != now[i]] == [4 * 3 + 2]                                 # Dynamics -> Legacy
     assert was[14] == ["Tube Comp", "Red Comp", "Blue Comp", "Blue Comp Treb", "Vetta Comp", "Vetta Juice", "Boost Comp"]
@@ -805,7 +805,7 @@ def test_deluxe_comp_stage_and_check(built_ck):
     d, log_sc, log_main, log_g = built_ck
     assert "'Deluxe Comp Key' (HD2_CompressorDeluxeCompKeyMono)" in log_sc and "'Deluxe Comp Key Stereo'" in log_sc
     assert "preset id 435, DSP cost 275" in log_main and "preset id 436, DSP cost 397" in log_main and "6 items" in log_main
-    assert "stock Legacy models on preset ids [435, 436, 451, 452] removed" in log_main
+    assert "stock Legacy models on preset ids [435, 436] removed" in log_main
     import patch_amp as pa
     import listen_table_arm as lt
     rows = lt.build([("", 382, 8), ("", 518, 8), ("", 381, 6), ("", 605, 6), ("", 435, 10), ("", 436, 10)])[0]
@@ -2022,7 +2022,7 @@ def test_types_we_take_are_unused(stock):
     assert 0x128 not in swaps                                                                  # (the NAM kernel's)
 
 
-@pytest.mark.parametrize("name, value", [("LW_ID", 0x20f), ("OLD_ID", 0x412)])
+@pytest.mark.parametrize("name, value", [("LW_ID", 0x20f), ("LR_ID", 0x412)])
 def test_a_used_type_is_refused(stock, monkeypatch, name, value):
     import key_listen as kl
     data, *_ = _stock_dsp(stock)
@@ -2055,7 +2055,8 @@ def _run_primitive(pm, dm, row):
 
 @pytest.mark.parametrize("pairs, out", [(False, False), (False, True), (True, True)])
 def test_only_our_code_changes(stock, pairs, out):
-    """Entry 2 with the taps and Key Listen: the wahs' filter runs as in stock, the instruction after KeyTap's 21 (0x46f's
+    """Entry 2 with the taps and Key Listen: the wahs' filter and V Tron's (0x449: Key Listen's code was in its, until
+    2026-12-27) run as in stock, the instruction after KeyTap's 21 (0x46f's
     first, which 16 delays run: a zero until 2026-12-25) is stock's, and nothing else than our code and rows changed."""
     import graph_lib as gl
     import key_listen as kl
@@ -2070,8 +2071,21 @@ def test_only_our_code_changes(stock, pairs, out):
     changed = {a for a in pm0 if pm.get(a) != pm0[a]}
     areas = [*kl.AREA_CRC, (0x8d0a5, 0x8d0cb), (0x8d3c1, 0x8d3d6)]
     assert changed and set(pm) == set(pm0) and all(any(lo <= a < hi for lo, hi in areas) for a in changed)
-    # what still enters 0x449 returns at once, and writes nothing
-    assert set(_run_primitive(pm, dm, kl.OLD_REC)) == {ssim.f2b(777.0)}
+    vtron = 0x200268
+    assert dm[vtron] == 0x449 and [dm[vtron + k] for k in range(8)] == [dm0[vtron + k] for k in range(8)]
+    assert ssim.f2b(777.0) not in _run_primitive(pm, dm, vtron) == _run_primitive(pm0, dm0, vtron)
+
+
+def test_nothing_runs_the_code_listen_takes(stock):
+    """Key Listen's second place (kl.AREA_R): no jump, call, loop end, vector, constant or data word of stock's DSP program leads
+    there. The search itself: it finds the two primitives no graph uses, and none of the code that is known to run."""
+    sys.path.insert(0, str(ROOT / "helix-floor" / "scripts"))
+    import dsp_dead_code as dd
+    import key_listen as kl
+    dead = dd.unreached(stock)[0]
+    assert set(range(*kl.AREA_R)) <= dead and set(range(*kl.AREA_W)) <= dead
+    assert not dead & {a for lo, hi in kl.KEEP for a in range(lo, hi)}
+    assert not dead & {0x8c51b, 0x8c522, 0x8e394, 0x8ded4, 0x8e48d, *range(0x8d793, 0x8d7c1)}     # the compiler's calls, the amps, 0x449
 
 
 def test_a_word_outside_is_refused(stock):

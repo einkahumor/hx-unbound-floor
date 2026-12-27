@@ -102,9 +102,6 @@ RECLAIM = {435: "HD2_DM4VettaComp", 436: "HD2_DM4VettaJuice",
            455: "HD2_MM4AnalogChorus", 456: "HD2_MM4AnalogFlanger", 457: "HD2_MM4BarberpolePhaser", 458: "HD2_MM4BiasTremolo"}
 # Ids of stock models that no menu shows: the Key model takes its own stock model's id (Transient Shaper, never released).
 HIDDEN = {586: "HD2_CompressorTransientShaperMono", 587: "HD2_CompressorTransientShaperStereo"}
-# The two Legacy filters whose DSP code (primitive 0x449) holds ListenRead / ListenOut (key_listen.py): every build with Key
-# Listen is without them. With NAM_KEY_ENVF=1 their ids are Key blocks'; without it no model has them.
-LISTEN_GONE = {451: "HD2_FM4VoiceBox", 452: "HD2_FM4VTron"}
 COST_PRE = 10                                 # Front's added copy or sum (one 16-sample loop)
 COST_TAP, COST_FILT = 25, 55                  # InputTap at most 315 instructions a call (~0.2% of a DSP, ~19 units
 #                                                of 9,000), rounded up with a margin; the two biquads + 55 (GK11:
@@ -798,29 +795,13 @@ def swapped_types(w):
 
 
 def check_unused_types(data, listen):
-    """No graph and no model blob of this file uses the types whose code or rows we take; 0x449's code only the models of
-    LISTEN_GONE do."""
+    """No graph and no model blob of this file uses the types whose code or rows we take."""
     w = gl.e2_words(pa.get_entry_swapped(data, E_GL))
     b0, swaps = gl.blob(w, 0), swapped_types(w)
     assert {0x20f, 0x102} <= set(swaps) and len(swaps[0x20f]) == 20, "the wahs' filter is not where stock has it"
     ids = (it.TAP_ID, it.TAIL_ID) + ((kl.LW_ID, kl.LR_ID) if listen else ())
     assert not set(ids) & set(swaps), f"a model blob swaps in {[hex(x) for x in set(ids) & set(swaps)]}"
     assert not gl.users_of(b0, ids) and not other_graph_users(data, ids), "a graph uses a type we take"
-    if listen:
-        assert kl.OLD_ID not in swaps and not other_graph_users(data, (kl.OLD_ID,))
-        comps = {c for c, _ in gl.users_of(b0, (kl.OLD_ID,))}
-        assert not [r for c in range(b0[0xf]) for r in gl.table(b0, 0x600000 + c) if r[6] in comps], "nested"
-        db = pa.parse_entry3_full(pa.get_entry_swapped(data, E_DB))
-        users = {m['name'] for m in db['models'] if m['blob_index'] and gl.blob(w, m['blob_index'])[0:1] and
-                 root_type(w, m['blob_index']) in comps}
-        assert users == set(LISTEN_GONE.values()), f"0x449's code runs in {sorted(users)}"
-
-
-def root_type(w, k):
-    try:
-        return mb.Blob.load(gl.blob(w, k)).tree[0][1]
-    except (AssertionError, IndexError):
-        return None
 
 
 def check_only_ours(old, new, code, rows):
@@ -871,7 +852,7 @@ def check_e2(e2, lay=LAY):
     if lay.listen:
         n_l, n_lmax = lay.lx.check_e2(pm, dm)
         return n_max, n_self, len(pad), (n_l, n_lmax)
-    assert all([dm.get(a + k) for k in range(8)] == kl.STOCK_RECS[a] for a in (kl.LW_REC, kl.OLD_REC, kl.WAH_REC))
+    assert all([dm.get(a + k) for k in range(8)] == kl.STOCK_RECS[a] for a in (kl.LW_REC, kl.WAH_REC))
     return n_max, n_self, len(pad), None
 
 
@@ -1873,9 +1854,8 @@ def real_names(db, names, lays=LAYS):
 
 def gone_ids(lays=LAYS):
     """The preset ids whose stock models a build with these layouts gives up: RECLAIM's (Legacy) and HIDDEN's that the layouts
-    take, and with Key Listen LISTEN_GONE's (their DSP code holds ListenOut)."""
-    pids = [lay.model.pid for lay in lays if lay.model.pid in RECLAIM or lay.model.pid in HIDDEN]
-    return pids + [p for p in LISTEN_GONE if p not in pids and any(lay.listen for lay in lays)]
+    take."""
+    return [lay.model.pid for lay in lays if lay.model.pid in RECLAIM or lay.model.pid in HIDDEN]
 
 
 def reclaimed(im, smain, db, rows, lays=LAYS):
