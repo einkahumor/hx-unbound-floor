@@ -43,6 +43,16 @@ run filters3 $P block_sound_check.py 451 452
 run edits-4 $P num_check.py edits checks/all6-edits-4
 run backup2 $P backup_compare.py "$HX_BACKUP" backups/all6/after_tests.json
 ;;
-*) echo "all6_run.sh first | rest | again"; exit 1 ;;
+again2)                                         # again's edits stopped half way (2026-12-27): the preset cleared before each check
+clear() { $P scratch_clear.py 1 2>&1 | grep -E "held|now|STOPPED|rror"; }
+clear; run flanger2 $P key_block_check.py dfk --flanger
+clear; run shaper $P key_block_check.py tsh --shaper
+clear; run hdrive $P hdrive_check.py
+clear; run filters3 $P block_sound_check.py 451 452
+clear; run twins $P key_block_check.py mut aft --twins
+clear; run reopen $P reopen_check.py 40
+clear; run backup2 $P backup_compare.py "$HX_BACKUP" backups/all6/after_tests.json
+;;
+*) echo "all6_run.sh first | rest | again | again2"; exit 1 ;;
 esac
 echo "== done $(date -u +%T)"
