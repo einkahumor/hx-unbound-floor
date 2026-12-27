@@ -91,6 +91,7 @@ resume: LATCHED. INIT_WORDS 512 SDRAM words a call in INIT, WSUM_WORDS 128 weigh
 checksum, FADE_SAMPLES 512, PLAY_SLOT 2 (the Model knob value that plays). STOCK_BASE_PCT: DSP 1's stock load with
 one block on path 2 (79.2 % idle with the NAM Lite block, [unit]).
 """
+import os
 import struct
 
 # ---------------------------------------------------------------------------------------------- self-check, modes
@@ -170,7 +171,15 @@ ISLAND = (943, 973)                         # a big record's second H0 island, o
 NORMAL_H0 = 942                             # a normal record's H0 length; longer = big
 
 
+# Headphones Monitor in the same build (build_floor2.py sets FN_H4_MOVED for every stage): its members in graph 0x600001 come with a render
+# entry each, so every record's H4 part starts H4_ADD words later. The H4 tail then is too short for stage.3 (768 words) beside the island's
+# 8: fx.15 gets one render object more (H4_FX15 words; stage_slots2 writes it) and its H4 chunk holds stage.3.
+H4_MOVED = os.environ.get("FN_H4_MOVED") == "1"
+H4_ADD, H4_FX15 = (8 * 5, 8) if H4_MOVED else (0, 0)
+
+
 def _rec(h0, h0n, h1, h1n, h4, h4n, h3):
+    h4 += H4_ADD
     return {"h0": (h0, h0 + h0n), "h1": (h1, h1 + h1n), "h4": (h4, h4 + h4n), "h3": (h3, h3 + 128)}
 
 
@@ -179,7 +188,7 @@ REC = {n: _rec(0x96BA4 + 942 * n, 942, 0xE4466 + 486 * n, 486, 0xB2770 + 904 * n
        for n in range(13)}
 REC[13] = _rec(0x99B7A, 1884, 0xE5D14, 780, 0xB5558, 1696, 0x9C1F0)
 REC[14] = _rec(0x9A2D6, 1884, 0xE6020, 780, 0xB5BF8, 1696, 0x9C270)
-REC[15] = _rec(0x9AA32, 942, 0xE632C, 486, 0xB6298, 904, 0x9C2F0)
+REC[15] = _rec(0x9AA32, 942, 0xE632C, 486, 0xB6298, 904 + H4_FX15, 0x9C2F0)
 OWN_I0_RANGE = REC[OWN]["h0"]               # (0x99B7A, 0x9A2D6)
 OWN_I8_RANGE = REC[OWN]["h1"]               # (0xE5D14, 0xE6020)
 
@@ -215,7 +224,7 @@ REGIONS = {"R3": (0x9B6B1, 0x9BA5F), "R2": (0xE6624, 0xE674A), "R1": (0xE729A, 0
 GUARD = 16
 R2_FREE = (0xE6694, REGIONS["R2"][1])       # left empty (a later loader stub)
 R1_DATA = (KCODE_NW_END, 0xE7FFE)           # 0xE7FFE / F: left free
-H4_TAIL = (0xB7098, 0xB73B8)                # the H4 free tail (no record's)
+H4_TAIL = (0xB7098 + H4_ADD + H4_FX15, 0xB73B8)     # the H4 free tail (no record's): from DSP 1's H4 cursor
 
 # ---- hot-load. KCODE2: the kernel's second code run, in R2' (Block 3): the POKE run
 # (nam_full_floor.poke_text) and cold routines. PATCH: R3' after the range list (Block 0, executable: Block 0's
@@ -282,7 +291,9 @@ B0_REGIONS = _b0_regions()
 B3_REGIONS = _b3_regions(4) + [("R1 data", R1_DATA[0], R1_DATA[1], ())]
 B1_REGIONS = [("fx.13 H4 (own)", chunks(OWN)["h4"][0][0], chunks(OWN)["h4"][0][1], ()),
               ("fx.14 H4", chunks(14)["h4"][0][0], chunks(14)["h4"][0][1], (14,)),
-              ("H4 free tail", H4_TAIL[0], H4_TAIL[1], ())]
+              ("H4 free tail", H4_TAIL[0], H4_TAIL[1], ())] + \
+    ([("fx.15 H4", chunks(15)["h4"][0][0], chunks(15)["h4"][0][1], (15,))] if H4_MOVED else [])
+STAGE3_REGION = "fx.15 H4" if H4_MOVED else "H4 free tail"
 
 # ---------------------------------------------------------------------------------------------- state words
 FN_BASE = 0x9B700
@@ -466,7 +477,7 @@ def pack(variant="fn1"):
     _first_fit(m, m.regions["B1"], [], fixed=[("stream.L15", stream_words(15), "fx.13 H4 (own)"),
                                               ("tcb", len(FAR) * 6 * 6, "fx.13 H4 (own)"),
                                               ("stage.1", sb, "fx.14 H4"), ("stage.2", sb, "fx.14 H4"),
-                                              ("stage.3", sb, "H4 free tail")])
+                                              ("stage.3", sb, STAGE3_REGION)])
     m.items.sort(key=lambda x: x[1])
     # own instance
     m._own("own_dm.stream.L14", "I0", OWN_DM_OFF, stream_words(14))

@@ -36,7 +36,7 @@ nm, nf, sasm = n5.nm, n5.nf, IS.sasm
 FULL_TABLE_WORDS = 13495                      # Full's model table: the last words of Blob 0
 
 ISL = IS.SPAN                                 # 0x9B8C1..0x9B960
-H4 = (0xB7098, 0xB73B7)                       # the H4 tail common to both DSPs (DSP 0's starts at 0xB7038)
+H4 = (L.H4_TAIL[0], L.H4_TAIL[1] - 1)         # the H4 tail common to both DSPs (0xB7098 on; DSP 0's starts at 0xB7038)
 RUNS = {"R3": (0x9B6C1, ISL[0]), "R3B": (ISL[1], 0x9BA5F), "R2": (0xE6634, 0xE674A), "R1": (0xE729A, 0xE8000)}
 SCR = RUNS["R2"][0]                           # the chain's copy lands here: inside the LAST run (R2')
 NT = 5                                        # TCBs per chain (image F's R1 is split in two to match image L's H4 run)

@@ -165,7 +165,8 @@ FN6C_DSP = {"no_poke": "NAM_NO_POKE", "tone": "NAM_TONE", "flood_ride": "NAM_FLO
 FN6C_KERNEL_NAMES = ("NAM_FN6C",) + tuple(FN6C_DSP.values())
 FN6C_STRAYS = ("FN6A_PINS_CHILD", "FN6C_IMAGES_CHILD", "FN6C_I_STAGE",   # never from the shell (see the docstring)
                "NAM_FULL_RAW_DIR",   # nam_afb's run tables: this folder's generator (nam_full_raw) only
-               "FN_IMAGE_L_SLOT")    # fn6a_island.IMAGE_L_SLOT_ENV: --full sets it from its profile (image_l_slot)
+               "FN_IMAGE_L_SLOT",    # fn6a_island.IMAGE_L_SLOT_ENV: --full sets it from its profile (image_l_slot)
+               "FN_H4_MOVED")        # fn1_layout.H4_MOVED: --full with Headphones Monitor
 FN6C_RAW = ("nam_full_raw.py", "a2_ref.py", "nam_full_floor.py",
             "fn1_layout.py")                     # nam_afb.tables()' generator (nam_full_raw) and what its value map imports
 FN6C_BUILDS = {   # flag: (VARIANT, default output, stage dir)
@@ -1058,6 +1059,9 @@ def _main():
     fn6c_leak = {k: os.environ.pop(k) for k in FN6C_SWITCHES + fn_profile.OWNED + FN6C_STRAYS
                  if k in os.environ and k not in keep}
     prof = fn_profile.switches() if fn6c else {}
+    if fn6c and phones:                      # DSP 1's H4 records move (fn1_layout.H4_MOVED), for every stage
+        assert not {"fn1_layout", "fn2_layout"} & set(sys.modules), "fn1_layout imported before FN_H4_MOVED was set"
+        os.environ["FN_H4_MOVED"] = "1"
     if fn6c:                                 # image L's slot size, for every stage (they do not see the profile)
         import fn6a_island
         os.environ[fn6a_island.IMAGE_L_SLOT_ENV] = str(image_l_slot())
@@ -1153,10 +1157,10 @@ def _main():
     if fixh:                                         # (stage_hdrive_fix.py, docs/HDF_TEST1.md)
         bf.run(os.path.join(HERE, "stage_hdrive_fix.py"), s3, s3 + ".fixh")
         os.replace(s3 + ".fixh", s3)
-    s3pre = s3 + ".pre" if fn6c and key else None    # (full_classes.py: the image NAM Full's DSP checks compare with)
+    s3pre = s3 + ".pre" if fn6c and (key or phones) else None    # (full_classes.py: the image NAM Full's DSP checks compare with)
+    if s3pre:
+        shutil.copyfile(s3, s3pre)
     if key:                                  # Dynamics -> Sidechain: Hard Gate Key, mono and stereo (stage_sidechain.py)
-        if s3pre:
-            shutil.copyfile(s3, s3pre)
         bf.run(os.path.join(HERE, "stage_sidechain.py"), s3, s3 + ".sc")
         os.replace(s3 + ".sc", s3)
     mlog = bf.run(os.path.join(HERE, "stage_main.py"), s3, s4)
@@ -1186,7 +1190,8 @@ def _main():
         assert {k: os.environ.get(k) for k in fn_profile.OWNED} == {k: prof.get(k) for k in fn_profile.OWNED}, \
             "this process's profile variables are not the profile's"
         arm = fn_arm_checks.fn6a_arm_checks(s3, s4, mlog)    # (stage_main's output does not depend on the FN6c switches)
-        if s3pre:                            # the Sidechain blocks' Entries 2 / 5 aside until NAM Full's checks are done
+        if s3pre:                            # the Sidechain blocks' and Headphones Monitor's Entries 2 / 5 aside until NAM
+            #                                  Full's checks are done
             import full_classes
             full_classes.park(s4, s3pre, s4 + ".sc")
         tables = fn_arm_checks.tables_hole(mlog)
@@ -1235,7 +1240,7 @@ def _main():
         store_lite = store_lite or os.environ.get("NAM_STORE_LITE") == "1"   # (the version knob's vk_sb, below)
         for k in list(full_env) + ["NAM_MAX_BLOCKS"]:
             del os.environ[k]
-        if s3pre:                            # the Sidechain blocks' DSP side back, NAM Full's class words to the moved table
+        if s3pre:                            # their DSP side back, NAM Full's class words to the moved table
             print(full_classes.unpark(s4, s3pre, s4 + ".sc"))
             os.remove(s4 + ".sc")
             os.remove(s3pre)
@@ -1343,6 +1348,8 @@ def _main():
         import usb_fix_stage                 # after the metronome, which appends to that core's segment
         print(usb_fix_stage.apply_l6ia(s4, s4))
         assert "ALL OK" in bf.run(os.path.join(TOOLS, "l6ia_verify.py"), s4)
+    if s3pre:                                # NAM Full's addresses against the finished image's graph
+        print(full_classes.check(s4))
     if tag is not None:                      # last, on the finished image: Entry 0's two version strings only
         bf.run(os.path.join(HERE, "stage_build_tag.py"), s4, s4 + ".tag", "--tag", tag)   # (it checks that)
         os.replace(s4 + ".tag", s4)

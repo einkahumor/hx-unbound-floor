@@ -59,8 +59,8 @@ SCR, NT = RL.SCR, RL.NT                       # chain scratch (inside the last r
 # start lower. A larger slot grows the span upwards, inside FULLNAM's stage.3 (DSP 1, 0xB7098..0xB7398) and the F0L
 # persistent words (DSP 0), below F0L's REP word and the island's H4 data; chains F / L carry the span as their H4 run.
 SLOT_BASE = H4[0]                             # 0xB7098
-SLOT_END = {190: 0xB7214,                     # the default and the NAM_PAIR kernels: an H4 run of 380 words
-            192: 0xB7218}                     # NAM_PEDAL / NAM_LAYERS (the pedal pair / the layer-count pair): 384
+SLOT_END = {190: SLOT_BASE + 380,             # the default and the NAM_PAIR kernels: an H4 run of 380 words (to 0xB7214)
+            192: SLOT_BASE + 384}             # NAM_PEDAL / NAM_LAYERS (the pedal pair / the layer-count pair): 384 (0xB7218)
 
 
 def slot_span(slot_size):

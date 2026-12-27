@@ -254,7 +254,8 @@ class Pins:
         self.e_max = p["e_max"]
         # K1: the H4 data words lie above FULLNAM's stage.3 (DSP 1's per-call scratch in the H4 free tail); K4: FN SAVE
         self.stage3, self.save = tuple(p["stage3"]), tuple(p["save"])
-        assert self.stage3[1] <= H4D and L.H4_TAIL[0] <= self.stage3[0], [hex(x) for x in self.stage3]
+        lo, hi = L.chunks(15)["h4"][0] if L.H4_MOVED else (L.H4_TAIL[0], H4D)     # (with Headphones Monitor: in fx.15's chunk)
+        assert lo <= self.stage3[0] and self.stage3[1] <= hi, [hex(x) for x in self.stage3]
         assert self.save[0] == SCR and SCR + CHAIN_SLOT <= self.save[1], "the chain copy does not fit FN SAVE"
         # (under NAM_FN6A the kernel source carries this module's own Q_* equs, merged by compose(): those only)
         assert p["e_max"] < Q_SNAP - L.E_BASE and set(p["e_abs"]) <= ({"Q_SNAP", "Q_CNT", "Q_SVI", "Q_SVL"} if
