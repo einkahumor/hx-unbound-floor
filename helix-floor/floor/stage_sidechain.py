@@ -52,6 +52,7 @@ import input_tap as it  # noqa: E402
 import key_tap as kt  # noqa: E402
 import key_listen as kl  # noqa: E402
 import key_listen_out as klo  # noqa: E402
+import key_words  # noqa: E402
 import more_ids  # noqa: E402
 from stage_kernel import E2_MAX  # noqa: E402
 from stage_slots import sums  # noqa: E402
@@ -499,7 +500,7 @@ _DD_IN = lambda i, r, o: [(_BQ, 0, [i], [o]), (DL_READ, 0, [], [r]), (_MIX, 0, [
                           (DL_WRITE, 0, [o], [])]
 _DD_ENV = lambda i, o: [(LEVEL, 0, [i], [o]), (DUCK_ENV, 0, [o], [o])]
 _DD_ONE = lambda o: [(ONE, 0, [], [o]), (0, CLEAR, [], [o])]
-_CUTS = (("Key Low Cut", "Key LoCut"), ("Key High Cut", "Key HiCut"))
+_CUTS = tuple((f"{key_words.WORD} {a} Cut", f"{key_words.WORD} {b}Cut") for a, b in (("Low", "Lo"), ("High", "Hi")))
 DUCKED = Model("HD2_DelayDuckedDelayMono", "HD2_DelayDuckedDelayKeyMono", "Ducked Delay Key", "Ducked Delay Key", 431, 286,
                0x6000e5, 6, [(0, 4, [], [0])] + _DD_IN(0, 2, 1) + _DD_ONE(1) + _DD_ENV(0, 3) + [
                    (_CP, 1, [1], [4]), (_CP, 1, [3], [5]), (ADD, 0, [4, 5], [4]), (ABS, 0, [4], [4]), (_CP, 1, [4], [1]),
@@ -748,6 +749,8 @@ MODELS = [MONO] + [STEREO] * KEY_STEREO + [NOISE] * KEY_NOISE + [NOISE_ST] * (KE
     [m for m in (ADRIATIC, ADRIATIC_ST, VINTAGE, VINTAGE_ST) if KEY_SWELL_DELAY and (KEY_STEREO or not m.folder)]     # the folders' order
 for _m in MODELS:                              # NAM_KEY_NEW_IDS=1: numbers above stock's instead of a Legacy effect's (more_ids.py)
     _m.pid = more_ids.pid(_m.name, _m.pid)
+    _m.display, _m.short, _m.title = map(key_words.shown, (_m.display, _m.short, _m.title))                  # NAM_KEY_SC_NAMES=1
+    assert len(_m.short) <= 16 and len(_m.display) <= 25
 LAYS = [LAY] + [Layout(KEY_FILTERS, KEY_LISTEN, KEY_LISTEN_OUT, m, KEY_PAIRS, KEY_CUT_OFF) for m in MODELS[1:]]
 COST = LAY.cost
 SLOT_MOVE = LAY.slot_move
@@ -1686,7 +1689,7 @@ def apply_e4(e4, blob_index, lay=LAY):
         raw[4] = lay.knob_move.get(raw[4], raw[4])
         params.append({'name': p['name'], 'type': p['type'], 'raw': raw, 'meta': moved_meta(lay, meta), 'state': st})
     params, last = params[:lay.n_top], params[lay.n_top:]      # (the hidden knobs stay last)
-    key_meta = [("displayType", 7, "list")] + [(str(k), 7, s) for k, s in enumerate(lay.tap.KEYS)]
+    key_meta = key_words.knob_meta() + [("displayType", 7, "list")] + [(str(k), 7, s) for k, s in enumerate(lay.tap.KEYS)]
     params.append({'name': KEY_NAME, 'type': 2, 'raw': [0, 0, 0, 2, lay.key_slot, 0, lay.tap.N_IDX - 1, 0],
                    'meta': key_meta, 'state': 'KeyState'})
     if lay.filters:
@@ -1773,7 +1776,7 @@ def verify_e4(old, new, blob_index, lay=LAY):
         assert struct.unpack('<f', struct.pack('<f', hz))[0] == d['default']
     kp = own[0]
     assert kp['slot'] == lay.key_slot and kp['type'] == 2 and kp['meta'] == \
-        {'displayType': 'list', **{str(j): s for j, s in enumerate(lay.tap.KEYS)}}
+        {**{a: v for a, _, v in key_words.knob_meta()}, 'displayType': 'list', **{str(j): s for j, s in enumerate(lay.tap.KEYS)}}
     assert struct.unpack('<3I', struct.pack('<3f', kp['min'], kp['max'], kp['default'])) == (0, lay.tap.N_IDX - 1, 0)
     S = b['strings']
     gw, kw = g['words'], k['words']
@@ -1831,7 +1834,8 @@ def names_in(im, smain, mod):
     item, short, title = item_name(mod), mod.short, mod.title
     if mod.src_pid is None or not mod.listed:          # (a hidden model has no menu item to follow)
         return item, short, title
-    idx, stock = 4 * mod.cat + mod.folder, mod.title[:-len(" Key")]
+    word = " " + key_words.WORD
+    idx, stock = 4 * mod.cat + mod.folder, mod.title.removesuffix(word)
     lp, lc = im.u32(smain.BLIST_PTR_TAB + 4 * idx), im.u32(smain.BLIST_CNT_TAB + 4 * idx)
     (it_,) = [x for x in (im.rd(lp + 48 * k, 48) for k in range(lc)) if struct.unpack_from('<H', x, 12)[0] == mod.src_pid]
     real = it_[14:40].split(b'\0')[0].decode('latin1').split(" (")[0]      # (less NAM_COST_LABELS' " (3%)")
@@ -1839,13 +1843,11 @@ def names_in(im, smain, mod):
         return item, short, title
     assert mod.display.startswith(stock)
     item = list_name(real, mod.folder) if KEY_TITLE else real + mod.display[len(stock):]
-    short = real + " Key" + (" St" if mod.folder and len(real) <= 9 else "")
-    if len(short) > 16:                                # (16 characters under the block: "Xotic SP Key" for Xotic SP Comp,
-        short = real.removesuffix(" Comp").removesuffix(" Ducked") + " Key" + " St" * mod.folder       # "TC 2290 Key")
-    if len(short) > 16:                                # (the title's icon says stereo)
-        short = short.removesuffix(" St")
-    assert len(short) <= 16 and len(item) <= 25, f"'{real}' leaves no room for Key"
-    return item, short, real + " Key"
+    trim, st = real.removesuffix(" Comp").removesuffix(" Ducked"), " St" * mod.folder
+    # 16 characters under the block: "Xotic SP Key St" for Xotic SP Comp, "TC 2290 Key"; last without "St" (the title's icon says stereo)
+    short = next((x for x in (real + word + st, trim + word + st, real + word, trim + word) if len(x) <= 16), trim + word)
+    assert len(short) <= 16 and len(item) <= 25, f"'{real}' leaves no room for{word}"
+    return item, short, real + word
 
 
 def gone_ids(lays=LAYS):

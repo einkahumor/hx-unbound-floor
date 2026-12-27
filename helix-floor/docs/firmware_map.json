@@ -10929,7 +10929,7 @@
    "addr": "0x28126fa6",
    "len": 10,
    "stock": "the save of a block's default: seek to its record, file open for writing",
-   "becomes": "for a number of ours: first makes the file 869 records long if it is shorter; 833 and numbers above 868 go to the close (code in the seg0 cave)",
+   "becomes": "first makes the file 869 records long if it is shorter, with blank records from its real end on (an older firmware's file ends before 833); 833 and numbers above 868 go to the close (code in the seg0 cave)",
    "owner": "nam-core",
    "when": "NAM_KEY_NEW_DEFAULTS=1",
    "installed": "build",
@@ -10945,7 +10945,7 @@
    "addr": "0x281271b6",
    "len": 10,
    "stock": "the clearing of a block's default: seek to its record, file open for writing",
-   "becomes": "for a number of ours: first makes the file 869 records long if it is shorter; 833 and numbers above 868 go to the close (code in the seg0 cave)",
+   "becomes": "first makes the file 869 records long if it is shorter, with blank records from its real end on (an older firmware's file ends before 833); 833 and numbers above 868 go to the close (code in the seg0 cave)",
    "owner": "nam-core",
    "when": "NAM_KEY_NEW_DEFAULTS=1",
    "installed": "build",
@@ -22300,7 +22300,7 @@
   {
    "name": "NAM_KEY_NEW_DEFAULTS",
    "default": "off",
-   "what": "Saved defaults ('save as user default') for the block numbers above 832 too (NUM_TEST2.md): the first save makes Line 6's file of them 869 records long instead of 833, inside the area it has on the card. Stock reads the longer file as before",
+   "what": "Saved defaults ('save as user default') for the block numbers above 832 too (NUM_TEST2.md): the first save or clear of any block fills Line 6's file of them with blank records from its real end up to 869. Stock reads the longer file as before",
    "needs": [
     "NAM_KEY_NEW_IDS"
    ],
@@ -22308,6 +22308,32 @@
    "group": "experimental",
    "read_at": "helix-floor/floor/more_ids.py:36",
    "offline_evidence": "tests/test_floor_key_defaults.py",
+   "floor_evidence": ""
+  },
+  {
+   "name": "NAM_KEY_NEW_IDS_ALL",
+   "default": "off",
+   "what": "The other 30 sidechain blocks on numbers of their own as well, 836..865 (NUM_TEST3.md), so 30 of the 32 Legacy effects they had replaced are back; Voice Box and V Tron stay gone (Key Listen's code)",
+   "needs": [
+    "NAM_KEY_NEW_IDS"
+   ],
+   "excludes": [],
+   "group": "experimental",
+   "read_at": "helix-floor/floor/more_ids.py:37",
+   "offline_evidence": "tests/test_floor_more_ids.py",
+   "floor_evidence": ""
+  },
+  {
+   "name": "NAM_KEY_SC_NAMES",
+   "default": "off",
+   "what": "'SC' and 'Sidechain' on the screen where the key blocks said 'Key' (NUM_TEST3.md, key_words.py): block names, the source knob, SC Listen and its messages and setting. Only shown texts: names stored in presets and numbers stay",
+   "needs": [
+    "NAM_SIDECHAIN"
+   ],
+   "excludes": [],
+   "group": "experimental",
+   "read_at": "helix-floor/floor/key_words.py:8",
+   "offline_evidence": "tests/test_floor_key_names.py",
    "floor_evidence": ""
   },
   {

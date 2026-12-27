@@ -272,7 +272,7 @@ MIX_SHELL = ("NAM_", "LOOK_", "FN6")         # what --mix removes from the shell
 # one, =1 is refused on a mix without them; nam_features_off) and the version knob's controller mask
 MIX_KEEP = ("NAM_STAGE_DIR", "NAM_AMP_LIST", "NAM_FULL_NOTE", "NAM_VIOLET",    # (NAM_FULL_NOTE: full_note.py, the same kind)
             "NAM_VERSION_KNOB", "NAM_VERSION_KNOB_KEEP",                       # (version_knob.py: the same kind)
-            "NAM_KEY_NEW_IDS", "NAM_KEY_NEW_DEFAULTS",   # block numbers above 832, and their saved defaults (more_ids.py, docs/NUM_TEST1.md, NUM_TEST2.md): tests, no letter of their own
+            "NAM_KEY_NEW_IDS", "NAM_KEY_NEW_DEFAULTS", "NAM_KEY_NEW_IDS_ALL", "NAM_KEY_SC_NAMES",   # block numbers above 832, their saved defaults, "Sidechain" for "Key" (docs/NUM_TEST1.md to NUM_TEST3.md): tests, no letter of their own
             "NAM_PATH_NOTE")                 # (path_note.py: "Used by NAM Full" without the new screens; =0 leaves it out)
 # The NAM features: the NAM amp list (amp_list.py: NAM's captures in the model list, its own row in Look A's rail), "Used
 # by NAM Full" on path 2 (full_note.py), NAM in violet (Look A's nam_note_violet parts) and the version knob

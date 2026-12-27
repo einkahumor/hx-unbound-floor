@@ -13,6 +13,7 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import key_words  # noqa: E402
 import clear_listen_arm as cl  # noqa: E402
 import listen_table_arm as lt  # noqa: E402
 import test_save_guard as t  # noqa: E402
@@ -185,7 +186,7 @@ def main():
     assert hit == DONE and log["handle"] == 1 and log["copy"] == [n for n in range(40) if n not in PATH_ENDS], log["copy"]
     assert log["get"] == [(0, 8), (3, 8), (12, 8), (38, 8)], log["get"]
     assert log["set"] == [(3, 8, off), (12, 8, b"\x03" + bytes(4)), (38, 8, off)], log["set"]
-    assert log["msg"] == [(b"Key Listen Off", 1000)]
+    assert log["msg"] == [(b"SC Listen Off" if key_words.ENABLED else b"Key Listen Off", 1000)]
     assert after[(4, 8)] == on_i and after[(6, 8)] == on_i and after[(8, 8)] == on_i     # not Listen blocks
     assert all(after[(n, 8)] == on_i for n in PATH_ENDS)
     ok += 1

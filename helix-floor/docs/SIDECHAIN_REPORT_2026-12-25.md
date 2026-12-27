@@ -99,8 +99,10 @@ shape it with Low Cut and High Cut.
 | HDF1 | DFK2 + the fix of the stock stereo Horizon Drive | `5a842ad3` | **passed** (`6a481565`) |
 | SLN1 | HDF1 + short names in the lists | `e54f8e81` | skipped, SDK1 takes its place |
 | SDK1 | SLN1 + Adriatic Swell, Vintage Swell + the packed list of blocks | `445ef1ef` | **passed**, wide check too (`18141c3d`) |
-| NUM1 | SDK1 with LA Studio Comp on new numbers, 834 and 835 | `c8d77d80` | flashed 2026-12-26, tests running |
-| NUM2 | NUM1 + user defaults for the new numbers | `9db2c17f` | not flashed |
+| NUM1 | SDK1 with LA Studio Comp on new numbers, 834 and 835 | `c8d77d80` | **passed** 2026-12-26 |
+| NUM2 | NUM1 + user defaults for the new numbers | `9db2c17f` | **failed** 2026-12-27: 21 stock blocks got an empty default ([NUM_TEST2.md](NUM_TEST2.md)). Cleaned up over USB |
+| NUM2C | NUM2 with that fixed | `05738316` | for the queue |
+| NUM3 | NUM2C + all 32 blocks on numbers of their own + "Sidechain" on the screen | `6fc8fda4` | after NUM2C |
 
 `TBC1` (`26084ac8`) is a smaller build with 3-Band Comp and SKP1's blocks. It wasn't needed. KCA1 was `24817ef1` before; only four
 folder names changed.
@@ -339,6 +341,9 @@ None of this is merged into main.
 - The long list names are shortened in the build after HDF1. Your other session had made the same change; mine is the one that stays.
 - The two swell delays get a key, in one flash with the short names. Their numbers are 455 to 458, and SDK1 may be flashed
   now that HDF1 has passed.
+- **"Sidechain" instead of "Key", on every block, gates too** (2026-12-26). Not in NUM2, for a build after it. That is the word Line 6 uses
+  on the Helix Stadium. Block names end in "SC" (the lists show 16 characters), the knob is Sidechain, then SC Listen, and SC Low Cut / SC High
+  Cut on Ducked Delay. Low Cut, High Cut and Self stay. Only what the screen shows changes: the names stored in presets stay (`KeyLowCut` ...).
 
 Details per build: `NGK_TEST1.md`, `SKP_TEST1.md`, `AHK_TEST1.md`, `EFK_TEST1.md`, `RKK_TEST1.md`, `LRS_TEST1.md`, `KCO_TEST1.md`,
 `TBC_TEST1.md`, `ODT_TEST1.md`, `DFK_TEST1.md`, `HDF_TEST1.md`, `SLN_TEST1.md`, `SDK_TEST1.md`. The wah and delay faults: `LISTEN_FIX_2026-12-25.md`.

@@ -162,6 +162,7 @@ var SOURCES = [
   "helix-floor/floor/key_listen_arm.py",
   "helix-floor/floor/listen_table_arm.py",
   "helix-floor/floor/more_ids.py",
+  "helix-floor/floor/key_words.py",
   "helix-floor/floor/save_guard_arm.py",
   "helix-floor/floor/load_guard_arm.py",
   "helix-floor/floor/flow_guard_arm.py",

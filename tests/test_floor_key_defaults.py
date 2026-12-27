@@ -192,16 +192,64 @@ def test_clearing_first(e0s, card):
     assert floor.length() == COUNT * SIZE and all(v == BLANK for v in floor.all([833, *NEW]).values()) and floor.all() == old
 
 
+def short_card(e0s, count):
+    """A card with the file of an older firmware, which knew fewer blocks (812 on the owner's Floor), some defaults saved."""
+    im = t.sm.Image(e0s[0])
+    im.wr(mi.FILL, mi.sg.movw(4, count))               # (how many blank records a new file gets)
+    card = {}
+    floor = Floor(bytes(im.b), mi.OLD_ITEMS, card)
+    assert floor.length() == count * SIZE
+    saved = {n: record(n) for n in (3, 584, count - 2)}
+    for n, rec in saved.items():
+        floor.save(n, rec)
+    assert floor.length() == count * SIZE and floor.all() == {n: saved.get(n, BLANK) for n in range(833)}
+    return card, saved
+
+
 @pytest.mark.firmware
-def test_stock_numbers_write_as_before(e0s, card):
-    """Saving and clearing 0..832 leaves the same card, byte for byte, as without the flag."""
+@pytest.mark.parametrize("count", [700, 812, 832])
+def test_a_file_from_older_firmware(e0s, count):
+    """NUM2's fault on the Floor: the first save must not leave a gap between the file's end and 833, whatever is saved or cleared first."""
+    card, saved = short_card(e0s, count)
+    want = {n: saved.get(n, BLANK) for n in range(COUNT)}
+    for first in (834, 868, count - 1, count, count + 1, 0) if count == 812 else (834, count - 1):
+        for what in ("save", "clear"):
+            floor = Floor(e0s[2], mi.ITEMS, dict(card))
+            assert floor.all(range(COUNT)) == want
+            if what == "save":
+                floor.save(first, record(first, 1)); floor.save(first, record(first, 1))
+            else:
+                floor.clear(first)
+            floor.boot()
+            new = {**want, first: record(first, 1) if what == "save" else BLANK}
+            some = [0, 3, 584, *range(count - 3, COUNT)]
+            assert floor.all(some) == {n: new[n] for n in some}, (count, first, what)
+            assert floor.length() in (COUNT * SIZE, (COUNT + 1) * SIZE)         # (+ 1: the last one was saved; never read)
+
+
+@pytest.mark.firmware
+def test_stock_leaves_a_gap(e0s):
+    """Why it matters for stock blocks too: stock 3.80 on such a file, one of the newest blocks saved: those before it turn up as saved."""
+    card, saved = short_card(e0s, 812)
+    floor = Floor(e0s[0], mi.OLD_ITEMS, card)
+    floor.save(820, record(820))
+    assert [n for n, r in floor.all().items() if r != BLANK] == [3, 584, 810, *range(812, 821)]
+
+
+@pytest.mark.firmware
+def test_stock_numbers_save_as_before(e0s, card):
+    """Saving and clearing 0..832 gives the same defaults as without the flag; only the file is longer from the first one on."""
     a, b = (Floor(e0s[k], mi.ITEMS, dict(card[0])) for k in (1, 2))
     for f in (a, b):
         for n in (0, 5, 120, 422, 831, 832, 832, 700):
             f.save(n, record(n, 5))
         f.clear(422); f.clear(5)
-    assert a.card == b.card and a.changed == b.changed and a.all() == b.all()
-    b.save(834, record(834))                           # stock makes the file one record longer when the last one is saved twice: no matter
+    assert a.all() == b.all() and b.length() == COUNT * SIZE and all(v == BLANK for v in b.all([833, *NEW]).values())
+    c = Floor(e0s[2], mi.ITEMS, dict(a.card))          # stock lets the file grow by a record of junk when the last one is saved: 833, no matter
+    assert a.length() == 834 * SIZE and c.read(833) != BLANK
+    c.save(5, record(5)); c.clear(5)
+    assert c.all() == a.all() and all(v == BLANK for v in c.all([833, *NEW]).values())
+    b.save(834, record(834))
     assert b.all() == a.all() and b.all([833, *NEW]) == {n: record(834) if n == 834 else BLANK for n in [833, *NEW]}
 
 
@@ -285,4 +333,4 @@ def test_flags():
     for env in ({"NAM_KEY_NEW_DEFAULTS": "1"}, {"NAM_KEY_NEW_IDS": "1", "NAM_KEY_NEW_DEFAULTS": "1", "NAM_KEY_STUDIO": "1"}):
         r = subprocess.run([sys.executable, "-c", "import more_ids as m; print(len(m.code()[0]), m.DEFAULTS, len(m.sites()))"],
                            cwd=t.FLOOR, env={**os.environ, **env}, capture_output=True, text=True)
-        assert r.stdout.split() == ["248", "True", "5"], r.stderr
+        assert r.stdout.split() == ["252", "True", "5"], r.stderr
