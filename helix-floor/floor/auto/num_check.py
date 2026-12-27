@@ -12,6 +12,7 @@ preset's edit buffer, no preset is saved.
   num_check.py paste DIR K1 K2    Action menu: knob K1 (Copy Block), the next empty place, knob K2 (Paste Block); the copy reads the same
 
   num_check.py savedef DIR MODEL...    a default saved, used and cleared for each block; every default is compared after each press (NUM2C)
+  num_check.py pages DIR MODEL...      each block's knob pages as pictures; hard gate first: Key Listen's messages too (NUM3)
 
 Exit: 0 passed, 1 not, 2 stopped."""
 import os
@@ -23,7 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "hx")]
 import unit_check as uc  # noqa: E402
 
-PAIRS = {"edits": ((834, 120), (835, 125), (120, 125)), "defaults": (), "add": (), "favorite": (), "newdef-save": (), "newdef-read": (), "newdef-clear": (), "savedef": ()}         # (block, a stock block to change to); 120 = the control
+PAIRS = {"edits": ((834, 120), (835, 125), (120, 125)), "defaults": (), "add": (), "favorite": (), "newdef-save": (), "newdef-read": (), "newdef-clear": (), "savedef": (), "pages": ()}         # (block, a stock block to change to); 120 = the control
 KNOBS = {0: 0.7, 1: 0.4, 6: 11, 7: 200.0, 8: 5000.0}                             # Key = USB 3-4, Low Cut 200, High Cut 5 k
 
 
@@ -306,7 +307,7 @@ def one_default(models):
             if f"{model}/None" in start[0]:
                 raise uc.Fail(f"{model} has a saved default: not touched")
             global KNOBS
-            KNOBS = OTHER.get(model, OURS[834])
+            KNOBS = knobs(model)
             factory = fresh(u, model)
             want = setup(u, model)
             if near(want, factory):
@@ -325,6 +326,53 @@ def one_default(models):
 
 
 OTHER = {831: {1: 0.5, 2: 5.0}, 120: {0: 0.7, 1: 0.4}, 125: {0: 0.7, 1: 0.4}}     # (a cab: position, distance)
+
+
+def knobs(model):
+    """Values that differ from a key block's factory ones: Key USB 3-4, Low Cut 200, High Cut 5 k."""
+    if model in OTHER or model in OURS:
+        return OTHER.get(model) or OURS[model]
+    at = {uc.HGK: 5, uc.HGKS: 5, uc.NGK: 3, uc.NGKS: 3, uc.DCK: 7, uc.DCKS: 7}
+    for tag, (_, mono, stereo, _, key, *_) in uc.OTHERS.items():
+        at.update({mono: key, stereo: key + uc.MORE.get(tag, 0)})
+    return {at[model]: 11, at[model] + 1: 200.0, at[model] + 2: 5000.0}
+
+
+def pages(models):
+    """pages: each block's knob pages as pictures, and for the first one the messages of Key Listen (on; off when the preset is left)."""
+    def run(u, d):
+        def message(name, seconds=7):
+            shots, t = [], time.time() + seconds
+            while time.time() < t:
+                shots.append(u.frame())
+                u.settle(0.3)
+            kinds = []
+            for f in shots:
+                if f not in kinds:
+                    kinds.append(f)
+            for k, f in enumerate(kinds[:5]):
+                uc.save_png(f, os.path.join(d, f"{name}_{k}.png"))
+            print(f"  {name}: {len(shots)} pictures, {len(kinds)} different")
+        for n, model in enumerate(models):
+            fresh(u, model)
+            u.select_block(0)
+            u.settle(0.3)
+            u.select_block(uc.wire_slot(0, 0))
+            u.settle(0.7)
+            count = 3 if len(uc.path_a(u.get_blob(), 0)[0][2]) > 12 else 2
+            for page in range(1, count + 1):
+                uc.save_png(u.frame(), os.path.join(d, f"page_{model}_{page}.png"))
+                if page < count:
+                    u.events(["press:page_right"], settle=0.6)
+            if n == 0 and model == uc.HGK:
+                u.events(["turn:knob3:4"], settle=0.2)
+                message("listen_on")
+                u.select(0, 0)
+                message("listen_left", 3)
+                u.select(7, 127)
+                u.settle(1)
+        return []
+    return run
 
 
 def everywhere(u):
@@ -372,7 +420,10 @@ def favorite(u, d):
         u.close()
         r = subprocess.run([uc.FRETWIRE, "favorites", "--color", "never"], capture_output=True, text=True, timeout=60)
         return [ln.split("] ", 1)[1] for ln in r.stdout.splitlines() if ln.startswith("[")]
-    before, want = names(), setup(u, 834)
+    global KNOBS
+    mine = int(os.environ.get("HX_FAVORITE", "834"))
+    KNOBS = knobs(mine)
+    before, want = names(), setup(u, mine)
     u.select_block(0)
     u.settle(0.3)
     u.select_block(uc.wire_slot(0, 0))
@@ -388,7 +439,7 @@ def favorite(u, d):
     u.events(["press:home", "press:joy_up", "press:joy_press"] + ["turn:joy:-1"] * 12 + ["turn:joy:1", "press:joy_right"]
              + ["turn:joy:-1"] * 16 + ["turn:joy:1"] * new, settle=1.5)
     got = everywhere(u)
-    if [m for m, _ in got.values()] != [834]:                                    # the list's marked favorite is what is loaded: only ours may go
+    if [m for m, _ in got.values()] != [mine]:                                    # the list's marked favorite is what is loaded: only ours may go
         raise uc.Fail(f"favorite {new} loads {got}: nothing cleared, the new favorite is still there")
     loaded = near(next(iter(got.values()))[1], want)
     u.events(["press:action"], settle=1)
@@ -410,7 +461,7 @@ def main(argv=None):
         try:
             c = u.current()
             left = {b[0] for b in uc.path_a(u.get_blob(), 0).values()}       # (a stopped run's own block may stand there)
-            ours = (c["setlist"], c["preset"] % 128, c["name"]) == (7, 127, "New Preset") and left and all(m > 833 or m in (120, 125, 831) for m in left)
+            ours = (c["setlist"], c["preset"] % 128, c["name"]) == (7, 127, "New Preset") and left and all(m > 833 or m in (120, 125, 831, *range(381, 383), 518, 586, 587, 605) for m in left)
             if (c.get("raw") or {}).get("117") and not ours:
                 raise uc.Fail("the preset that is on has unsaved edits: nothing was changed")
             try:
@@ -418,6 +469,8 @@ def main(argv=None):
                     bad = WHOLE[what](u, d)
                 if what == "savedef":
                     bad = one_default([int(m) for m in rest])(u, d)
+                if what == "pages":
+                    bad = pages([int(m) for m in rest])(u, d)
                 for model, twin in PAIRS.get(what, PAIRS["edits"][:2]):
                     if what == "edits":
                         bad += [f"{model} {b}" for b in edits(u, model, twin)]

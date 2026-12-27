@@ -31,6 +31,9 @@ if os.environ.get("HX_SAVED") == "sdk":                                         
 if os.environ.get("HX_SAVED") == "num":                                          # NUM1's: LA Studio Comp Key on 834 and 835
     BLOCKS = {1: (834, {0: 0.7, 1: 0.4, 6: 11, 7: 200.0, 8: 5000.0}), 2: (835, {0: 0.3, 1: 0.6, 6: 1, 7: 150.0, 8: 4000.0}),
               4: BLOCKS[4]}
+if os.environ.get("HX_SAVED") == "num3":                                         # NUM3's: 837, 858, 838
+    BLOCKS = {1: (uc.no(436), {7: 11, 8: 200.0, 9: 5000.0}), 2: (uc.no(431), {0: 0.25, 11: 11, 12: 200.0}),
+              3: (uc.no(449), {7: 1, 8: 150.0, 9: 4000.0}), 4: BLOCKS[4]}
 if os.environ.get("HX_SAVED") == "hdf":                                          # HDF1's: Gate Range on Extended, stock block
     BLOCKS = {1: (583, {3: 1.0, 4: True}), 2: (uc.no(431), {0: 0.25, 11: 11, 12: 200.0}), 3: (uc.no(453), {1: 1, 13: 11, 14: 200.0}), 4: BLOCKS[4]}
 
