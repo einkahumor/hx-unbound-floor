@@ -281,7 +281,7 @@ and `NAM_TABLES_SDRAM` are headnoodle's.
 
 38. **Which build ran on each Floor, and has any current builder reference image run on one?**
     - **Why it matters / what it unlocks:** The per-mix Floor record. The page's "tested" list
-      holds SPMNLCIVUKBOH5 only (ALL6, 2026-12-27), so it warns on every other mix until its current file has run on a Floor. Open points: the image on the test Floor 2026-11-27 15:35 to 11-28 21:17 (d7d321b2, 807b4dbb or
+      is empty again (ALL6, 2026-12-27, was SPMNLCIVUKBOH5 before the IR/NAM filter's fix), so it warns on every mix until its current file has run on a Floor. Open points: the image on the test Floor 2026-11-27 15:35 to 11-28 21:17 (d7d321b2, 807b4dbb or
       aee26983), whether SPMNL 21a39fdc (Look A) has been on the owner's Floor since 2026-12-02 and its checklist result,
       and which build froze on 2026-12-02.
     - **How to answer:** Ask the owner and savedadodo; record the result of that build; read the `0x4f`
