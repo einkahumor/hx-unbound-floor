@@ -1,54 +1,56 @@
-# Sidechain blocks: where we are, 2026-12-26
+# Sidechain blocks: the whole job, 2026-12-24 to 2026-12-27
 
-Branch `claude/pensive-wright-en0ye8`. Covers 2026-12-24 evening to 2026-12-26, 03:00 UTC.
+Branch `claude/pensive-wright-en0ye8`, not merged into main. Covers 2026-12-24 evening to 2026-12-27.
 "Offline" = checked on the computer with the stock firmware file. "On the Floor" = checked on the unit by the other session.
+Older sheets and the inside of the code say "Key" for what the screen calls "Sidechain" / "SC" since NUM3.
 
 ## In short
 
-- **19 effects have a sidechain key, each mono and stereo: 38 blocks.** Before this only Hard Gate had one.
-- **All 19 passed on the Floor.** The delays Adriatic Swell and Vintage Swell came last, in build SDK1. Its wide check of everything passed too.
-- The stereo Transient Shaper needed a fix first: Line 6 never connected Attack and Sustain on its right side.
-- The fix of Gate Range in the stock stereo Horizon Drive has passed on the Floor too, build HDF1.
-- The list of blocks in the firmware was nearly full. Packing it freed 106 KB; without that the two delays would not have fitted.
-- **The long stereo names in the Sidechain lists** were cut and ran into the category name. Fixed in SDK1, seen on the Floor's screen.
-- Two other fixes passed there as well: the key's cuts at Off, and Line 6's fault in the stock stereo 3-Band Comp.
-- Saved Key values survive a power cycle. Not tested yet: snapshots, and listening by ear.
-- 32 Legacy effects gave up their numbers. **NUM1** tries numbers of our own instead, for LA Studio Comp first. Built, not on the Floor yet.
+- **19 effects have a sidechain input, each mono and stereo: 38 blocks.** Before this only Hard Gate had one. All 19 passed on the Floor (last: SDK1).
+- **They no longer cost Legacy effects.** They have block numbers of their own, 834 to 865, which stock doesn't know. 30 of the 32 Legacy effects are back;
+  Voice Box and V Tron stay gone. NUM1 passed; NUM2C and NUM3 (all blocks) are built and handed over, results to come.
+- **User defaults work for them too** (NUM2C). NUM2 had a fault that gave 21 stock blocks an empty default; found at the first save, cleaned up, fixed.
+- **The screen says Sidechain / SC** instead of Key, as on the Helix Stadium.
+- **Three faults of Line 6's are fixed:** stereo 3-Band Comp, stereo Horizon Drive, and the hidden stereo Transient Shaper. All passed on the Floor.
+- Saved values, snapshots, copy, favorites and a power cycle work. **Not tested: listening by ear, and HX Edit.**
+- **The web page has none of the last four switches yet.** That is the next job, see "For the next session" at the end.
 
 ## The blocks and their numbers
 
 The number is what a preset uses to name the block. 9,000 DSP units = one path.
 
-| Block (real gear) | Numbers: mono, stereo | Legacy effects replaced | DSP units mono (stock) | DSP units stereo (stock) | Status |
-|---|---|---|---|---|---|
-| Hard Gate | 382, 383 | none, were free | 250 (115) | 353 (218) | **passed** |
-| Noise Gate | 381, 605 | none, were free | 285 (150) | 325 (190) | **passed** |
-| Deluxe Comp | 435, 436 | Vetta Comp, Vetta Juice | 320 (175) | 497 (297) | **passed** |
-| Autoswell | 415, 416 | Blue Comp, Blue Comp Treb | 325 (180) | 415 (215) | **passed** |
-| Horizon Gate | 430, 433 | Red Comp, Tube Comp | 445 (300) | 700 (500) | **passed** |
-| Mutant Filter (Mu-Tron III) | 449, 450 | Tron Down, Tron Up | 324 (179) | 463 (263) | **passed** |
-| Mystery Filter (Korg A3) | 442, 443 | Q Filter, Seeker | 326 (181) | 461 (261) | **passed** |
-| Autofilter | 451, 452 | Voice Box, V Tron | 425 (280) | 625 (425) | **passed** |
-| Rochester Comp (Ashly CLX-52) | 420, 421 | Colordrive, Facial Fuzz | 595 (450) | 1100 (900) | **passed** |
-| Kinky Comp (Xotic SP Comp) | 418, 419 | Buzz Saw, Classic Dist | 680 (535) | 1210 (1010) | **passed** |
-| LA Studio Comp (LA-2A) | 422, 423 | Fuzz Pi, Heavy Dist | 723 (578) | 1280 (1080) | **passed** |
-| Red Squeeze (Dyna Comp) | 424, 425 | Jet Fuzz, Jumbo Fuzz | 1042 (897) | 1423 (1223) | **passed** |
-| 3-Band Comp | 426, 427 | L6 Distortion, L6 Drive | 765 (400) | 1440 (800) | **passed** |
-| Ampeg Opto Comp | 428, 429 | Octave Fuzz, Overdrive | 755 (600) | 1170 (950) | **passed** |
-| Ducked Delay (TC 2290) | 431, 434 | Screamer, Tube Drive | 431 (286) | 648 (448) | **passed** |
-| Transient Shaper (hidden in stock) | 586, 587 | none: its own stock numbers | 2295 (2150) | 4150 (3950) | **passed**, the stereo one in DFK2 |
-| Dynamix Flanger | 453, 454 | 80A Flanger, AC Flanger | 535 (390) | 730 (530) | **passed** |
-| Adriatic Swell | 455, 456 | Analog Chorus, Analog Flanger | 785 (640) | 1320 (1120) | **passed** |
-| Vintage Swell | 457, 458 | Barberpole, Bias Tremolo | 550 (405) | 930 (730) | **passed** |
+| Block (real gear) | **NUM3:** mono, stereo | SDK1 and before | Legacy effects on the old numbers | DSP units mono (stock) | DSP units stereo (stock) | Status |
+|---|---|---|---|---|---|---|
+| Hard Gate | **382, 383** | 382, 383 | none, were free | 250 (115) | 353 (218) | **passed** |
+| Noise Gate | **381, 605** | 381, 605 | none, were free | 285 (150) | 325 (190) | **passed** |
+| Deluxe Comp | **836, 837** | 435, 436 | Vetta Comp, Vetta Juice | 320 (175) | 497 (297) | **passed** |
+| Autoswell | **844, 845** | 415, 416 | Blue Comp, Blue Comp Treb | 325 (180) | 415 (215) | **passed** |
+| Horizon Gate | **846, 847** | 430, 433 | Red Comp, Tube Comp | 445 (300) | 700 (500) | **passed** |
+| Mutant Filter (Mu-Tron III) | **838, 839** | 449, 450 | Tron Down, Tron Up | 324 (179) | 463 (263) | **passed** |
+| Mystery Filter (Korg A3) | **840, 841** | 442, 443 | Q Filter, Seeker | 326 (181) | 461 (261) | **passed** |
+| Autofilter | **842, 843** | 451, 452 | Voice Box, V Tron | 425 (280) | 625 (425) | **passed** |
+| Rochester Comp (Ashly CLX-52) | **848, 849** | 420, 421 | Colordrive, Facial Fuzz | 595 (450) | 1100 (900) | **passed** |
+| Kinky Comp (Xotic SP Comp) | **850, 851** | 418, 419 | Buzz Saw, Classic Dist | 680 (535) | 1210 (1010) | **passed** |
+| LA Studio Comp (LA-2A) | **834, 835** | 422, 423 | Fuzz Pi, Heavy Dist | 723 (578) | 1280 (1080) | **passed** |
+| Red Squeeze (Dyna Comp) | **852, 853** | 424, 425 | Jet Fuzz, Jumbo Fuzz | 1042 (897) | 1423 (1223) | **passed** |
+| 3-Band Comp | **854, 855** | 426, 427 | L6 Distortion, L6 Drive | 765 (400) | 1440 (800) | **passed** |
+| Ampeg Opto Comp | **856, 857** | 428, 429 | Octave Fuzz, Overdrive | 755 (600) | 1170 (950) | **passed** |
+| Ducked Delay (TC 2290) | **858, 859** | 431, 434 | Screamer, Tube Drive | 431 (286) | 648 (448) | **passed** |
+| Transient Shaper (hidden in stock) | **586, 587** | 586, 587 | none: its own stock numbers | 2295 (2150) | 4150 (3950) | **passed**, the stereo one in DFK2 |
+| Dynamix Flanger | **860, 861** | 453, 454 | 80A Flanger, AC Flanger | 535 (390) | 730 (530) | **passed** |
+| Adriatic Swell | **862, 863** | 455, 456 | Analog Chorus, Analog Flanger | 785 (640) | 1320 (1120) | **passed** |
+| Vintage Swell | **864, 865** | 457, 458 | Barberpole, Bias Tremolo | 550 (405) | 930 (730) | **passed** |
 
 - The filters are in Filter > Sidechain, Ducked Delay and the two swell delays in Delay > Sidechain, Dynamix Flanger in Modulation > Sidechain, all others in Dynamics > Sidechain.
-- In the other session's builds Hard Gate Stereo is 518.
-- A preset that uses a replaced Legacy effect opens with the new block in its place. None of your 10 named presets uses one of these
-  numbers, 455 to 458 included. Presets called "New Preset" were not opened.
+- In the other session's builds Hard Gate Stereo is 518, because main's NAM blocks take 383 there.
+- **A preset, favorite or user default saved with a sidechain block under its old number opens the Legacy effect in NUM3.** None of yours does (26 presets,
+  6 favorites and 3 defaults looked through on 2026-12-27).
+- 866, 867 and 868 are free. `python helix-floor/scripts/sidechain_blocks.py STOCK.hxf BUILD.hxf` prints this table for any build.
+- If Line 6 adds blocks above 832 in a later firmware, they use the same numbers. Then ours have to move.
 
 ## How the key works in all of them
 
-- **Knobs:** the stock ones, then Key, Low Cut, High Cut, Key Listen.
+- **Knobs:** the stock ones, then Sidechain, Low Cut, High Cut, SC Listen (until NUM2C: Key, Low Cut, High Cut, Key Listen).
 - **Key list:** Self, Guitar, Aux, Mic, Return 1, 2, 3, 4, Return 1-2, 3-4, USB 1-2, 3-4, 5-6, 7-8.
 - **Path:** key > Low Cut > High Cut > the block's detector. The key never gets into the sound.
 - **Self** with both cuts Off is the stock block.
@@ -279,43 +281,37 @@ check. With the key 6 dB up, mono matched stereo within 0.4 dB.
 ## What's left
 
 **On the Floor**
-0. SDK1: a power cycle with saved values, and Key Listen on the two swell delays.
-1. Snapshots, and Ducked Delay's trails.
-2. By ear, for all blocks: Low Cut, High Cut and the feel of the key.
-3. Not tried since the wah and delay fix: wahs on path 2, stereo delays, a delay next to a block with a stereo key.
-
-**List names that are too long** (looks only)
-- The other session saw "Dynamix Flanger S Modul" and "Noise Gate Stereo Dynam" in the lists. The title of the block is right.
-- A list has room for 16 characters: none of Line 6's 1,065 names is longer. 15 of our 17 stereo names were (12 with real-gear names).
-- Fixed in SLN1, seen on the screen in SDK1: "Noise Gate St", "Dynamix Flngr St". All names: `SLN_TEST1.md`.
-
-**In the web builder**
-- The other session has added one option, "More blocks with a key": all 38 blocks, off by default. On its Mac only, not pushed. That exact
-  combination hasn't been on a Floor.
-- Done by the other session, from its log at 16:20 UTC: the 3-Band fix is in every build of the page, and the 14-item Key list and the
-  cut fix are merged. Not pushed yet.
+1. NUM2C, then NUM3: checks in `NUM_TEST2.md` and `NUM_TEST3.md`.
+2. By ear, for all blocks: Low Cut, High Cut and the feel of the key. Only you can do that.
+3. Ducked Delay's trails. SC Listen on the two swell delays.
+4. Not tried since the wah and delay fix: wahs on path 2, stereo delays, a delay next to a block with a stereo key.
+5. HX Edit with one of the new numbers: not agreed to. Its own list ends at 832, and it has dropped blocks it doesn't know before.
 
 **Not explained**
 - **Path 2's output on None:** a preset saved that way over USB came back without path 1's block, a stock Gain too. Whether stock 3.80.0 does
   the same isn't known. Until it is, don't save presets that way.
-- **The Floor hung once** (about 08:20 UTC) with the filter build on it and needed a power cycle. 50 loads with the stock Mutant Filter and
+- **The Floor hung once** (2026-12-25, about 08:20 UTC) with the filter build on it and needed a power cycle. 50 loads with the stock Mutant Filter and
   50 with the new one afterwards went fine. Two hangs in November looked the same, with other builds. The cause is unknown.
 - **Return 1-2:** the right side turned Deluxe Comp down 3 dB more than the left. Probably the test setup's levels; swapping the two
   cables would show it.
+- **Stock's user defaults file:** saving the default of the very last block in it makes it one record longer, with junk in the new one. Harmless with 833
+  records or more; NUM2C keeps it so.
 
-**Not started, only if you want them later**
-- Feedbacker: not practical. It is the only one left on the list.
-- Never on the list, found later: the delays **Adriatic Swell** and **Vintage Swell**. Built now, in SDK1.
-- Horizon Drive needs no key: its gate already sits after the drive and listens to the block's input. Horizon Gate with Key = Guitar does the
+**Not started, only if you want them**
+- Feedbacker: not practical. It is the only Dynamics block without a key.
+- Horizon Drive needs no key: its gate already sits after the drive and listens to the block's input. Horizon Gate with the key on Guitar does the
   same for any drive or amp.
-
-None of this is merged into main.
+- Gear pictures for the new numbers: the pictures' list ends at 832.
+- Hard Gate, Noise Gate and Transient Shaper could move to numbers above 832 as well. That would free 381, 382, 383 / 518 and 605 for NAM blocks. 866 to 868
+  are enough for three; more needs larger tables, a small change.
 
 ## What we learned
 
-- **Numbers:** Line 6's code knows blocks only up to 832, and all are in use. So each new block costs a Legacy effect, unless NUM1 passes
-  (`NUM_TEST1.md`): I had called more numbers too risky without reading the code closely. 49 more are safe
-  to take (counted again, with the two swell delays built), 33 without the delays.
+- **Numbers:** Line 6's code knows blocks only up to 832, and all are in use. I had called more numbers too risky without reading the code closely. It
+  takes 22 changed checks, two moved tables and 252 bytes of code (`more_ids.py`).
+- **A file on the Floor can be older than its firmware.** Your user defaults file ends at block 811, because an older firmware made it. My test card only ever had
+  a new one. Tests with data from the unit need the old forms too.
+- **Compare everything after the first write, not only what you wrote.** That is how the other session found NUM2's fault after one save.
 - **Most detectors need no new DSP code,** only new wiring. That goes for a key split in bands too: it is made of copies of stock filters.
 - **The list of blocks was nearly full too,** 3 KB left. Most of what we had added was Line 6's own old copy of the names, left unused at the
   front. Packed, it would hold about 48 more blocks.
@@ -345,5 +341,80 @@ None of this is merged into main.
   on the Helix Stadium. Block names end in "SC" (the lists show 16 characters), the knob is Sidechain, then SC Listen, and SC Low Cut / SC High
   Cut on Ducked Delay. Low Cut, High Cut and Self stay. Only what the screen shows changes: the names stored in presets stay (`KeyLowCut` ...).
 
+- **NUM1 to NUM3** (2026-12-26 and 27): NUM1 may be flashed; NUM2 once NUM1 has passed; then "do the rest of the blocks the same way or do another test build for
+  the current one", with permission to build it and pass it on. 834 and 835 are LA Studio Comp's.
+- Normal stock blocks stay as they are: a key inside them would make old presets need more DSP. That idea is dropped, the setting in Global Settings too (below).
+
+## Worth keeping from our talks
+
+**The hidden stock blocks.** Complete blocks that no menu shows (`sidechain_blocks.py` lists them):
+
+| Block | Number | Marked deprecated | What removing it would free in the DSP program file |
+|---|---|---|---|
+| Transient Shaper, mono and stereo | 586, 587 | no | used now, with a key |
+| Infinite Sustain (holds a note or chord; Interval, Attack, Decay, Freeze) | 579 | **yes** | nothing, it shares the Poly blocks' code |
+| 12-string (old), Poly Bass Wham | 578, 577 | no | nothing, same |
+| Shuffling Delay, mono and stereo | 568, 569 | **yes** | nothing, shares Glitch Delay's |
+| Shuffling Looper (old), mono and stereo | 570, 571 | no | nothing |
+| Vintage Digital (old), mono and stereo | 325, 326 | **yes** | nothing. Keep: old presets may use it |
+| Line 6 2204 Mod preamp (old) | 327 | no | nothing. Keep, same reason |
+| HX Room (reverb) | 606 | no | 0.3 to 0.9 KB |
+
+- Nobody has run them except Transient Shaper, which works. If one ever has to go: Infinite Sustain first (your word).
+
+**Room in the DSP program file.** 3.6 KB are free, and no block since the stereo keys has used any. If it ever gets tight, estimates from the stock file, nothing tried:
+stock code that nothing seems to use 1.8 KB (in pieces under 300 bytes); HX Room up to 0.9 KB; all Legacy effects except delays 5 KB. "Unused" code needs
+great care: that is how the wahs broke.
+
+**A switch in Global Settings** (none / gates / + compressors / all) would work, medium difficulty: the number tables are filled at start-up and the menus read their
+lists live. Dropped, because the new numbers cost nothing. The same levels in the web page would be easy: every block has its own build switch.
+
+**If you want other Legacy effects back or gone in a build without the new numbers:** each block borrows its number in one line (`stage_sidechain.py`, MODELS and RECLAIM).
+
+**What others call it.** Gates: "Key" (Drawmer DS201). Compressors: "Sidechain" (Pro Tools: "Key Input"). Envelope filters: "Sidechain" (Ableton, Quad Cortex) or
+"Trigger" (Pigtronix). Auto swells: "sidechain". Helix Stadium: a "Sidechain" knob on all Dynamics but Feedbacker, Off by default, sources such as
+Instrument, Mic, Return, USB, S/PDIF. Stadium Native has it on Mutant, Mystery and Autofilter too. The exact list on the Stadium's screen: not found.
+
+**Short knob names** (8 characters, "SideChn"): the Floor's main program never asks for them. "Sidechain" is what the screen shows.
+
+## For the next session
+
+**How to build**
+- `helix-floor/scripts/build_many.sh STOCK.hxf OUTDIR NUM3` makes my NUM3 (`6fc8fda4`) from this branch; NUM1, NUM2C and SDK1 by name too. `PYTHON` = a Python with
+  the packages the tests need. The stock file is Line 6's `Helix_Floor_v3.80.0_0x7d01f5efb.hxf`; it and any `.hxf` stay out of the repo.
+- The other session's builds have other MD5s, because it builds from its own merged tree with more options.
+
+**The switches of this branch** (all "1" = on, default off; full list with where each is read: `FIRMWARE_MAP.md`)
+
+| Switch | What |
+|---|---|
+| `NAM_SIDECHAIN`, `NAM_KEY_FILTERS`, `NAM_KEY_LISTEN`, `NAM_KEY_LISTEN_OUT`, `NAM_KEY_STEREO`, `NAM_KEY_TITLE` | from before this job: Hard Gate with a key, the cuts, Listen and its output setting, stereo, titles |
+| `NAM_KEY_PAIRS` | stereo keys and the 14-item list |
+| `NAM_KEY_NOISE`, `_COMP`, `_SWELL`, `_HORIZON`, `_ENVF`, `_ROCHESTER`, `_KINKY`, `_STUDIO`, `_SQUEEZE`, `_3BAND`, `_OPTO`, `_DELAY`, `_TRANSIENT`, `_FLANGER`, `_SWELL_DELAY` | one for each block (`_ENVF` = the three filters, `_SWELL_DELAY` = both swell delays) |
+| `NAM_KEY_CUT_OFF` | the cuts really off at Off. Always with the filters |
+| `NAM_3BAND_FIX`, `NAM_HDRIVE_FIX` | Line 6's two faults in stock blocks |
+| `NAM_DB_PACK`, `NAM_TABLES_SDRAM` | room for all this: the packed list of blocks, tables in the large memory |
+| **`NAM_KEY_NEW_IDS`, `NAM_KEY_NEW_DEFAULTS`, `NAM_KEY_NEW_IDS_ALL`** | numbers above 832; user defaults for them; all blocks on them. Always all three together |
+| **`NAM_KEY_SC_NAMES`** | Sidechain / SC on the screen |
+
+**What the unified web page still needs from here**
+1. The four bold switches, on whenever sidechain blocks are in the build. `more_ids.py` and `key_words.py` are in the page's file list already (`floor-web/floor-worker.js`).
+2. The page's texts: "Sidechain" / "SC" for "Key"; no more warning about lost Legacy effects, except Voice Box and V Tron (with Listen).
+3. A line for people who made presets with an older build: sidechain blocks saved under old numbers open as Legacy effects.
+4. Merging: this branch started from main of 2026-12-09, and main has 459 commits since (`a3dd4c2`). A direct merge conflicts in 7 files: `build_floor2.py`, `stage_main.py`,
+   `test_look_panel.py`, `firmware_map.py` (the script), `firmware_map.json`, `FIRMWARE_MAP.md`, `test_floor_tables_sdram.py`. The other session's
+   `hx-unbound-for-all-ngk` has that merge done; start from there, not from here. FIRMWARE_MAP.md's tables are made from the JSON (`firmware_map.py doc`).
+5. After any merge: `tests/test_floor_*.py` and `tests/test_firmware_map.py` with `HX_FLOOR_HXF` set. The whole suite takes about 6 minutes in four parallel parts.
+
+**Where things are**
+
+| What | Where |
+|---|---|
+| The blocks: MODELS, their wiring, names, numbers | `floor/stage_sidechain.py`, `floor/key_words.py` |
+| Numbers above 832, user defaults | `floor/more_ids.py`, `NUM_TEST1.md` to `NUM_TEST3.md` |
+| How a key gets into a block | `SIDECHAIN.md`; `scripts/wiring.py FILE.hxf CompressorKinkyComp` prints any block's parts and links |
+| Tests | `tests/test_floor_sidechain.py`, `_more_ids.py`, `_key_defaults.py`, `_key_names.py`, `_tables_sdram.py` |
+| Everything we change in the firmware, by address | `firmware_map.json`, `FIRMWARE_MAP.md` |
+
 Details per build: `NGK_TEST1.md`, `SKP_TEST1.md`, `AHK_TEST1.md`, `EFK_TEST1.md`, `RKK_TEST1.md`, `LRS_TEST1.md`, `KCO_TEST1.md`,
-`TBC_TEST1.md`, `ODT_TEST1.md`, `DFK_TEST1.md`, `HDF_TEST1.md`, `SLN_TEST1.md`, `SDK_TEST1.md`. The wah and delay faults: `LISTEN_FIX_2026-12-25.md`.
+`TBC_TEST1.md`, `ODT_TEST1.md`, `DFK_TEST1.md`, `HDF_TEST1.md`, `SLN_TEST1.md`, `SDK_TEST1.md`, `NUM_TEST1.md` to `NUM_TEST3.md`. The wah and delay faults: `LISTEN_FIX_2026-12-25.md`.
