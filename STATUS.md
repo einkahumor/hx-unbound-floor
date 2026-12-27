@@ -39,6 +39,8 @@ One page that builds for every Helix model, with all of the owner's additions **
    anything writes settings. 1 = an install resets it, so the "back to Multi, 1/4" or XLR" warning can go and Headphones Monitor can become standard too;
    2 = it survives, the warning stays.
 5. LT / Rack: first testers, memory card look, store. Look A on the Rack and the metronome need zig.
+6. Later: **Digital Input** (S/PDIF + Variax, S/PDIF only, AES on the Variax jack) and Headphones Monitor's Digital options: `helix-floor/docs/DIGITAL_INPUT_PLAN.md`
+   (agreed 2026-12-27, not started). First: can the Variax converter be muted by itself; does the Variax jack take AES.
 
 ## How to
 

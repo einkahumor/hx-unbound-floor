@@ -1,5 +1,7 @@
 # PMD: Phones Monitor Digital, digital in for the headphones only (plan)
 
+**Replaced 2026-12-27 by `DIGITAL_INPUT_PLAN.md`** (a setting; the Variax is silent only while it asks for it). Its checks and step 0 still hold.
+
 Status: **plan, 2026-12-24. Nothing built, nothing tested.** For the fork only: it takes the Variax away, so it is not
 meant for upstream (owner, 2026-12-24).
 
