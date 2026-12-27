@@ -20,7 +20,7 @@ run listenout $P listen_out_check.py --out checks/nfu3-listen-out
 run nam2 $P nam_sound_check.py record checks/nfu3-nam2.npz 383:3 380:1
 ;;
 rest)
-run slots $P slot_knob_check.py "$HX_BACKUP"
+run slots $P slot_knob_check.py "$HX_BACKUP" 150 380=1,2 516=1 572=1 768=2 383=3,4
 run db $P db_look.py checks/nfu3-db.json
 run audio $P audio_check.py run $($P audio_check.py list | grep -oE "^ *[a-z0-9][a-z0-9_-]+" | grep -vE "phones-digital-(8|9|10|11)" | sort -u)
 run keyblocks $P key_block_check.py hgk swl hzn mut mys aft roc kin las rsq opt ddl adr vin

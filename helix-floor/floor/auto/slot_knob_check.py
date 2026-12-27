@@ -1,5 +1,6 @@
 """The IR/NAM slot filter by hand's way: a new IR block and each NAM block on the empty scratch preset, knob 1 turned on the panel.
-On the Pi:   slot_knob_check.py BACKUP.json [MODEL...]     (BACKUP: backup_compare.py's, for which slots hold an IR)
+On the Pi:   slot_knob_check.py BACKUP.json [MODEL[=N,N...] ...]     (BACKUP: backup_compare.py's, for which slots hold an IR;
+=N,N: the numbers a NAM block must visit, as nam_put.py list shows them: 380=1,2)
 
 - a new block starts on the first number of its kind; far down and far up end on the first and the last one and stay there;
 - one click at a time: up visits every number of the kind once, in order, and down the same ones back;
@@ -59,7 +60,7 @@ def check(rig, model, want, bad):
         up.append(v)
     seen = sorted(set(up))
     if want:
-        ok(up == want, f"up, click by click: {len(seen)} numbers {seen[0]}..{seen[-1]}, the backup has {len(want)} ({want[0]}..{want[-1]})")
+        ok(up == want, f"up, click by click: {len(seen)} numbers {seen[0]}..{seen[-1]}, {len(want)} asked for ({want[0]}..{want[-1]})")
     else:
         ok(up == seen, f"up, click by click: {seen}")
     top = turn(FAR)
@@ -77,15 +78,16 @@ def check(rig, model, want, bad):
 
 def main():
     want = ir_slots(sys.argv[1])
-    models = [int(x) for x in sys.argv[2:]] or [*IR, *NAM]
+    models = {int(m): [int(n) for n in v.split(",")] if v else None for m, _, v in (x.partition("=") for x in sys.argv[2:])}
+    models = models or dict.fromkeys((*IR, *NAM))
     bad = []
     with uc.Services(uc.DEFAULT_SERVICES.split()):
         u = uc.Unit()
         rig = cc.Rig(u)
         try:
             rig.start()
-            for m in models:
-                check(rig, m, want if m in IR else None, bad)
+            for m, numbers in models.items():
+                check(rig, m, want if m in IR else numbers, bad)
         finally:
             try:
                 print("back on the preset from before" if rig.back() else "NOT back on the preset: check")
