@@ -1,6 +1,6 @@
 # NFU3: NAM Full, the Sidechain blocks and Headphones Monitor in one build
 
-Status: **built 2026-12-27, not flashed**
+Status: **built and flashed 2026-12-27 (from the Pi, suite R passed), tests running**
 
 ## Build
 
