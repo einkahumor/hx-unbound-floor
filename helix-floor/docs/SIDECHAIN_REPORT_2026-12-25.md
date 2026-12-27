@@ -399,7 +399,7 @@ report, on `claude/pensive-wright-en0ye8`, is the newest;** the one on `-ngk` is
 |---|---|---|
 | `hx-unbound-for-all` | `c2b738b` or newer | the web builder, with upstream main up to `a3dd4c2` (#118); work goes on here |
 | `hx-unbound-for-all-ngk` | `e7a6ad8` | this branch up to `4573ad1`, merged with upstream main **only up to #113** (66 commits behind `a3dd4c2`); NUM3 was built from it |
-| `build-log` | `3bcd29d` | the project's report, the build log, drafts |
+| `build-log` | `3bcd29d` or newer | the project's report, the build log, drafts |
 | `claude/pensive-wright-en0ye8` | newest | the sidechain blocks. **Commits after `4573ad1` aren't in `-ngk` yet:** docs only |
 
 **To bring those last commits in** (tried 2026-12-27: map check OK, 35 map tests pass, three docs files change, no code). On `hx-unbound-for-all-ngk`, before it goes into `hx-unbound-for-all`:
