@@ -1,8 +1,24 @@
 # NUM3: every sidechain block on a number of its own, and "Sidechain" on the screen
 
-Status: **built and checked offline 2026-12-27. NUM2C ([NUM_TEST2.md](NUM_TEST2.md)) has passed; NUM3 is being flashed**, with the owner's yes to the
-other session. That one's merged build is `42990cfe`. In it Hard Gate Stereo is 518 (383 is upstream's), and Key Listen Output is an option of its own that isn't in
-this mix, so "SC Listen Output" in Global Settings (check 8) can't be seen there.
+Status: **passed on the Floor on 2026-12-27, and stays on it.** The other session's merged build is `42990cfe`, flashed 01:43 to 02:03 UTC. In it Hard Gate Stereo is 518
+(383 is upstream's), and Key Listen Output is an option of its own that isn't in this mix.
+
+| Check | Result (other session) |
+|---|---|
+| Start; presets, favorites, IRs, setlists, defaults | as in the backup, after the flash and after all tests |
+| All 38 blocks and the 30 Legacy effects added over USB | right numbers, right factory values |
+| Legacy lists in Dynamics, Distortion, Filter, Modulation | right; 415, 428, 449 and 455 change the sound |
+| Preset with 837, 858, 838, 382: saved, reloaded, **power cycle** | same blocks and values, SC Listen off again |
+| User defaults on 836, 845, 859, 865: saved, used, cleared | no other default changed. Those of 834 and 835 survived the power cycle |
+| Favorite of 859; bypass, move, change to stock and back, two snapshots on 834 and 835 | good |
+| Names | "Sidechain" fits with room to spare. "SC Low Cut" and "SC High Cut" on Ducked Delay nearly touch, but read well. Titles say SC. **The lists don't**, see 2. |
+| SC Listen | "SC Listen On" shows, off after leaving the preset, Clear Listen works. "SC Listen Output" can't be seen in this mix |
+| Suites R+E | 43 pass, 0 fail, 2 skipped |
+| Sound, 15 effects, mono and stereo | 115 of 120. Two are LA Studio Comp mono with one key side (known); three passed when repeated |
+| Dynamix Flanger; Transient Shaper | 20 of 20; 10 of 16, the usual six (Attack turned down is weak on short hits) |
+
+- Not done: HX Edit, listening by ear, three snapshots, reading the DSP use on the unit, Noise Gate and Deluxe Comp in the sound check (suite E covers them).
+- One oddity that isn't ours: stock 334 (Pitch Echo stereo) reads 6 for a hidden note value where the stock file says 9. The file's data is the same in NUM3.
 
 | Tag | What it has | MD5 |
 |---|---|---|
@@ -41,7 +57,8 @@ this mix, so "SC Listen Output" in Global Settings (check 8) can't be seen there
 ## 2. The names (`NAM_KEY_SC_NAMES=1`, `floor/key_words.py`)
 
 - Decided by the owner on 2026-12-26: "Sidechain for all". Line 6 uses that word on the Helix Stadium.
-- Block names end in **SC** instead of Key ("Hard Gate SC", "Noise Gate SC St"). The lists show 16 characters.
+- The block's title and the name under it end in **SC** instead of Key ("Hard Gate SC", "Noise Gate SC St"). The lists in the Sidechain folders never had
+  "Key" and have no "SC" either: "Hard Gate", "Hard Gate Stereo", "Trans Shaper St".
 - The knob **Key** is now **Sidechain**. **Key Listen** is **SC Listen**, also in its messages and in the global setting (SC Listen Output).
 - On Ducked Delay, which has its own Low Cut and High Cut: SC Low Cut, SC High Cut. Everywhere else Low Cut and High Cut stay, "Self" too.
 - Only what the screen shows changes. The names inside (`HD2_...KeyMono`, `Key`, `KeyLowCut`, `KeyListen`) stay, so presets and tools go on working.

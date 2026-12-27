@@ -6,13 +6,13 @@ Older sheets and the inside of the code say "Key" for what the screen calls "Sid
 
 ## In short
 
-- **19 effects have a sidechain input, each mono and stereo: 38 blocks.** Before this only Hard Gate had one. All 19 passed on the Floor (last: SDK1).
+- **19 effects have a sidechain input, each mono and stereo: 38 blocks.** Before this only Hard Gate had one. All 19 passed on the Floor.
 - **They no longer cost Legacy effects.** They have block numbers of their own, 834 to 865, which stock doesn't know. 30 of the 32 Legacy effects are back;
-  Voice Box and V Tron stay gone. NUM1 and NUM2C (two blocks) passed; NUM3 (all blocks) is being flashed, results to come.
+  Voice Box and V Tron stay gone. **Passed on the Floor in NUM3**, the build that is on it now.
 - **User defaults work for them too** (NUM2C). NUM2 had a fault that gave 21 stock blocks an empty default; found at the first save, cleaned up, fixed.
 - **The screen says Sidechain / SC** instead of Key, as on the Helix Stadium.
 - **Three faults of Line 6's are fixed:** stereo 3-Band Comp, stereo Horizon Drive, and the hidden stereo Transient Shaper. All passed on the Floor.
-- Saved values, snapshots, copy, favorites and a power cycle work. **Not tested: listening by ear, and HX Edit.**
+- Saved values, snapshots, copy, favorites, user defaults and a power cycle work. **Not tested: listening by ear, and HX Edit.**
 - **The web page has none of the last four switches yet.** That is the next job, see "For the next session" at the end.
 
 ## The blocks and their numbers
@@ -104,7 +104,7 @@ shape it with Low Cut and High Cut.
 | NUM1 | SDK1 with LA Studio Comp on new numbers, 834 and 835 | `c8d77d80` | **passed** 2026-12-26, `d99bfab7` |
 | NUM2 | NUM1 + user defaults for the new numbers | `9db2c17f` | **failed** 2026-12-27, `6456c581`: 21 stock blocks got an empty default ([NUM_TEST2.md](NUM_TEST2.md)). Cleaned up over USB; the rest passed |
 | NUM2C | NUM2 with that fixed | `05738316` | **passed** 2026-12-27, `e8ee8ef6` |
-| NUM3 | NUM2C + all 32 blocks on numbers of their own + "Sidechain" on the screen | `6fc8fda4` | being flashed 2026-12-27, `42990cfe` |
+| NUM3 | NUM2C + all 32 blocks on numbers of their own + "Sidechain" on the screen | `6fc8fda4` | **passed** 2026-12-27, `42990cfe`. On the Floor now |
 
 `TBC1` (`26084ac8`) is a smaller build with 3-Band Comp and SKP1's blocks. It wasn't needed. KCA1 was `24817ef1` before; only four
 folder names changed.
@@ -234,6 +234,18 @@ check. With the key 6 dB up, mono matched stereo within 0.4 dB.
 - The two misses that stay are LA Studio Comp mono with a key on one side only. One side counts 6 dB less, too quiet for that test. As on KCA1.
 - The test script lost its connection to the Floor once. A new one worked 2 seconds later, and it didn't come back.
 
+**NUM1 to NUM3: numbers of our own, user defaults, the new names** (2026-12-26 21:50 to 2026-12-27; details in `NUM_TEST1.md` to `NUM_TEST3.md`)
+
+| Check | Result |
+|---|---|
+| All 38 blocks, and the 30 Legacy effects that are back | right numbers and factory values |
+| Preset saved, reloaded, power cycle | same blocks and values |
+| User defaults saved, used, cleared on 8 blocks (NUM2C, NUM3) | nothing else changed. NUM2 had failed here |
+| Copy, move, change, favorite, two snapshots | good |
+| Names on the screen | fit and read well |
+| Standard checks | 43 pass, 0 fail, 2 skipped, on each of NUM1, NUM2C and NUM3 |
+| Sound against stock and with a key, NUM3 | 115 of 120: two known (LA Studio Comp mono, one key side), three passed when repeated |
+
 ## What we fixed
 
 **Faults of mine, now fixed**
@@ -269,7 +281,7 @@ check. With the key 6 dB up, mono matched stereo within 0.4 dB.
 
 ## Offline tests
 
-- **Whole test suite with all 34 blocks: 361 passed, none failed, 8 skipped.** The skipped ones need Stomp files or tools that aren't on
+- **Whole test suite with all 38 blocks (NUM3): 418 passed, none failed, 8 skipped.** The skipped ones need Stomp files or tools that aren't on
   this computer.
 - Builds without the new flags are byte for byte as before.
 - Every block's finished wiring was followed from input to output: the key reaches the detector and nothing else, and with Self and the
@@ -281,9 +293,9 @@ check. With the key 6 dB up, mono matched stereo within 0.4 dB.
 ## What's left
 
 **On the Floor**
-1. NUM3: checks in `NUM_TEST3.md`.
+1. **The Floor has NUM3 now, which lacks some options that ALL5 had** (Look A among them). Both come together in the unified build.
 2. By ear, for all blocks: Low Cut, High Cut and the feel of the key. Only you can do that.
-3. Ducked Delay's trails. SC Listen on the two swell delays.
+3. Ducked Delay's trails, SC Listen on the two swell delays, more than two snapshots, and the setting "SC Listen Output" under its new name.
 4. Not tried since the wah and delay fix: wahs on path 2, stereo delays, a delay next to a block with a stereo key.
 5. HX Edit with one of the new numbers: not agreed to. Its own list ends at 832, and it has dropped blocks it doesn't know before.
 
@@ -294,6 +306,7 @@ check. With the key 6 dB up, mono matched stereo within 0.4 dB.
   50 with the new one afterwards went fine. Two hangs in November looked the same, with other builds. The cause is unknown.
 - **Return 1-2:** the right side turned Deluxe Comp down 3 dB more than the left. Probably the test setup's levels; swapping the two
   cables would show it.
+- **Pitch Echo stereo (334), stock:** a hidden note value reads 6 on the unit, the stock file says 9. Not ours; seen while checking NUM3.
 - **Stock's user defaults file:** saving the default of the very last block in it makes it one record longer, with junk in the new one. Harmless with 833
   records or more; NUM2C keeps it so.
 
@@ -309,8 +322,8 @@ check. With the key 6 dB up, mono matched stereo within 0.4 dB.
 
 - **Numbers:** Line 6's code knows blocks only up to 832, and all are in use. I had called more numbers too risky without reading the code closely. It
   takes 22 changed checks, two moved tables and 252 bytes of code (`more_ids.py`).
-- **A file on the Floor can be older than its firmware.** Your user defaults file ends at block 811, because an older firmware made it. My test card only ever had
-  a new one. Tests with data from the unit need the old forms too.
+- **A file on the Floor can be older than its firmware.** Your user defaults file ended at block 811, because an older firmware made it (since NUM2 it
+  has its full length). My test card only ever had a new one. Tests with data from the unit need the old forms too.
 - **Compare everything after the first write, not only what you wrote.** That is how the other session found NUM2's fault after one save.
 - **Most detectors need no new DSP code,** only new wiring. That goes for a key split in bands too: it is made of copies of stock filters.
 - **The list of blocks was nearly full too,** 3 KB left. Most of what we had added was Line 6's own old copy of the names, left unused at the
@@ -338,9 +351,8 @@ check. With the key 6 dB up, mono matched stereo within 0.4 dB.
 - The two swell delays get a key, in one flash with the short names. Their numbers are 455 to 458, and SDK1 may be flashed
   now that HDF1 has passed.
 - **"Sidechain" instead of "Key", on every block, gates too** (2026-12-26). Not in NUM2, for a build after it. That is the word Line 6 uses
-  on the Helix Stadium. Block names end in "SC" (the lists show 16 characters), the knob is Sidechain, then SC Listen, and SC Low Cut / SC High
+  on the Helix Stadium. The block's title ends in "SC" (the lists have the plain name), the knob is Sidechain, then SC Listen, and SC Low Cut / SC High
   Cut on Ducked Delay. Low Cut, High Cut and Self stay. Only what the screen shows changes: the names stored in presets stay (`KeyLowCut` ...).
-
 - **NUM1 to NUM3** (2026-12-26 and 27): NUM1 may be flashed; NUM2 once NUM1 has passed; then "do the rest of the blocks the same way or do another test build for
   the current one", with permission to build it and pass it on. 834 and 835 are LA Studio Comp's.
 - Normal stock blocks stay as they are: a key inside them would make old presets need more DSP. That idea is dropped, the setting in Global Settings too (below).
@@ -379,6 +391,10 @@ Instrument, Mic, Return, USB, S/PDIF. Stadium Native has it on Mutant, Mystery a
 
 ## For the next session
 
+**Start page:** `STATUS.md` on the branch `hx-unbound-for-all`, and the other session's report `REPORT_2026-12-27.md` on `build-log`. Both cover the whole project; this
+report is the part about sidechain blocks. When this was written, the three
+branches were still waiting to be pushed; `git branch -r` shows whether they have been. Until then they are only on the owner's Mac.
+
 **How to build**
 - `helix-floor/scripts/build_many.sh STOCK.hxf OUTDIR NUM3` makes my NUM3 (`6fc8fda4`) from this branch; NUM1, NUM2C and SDK1 by name too. `PYTHON` = a Python with
   the packages the tests need. The stock file is Line 6's `Helix_Floor_v3.80.0_0x7d01f5efb.hxf`; it and any `.hxf` stay out of the repo.
@@ -403,8 +419,8 @@ Instrument, Mic, Return, USB, S/PDIF. Stadium Native has it on Mutant, Mystery a
 3. A line for people who made presets with an older build: sidechain blocks saved under old numbers open as Legacy effects.
 4. Merging: this branch started from main of 2026-12-09, and main has 459 commits since (`a3dd4c2`). A direct merge conflicts in 7 files: `build_floor2.py`, `stage_main.py`,
    `test_look_panel.py`, `firmware_map.py` (the script), `firmware_map.json`, `FIRMWARE_MAP.md`, `test_floor_tables_sdram.py`. The other session's
-   `hx-unbound-for-all-ngk` has that merge done. The base for the page is `hx-unbound-for-all`; first step: merge `-ngk` into it (they overlap in 8 files). Don't
-   merge this branch again. FIRMWARE_MAP.md's tables are made from the JSON (`firmware_map.py doc`).
+   `hx-unbound-for-all-ngk` has that merge done. The base for the page is `hx-unbound-for-all`; first step: merge `-ngk` into it (they overlap in 8 files). It has this
+   branch up to `4573ad1`; what came after changes only docs and notes in the firmware map, so there's no need to merge it again. This report is newest here. FIRMWARE_MAP.md's tables are made from the JSON (`firmware_map.py doc`).
 5. After any merge: `tests/test_floor_*.py` and `tests/test_firmware_map.py` with `HX_FLOOR_HXF` set. The whole suite takes about 6 minutes in four parallel parts.
 
 **Where things are**
