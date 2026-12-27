@@ -16,7 +16,8 @@ One page that builds for every Helix model, with all of the owner's additions **
 
 - Page `floor-web/` works for Floor, LT, Rack, Stomp, Stomp XL, HX Effects. Based on upstream `a3dd4c2` (#118), upstream's newest on 2026-12-27.
 - Last build of this branch on the Floor: **ALL7** (`c18a0098`), passed 2026-12-27 (scripted; `helix-floor/docs/ALL_TEST7.md`): every option but NAM Full,
-  with the sidechain blocks' own numbers, every Legacy effect, and the IR/NAM filter's fix. NFU3 (NAM Full too, branch `full-with-sidechain`) was flashed after it.
+  with the sidechain blocks' own numbers, every Legacy effect, and the IR/NAM filter's fix. The Floor has **NFU3** since then
+  (NAM Full too, branch `full-with-sidechain`): all but NAM Full passes; Full is silent, the cause is fixed on that branch, next NFU4 (`docs/NFU_TEST3.md` there).
   The Floor's NAM store holds captures since then: 1 JCM800 (A2 Lite, Lite 16, Lite 14), 2 Boss SD-1 (A2 Lite, Pedal), 3 and 4 their A2 Fulls.
   Finished builds are in `~/Code/floor-builds`. **Never flash** NUM2, CE1 and the others listed in the report, section 3.
 - LT and Rack: they build and pass the emulator tests, and never ran on a unit (`helix-floor/docs/MODELS_PORT.md`).
