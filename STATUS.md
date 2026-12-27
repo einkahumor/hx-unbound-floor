@@ -15,8 +15,9 @@ One page that builds for every Helix model, with all of the owner's additions **
 ## State
 
 - Page `floor-web/` works for Floor, LT, Rack, Stomp, Stomp XL, HX Effects. Based on upstream `a3dd4c2` (#118), upstream's newest on 2026-12-27.
-- On the Floor now: **ALL6** (`fc98a2b5`), passed 2026-12-27 (scripted; `helix-floor/docs/ALL_TEST6.md`): the web builder's fullest mix, every option but NAM Full,
-  with the sidechain blocks' own numbers and every Legacy effect. Recovery: NUM3 (`42990cfe`).
+- Last build of this branch on the Floor: **ALL7** (`c18a0098`), passed 2026-12-27 (scripted; `helix-floor/docs/ALL_TEST7.md`): every option but NAM Full,
+  with the sidechain blocks' own numbers, every Legacy effect, and the IR/NAM filter's fix. NFU3 (NAM Full too, branch `full-with-sidechain`) was flashed after it.
+  The Floor's NAM store holds captures since then: 1 JCM800 (A2 Lite, Lite 16, Lite 14), 2 Boss SD-1 (A2 Lite, Pedal), 3 and 4 their A2 Fulls.
   Finished builds are in `~/Code/floor-builds`. **Never flash** NUM2, CE1 and the others listed in the report, section 3.
 - LT and Rack: they build and pass the emulator tests, and never ran on a unit (`helix-floor/docs/MODELS_PORT.md`).
 - The page is not published, and the two drafts for upstream's issues (`drafts/` on `build-log`) are not posted: the owner's decision.
@@ -34,11 +35,9 @@ One page that builds for every Helix model, with all of the owner's additions **
    After it: the sidechain blocks become part of the standard build, no longer an option on the page (owner, 2026-12-27). Until then Sidechain and
    Headphones Monitor stay options. The letters K and B stay in the builder, for test builds.
 4. Build with a tag, flash (the owner's word for each build), test, record.
-   **At the next flash (owner's OK, 2026-12-27):** after `preflash.py apply`, set Headphones Monitor (158) to 2 = 1/4"; read it on the first start, before
-   anything writes settings. 1 = an install resets it, so the "back to Multi, 1/4" or XLR" warning can go and Headphones Monitor can become standard too;
-   2 = it survives, the warning stays.
-   **With the next build:** merge `fix/ir-filter-first-knob` (worktree `~/Code/hx-unbound-floor-fk`, from upstream's main, local): the IR/NAM filter (letter I)
-   rounded knob 1 of every new block. It changes SPMNLCIVUKBOH5's file, so the page's tested mark goes until that build has run on the Floor.
+   **Answered 2026-12-27:** an install resets Headphones Monitor to Multi (one flash, with 1/4" set before). So the "back to Multi, 1/4" or XLR" warning can go,
+   and Headphones Monitor can become standard with Sidechain: do both with the NAM Full merge.
+   The IR/NAM filter's fix is in (ALL7); its PR is a draft on `build-log` (`drafts/pr_ir_filter_first_knob.md`), not posted.
    Fixes go upstream apart from features: a branch and a PR for each (owner, 2026-12-27).
 5. LT / Rack: first testers, memory card look, store. Look A on the Rack and the metronome need zig.
 6. Later: **Digital Input** (S/PDIF + Variax, S/PDIF only, AES on the Variax jack) and Headphones Monitor's Digital options: `helix-floor/docs/DIGITAL_INPUT_PLAN.md`

@@ -67,6 +67,7 @@ var REFERENCE = {        // mix -> MD5 of its PC build (build_floor2.py <stock> 
 var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor (short-list mixes only), before the tag
   // (the 3-Band Comp fix changed every mix; SPMN (cf799a52...) and SPMNU (126cfb46...) ran on a Floor without it)
   // (the IR/NAM filter's fix changed every mix with I: ALL6, 53df0de6..., ran on 2026-12-27 without it)
+  "SPMNLCIVUKBOH5": "3ed14c0ecec3a9af966a4cc82c59b2c8",       // ALL7, 2026-12-27
 };
 // The same for the Helix LT and Rack (models/build_model.py): not one of them has run on a unit yet.
 var MODEL_REFERENCE = {

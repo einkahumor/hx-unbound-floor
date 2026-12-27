@@ -3058,7 +3058,7 @@ carries a tested mark [code] (the Floor builds table below).
 | SPMNLCIVUKOH5 | `9869bcb1bf87ff8976326ebfb2030797` | no |
 | SMNLFIVU5 | `b489eb6838f0eee6427429ea340f93f4` | no |
 | SPMNUKB | `7b34ed923ab9d494e771d6c65ba7f2d2` | no |
-| SPMNLCIVUKBOH5 | `3ed14c0ecec3a9af966a4cc82c59b2c8` | no |
+| SPMNLCIVUKBOH5 | `3ed14c0ecec3a9af966a4cc82c59b2c8` | yes |
 <!-- END TABLE -->
 
 ### Which builds have run on a Floor

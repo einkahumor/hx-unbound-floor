@@ -1,6 +1,6 @@
 # ALL7: ALL6 with the IR/NAM filter's fix
 
-Status: **built 2026-12-27, not flashed**
+Status: **PASSED on the unit 2026-12-27** (scripted)
 
 ## Build
 
@@ -29,6 +29,25 @@ A step of 0 on a knob puts the old value back, so a new block keeps its first kn
 4. Scripted: an IR block's knob turned both ways, and past the ends: only slots with an IR (the turn's direction is worked out in another way now).
 5. **Does an install reset Headphones Monitor?** 158 set to 2 (1/4") after `preflash.py apply`, read on the first start before anything writes it. 1 = an install resets
    it; 2 = it survives. Put back to 1 (Multi) afterwards.
+
+## Results (2026-12-27)
+
+| Check | Result |
+|---|---|
+| Flash, start, suite R | PASS |
+| Presets, favorites, IRs, saved defaults, setlists, after the flash and after the tests | as before |
+| **All blocks**, against ALL6's reading | the 70 rounded ones read the file's value; nothing else changed |
+| V Tron, Voice Box by sound, twice | PASS |
+| SC Listen Output | 5 of 5 |
+| IR block's knob, both ways and past the ends | PASS: exactly the 66 slots with an IR, stops at both ends |
+| R and E with Look A, Clear Listen | 44 PASS, 0 FAIL, 1 SKIP (no reference picture given) |
+| **Headphones Monitor on 1/4" before the flash** | came back as 1 (Multi): **an install resets it** |
+| NAM blocks with captures in the store (`nam_sound_check.py`) | A2 Lite plays its capture: 0.05 % and 0.02 % left; Lite 16, Lite 14 and Pedal play theirs (their own trainings: 2 to 4 % from the A2 capture) |
+
+The first run of R and E is void: 41 PASS, 3 FAIL (DSP meter, touch assign, Clear Listen), because the first start's question "Choose your screens" was
+still open and the checks looked for the new screens. Answered with Look A (`first_start.py DIR look`), all three pass.
+
+One flash shows the reset, with a stock value (2); a value of ours (4 and up) wasn't tried.
 
 | Result | Means | Next |
 |---|---|---|
