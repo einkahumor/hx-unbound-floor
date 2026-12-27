@@ -17181,7 +17181,7 @@
    "group": "experimental",
    "read_at": "helix-floor/floor/more_ids.py:36",
    "offline_evidence": "tests/test_floor_key_defaults.py",
-   "floor_evidence": ""
+   "floor_evidence": "NUM2C passed 2026-12-27 (NUM_TEST2.md); a file from older firmware only in the emulator"
   },
   {
    "name": "NAM_KEY_NEW_IDS_ALL",

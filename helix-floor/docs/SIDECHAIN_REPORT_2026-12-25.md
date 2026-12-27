@@ -8,7 +8,7 @@ Older sheets and the inside of the code say "Key" for what the screen calls "Sid
 
 - **19 effects have a sidechain input, each mono and stereo: 38 blocks.** Before this only Hard Gate had one. All 19 passed on the Floor (last: SDK1).
 - **They no longer cost Legacy effects.** They have block numbers of their own, 834 to 865, which stock doesn't know. 30 of the 32 Legacy effects are back;
-  Voice Box and V Tron stay gone. NUM1 passed; NUM2C and NUM3 (all blocks) are built and handed over, results to come.
+  Voice Box and V Tron stay gone. NUM1 and NUM2C (two blocks) passed; NUM3 (all blocks) is being flashed, results to come.
 - **User defaults work for them too** (NUM2C). NUM2 had a fault that gave 21 stock blocks an empty default; found at the first save, cleaned up, fixed.
 - **The screen says Sidechain / SC** instead of Key, as on the Helix Stadium.
 - **Three faults of Line 6's are fixed:** stereo 3-Band Comp, stereo Horizon Drive, and the hidden stereo Transient Shaper. All passed on the Floor.
@@ -103,8 +103,8 @@ shape it with Low Cut and High Cut.
 | SDK1 | SLN1 + Adriatic Swell, Vintage Swell + the packed list of blocks | `445ef1ef` | **passed**, wide check too (`18141c3d`) |
 | NUM1 | SDK1 with LA Studio Comp on new numbers, 834 and 835 | `c8d77d80` | **passed** 2026-12-26, `d99bfab7` |
 | NUM2 | NUM1 + user defaults for the new numbers | `9db2c17f` | **failed** 2026-12-27, `6456c581`: 21 stock blocks got an empty default ([NUM_TEST2.md](NUM_TEST2.md)). Cleaned up over USB; the rest passed |
-| NUM2C | NUM2 with that fixed | `05738316` | for the queue |
-| NUM3 | NUM2C + all 32 blocks on numbers of their own + "Sidechain" on the screen | `6fc8fda4` | after NUM2C |
+| NUM2C | NUM2 with that fixed | `05738316` | **passed** 2026-12-27, `e8ee8ef6` |
+| NUM3 | NUM2C + all 32 blocks on numbers of their own + "Sidechain" on the screen | `6fc8fda4` | being flashed 2026-12-27, `42990cfe` |
 
 `TBC1` (`26084ac8`) is a smaller build with 3-Band Comp and SKP1's blocks. It wasn't needed. KCA1 was `24817ef1` before; only four
 folder names changed.
@@ -281,7 +281,7 @@ check. With the key 6 dB up, mono matched stereo within 0.4 dB.
 ## What's left
 
 **On the Floor**
-1. NUM2C, then NUM3: checks in `NUM_TEST2.md` and `NUM_TEST3.md`.
+1. NUM3: checks in `NUM_TEST3.md`.
 2. By ear, for all blocks: Low Cut, High Cut and the feel of the key. Only you can do that.
 3. Ducked Delay's trails. SC Listen on the two swell delays.
 4. Not tried since the wah and delay fix: wahs on path 2, stereo delays, a delay next to a block with a stereo key.
@@ -403,7 +403,8 @@ Instrument, Mic, Return, USB, S/PDIF. Stadium Native has it on Mutant, Mystery a
 3. A line for people who made presets with an older build: sidechain blocks saved under old numbers open as Legacy effects.
 4. Merging: this branch started from main of 2026-12-09, and main has 459 commits since (`a3dd4c2`). A direct merge conflicts in 7 files: `build_floor2.py`, `stage_main.py`,
    `test_look_panel.py`, `firmware_map.py` (the script), `firmware_map.json`, `FIRMWARE_MAP.md`, `test_floor_tables_sdram.py`. The other session's
-   `hx-unbound-for-all-ngk` has that merge done; start from there, not from here. FIRMWARE_MAP.md's tables are made from the JSON (`firmware_map.py doc`).
+   `hx-unbound-for-all-ngk` has that merge done. The base for the page is `hx-unbound-for-all`; first step: merge `-ngk` into it (they overlap in 8 files). Don't
+   merge this branch again. FIRMWARE_MAP.md's tables are made from the JSON (`firmware_map.py doc`).
 5. After any merge: `tests/test_floor_*.py` and `tests/test_firmware_map.py` with `HX_FLOOR_HXF` set. The whole suite takes about 6 minutes in four parallel parts.
 
 **Where things are**

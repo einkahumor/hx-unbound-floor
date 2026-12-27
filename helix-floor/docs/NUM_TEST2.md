@@ -1,7 +1,15 @@
 # NUM2: user defaults for the block numbers above 832 (`NAM_KEY_NEW_DEFAULTS=1`)
 
-Status: **NUM2 failed on the Floor on 2026-12-27, one fault, see below. NUM2C is the corrected build: checked offline, for the queue.** The owner has said yes to
-flashing a corrected build of this one.
+Status: **NUM2 failed on the Floor on 2026-12-27, one fault, see below. NUM2C is the corrected build and passed on the same day.**
+
+**NUM2C's result** (other session, its merged build `e8ee8ef6`, flashed 2026-12-27 00:44 to 01:03 UTC; against its NUM2 only this code and the tag differ):
+- After the flash presets, favorites, IRs, setlists and defaults were as in the backup.
+- 834, 835, 831 and 120, one after the other: saved (only that number new, everything else the same), a new block has the saved values, cleared (everything as at
+  the start), a new block has factory settings. All good.
+- 832 was not done: it is a "With Pan" cab, which can't be placed alone. 831 is the last number that can.
+- Suites R+E 43 pass, 0 fail, 2 skipped. LA Studio Comp by sound 6 of 8, the two known misses (mono, key on one side only).
+- Power cycle: passed on NUM2, not repeated on NUM2C, due on NUM3.
+- The lengthening of a short file couldn't be repeated on this Floor (see below). The storage tests passed on the other session's finished build too.
 Needs `NAM_KEY_NEW_IDS=1`.
 
 | Tag | What it has | MD5 |
@@ -27,7 +35,7 @@ Needs `NAM_KEY_NEW_IDS=1`.
 
 **The rest of NUM2 passed** (other session, its merged build `6456c581`, flashed 2026-12-26 23:52 to 2026-12-27 00:12 UTC): 834 and 835 save the right values, Key Listen
 is stored as Off, a new block has the saved values, both survive a power cycle, Factory Default clears each alone; stock block 120 saves, loads and clears
-as before; presets, favorites, IRs and setlists as in the backup. Not run on NUM2, so due on NUM2C: suites R+E in full, and the sound check.
+as before; presets, favorites, IRs and setlists as in the backup. Suites R+E in full and the sound check were done on NUM2C.
 
 ## What the Floor's storage looks like
 
