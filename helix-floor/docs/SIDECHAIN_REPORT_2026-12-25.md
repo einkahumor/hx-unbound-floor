@@ -397,8 +397,8 @@ report, on `claude/pensive-wright-en0ye8`, is the newest;** the one on `-ngk` is
 
 | Branch (all pushed 2026-12-27) | Commit | What |
 |---|---|---|
-| `hx-unbound-for-all` | `c2b738b` | the web builder; work goes on here |
-| `hx-unbound-for-all-ngk` | `e7a6ad8` | newest upstream main with this branch up to `4573ad1`; NUM3 was built from it |
+| `hx-unbound-for-all` | `c2b738b` or newer | the web builder, with upstream main up to `a3dd4c2` (#118); work goes on here |
+| `hx-unbound-for-all-ngk` | `e7a6ad8` | this branch up to `4573ad1`, merged with upstream main **only up to #113** (66 commits behind `a3dd4c2`); NUM3 was built from it |
 | `build-log` | `3bcd29d` | the project's report, the build log, drafts |
 | `claude/pensive-wright-en0ye8` | newest | the sidechain blocks. **Commits after `4573ad1` aren't in `-ngk` yet:** docs only |
 
@@ -438,7 +438,7 @@ the stock file from the owner, and the Mac for anything on the Floor.
 3. A line for people who made presets with an older build: sidechain blocks saved under old numbers open as Legacy effects.
 4. Merging: this branch started from main of 2026-12-09, and main has 459 commits since (`a3dd4c2`). A direct merge conflicts in 7 files: `build_floor2.py`, `stage_main.py`,
    `test_look_panel.py`, `firmware_map.py` (the script), `firmware_map.json`, `FIRMWARE_MAP.md`, `test_floor_tables_sdram.py`. The other session's
-   `hx-unbound-for-all-ngk` has that merge done. The base for the page is `hx-unbound-for-all`; first step: merge `-ngk` into it. Tried
+   `hx-unbound-for-all-ngk` has that merge done, with main up to #113; `hx-unbound-for-all` has #114 to #118 too. The base for the page is `hx-unbound-for-all`; first step: merge `-ngk` into it. Tried
    2026-12-27, conflicts in 9 files: `floor-worker.js`, `build_floor2.py`, `stage_main.py`, `stage_sidechain.py`, `SIDECHAIN.md`, `FIRMWARE_MAP.md`,
    `FIRMWARE_MAP_UNKNOWNS.md`, `firmware_map.json`, `line_refs.json`. It has this
    branch up to `4573ad1`; for the rest see the lines above. FIRMWARE_MAP.md's tables are made from the JSON (`firmware_map.py doc`).
