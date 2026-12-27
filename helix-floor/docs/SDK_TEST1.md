@@ -1,7 +1,7 @@
 # SDK1: Adriatic Swell Key and Vintage Swell Key (`NAM_KEY_SWELL_DELAY=1`), and room for them (`NAM_DB_PACK=1`)
 
-Status: built and checked offline 2026-12-25, **not on the unit**. The owner asked for the two delays, in one flash with the short names.
-**Not yet confirmed: the four preset numbers, and the flash.** Needs `NAM_KEY_PAIRS=1` and `NAM_TABLES_SDRAM=1`.
+Status: **PASSED on the unit 2026-12-26** (scripted; built from this branch at 7ebc998 as `18141c3d`, flashed 2026-12-25). Not run: a power cycle
+with saved values, Key Listen by sound, the block lists by hand. Results at the end. Needs `NAM_KEY_PAIRS=1` and `NAM_TABLES_SDRAM=1`.
 
 | Tag | What it has | MD5 |
 |---|---|---|
@@ -66,3 +66,23 @@ Both are in Delay -> Sidechain, after Ducked Delay. 9,000 = one path.
 
 **Risk: low to medium.** The blocks are like the ones before. The packing is new: a fault there would show at once, as missing names, wrong knobs or
 a Floor that doesn't start. **Recovery:** HDF1 if it has passed, else DFK2.
+
+## Results on the unit (2026-12-25 / 26, `18141c3d`)
+
+| Check | Result |
+|---|---|
+| Starts, R+E | 43 PASS, no FAIL |
+| Database as the unit reads it (`db_look.py`) | 104/105; block 334's note reads 6, the file has 9; it has no saved user default, not looked into further |
+| Lists: Delay, Dynamics, Modulation, Filter -> Sidechain | every name whole; Delay -> Sidechain has six items |
+| Key (Guitar, USB 3, USB 4, Self against stock), all four blocks, tones at -10 dBFS | 16/16 |
+| The same at -20 dBFS (`--onset`) | a steady tone on one USB side opens neither ours nor Line 6's own swell delays |
+| Swell speed at Attack 0.5 and 2 s against stock, bursts on USB 3, repeats at Mix 100 %, silent without a key | 20/20, over two runs |
+| Tempo: note value, set and tapped | 24/24 |
+| Saved and reloaded with Key and cuts set | as saved |
+| The owner's presets | none uses 455 to 458 |
+| Wide check: audio 52/52, wahs 13/13, delays 7/7, cuts 6/6, flanger 20/20, Horizon Drive | PASS |
+| Wide check: the other key blocks | 97/104; 5 misses were 0.1 to 0.3 dB over a limit and passed when repeated (`--twins` 8/8 for Mutant and Autofilter, LA Studio and Opto Comp twice); 2 are LA Studio mono with a key on one side of USB 3-4, as in KCA1 |
+| Wide check: Transient Shaper | 10/16, the same six as in DFK2: Attack -30 does little on such short hits |
+
+Once, at about 01:05 UTC, the unit stopped answering the check's USB session, and a new session worked 2 s later. The Floor drops a session that is
+silent for 4 s (measured). Whether the script was silent that long isn't known. It did not come back in the 2 hours of checks after it.

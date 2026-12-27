@@ -44,6 +44,7 @@ FIRMWARE_SCRIPTS = {
 }
 EXTERNAL_INPUTS = {
     "test_look_header": "needs LOOK_FONT pointing to Roboto-Bold.ttf",
+    "test_lt_home": "needs the Helix LT's stock file and a build of it (models/build_model.py --run)",
 }
 
 # The NAM store's and NAM Full's checks: each has its own runner (python <test>.py in helix-floor/floor) and is run by

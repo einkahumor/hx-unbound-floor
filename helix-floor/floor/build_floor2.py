@@ -263,6 +263,7 @@ MIX_SHELL = ("NAM_", "LOOK_", "FN6")         # what --mix removes from the shell
 # one, =1 is refused on a mix without them; nam_features_off) and the version knob's controller mask
 MIX_KEEP = ("NAM_STAGE_DIR", "NAM_AMP_LIST", "NAM_FULL_NOTE", "NAM_VIOLET",    # (NAM_FULL_NOTE: full_note.py, the same kind)
             "NAM_VERSION_KNOB", "NAM_VERSION_KNOB_KEEP",                       # (version_knob.py: the same kind)
+            "NAM_KEY_NEW_IDS", "NAM_KEY_NEW_DEFAULTS", "NAM_KEY_NEW_IDS_ALL", "NAM_KEY_SC_NAMES",   # block numbers above 832, their saved defaults, "Sidechain" for "Key" (docs/NUM_TEST1.md to NUM_TEST3.md): tests, no letter of their own
             "NAM_PATH_NOTE")                 # (path_note.py: "Used by NAM Full" on the stock's screens; =0 leaves it out)
 # The NAM features: the NAM amp list (amp_list.py: NAM's captures in the model list, its own row in Look A's rail), "Used
 # by NAM Full" on path 2 (full_note.py), NAM in violet (Look A's nam_note_violet parts) and the version knob
@@ -923,14 +924,14 @@ def key_flags():
                                                          "KEY_SWELL", "KEY_HORIZON", "KEY_ENVF", "KEY_ROCHESTER",
                                                          "KEY_KINKY", "KEY_STUDIO", "KEY_SQUEEZE", "KEY_3BAND", "KEY_CUT_OFF",
                                                          "KEY_OPTO", "KEY_TRANSIENT", "KEY_DELAY", "KEY_FLANGER", "KEY_SWELL_DELAY",
-                                                         "DB_PACK")}
+                                                         "DB_PACK", "KEY_NEW_IDS", "KEY_NEW_DEFAULTS")}
     for k, needs in (("KEY_FILTERS", "SIDECHAIN"), ("KEY_STEREO", "SIDECHAIN"), ("KEY_TITLE", "SIDECHAIN"),
                      ("KEY_NOISE", "SIDECHAIN"), ("KEY_COMP", "SIDECHAIN"), ("KEY_PAIRS", "KEY_LISTEN"),
                      ("KEY_SWELL", "KEY_PAIRS"), ("KEY_HORIZON", "KEY_PAIRS"), ("KEY_ENVF", "KEY_PAIRS"),
                      ("KEY_ROCHESTER", "KEY_PAIRS"), ("KEY_KINKY", "KEY_PAIRS"), ("KEY_STUDIO", "KEY_PAIRS"),
                      ("KEY_SQUEEZE", "KEY_PAIRS"), ("KEY_3BAND", "KEY_PAIRS"), ("KEY_CUT_OFF", "KEY_PAIRS"),
                      ("KEY_OPTO", "KEY_PAIRS"), ("KEY_TRANSIENT", "KEY_PAIRS"), ("KEY_DELAY", "KEY_PAIRS"),
-                     ("KEY_FLANGER", "KEY_PAIRS"), ("KEY_SWELL_DELAY", "KEY_PAIRS"), ("DB_PACK", "SIDECHAIN"),
+                     ("KEY_FLANGER", "KEY_PAIRS"), ("KEY_SWELL_DELAY", "KEY_PAIRS"), ("DB_PACK", "SIDECHAIN"), ("KEY_NEW_IDS", "KEY_STUDIO"), ("KEY_NEW_DEFAULTS", "KEY_NEW_IDS"),
                      ("KEY_LISTEN", "KEY_FILTERS"), ("KEY_LISTEN_OUT", "KEY_LISTEN")):
         assert not on[k] or on[needs], f"NAM_{k}=1 needs NAM_{needs}=1"
     return on["SIDECHAIN"], on["KEY_LISTEN"], on["KEY_LISTEN_OUT"]

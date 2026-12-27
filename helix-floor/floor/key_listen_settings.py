@@ -10,13 +10,14 @@ the settings framework, which imports every group's module, needs no more than t
 import os
 import struct
 
+import key_words
 import settings
 
 ENABLED = os.environ.get("NAM_KEY_LISTEN_OUT") == "1"
 KEY = "key_listen.output"
-SETTINGS = (settings.Setting(KEY, ("Key Listen", "Output"), ("Phones", 'Phones+1/4"', "Phones+XLR", "Phones+Digital"),
+SETTINGS = (settings.Setting(KEY, (f"{key_words.WORD} Listen", "Output"), ("Phones", 'Phones+1/4"', "Phones+XLR", "Phones+Digital"),
                              category="Ins/Outs"),)
-SETTINGS_TITLE = "Key Listen"
+SETTINGS_TITLE = f"{key_words.WORD} Listen"
 PLACE = settings.registry(KEY)
 VID, WORD = PLACE.vid, PLACE.word
 

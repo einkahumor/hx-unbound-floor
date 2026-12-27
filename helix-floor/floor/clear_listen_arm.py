@@ -43,6 +43,7 @@ import os
 import struct
 
 import excl_guard_arm as eg
+import key_words
 import listen_table_arm as lt
 import save_guard_arm as sg
 
@@ -60,7 +61,7 @@ PRESS_SITE, JT, BAD, DONE = 0x280B040A, 0x280B0414, 0x280B069C, 0x280B0568
 ITEMS = (0x280B075E, 0x280B0806, 0x280B06C4, 0x280B067C, 0x280B069C, 0x280B05E6, 0x280B0570, 0x280B04DC)
 ITEM_CLEAR = 8
 HANDLE, COPY, GET, SET, MSG = 0x28114A1C, 0x281384B0, 0x2813AAB8, 0x2813ABDC, 0x280CD194
-MSG_TEXT, MSG_MS = b"Key Listen Off", 1000
+MSG_TEXT, MSG_MS = f"{key_words.WORD} Listen Off".encode(), 1000
 # param A = -2, as the panel's own getter (0x280ad9f4) for a normal block. Not -3: the getter (0x2813ee40) and the
 # setter (0x2813f3f4) take A = -3 on a block as "its second model" (r2 = 1), which a one-model block such as a Hard
 # Gate doesn't have, so the read fails (GK27 on the unit: message shown, Listen stayed On).

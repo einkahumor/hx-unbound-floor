@@ -202,10 +202,12 @@ four kinds of broken InputTap code, five of broken Key Listen code and seven of 
 - **Preset ids:** ids must be ≤ 832, and only 10 are free in stock. NAM takes 380, 516, 572 and 768, and Hard Gate
   Key takes 382, Hard Gate Key Stereo 383, Noise Gate Key 381 and 605. Current main's NAM blocks also take 383 and
   517, so there Hard Gate Key Stereo moves to 518 and no free id is left.
-  - **A larger range is not worth it:** 833 is also the firmware's "no model" value (`movw #0x341` in about 20 places), some
-    30 compares test 832, and the per-model tables (`0x284c8758`, `0x284e575c`, `0x283c6ae8`) and a stored record of
-    0x122 bytes per id have 833 entries.
-  - **Instead, ids of stock Legacy models** (`RECLAIM`; the owner 2026-12-25: legacy effects may go, the delays last).
+  - **A larger range works** (`NAM_KEY_NEW_IDS=1`, passed on the Floor 2026-12-26, [NUM_TEST1.md](NUM_TEST1.md)): LA Studio
+    Comp Key on 834 and 835. 833 is the firmware's "no model" value and stays that.
+    `NAM_KEY_NEW_DEFAULTS=1` ([NUM_TEST2.md](NUM_TEST2.md)) gives them saved defaults too: NUM2 failed (it left a gap in a file from older
+    firmware), NUM2C is the fix. `NAM_KEY_NEW_IDS_ALL=1` ([NUM_TEST3.md](NUM_TEST3.md)) moves the other 30 to 836..865.
+  - **`NAM_KEY_SC_NAMES=1`** shows "SC" / "Sidechain" where the blocks said "Key" (NUM_TEST3.md). This page keeps the old word: the names inside stay.
+  - **Until then, ids of stock Legacy models** (`RECLAIM`; the owner 2026-12-25: legacy effects may go, the delays last).
     Deluxe Comp Key takes 435 and 436 (Vetta Comp, Vetta Juice); the envelope filters 442, 443 and 449..452 (Q Filter,
     Seeker, Tron Down, Tron Up, Voice Box, V Tron); Autoswell 415 and 416 (Blue Comp, Blue Comp Treb); Horizon Gate
     430 and 433 (Red Comp, Tube Comp); Kinky Comp 418 and 419 (Buzz Saw, Classic Dist) and Rochester Comp 420 and 421
@@ -244,9 +246,9 @@ four kinds of broken InputTap code, five of broken Key Listen code and seven of 
   - `NAM_KEY_OPTO`, `NAM_KEY_TRANSIENT`, `NAM_KEY_DELAY`: Ampeg Opto Comp, Transient Shaper (a hidden stock block) and Ducked Delay Key,
     this one in Delay -> Sidechain (built: ODT1, `ODT_TEST1.md`; passed on the unit, Transient Shaper Stereo's right side in DFK2). Same needs;
   - `NAM_KEY_FLANGER`: Dynamix Flanger Key in Modulation -> Sidechain (built: DFK2, `DFK_TEST1.md`; passed on the unit). Same needs;
-  - `NAM_KEY_SWELL_DELAY`: Adriatic Swell Key and Vintage Swell Key in Delay -> Sidechain (built: SDK1, `SDK_TEST1.md`; passed on the unit).
+  - `NAM_KEY_SWELL_DELAY`: Adriatic Swell Key and Vintage Swell Key in Delay -> Sidechain (SDK1, `SDK_TEST1.md`: passed on the unit 2026-12-26).
     Same needs, and with all the others `NAM_DB_PACK`, which packs the model database (`floor/db_pack.py`): 106 KB free instead of 3;
-  - `NAM_HDRIVE_FIX`: a fix of a fault in the stock stereo Horizon Drive, Gate Range on the left side (built: HDF1, `HDF_TEST1.md`;
-    passed on the unit). Needs nothing else; in the builder's fixes (U), like the 3-Band Comp's;
+  - `NAM_HDRIVE_FIX`: a fix of a fault in the stock stereo Horizon Drive, Gate Range on the left side (HDF1, `HDF_TEST1.md`: passed
+    on the unit 2026-12-25). Needs nothing else; in the builder's fixes (U), like the 3-Band Comp's;
   - then more keyed blocks (owner's ranking 2026-12-15: last of seven items).
 - **HX Edit:** HX Unbound's editor doesn't list Hard Gate Key yet.

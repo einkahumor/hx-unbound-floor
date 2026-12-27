@@ -50,6 +50,7 @@ import bridge_port  # noqa: E402
 import metro_settings  # noqa: E402
 METRO = metro_settings.ENABLED               # METRONOME=1: the metronome (stage_metro.py) and its settings
 import browse_settings  # noqa: E402,F401  (its page, in a build with browsing; found by the import)
+import more_ids  # noqa: E402
 import stage_sidechain as sidechain  # noqa: E402
 import phones_menu_arm  # noqa: E402
 import interface_settings  # noqa: E402,F401  (likewise: its page is in a build with Look A)
@@ -227,7 +228,7 @@ def tables(im, src_ni, new_ni, n_params, xeno_ni=None, extras=(), sc_db=None):
         t1 = bytearray(b"".join(struct.pack('<IHHI', *r) for r in rows))
         n1 -= len(gone)
         log.append(f"Table 1: rows of the stock Legacy models on preset ids {gone} removed, and their browser items (stage_sidechain.RECLAIM)")
-    free = sorted(set(range(1, 833)) - {r[1] for r in rows})
+    free = sorted((set(range(1, 833)) | more_ids.new_ids()) - {r[1] for r in rows})    # (NAM_KEY_NEW_IDS: + 834 ..)
     pid = free[0]
     if E555:                                  # Xenomorph Fuzz Mono's row leaves Table 1 (its code stays)
         assert xeno_ni is not None and (xeno_ni, XENO_PID) in [(r[0], r[1]) for r in rows], "no Xenomorph row on 555"
@@ -433,17 +434,18 @@ def filter_pids(pids, extras):
 # items (stage_full.cave_items: the guard, PRE, the hole's allocator), the settings module (settings.py) and, without
 # NAM Full, the store's hole allocator and placement (stage_store: sh, st; None otherwise) and the block-look module
 # (block_look.py: (address, code) or None)
-Addrs = collections.namedtuple("Addrs", "a1 a2 la ca cb tcode mirror meter fe ck ui filt hole fx sett sh st blk metro tt ktitle kla",
-                               defaults=(None, None, None, None, None, None))
+Addrs = collections.namedtuple("Addrs", "a1 a2 la ca cb tcode mirror meter fe ck ui filt hole fx sett sh st blk metro tt ktitle kla wide",
+                               defaults=(None, None, None, None, None, None, None))
 
 
-def key_modules(im, sc_folder, log, real=None):
-    """real: {preset id: title} of the second set of names (sidechain.real_names) in a build with both.
+def key_modules(im, sc_folder, log, real=None, tables_end=None):
+    """real: {preset id: title} of the second set of names (sidechain.real_names) in a build with both; tables_end: where
+    the tables in SDRAM end (NAM_KEY_NEW_IDS=1).
     NAM_KEY_TITLE=1 (key_title_arm.py) and NAM_KEY_LISTEN=1 (key_listen_arm.py): their code in KEY_HOME..KEY_END, still
     the stock DSP-program copy there before the first write. -> (the title's places or None, the guards' or None)."""
     listen = os.environ.get("NAM_KEY_LISTEN") == "1"
     if not (sidechain.KEY_TITLE or listen):
-        return None, None
+        return None, None, None
     assert sc_folder, "NAM_KEY_TITLE=1 / NAM_KEY_LISTEN=1 need NAM_SIDECHAIN=1"
     got = hashlib.md5(im.rd(KEY_HOME, KEY_END - KEY_HOME)).hexdigest()
     assert got == KEY_MD5, f"{KEY_HOME:#x}..{KEY_END:#x} is not the stock Entry 2 copy ({got})"
@@ -457,7 +459,7 @@ def key_modules(im, sc_folder, log, real=None):
         im.wr(va, data)
         at += len(data)
         return va
-    ktitle = kla = None
+    ktitle = kla = wide = None
     if sidechain.KEY_TITLE:                            # Sidechain/Key's title and stereo icon (the picker names:
         import key_title_arm                           # stage_sidechain.item_name)
         titles = [(x.model.pid, sidechain.names_in(im, sys.modules[__name__], x.model)[2]) for x in sidechain.LAYS]
@@ -471,7 +473,10 @@ def key_modules(im, sc_folder, log, real=None):
         kaddrs = key_listen_arm.apply(im, put, log)
         kla = (base, im.rd(base, at - base), kaddrs)
         log.append(f"Key Listen guards at {base:#x}..{at:#x} ({at - base} B, the Entry 2 copy; {KEY_END - at} B left)")
-    return ktitle, kla
+    if more_ids.ENABLED:                               # NAM_KEY_NEW_IDS=1: block numbers above 832 (more_ids.py), its code here too
+        assert tables_end, "NAM_KEY_NEW_IDS=1 needs NAM_TABLES_SDRAM=1"
+        wide = more_ids.apply(im, put, log, tables_end, E2_COPY)[0]
+    return ktitle, kla, wide
 
 
 def build_e0(e0, src_ni, new_ni, n_params, xeno_ni=None, names=None, extras=(), sc_db=None):
@@ -726,7 +731,8 @@ def build_e0(e0, src_ni, new_ni, n_params, xeno_ni=None, names=None, extras=(), 
     # the title row of a NAM block (title_row.py): in every build, never optional; after the DSP meter, whose build check
     # reads the stock picture paint the title row's picture hook takes (Look A takes that hook over, stage_look)
     log.append(title_row.install(im, store=LITE))                  # (in seg2's DSP-program copy, clear of the tables)
-    ktitle, kla = key_modules(im, sc_folder, log, key_real)      # (after the title row, whose site is behind the Key title's)
+    ktitle, kla, wide = key_modules(im, sc_folder, log, key_real,     # (after the title row, whose site is behind the Key title's)
+                                    TABLES_HOME + hole[3] if hole else None)
     if hole:                                           # the copy as built now holds the title row (and Key Listen) too
         hole = (hole[0], hole[1], hashlib.md5(im.rd(E2_COPY[0], E2_COPY[1] - E2_COPY[0])).hexdigest(), *hole[3:])
     if ck:
@@ -847,7 +853,7 @@ def build_e0(e0, src_ni, new_ni, n_params, xeno_ni=None, names=None, extras=(), 
     if sett and fx and fx.hole and sett[0] == fx.hole.at("settings"):
         log.append(f"settings module in the tables' hole at {sett[0]:#x} ({len(sett[1])} B, below the info module's "
                    f"room); {fx.hole.free()} B of the hole free between FN's seg0 block and it")
-    return out, pid, log, Addrs(a1, a2, la, ca, cb, tcode, mirror, meter, fe, ck, ui, filt, hole, fx, sett, sh, st, blk, metro, tt, ktitle, kla)
+    return out, pid, log, Addrs(a1, a2, la, ca, cb, tcode, mirror, meter, fe, ck, ui, filt, hole, fx, sett, sh, st, blk, metro, tt, ktitle, kla, wide)
 
 
 def verify(e0, src_ni, new_ni, addrs, xeno_ni=None, extras=(), sc_ni=None):
@@ -863,6 +869,8 @@ def verify(e0, src_ni, new_ni, addrs, xeno_ni=None, extras=(), sc_ni=None):
     a1, a2, la, ca, cb, tcode = addrs.a1, addrs.a2, addrs.la, addrs.ca, addrs.cb, addrs.tcode
     mirror, meter, fe, ck, ui, filt = addrs.mirror, addrs.meter, addrs.fe, addrs.ck, addrs.ui, addrs.filt
     hole, fx, sett, blk = addrs.hole, addrs.fx, addrs.sett, addrs.blk
+    if more_ids.ENABLED:
+        more_ids.verify(im, addrs.wide)
     if addrs.ktitle:                                   # NAM_KEY_TITLE: the title / icon caves and their sites
         import key_title_arm
         key_title_arm.verify(im, *addrs.ktitle)
