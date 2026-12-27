@@ -1,6 +1,6 @@
 # Digital Input: S/PDIF, or AES on the Variax jack (plan)
 
-Status: **plan, agreed with the owner 2026-12-27. Nothing built, nothing tested; read from the stock 3.80.0 files.**
+Status: **plan, agreed with the owner 2026-12-27. Nothing built; AES into the Variax jack tested on stock and works (step 3). The rest is read from the stock 3.80.0 files.**
 Replaces `PHONES_MONITOR_DIGITAL_PLAN.md` (PMD), which gives up the Variax for the whole build. Background: `DIGITAL_IO_MODELS.md`;
 pinout, cables and the WING: `DIGITAL_IO.md` (branch `floor-unit-checks-usb`, local).
 
@@ -49,7 +49,8 @@ input's jack. One input, "Digital (S/PDIF or AES/EBU)"; Variax and Variax Magnet
 
 1. Read up: can converter 2 be muted by itself? Decides between the two ways.
 2. S/PDIF in the headphones was never checked on the unit. Needs a build with 8..11 (HPD1 to CE1 have them; CE1 is on the never-flash list).
-3. Without a build: does the Variax jack take AES? Measure it first (pin 2 about +7 V; connect nothing if 4 or 5 has a steady voltage), then XLR 2 / 3 / 1 to RJ-45
+3. **Done 2026-12-27: it does**, on stock, from the WING, no guitar needed, level exact, both channels (`DIGITAL_IO.md`, "Measured with the WING").
+   So the choice AES can be built. Was: does the Variax jack take AES? Measure it first (pin 2 about +7 V; connect nothing if 4 or 5 has a steady voltage), then XLR 2 / 3 / 1 to RJ-45
    5 / 4 / 1, path input Variax. From the Floor's own AES output, then from the WING. If not: "S/PDIF only" still stands.
 4. Build, one feature: Digital Input. Then Headphones Monitor's Digital options on top.
 

@@ -42,7 +42,7 @@ One page that builds for every Helix model, with all of the owner's additions **
    Fixes go upstream apart from features: a branch and a PR for each (owner, 2026-12-27).
 5. LT / Rack: first testers, memory card look, store. Look A on the Rack and the metronome need zig.
 6. Later: **Digital Input** (S/PDIF + Variax, S/PDIF only, AES on the Variax jack) and Headphones Monitor's Digital options: `helix-floor/docs/DIGITAL_INPUT_PLAN.md`
-   (agreed 2026-12-27, not started). First: can the Variax converter be muted by itself; does the Variax jack take AES.
+   (agreed 2026-12-27, not started). First: can the Variax converter be muted by itself; ~~does the Variax jack take AES~~ (yes, tested on stock with the WING 2026-12-27).
 
 7. Later: **Send, Return and FX Loop over USB and Digital** (owner, 2026-12-27; not started): 6 new blocks beside the stock ones (each mono and stereo), numbers from
    866, one port list for USB and Digital: To, From, both in FX Loop. Mono offers single ports, stereo pairs. USB first; Digital in needs point 6.
