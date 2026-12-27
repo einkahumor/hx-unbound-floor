@@ -347,9 +347,10 @@ def pages(models):
                 shots.append(u.frame())
                 u.settle(0.3)
             kinds = []
-            for f in shots:
-                if f not in kinds:
-                    kinds.append(f)
+            for f in shots:                                        # (a frame: an RGB array)
+                if not any((f != k).any() for k in kinds[-1:]) and kinds:
+                    continue
+                kinds.append(f)
             for k, f in enumerate(kinds[:5]):
                 uc.save_png(f, os.path.join(d, f"{name}_{k}.png"))
             print(f"  {name}: {len(shots)} pictures, {len(kinds)} different")
