@@ -5,7 +5,7 @@ Start here. This file is for the owner's own work on branch `hx-unbound-for-all`
 | Read | For |
 |---|---|
 | `helix-floor/docs/REPORT_2026-12-27.md`, branch `build-log` | the whole job: options (2), builds (3), LT and Rack (4), block numbers (5), faults (6), not tested (7), the way to finish (9), owner's decisions (10), where everything is (11) |
-| `helix-floor/docs/SIDECHAIN_REPORT_2026-12-25.md`, branch `hx-unbound-for-all-ngk` | the 38 key blocks: numbers, handling, faults, what the web page still needs ("For the next session") |
+| `helix-floor/docs/SIDECHAIN_REPORT_2026-12-25.md`, branch `claude/pensive-wright-en0ye8` (the copy on `-ngk` is older) | the 38 key blocks: numbers, handling, faults, what the web page still needs ("For the next session") |
 | `helix-floor/docs/BUILD_TAG.md`, branch `build-log` | every build, its MD5 and result |
 
 ## Goal
@@ -24,8 +24,9 @@ One page that builds for every Helix model, with all of the owner's additions **
 ## Next, in this order
 
 1. `git fetch` upstream and the fork; read what is new (open on 2026-12-27: #119 and #121 Powercab volume, #120 page text).
-2. **Merge `hx-unbound-for-all-ngk` into this branch.** It has NUM3: all blocks from 834 up, their saved defaults, "Sidechain" / "SC" on the screen instead of
-   "Key". A trial merge had conflicts in 8 files (report, section 9). Then: the four switches `NAM_KEY_NEW_IDS`, `NAM_KEY_NEW_DEFAULTS`, `NAM_KEY_NEW_IDS_ALL`,
+2. First bring the last commits of `claude/pensive-wright-en0ye8` (docs only, after 4573ad1) into `hx-unbound-for-all-ngk`: the way is in its report,
+   "For the next session". Then **merge `hx-unbound-for-all-ngk` into this branch.** It has NUM3: all blocks from 834 up, their saved defaults, "Sidechain" / "SC" on the screen instead of
+   "Key". A trial merge had conflicts in 9 files (report, section 9). Then: the four switches `NAM_KEY_NEW_IDS`, `NAM_KEY_NEW_DEFAULTS`, `NAM_KEY_NEW_IDS_ALL`,
    `NAM_KEY_SC_NAMES` go to letters K and B, the page's texts say Sidechain, new references, tests.
    The new numbers were never built together with Look A, the store, Key Listen Output or the pedal option.
 3. **NAM Full in one build with the key blocks and Headphones Monitor.** The largest piece: NAM Full's DSP program has the class table's address and DSP 1's
