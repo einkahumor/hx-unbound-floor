@@ -392,8 +392,27 @@ Instrument, Mic, Return, USB, S/PDIF. Stadium Native has it on Mutant, Mystery a
 ## For the next session
 
 **Start page:** `STATUS.md` on the branch `hx-unbound-for-all`, and the other session's report `REPORT_2026-12-27.md` on `build-log`. Both cover the whole project; this
-report is the part about sidechain blocks. When this was written, the three
-branches were still waiting to be pushed; `git branch -r` shows whether they have been. Until then they are only on the owner's Mac.
+report is the part about sidechain blocks. **This copy of the
+report, on `claude/pensive-wright-en0ye8`, is the newest;** the one on `-ngk` is from before NUM3's test.
+
+| Branch (all pushed 2026-12-27) | Commit | What |
+|---|---|---|
+| `hx-unbound-for-all` | `c2b738b` | the web builder; work goes on here |
+| `hx-unbound-for-all-ngk` | `e7a6ad8` | newest upstream main with this branch up to `4573ad1`; NUM3 was built from it |
+| `build-log` | `3bcd29d` | the project's report, the build log, drafts |
+| `claude/pensive-wright-en0ye8` | newest | the sidechain blocks. **Commits after `4573ad1` aren't in `-ngk` yet:** docs only |
+
+**To bring those last commits in** (tried 2026-12-27: map check OK, 35 map tests pass, three docs files change, no code). On `hx-unbound-for-all-ngk`, before it goes into `hx-unbound-for-all`:
+```
+git merge --no-commit --no-ff -X ours origin/claude/pensive-wright-en0ye8
+git checkout origin/hx-unbound-for-all-ngk -- helix-floor/docs/NUM_TEST3.md
+python helix-floor/scripts/firmware_map.py doc && python helix-floor/scripts/firmware_map.py check
+git commit
+```
+Without `-X ours` it conflicts in `FIRMWARE_MAP.md`, `firmware_map.json` and `NUM_TEST3.md`. Both sides wrote down the same results there.
+
+**On the Mac or in the cloud:** code, docs and most tests work in both. The stock file, the finished builds and the way to the Pi and the Floor are only on the Mac. A cloud session needs
+the stock file from the owner, and the Mac for anything on the Floor.
 
 **How to build**
 - `helix-floor/scripts/build_many.sh STOCK.hxf OUTDIR NUM3` makes my NUM3 (`6fc8fda4`) from this branch; NUM1, NUM2C and SDK1 by name too. `PYTHON` = a Python with
@@ -419,8 +438,10 @@ branches were still waiting to be pushed; `git branch -r` shows whether they hav
 3. A line for people who made presets with an older build: sidechain blocks saved under old numbers open as Legacy effects.
 4. Merging: this branch started from main of 2026-12-09, and main has 459 commits since (`a3dd4c2`). A direct merge conflicts in 7 files: `build_floor2.py`, `stage_main.py`,
    `test_look_panel.py`, `firmware_map.py` (the script), `firmware_map.json`, `FIRMWARE_MAP.md`, `test_floor_tables_sdram.py`. The other session's
-   `hx-unbound-for-all-ngk` has that merge done. The base for the page is `hx-unbound-for-all`; first step: merge `-ngk` into it (they overlap in 8 files). It has this
-   branch up to `4573ad1`; what came after changes only docs and notes in the firmware map, so there's no need to merge it again. This report is newest here. FIRMWARE_MAP.md's tables are made from the JSON (`firmware_map.py doc`).
+   `hx-unbound-for-all-ngk` has that merge done. The base for the page is `hx-unbound-for-all`; first step: merge `-ngk` into it. Tried
+   2026-12-27, conflicts in 9 files: `floor-worker.js`, `build_floor2.py`, `stage_main.py`, `stage_sidechain.py`, `SIDECHAIN.md`, `FIRMWARE_MAP.md`,
+   `FIRMWARE_MAP_UNKNOWNS.md`, `firmware_map.json`, `line_refs.json`. It has this
+   branch up to `4573ad1`; for the rest see the lines above. FIRMWARE_MAP.md's tables are made from the JSON (`firmware_map.py doc`).
 5. After any merge: `tests/test_floor_*.py` and `tests/test_firmware_map.py` with `HX_FLOOR_HXF` set. The whole suite takes about 6 minutes in four parallel parts.
 
 **Where things are**
