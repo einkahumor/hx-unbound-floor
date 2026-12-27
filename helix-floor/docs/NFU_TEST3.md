@@ -31,6 +31,7 @@ DSP 0's addresses are the same. `full_moved_proof.py`: with Headphones Monitor e
 
 ## Checked offline
 
+- Whole suite: 1,725 passed, 101 skipped (tools or files that are not on this Mac), 0 failed.
 - NAM Full's own tests in both layouts; `tests/test_full_with_sidechain.py`; block numbers: none twice; DSP 1: 243 members (245 is the most that started).
 - Link channels: SC Listen 2 / 3, Headphones Monitor 26 / 27, NAM Full 44 to 47. Buses and added DSP code: nothing shared.
 - **Time on DSP 1, estimate only.** NAM Full needs up to 116,000 of 150,000 cycles a block, and left at least 8.7 % idle on upstream's unit; it stops itself below 3.0 %.
