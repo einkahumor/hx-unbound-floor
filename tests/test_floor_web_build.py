@@ -679,7 +679,7 @@ def test_full_refuses_pedal():
         with pytest.raises(SystemExit, match="^" + re.escape(b.NOT_WITH_FULL) + "$"):
             b.mix_check(mix)
     assert b.NOT_WITH_FULL in WORKER
-    with pytest.raises(SystemExit, match="^Key Listen Output needs the hard gate"):
+    with pytest.raises(SystemExit, match="^SC Listen Output needs the hard gate"):
         b.mix_check("SPMNO")
     for mix in ("DL", "WV", "MD", "DW"):                  # Look A and live look need both; M is D and W together
         with pytest.raises(SystemExit):
@@ -998,7 +998,7 @@ def test_worker_runs_each_mix():
     assert "NAM Pedal" in bad[0]["result"]["error"] and bad[0]["runs"] == [] and bad[0]["fetched"] == []
     assert "meter" in bad[1]["result"]["error"] and bad[1]["runs"] == []
     no = fake(["SMNFKU", "SMNFH", "SPMNO", "SPMNB", "SPDNL", "WV"])
-    assert [b["result"]["error"][:20] for b in no] == ["NAM Full can't be in"] * 2 + ["Key Listen Output ne", "More blocks with a k",
+    assert [b["result"]["error"][:20] for b in no] == ["NAM Full can't be in"] * 2 + ["SC Listen Output nee", "More sidechain block",
                                                        "The new screens need",
                                                        "Live look needs the "] and not any(b["runs"] for b in no)
 

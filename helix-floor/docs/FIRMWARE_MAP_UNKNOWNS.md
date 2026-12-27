@@ -281,7 +281,7 @@ and `NAM_TABLES_SDRAM` are headnoodle's.
 
 38. **Which build ran on each Floor, and has any current builder reference image run on one?**
     - **Why it matters / what it unlocks:** The per-mix Floor record. The page's "tested" list
-      holds one mix (SPMNLCIVUKBOH5, ALL5 2026-12-26), so it warns on every other until its current file has run on a Floor. Open points: the image on the test Floor 2026-11-27 15:35 to 11-28 21:17 (d7d321b2, 807b4dbb or
+      is empty again (ALL5, 2026-12-26, was SPMNLCIVUKBOH5 before the sidechain blocks' own numbers), so it warns on every mix until its current file has run on a Floor. Open points: the image on the test Floor 2026-11-27 15:35 to 11-28 21:17 (d7d321b2, 807b4dbb or
       aee26983), whether SPMNL 21a39fdc (Look A) has been on the owner's Floor since 2026-12-02 and its checklist result,
       and which build froze on 2026-12-02.
     - **How to answer:** Ask the owner and savedadodo; record the result of that build; read the `0x4f`
@@ -466,7 +466,7 @@ and `NAM_TABLES_SDRAM` are headnoodle's.
 
 | Question | Needs | Source |
 | --- | --- | --- |
-| Do the guards behave correctly with `NAM_MAX_BLOCKS=16` (shipped value)? Tests only run the 13-block rules. | Offline reading | floor/build_floor2.py:1120 |
+| Do the guards behave correctly with `NAM_MAX_BLOCKS=16` (shipped value)? Tests only run the 13-block rules. | Offline reading | floor/build_floor2.py:1122 |
 | Units of the task sleep at `0x1008971c`: microseconds, ticks x 10, or milliseconds (three sources differ)? | Offline reading | floor/m4/floor_mirror.s:48 |
 | LCD init address: `0x2808ab8a` or `0x2808ab56` (call site versus function)? | Offline reading | floor_mirror.s:30 |
 | Can `GET_VALUE` `0x28150828` fail at run time for the meter's two settings (vids 0xCC/0xCD; the meter keeps the last value)? | Offline reading | m4/floor_dsp_meter.s:42 |

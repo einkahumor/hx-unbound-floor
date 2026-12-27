@@ -361,14 +361,14 @@ def test_the_blocks_with_a_key_have_both_sets(tmp_path):
     rows2, items2 = live(unit.rd)
     got = {}
     for (row, ni), (_, name) in rows.items():
-        if " Key" in text(name):
+        if " SC" in text(name):
             (item,) = [k for k in items if k[2] == ni]
             got[text(name)] = (text(items[item][1]), text(rows2[row, ni][1]), text(items2[item][1]))
     assert len(got) >= 30
-    for short, (item, real) in {"Mutant Filt Key": ("Mutant Filter", "Mu-Tron III"), "LA Studio Key St": ("LA Studio St", "LA-2A Stereo"),
-                                "Red Squeeze Key": ("Red Squeeze", "Dyna Comp"), "DuckedDly Key St": ("Ducked Delay St", "TC 2290 Duck St")}.items():
+    for short, (item, real) in {"Mutant Filt SC": ("Mutant Filter", "Mu-Tron III"), "LA Studio SC St": ("LA Studio St", "LA-2A Stereo"),
+                                "Red Squeeze SC": ("Red Squeeze", "Dyna Comp"), "Ducked Dly SC St": ("Ducked Delay St", "TC 2290 Duck St")}.items():
         assert got[short] == (item, real, real)
-    for short in ("Hard Gate Key", "Noise Gate Key", "Autofilter Key"):
+    for short in ("Hard Gate SC", "Noise Gate SC", "Autofilter SC"):
         assert got[short][1] == short and got[short][0] == got[short][2]
     for col in (0, 2):
         assert len({v[col] for v in got.values()}) == len(got), "no two blocks have the same name in a list"

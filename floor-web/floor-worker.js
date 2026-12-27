@@ -33,7 +33,7 @@ var SPLASH = "helix-floor/floor/splash/unbound_boot.png";
 // with P; it includes the store, so a NAM Full mix has no C), I the IR/NAM filter (helix-floor/floor/ir_filter.py), V live look, a preview (the bridge port 0x03F1 with its reply
 // lock, bridge_port.py, and per-block looks, block_look.py; needs M), U the fixes of Line 6's own faults: the USB stall and
 // click (models/usb_fix.py, on the finished file), the stereo 3-Band Comp (stage_3band_fix.py) and the stereo Horizon Drive
-// (stage_hdrive_fix.py), K Hard Gate with a key (stage_sidechain.py), O Key Listen Output (key_listen_settings.py; needs K),
+// (stage_hdrive_fix.py), K Hard Gate with a sidechain (stage_sidechain.py), O SC Listen Output (key_listen_settings.py; needs K),
 // H Headphones Monitor + Return 3/4 (stage_phones_menu.py), 5 the expression pedal over USB (screen_mirror.py PEDAL). K and H not with F yet (build_floor2.py NOT_WITH_FULL).
 // (P builds the extra NAM blocks together: the layer code is laid out for the pedal kernel.)
 // REFERENCE holds a short list of mixes (helix-floor/scripts/builder_references.py REFERENCE_MIXES says why these):
@@ -52,21 +52,21 @@ var REFERENCE = {        // mix -> MD5 of its PC build (build_floor2.py <stock> 
   "PMNLCIV": "9b12eabb2c9480afc1ae04e672bf831f",
   "SMNLFIV": "b1a00d4a4022606645a04c56479be449",
   "SPMNU": "b38313ddcd676f4fe60202d049d701c4",
-  "SPMNUK": "208f19e71c715dabeacf677803bf3eb2",
+  "SPMNUK": "8c44e8bd933b4d3fb70614006cd1d22f",
   "SPMNUH": "8d6a01cf25c516667099159a901af443",
-  "SPMNUKOH": "52a574b8a59550f8f672c2edc8ca9aec",
-  "SPDNUKOH": "4115db8ee2a7b15c202e8acb69ab3189",
-  "SPWNUKOH": "7213405a15ed5b71b48834f03a5253ab",
-  "SPMNLCIVUKOH": "f408cce0640a25dab0527513568f9a4f",
+  "SPMNUKOH": "2fc116945b57f155025b05bbbef46f52",
+  "SPDNUKOH": "069ee24eff4357a35bf982ba53610599",
+  "SPWNUKOH": "e305596cc7a1332ef40512d5f2f04486",
+  "SPMNLCIVUKOH": "5b4bdce6584563a0d8379e580a822849",
   "SMNLFIVU": "90d05c29d7370cfc3ca04777fdf9a8fc",
-  "SPMNLCIVUKOH5": "5f7b92f3555be0efc20b3cf8820a5543",
+  "SPMNLCIVUKOH5": "2fd8e50890c94ca44333fdeaeb1eeddb",
   "SMNLFIVU5": "d5b47904b7173b0091395d15dcb4ec88",
-  "SPMNUKB": "5b22f8915aa92e74e53339afb0187e55",
-  "SPMNLCIVUKBOH5": "cb6d33169fa5a41b78f56d6600b95033",
+  "SPMNUKB": "0bc9eba2bcb7e74a38a6756c8d43eba0",
+  "SPMNLCIVUKBOH5": "1d324e5c0290538656050f9ba25d4cc3",
 };
 var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor (short-list mixes only), before the tag
   // (the 3-Band Comp fix changed every mix; SPMN (cf799a52...) and SPMNU (126cfb46...) ran on a Floor without it)
-  "SPMNLCIVUKBOH5": "cb6d33169fa5a41b78f56d6600b95033",      // ALL5, 2026-12-26
+  // (the sidechain blocks' own numbers and names changed SPMNLCIVUKBOH5: ALL5, cb6d3316..., ran on 2026-12-26 without them)
 };
 // The same for the Helix LT and Rack (models/build_model.py): not one of them has run on a unit yet.
 var MODEL_REFERENCE = {
@@ -76,22 +76,22 @@ var MODEL_REFERENCE = {
     "SPMNU": "5fb292066654ff91a4e58cacc5fd1b8b",
     "SPMNLU": "65ba921edb88a2019ff4213355f45add",
     "SPMNLVU": "1e8551863ef06592575454d83e2f6acd",
-    "SPMNUKBO": "f6089197046574099deceff401cea69a",
-    "SMNLVUKBO": "a690c4f101abf2af58de8f7dec095656",
+    "SPMNUKBO": "b9a95065524af7e4bb87608911c28a01",
+    "SMNLVUKBO": "1f6719ba7eeafceeb31898da9e157a2c",
   },
   Helix_Rack: {
     "none": "a92a4d3675cb20bf3ee435480ed320f3",
     "U": "4a6bc2d1677a1f3b74e569f8fdca6dba",
     "SPMNU": "c0d1bdb6683a4a90babca813f4e7776d",
-    "SPMNUKBO": "c7203b8a9e66bbc332fd4dad5130ed39",
-    "SPMNIUKBOH5": "ff7cc7b2c01219ab5993e3a5b63cdd08",
+    "SPMNUKBO": "22384e7a34befaa482fbd1c04d124e63",
+    "SPMNIUKBOH5": "cfea533cdf06978698bc556841065692",
   },
 };
 // The fingerprint of what the builds read (SOURCES, FULL_SOURCES, NAMES_CSV, SPLASH, BASE_ENV, TOGGLE_ENV; build_floor2.py)
 // when REFERENCE was made.
 // tests/test_floor_web_build.py fails when they change: rebuild the table with helix-floor/scripts/builder_references.py
 // <stock .hxf> (the short list: about 5 minutes).
-var INPUTS_SHA256 = "3b280e7ad1b897a544ccce2a92287c528baf724daa8974746a694aaed2ea4b40";
+var INPUTS_SHA256 = "c8d55b69e521ee54202f2067995381c2ee61e736ab39d083f51a3d4a65f26bed";
 
 // Every build: the faster two-NAM kernel layout, the DSP rewrites, the editor's screen mirror, the stopped-clock fix,
 // the model tables in SDRAM, the metronome (helix-floor/floor/stage_metro.py; Off until it is switched on in Global
@@ -122,12 +122,14 @@ var TOGGLE_ENV = {
   filter: { NAM_IR_FILTER: "1" },                    // IR/NAM filter: knob 1 of IR and NAM blocks keeps to slots of their kind
   live: { NAM_BRIDGE_PORT: "1", NAM_BLOCK_LOOK: "1" },  // live look: HX Edit Unbound's tools beside HX Edit, per-block looks
   key: { NAM_SIDECHAIN: "1", NAM_KEY_FILTERS: "1", NAM_KEY_LISTEN: "1", NAM_KEY_STEREO: "1", NAM_KEY_TITLE: "1",
-         NAM_KEY_PAIRS: "1", NAM_KEY_CUT_OFF: "1" },   // (the 14-item Key list with stereo keys; the key's cuts really off at Off)
+         NAM_KEY_PAIRS: "1", NAM_KEY_CUT_OFF: "1",     // (the 14-item list of inputs with stereo ones; the cuts really off at Off)
+         NAM_KEY_SC_NAMES: "1" },                      // ("Sidechain" / "SC" on the screen)
   keymore: { NAM_KEY_NOISE: "1", NAM_KEY_COMP: "1", NAM_KEY_SWELL: "1", NAM_KEY_HORIZON: "1", NAM_KEY_ENVF: "1",
              NAM_KEY_ROCHESTER: "1", NAM_KEY_KINKY: "1", NAM_KEY_STUDIO: "1", NAM_KEY_SQUEEZE: "1", NAM_KEY_3BAND: "1",
              NAM_KEY_OPTO: "1", NAM_KEY_TRANSIENT: "1", NAM_KEY_DELAY: "1", NAM_KEY_FLANGER: "1", NAM_KEY_SWELL_DELAY: "1",
-             NAM_DB_PACK: "1" },                     // the other blocks with a key; the model database packed to make room for them
-  keyout: { NAM_KEY_LISTEN_OUT: "1" },               // Key Listen Output (Global Settings > Ins/Outs, page 3)
+             NAM_KEY_NEW_IDS: "1", NAM_KEY_NEW_DEFAULTS: "1", NAM_KEY_NEW_IDS_ALL: "1",      // block numbers of their own (more_ids.py)
+             NAM_DB_PACK: "1" },                     // the other sidechain blocks; the model database packed to make room for them
+  keyout: { NAM_KEY_LISTEN_OUT: "1" },               // SC Listen Output (Global Settings > Ins/Outs, page 3)
   phones: { NAM_PHONES_MENU: "1" },                  // Headphones Monitor + Return 3/4 (never the Digital In: NAM_PHONES_DIGITAL)
   fixes: { NAM_3BAND_FIX: "1", NAM_HDRIVE_FIX: "1" },  // Line 6's own faults, U (with the USB fixes, on the finished file: finish)
   input: { NAM_INPUT_EXT: "1" },                     // an expression pedal over USB, for tests (screen_mirror.py PEDAL)
@@ -580,8 +582,8 @@ async function build(stock, options, made) {
   if (options.look && !(options.meter && options.focus)) throw new Error("The new screens need the DSP meter and Focus View: switch both on too.");
   if (options.live && !(options.meter && options.focus)) throw new Error("Live look needs the DSP meter and Focus View: switch both on too.");
   if (options.full && (options.key || options.phones)) throw new Error("NAM Full can't be in one build with the hard gate or Headphones Monitor yet: switch one of them off.");
-  if (options.keymore && !options.key) throw new Error("More blocks with a key need the hard gate with a key: switch it on too.");
-  if (options.keyout && !options.key) throw new Error("Key Listen Output needs the hard gate with a key: switch it on too.");
+  if (options.keymore && !options.key) throw new Error("More sidechain blocks need the hard gate with a sidechain: switch it on too.");
+  if (options.keyout && !options.key) throw new Error("SC Listen Output needs the hard gate with a sidechain: switch it on too.");
   if (options.look && options.pedal && options.filter && (options.names || options.live) && !options.store && !options.full)
     throw new Error("The new screens, NAM Pedal and Lite blocks and the IR/NAM filter, with real-gear names or live look, do not fit in the firmware's free room together without the NAM store: with the store their modules move into the larger space the store build makes, so switch the NAM store on (or one of them off).");
   if (options.full) options = Object.assign({}, options, { store: false });   // NAM Full already includes the NAM store (no C)
@@ -638,9 +640,9 @@ async function build(stock, options, made) {
     stage("Adding the NAM model", function (a, b) { return [F + "stage_model.py", a, b]; });
     stage("Assembling the NAM kernel", function (a, b) { return [F + "stage_kernel.py", a, b]; });
     function fix3() { stage("Fixing the stereo 3-Band Comp", function (a, b) { return [F + "stage_3band_fix.py", a, b]; }); }
-    if (options.fixes && options.keymore) fix3();    // (first: 3-Band Comp with a key is a copy of it)
+    if (options.fixes && options.keymore) fix3();    // (first: 3-Band Comp SC is a copy of it)
     if (options.fixes) stage("Fixing the stereo Horizon Drive", function (a, b) { return [F + "stage_hdrive_fix.py", a, b]; });
-    if (options.key) stage(options.keymore ? "Adding the blocks with a key" : "Adding the hard gate with a key", function (a, b) { return [F + "stage_sidechain.py", a, b]; });
+    if (options.key) stage(options.keymore ? "Adding the sidechain blocks" : "Adding the hard gate with a sidechain", function (a, b) { return [F + "stage_sidechain.py", a, b]; });
     stage("Patching the main program", function (a, b) { return [F + "stage_main.py", a, b]; });
     try {
       var liveText = py.FS.readFile(cur + ".live.json", { encoding: "utf8" });
@@ -661,7 +663,7 @@ async function build(stock, options, made) {
     stage("Adding browsing settings", function (a, b) { return [F + "stage_browse.py", a, b]; });
     if (options.fixes && !options.keymore) fix3();
     if (options.key) {
-      stage("Adding Key Listen", function (a, b) { return [F + "stage_sidechain.py", "--graphs", a, b]; });
+      stage("Adding SC Listen", function (a, b) { return [F + "stage_sidechain.py", "--graphs", a, b]; });
       post({ type: "log", text: run(py.toPy([F + "stage_sidechain.py", "--check", cur])) });
     }
     step("Packing the firmware file (checks every partition's size)");

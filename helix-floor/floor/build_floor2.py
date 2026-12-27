@@ -221,8 +221,8 @@ if __name__ == "__main__" and sys.argv[1:2] == ["--store-env"]:     # (the Full-
 MIX_LETTERS = "SPMDWNLCFIVUKBOH5"
 # Letters beside upstream's SPMNLCFIV (hx-unbound-for-all): D the DSP meter alone, W Focus View alone (M is both, as upstream
 # has it), U the fixes of Line 6's own faults: USB stall and click (models/usb_fix.py), stereo 3-Band Comp
-# (stage_3band_fix.py) and stereo Horizon Drive (stage_hdrive_fix.py), K Hard Gate with a key (stage_sidechain.py), B more blocks with a key (needs K:
-# the set SDK1 had on the unit, 2026-12-26), O Key Listen Output (needs K),
+# (stage_3band_fix.py) and stereo Horizon Drive (stage_hdrive_fix.py), K Hard Gate with a sidechain (stage_sidechain.py), B more sidechain blocks (needs K:
+# the set SDK1 had on the unit, 2026-12-26), O SC Listen Output (needs K),
 # H Headphones Monitor + Return 3/4 (stage_phones_menu.py), 5 the expression pedal over USB (editor command 0x51 class 6,
 # screen_mirror.PEDAL; a digit, as the for-all-ngk branch uses up the letters). A mix without them builds upstream's bytes.
 _STORE_ENV = store_env()
@@ -237,10 +237,12 @@ MIX_BASE_ENV = {"NAM_KERNEL": "nam_floor5", "NAM_MAX_BLOCKS": "16", "NAM_DIAG": 
                 "NAM_TABLES_SDRAM": "1",
                 "METRONOME": "1",            # the metronome (stage_metro.py): in every mix, Off until it is switched on
                 "BROWSE": "1"}               # browsing settings (stage_browse.py): likewise, each at Default until changed
-# B: every other block with a key, mono and stereo (docs/SIDECHAIN.md; the test branch hx-unbound-for-all-ngk had a letter for each)
+# B: every other sidechain block, mono and stereo (docs/SIDECHAIN.md; the test branch hx-unbound-for-all-ngk had a letter for each)
 KEY_MORE = ("NAM_KEY_NOISE", "NAM_KEY_COMP", "NAM_KEY_SWELL", "NAM_KEY_HORIZON", "NAM_KEY_ENVF", "NAM_KEY_ROCHESTER", "NAM_KEY_KINKY",
             "NAM_KEY_STUDIO", "NAM_KEY_SQUEEZE", "NAM_KEY_3BAND", "NAM_KEY_OPTO", "NAM_KEY_TRANSIENT", "NAM_KEY_DELAY",
             "NAM_KEY_FLANGER", "NAM_KEY_SWELL_DELAY")
+# .. on block numbers of their own, 834 to 865, with saved defaults (more_ids.py, docs/NUM_TEST3.md): no Legacy effect gives up its own
+KEY_IDS = ("NAM_KEY_NEW_IDS", "NAM_KEY_NEW_DEFAULTS", "NAM_KEY_NEW_IDS_ALL")
 MIX_TOGGLE_ENV = {"P": {"NAM_PEDAL": "1", "NAM_LAYERS": "1"},
                   "M": {k: _STORE_ENV[k] for k in ("NAM_DSP_METER", "NAM_FOCUS_VIEW", "NAM_EMMC_ART")},
                   "D": {"NAM_DSP_METER": "1"},
@@ -248,8 +250,9 @@ MIX_TOGGLE_ENV = {"P": {"NAM_PEDAL": "1", "NAM_LAYERS": "1"},
                         "NAM_METER_HIDDEN": "1"},       # (Focus View's code is in the meter's module: dsp_meter.HIDDEN)
                   "U": {"NAM_USB_FIX": "1", "NAM_3BAND_FIX": "1", "NAM_HDRIVE_FIX": "1"},   # Line 6's own faults
                   "K": {k: "1" for k in ("NAM_SIDECHAIN", "NAM_KEY_FILTERS", "NAM_KEY_LISTEN", "NAM_KEY_STEREO", "NAM_KEY_TITLE",
-                                         "NAM_KEY_PAIRS", "NAM_KEY_CUT_OFF")},   # (the 14-item Key list, cuts really off at Off)
-                  "B": {k: "1" for k in KEY_MORE + ("NAM_DB_PACK",)},     # (packed: the model database has no room for them else)
+                                         "NAM_KEY_PAIRS", "NAM_KEY_CUT_OFF",      # (the 14-item Sidechain list, cuts really off at Off)
+                                         "NAM_KEY_SC_NAMES")},                    # ("Sidechain" / "SC" on the screen: key_words.py)
+                  "B": {k: "1" for k in KEY_MORE + KEY_IDS + ("NAM_DB_PACK",)},     # (packed: the model database has no room for them else)
                   "O": {"NAM_KEY_LISTEN_OUT": "1"},
                   "H": {"NAM_PHONES_MENU": "1"},
                   "5": {"NAM_INPUT_EXT": "1"},
@@ -263,7 +266,6 @@ MIX_SHELL = ("NAM_", "LOOK_", "FN6")         # what --mix removes from the shell
 # one, =1 is refused on a mix without them; nam_features_off) and the version knob's controller mask
 MIX_KEEP = ("NAM_STAGE_DIR", "NAM_AMP_LIST", "NAM_FULL_NOTE", "NAM_VIOLET",    # (NAM_FULL_NOTE: full_note.py, the same kind)
             "NAM_VERSION_KNOB", "NAM_VERSION_KNOB_KEEP",                       # (version_knob.py: the same kind)
-            "NAM_KEY_NEW_IDS", "NAM_KEY_NEW_DEFAULTS", "NAM_KEY_NEW_IDS_ALL", "NAM_KEY_SC_NAMES",   # block numbers above 832, their saved defaults, "Sidechain" for "Key" (docs/NUM_TEST1.md to NUM_TEST3.md): tests, no letter of their own
             "NAM_PATH_NOTE")                 # (path_note.py: "Used by NAM Full" on the stock's screens; =0 leaves it out)
 # The NAM features: the NAM amp list (amp_list.py: NAM's captures in the model list, its own row in Look A's rail), "Used
 # by NAM Full" on path 2 (full_note.py), NAM in violet (Look A's nam_note_violet parts) and the version knob
@@ -338,9 +340,9 @@ def mix_check(mix):
     if "F" in mix and set("KH") & set(mix):
         sys.exit(NOT_WITH_FULL)
     if "B" in mix and "K" not in mix:
-        sys.exit("More blocks with a key need the hard gate with a key: switch it on too.")
+        sys.exit("More sidechain blocks need the hard gate with a sidechain: switch it on too.")
     if "O" in mix and "K" not in mix:
-        sys.exit("Key Listen Output needs the hard gate with a key: switch it on too.")
+        sys.exit("SC Listen Output needs the hard gate with a sidechain: switch it on too.")
     if needs_store(mix):
         sys.exit(NEEDS_STORE)
     return mix
