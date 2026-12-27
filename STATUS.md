@@ -32,6 +32,8 @@ One page that builds for every Helix model, with all of the owner's additions **
    had conflicts in many files.
 3. **NAM Full in one build with the key blocks and Headphones Monitor.** The largest piece: NAM Full's DSP program has the class table's address and DSP 1's
    graph written into it, and ours move both (`fn1_layout`, `fn2_checks`).
+   After it: the sidechain blocks become part of the standard build, no longer an option on the page (owner, 2026-12-27). Until then Sidechain and
+   Headphones Monitor stay options. The letters K and B stay in the builder, for test builds.
 4. Build with a tag, flash (the owner's word for each build), test, record.
 5. LT / Rack: first testers, memory card look, store. Look A on the Rack and the metronome need zig.
 
