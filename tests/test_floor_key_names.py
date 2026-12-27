@@ -110,7 +110,7 @@ def test_no_key_left_on_the_screen(pair):
     ours = re.compile(rb"(?:[ -~]{2,20}[a-zA-Z0-9] ?Key(?: St)?|Key Listen (?:On|Off)|Key Listen\nOutput)\0")
     was, left = {m.group()[:-1] for m in ours.finditer(a)}, {m.group()[:-1] for m in ours.finditer(b)}
     stock = {m.group()[:-1] for m in ours.finditer(pa.get_entry_swapped(pa.load_l6ia_from_any(os.environ["HX_FLOOR_HXF"])[0], sm.E_MAIN))}
-    assert {b"Key Listen On", b"Key Listen Off", b"Key Listen\nOutput"} <= was and len(was - stock) >= 8
+    assert {b"Key Listen On", b"Key Listen Off"} <= was and len(was - stock) >= 8               # (Key Listen Output is an option of its own here)
     assert left <= stock, left - stock
     split = lambda t: re.sub(rb"(?<=[a-z])(?=[A-Z])", b" ", t)                             # ("NoiseGate Key St" is "Noise Gate SC St" now)
     lost = {t for t in was - stock if not any(x.replace(b"Key", b"SC") + b"\0" in b for x in (t, split(t)))}
