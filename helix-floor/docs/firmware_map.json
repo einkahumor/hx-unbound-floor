@@ -1878,8 +1878,8 @@
    "within": "emmc-card",
    "persist": "store",
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_key_defaults.py runs Line 6's file code on a simulated card; not yet on a unit"
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_key_defaults.py runs Line 6's file code on a simulated card; NUM3 with it passed on a Floor 2026-12-27"
   },
   {
    "id": "emmc-part-14",
@@ -4247,8 +4247,8 @@
    "when": "NAM_KEY_NEW_IDS=1",
    "persist": "image",
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "code_check": [
     {
      "file": "helix-floor/floor/more_ids.py",
@@ -10295,8 +10295,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "bcdac4f9da483e70"
   },
   {
@@ -10311,8 +10311,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "f1485737e7e096a9"
   },
   {
@@ -10327,8 +10327,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "d1f45ead19b993e7"
   },
   {
@@ -10343,8 +10343,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "dd1644ff9164eba3"
   },
   {
@@ -10359,8 +10359,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "716c90f78f4a539c"
   },
   {
@@ -10375,8 +10375,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "946856f12eff5b14"
   },
   {
@@ -10391,8 +10391,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "d350bbc117e3dfb6"
   },
   {
@@ -10407,8 +10407,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "9df46c8e604120f0"
   },
   {
@@ -10423,8 +10423,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "9df46c8e604120f0"
   },
   {
@@ -10439,8 +10439,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "024fdb0ff3a4f447"
   },
   {
@@ -10455,8 +10455,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "024fdb0ff3a4f447"
   },
   {
@@ -10471,8 +10471,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "024fdb0ff3a4f447"
   },
   {
@@ -10487,8 +10487,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "024fdb0ff3a4f447"
   },
   {
@@ -10503,8 +10503,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "024fdb0ff3a4f447"
   },
   {
@@ -10519,8 +10519,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "024fdb0ff3a4f447"
   },
   {
@@ -10535,8 +10535,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "024fdb0ff3a4f447"
   },
   {
@@ -10551,8 +10551,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "024fdb0ff3a4f447"
   },
   {
@@ -10567,8 +10567,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "024fdb0ff3a4f447"
   },
   {
@@ -10583,8 +10583,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "8ab5f29574cd99d4"
   },
   {
@@ -10599,8 +10599,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "8ab5f29574cd99d4"
   },
   {
@@ -10615,8 +10615,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "8ab5f29574cd99d4"
   },
   {
@@ -10631,8 +10631,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "6ff3b55b28c261d5"
   },
   {
@@ -10647,8 +10647,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "8ab5f29574cd99d4"
   },
   {
@@ -10663,8 +10663,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "8ab5f29574cd99d4"
   },
   {
@@ -10679,8 +10679,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "8919516a4e88999e"
   },
   {
@@ -10695,8 +10695,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "8ab5f29574cd99d4"
   },
   {
@@ -10711,8 +10711,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "8ab5f29574cd99d4"
   },
   {
@@ -10727,8 +10727,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "8ab5f29574cd99d4"
   },
   {
@@ -10743,8 +10743,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "10391853778c66a3"
   },
   {
@@ -10759,8 +10759,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "8ab5f29574cd99d4"
   },
   {
@@ -10775,8 +10775,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "8ab5f29574cd99d4"
   },
   {
@@ -10791,8 +10791,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "10391853778c66a3"
   },
   {
@@ -10807,8 +10807,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "8ab5f29574cd99d4"
   },
   {
@@ -10823,8 +10823,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "8ab5f29574cd99d4"
   },
   {
@@ -10839,8 +10839,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "8ab5f29574cd99d4"
   },
   {
@@ -10855,8 +10855,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "8919516a4e88999e"
   },
   {
@@ -10871,8 +10871,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "8ab5f29574cd99d4"
   },
   {
@@ -10887,8 +10887,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "8919516a4e88999e"
   },
   {
@@ -10903,8 +10903,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "8ab5f29574cd99d4"
   },
   {
@@ -10919,8 +10919,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_more_ids.py runs the stock code around it for every number (unicorn); NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "8919516a4e88999e"
   },
   {
@@ -10935,8 +10935,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_key_defaults.py runs Line 6's file code on a simulated card; not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_key_defaults.py runs Line 6's file code on a simulated card; NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "a98ab30a25a4087a"
   },
   {
@@ -10951,8 +10951,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_key_defaults.py runs Line 6's file code on a simulated card; not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_key_defaults.py runs Line 6's file code on a simulated card; NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "446b0de3e43a8ffb"
   },
   {
@@ -10967,8 +10967,8 @@
    "installed": "build",
    "asserts_stock": true,
    "source": "helix-floor/floor/more_ids.py",
-   "evidence": "EMU",
-   "evidence_note": "tests/test_floor_key_defaults.py runs Line 6's file code on a simulated card; not yet on a unit",
+   "evidence": "FLOOR",
+   "evidence_note": "tests/test_floor_key_defaults.py runs Line 6's file code on a simulated card; NUM3 with it passed on a Floor 2026-12-27",
    "stock_sha": "903ee6b9d4af8af1"
   }
  ],

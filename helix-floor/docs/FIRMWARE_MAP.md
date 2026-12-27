@@ -684,7 +684,7 @@ Indentation (·) shows a region that lies inside the one above it. "When" says w
 | · · · · `arm-sdram-tables` | `0x28001000..0x28010a68` | 62 KB | nam-core | NAM_TABLES_SDRAM=1 | Table 1, Table 2 and relocated browser lists (55,912 B with NAM Pedal and Lite models; 55,312 B without) placed in the unused Entry 2 copy instead of the seg0 cave. | Floor |
 | · · · · · `nam-tables-sdram-home-4models` | `0x28001000..0x2800ea68` | 54 KB | nam-core | NAM_TABLES_SDRAM=1 NAM_PEDAL=1 NAM_LAYERS=1 | NAM_TABLES_SDRAM=1 with NAM_PEDAL=1 NAM_LAYERS=1 (4 models): Table 1 0x28001000, Table 2 0x280036c4, lists 0x2800c4e8 / 0x2800d748 / folder 0x2800e9a8 (192 B); cave hole … | code |
 | · · · · · · `nam-tables-sdram-home-plain` | `0x28001000..0x2800e810` | 54 KB | nam-core | NAM_TABLES_SDRAM=1 | NAM_TABLES_SDRAM=1, one-model (plain) mix: Table 1 0x28001000, Table 2 0x280036a0, lists 0x2800c440 / 0x2800d610 / folder 0x2800e7e0, copied from the cave (whose 55,312 … | code |
-| · · · · `block-number-tables` | `0x28011000..0x28013000` | 8,192 B | nam-core | NAM_KEY_NEW_IDS=1 | NAM_KEY_NEW_IDS=1: the two stock tables by block number with 869 words instead of 833: number -> name index at 0x28011000 (stock 0x284c8758), number -> menu item at … | emulator |
+| · · · · `block-number-tables` | `0x28011000..0x28013000` | 8,192 B | nam-core | NAM_KEY_NEW_IDS=1 | NAM_KEY_NEW_IDS=1: the two stock tables by block number with 869 words instead of 833: number -> name index at 0x28011000 (stock 0x284c8758), number -> menu item at … | Floor |
 | · · · · `title-row` | `0x28030000..0x28031000` | 4,096 B | nam-core | every build (no switch) | The title row of a NAM block (title_row.py, m4/title_row.s), in every build: the module (the title window's code: the type word, the name column, the Amp icon 0x175 and … | emulator |
 | · · · · `title-row-cards` | `0x28031000..0x28034CC0` | 15 KB | nam-core | Look A builds | Look A's NAM model cards: the five NAM types' drawings as 36 x 36 RGB555 pictures (5 x 2,592 B), then the Pedal's again with four plain rows left out, for the list … | emulator |
 | · · · · `nam-block` | `0x28040000..0x28050000` | 64 KB | nam-core | NAM_AMP_LIST=1 (the lists), NAM_VERSION_KNOB=1 (the module) | The NAM block: 64 KB of the unused DSP-program copy right below Browsing. NAM amp list ITEMS (133 x 48 B) at 0x28040000 and NAMES (133 x 26 B) at 0x280418F0, zeroed by … | emulator |
@@ -1166,12 +1166,12 @@ Some sites carry two features on purpose, each named in the other's `shares_site
 | `0x28114d8c` |  | dfu-probe | reset tail of 0x28114d88 (only internal branches reach it) | jump to the probe, which writes "BootIntoDfu!" to 0x1001ff00, then waits 2 s and resets as stock | build | Floor |  |
 | `0x28114d9c` | 8 | dfu-probe | bl 0x28110b60; b 0x28114d8c; nop (update-mode branch of the reset routine) | ldr.w pc,[pc]; .word 0x10011871 (probe writes "BootIntoDfu!" to 0x1001ff00 then continues as stock) | build | Floor | hash |
 | `0x28115982` | 4 | bridge-port | bl 0x280e9080 (the boot's call of the editor server's init, appEditServer.c: server 0x281bb7d0, port 0xED, its task) | bl 0x28078000 (bp_init: stock's init, its result returned unchanged, then a second editor server bound to 0xF1 = port 0x03F1, with its own service-table copy, mask word … | build | emulator | hash |
-| `0x28126b44` | 4 | nam-core | movw r4, #833: blank records of a new or reset file | movw r4, #869 | build | emulator | hash |
-| `0x28126f0c` | 8 | nam-core | (number, out): reads the block's saved default, record = number, no check | above 832: 'none saved', the file is not read (code in the seg0 cave) | build | emulator | hash |
-| `0x28126f88` | 10 | nam-core | (number, record): writes the saved default, no check | above 832: nothing (code in the seg0 cave) | build | emulator | hash |
-| `0x28126fa6` | 10 | nam-core | the save of a block's default: seek to its record, file open for writing | first makes the file 869 records long if it is shorter, with blank records from its real end on (an older firmware's file ends before 833); 833 and numbers above 868 go … | build | emulator | hash |
-| `0x28127180` | 10 | nam-core | (number): clears the saved default, no check | above 832: nothing (code in the seg0 cave) | build | emulator | hash |
-| `0x281271b6` | 10 | nam-core | the clearing of a block's default: seek to its record, file open for writing | first makes the file 869 records long if it is shorter, with blank records from its real end on (an older firmware's file ends before 833); 833 and numbers above 868 go … | build | emulator | hash |
+| `0x28126b44` | 4 | nam-core | movw r4, #833: blank records of a new or reset file | movw r4, #869 | build | Floor | hash |
+| `0x28126f0c` | 8 | nam-core | (number, out): reads the block's saved default, record = number, no check | above 832: 'none saved', the file is not read (code in the seg0 cave) | build | Floor | hash |
+| `0x28126f88` | 10 | nam-core | (number, record): writes the saved default, no check | above 832: nothing (code in the seg0 cave) | build | Floor | hash |
+| `0x28126fa6` | 10 | nam-core | the save of a block's default: seek to its record, file open for writing | first makes the file 869 records long if it is shorter, with blank records from its real end on (an older firmware's file ends before 833); 833 and numbers above 868 go … | build | Floor | hash |
+| `0x28127180` | 10 | nam-core | (number): clears the saved default, no check | above 832: nothing (code in the seg0 cave) | build | Floor | hash |
+| `0x281271b6` | 10 | nam-core | the clearing of a block's default: seek to its record, file open for writing | first makes the file 869 records long if it is shorter, with blank records from its real end on (an older firmware's file ends before 833); 833 and numbers above 868 go … | build | Floor | hash |
 | `0x281342d0` | 4 | nam-core | BLIST_PTR_TAB slot 44 (11,0) list pointer | relocated list address | build | stock | hash |
 | `0x281342d8` | 4 | nam-core | BLIST_PTR_TAB slot 46 (11,2) list pointer | relocated list address | build | stock | hash |
 | `0x281342e8` | 4 | nam-core | BLIST_PTR_TAB slot 50 (12,2) list pointer (empty in stock) | new NAM folder list address | build | stock | hash |
@@ -1181,9 +1181,9 @@ Some sites carry two features on purpose, each named in the other's `shares_site
 | `0x281344b0` | 4 | nam-core | SUBCAT_CNT[12] (Amp) = 2 | 3 | build | stock | hash |
 | `0x281349e0` | 26 | nam-core | SUBCAT_NAMES category 12 slot 2, empty (26 zero bytes) | "NAM" + zeros | build | code | hash |
 | `0x28134d70` | 4 | nam-core | literal word = stock Table 1 base 0x2813520c (TAB1_BASE_PTRS) | new Table 1 address (cave 0x100119a4, or 0x28001000 with NAM_TABLES_SDRAM=1) | build | stock | hash |
-| `0x28134d8a` | 4 | nam-core | movw r2, #0xd04: start-up fills 833 words of number -> name index with -1 | 869 words | build | emulator | hash |
+| `0x28134d8a` | 4 | nam-core | movw r2, #0xd04: start-up fills 833 words of number -> name index with -1 | 869 words | build | Floor | hash |
 | `0x28134da8` | 4 | nam-core | TAB1_CNT_M1_INSNS movw r1, #822 | movw r1, #count-1 | build | stock | hash |
-| `0x28134db4` | 4 | nam-core | literal 0x284c8758 | 0x28011000 | build | emulator | hash |
+| `0x28134db4` | 4 | nam-core | literal 0x284c8758 | 0x28011000 | build | Floor | hash |
 | `0x28134db8` | 4 | nam-core | literal word TAB1_END_PTR = 0x281378a0 (base + 12 x 823) | new base + 12 x new count | build | stock | hash |
 | `0x28134dbc` | 4 | nam-core | literal word = stock Table 1 base 0x2813520c (TAB1_BASE_PTRS) | new Table 1 address (cave 0x100119a4, or 0x28001000 with NAM_TABLES_SDRAM=1) | build | stock | hash |
 | `0x28134dc0` | 4 | nam-core | TAB1_CNT_INSN movw r0, #823 | movw r0, #824+n (n extra models) | build | stock | hash |
@@ -1192,8 +1192,8 @@ Some sites carry two features on purpose, each named in the other's `shares_site
 | `0x28134ec8` | 4 | nam-core | literal word = stock Table 1 base 0x2813520c (TAB1_BASE_PTRS) | new Table 1 address (cave 0x100119a4, or 0x28001000 with NAM_TABLES_SDRAM=1) | build | stock | hash |
 | `0x28134eda` | 4 | nam-core | TAB1_CNT_M1_INSNS movw r12, #822 | movw r12, #count-1 | build | stock | hash |
 | `0x28134f80` | 4 | nam-core | literal word = stock Table 1 base 0x2813520c (TAB1_BASE_PTRS) | new Table 1 address (cave 0x100119a4, or 0x28001000 with NAM_TABLES_SDRAM=1) | build | stock | hash |
-| `0x28134f88` | 8 | nam-core | (number, out) -> name index: refuses numbers above 832 | refuses 833 and numbers above 868 (code in the seg0 cave) | build | emulator | hash |
-| `0x28134fac` | 4 | nam-core | literal 0x284c8758 | 0x28011000 | build | emulator | hash |
+| `0x28134f88` | 8 | nam-core | (number, out) -> name index: refuses numbers above 832 | refuses 833 and numbers above 868 (code in the seg0 cave) | build | Floor | hash |
+| `0x28134fac` | 4 | nam-core | literal 0x284c8758 | 0x28011000 | build | Floor | hash |
 | `0x28135070` | 8 | nam-core | TRAMP: head of the stock budget check (new DSP cost total <= 9000 -> 1); callers availability pass (ret 0x2814b7fe) and move/paste check 0x2811de44 (ret 0x2811de74) | ldr.w pc, [pc, #0]; .word 0x10011871 (guard HOOK) | build | emulator | hash |
 | `0x28135078` | 8 | nam-core | RELAY: the old budget check's tail (movhi/movls/bx lr/nop), dead once its head jumps | ldr.w pc, [pc, #0]; .word caveB\|1 | build | emulator | hash |
 | `0x28137f68` | 10 | key-listen | whole-flow load | Key Listen Off | build | emulator | hash |
@@ -1204,40 +1204,40 @@ Some sites carry two features on purpose, each named in the other's `shares_site
 | `0x2813abdc` | 10 | key-listen | public set call SET(handle, block, param*, value*) | snapshots, controllers and the editor can only turn Key Listen Off | build | emulator | hash |
 | `0x2813ae68` | 8 | live-tools | the DSP message sender's first 8 bytes | ldr.w pc to 0x29f03300 | runtime | code | hash |
 | `0x2813ba7c` | 10 | key-listen | change notify NOTIFY(core, block, param*, value*) | one Key Listen at a time (excl_guard_arm.py) | build | emulator | hash |
-| `0x2813e432` | 4 | nam-core | cmp.w r3, #832, in front of a look-up by block number | cmp.w r3, #868 | build | emulator | hash |
-| `0x2813e488` | 4 | nam-core | cmp.w r3, #832, in front of a look-up by block number | cmp.w r3, #868 | build | emulator | hash |
-| `0x2813e4f8` | 4 | nam-core | literal 0x284e575c | 0x28012000 | build | emulator | hash |
-| `0x2813e758` | 4 | nam-core | cmp.w r3, #832, in front of a look-up by block number | cmp.w r3, #868 | build | emulator | hash |
-| `0x2813e7a8` | 4 | nam-core | literal 0x284e575c | 0x28012000 | build | emulator | hash |
-| `0x2813e7c0` | 4 | nam-core | literal 0x284e575c | 0x28012000 | build | emulator | hash |
-| `0x2813e7c4` | 4 | nam-core | cmp.w r0, #832, in front of a look-up by block number | cmp.w r0, #868 | build | emulator | hash |
-| `0x2813e7fc` | 4 | nam-core | literal 0x284e575c | 0x28012000 | build | emulator | hash |
-| `0x2813f5a4` | 4 | nam-core | cmp.w r3, #832, in front of a look-up by block number | cmp.w r3, #868 | build | emulator | hash |
-| `0x2813f682` | 4 | nam-core | cmp.w r3, #832, in front of a look-up by block number | cmp.w r3, #868 | build | emulator | hash |
-| `0x2813f740` | 4 | nam-core | literal 0x284e575c | 0x28012000 | build | emulator | hash |
-| `0x281405ee` | 10 | nam-core | a block has a model when its number is 832 or less | ... 868 or less, but not 833 (code in the seg0 cave) | build | emulator | hash |
-| `0x28143c5a` | 4 | nam-core | cmp.w r2, #832, in front of a look-up by block number | cmp.w r2, #868 | build | emulator | hash |
-| `0x28143c84` | 4 | nam-core | cmp.w r3, #832, in front of a look-up by block number | cmp.w r3, #868 | build | emulator | hash |
-| `0x28143ce2` | 4 | nam-core | cmp.w r3, #832, in front of a look-up by block number | cmp.w r3, #868 | build | emulator | hash |
-| `0x28143d42` | 4 | nam-core | cmp.w r3, #832, in front of a look-up by block number | cmp.w r3, #868 | build | emulator | hash |
-| `0x28143de6` | 4 | nam-core | cmp.w r1, #832, in front of a look-up by block number | cmp.w r1, #868 | build | emulator | hash |
-| `0x28143e04` | 4 | nam-core | cmp.w r3, #832, in front of a look-up by block number | cmp.w r3, #868 | build | emulator | hash |
-| `0x28143e3e` | 4 | nam-core | cmp.w r3, #832, in front of a look-up by block number | cmp.w r3, #868 | build | emulator | hash |
-| `0x28143e90` | 4 | nam-core | cmp.w r1, #832, in front of a look-up by block number | cmp.w r1, #868 | build | emulator | hash |
-| `0x28143f2c` | 4 | nam-core | cmp.w r3, #832, in front of a look-up by block number | cmp.w r3, #868 | build | emulator | hash |
-| `0x28143fa4` | 4 | nam-core | literal 0x284e575c | 0x28012000 | build | emulator | hash |
-| `0x28145290` | 4 | nam-core | cmp.w r3, #832, in front of a look-up by block number | cmp.w r3, #868 | build | emulator | hash |
-| `0x281453bc` | 4 | nam-core | cmp.w r3, #832, in front of a look-up by block number | cmp.w r3, #868 | build | emulator | hash |
-| `0x2814547c` | 4 | nam-core | literal 0x284e575c | 0x28012000 | build | emulator | hash |
-| `0x281456ce` | 4 | nam-core | cmp.w r2, #832, in front of a look-up by block number | cmp.w r2, #868 | build | emulator | hash |
-| `0x281457ee` | 4 | nam-core | cmp.w r3, #832, in front of a look-up by block number | cmp.w r3, #868 | build | emulator | hash |
-| `0x28145838` | 4 | nam-core | literal 0x284e575c | 0x28012000 | build | emulator | hash |
-| `0x28145962` | 4 | nam-core | cmp.w r2, #832, in front of a look-up by block number | cmp.w r2, #868 | build | emulator | hash |
-| `0x28145988` | 4 | nam-core | cmp.w r3, #832, in front of a look-up by block number | cmp.w r3, #868 | build | emulator | hash |
-| `0x28145ae4` | 4 | nam-core | cmp.w r2, #832, in front of a look-up by block number | cmp.w r2, #868 | build | emulator | hash |
-| `0x28145b08` | 4 | nam-core | literal 0x284e575c | 0x28012000 | build | emulator | hash |
+| `0x2813e432` | 4 | nam-core | cmp.w r3, #832, in front of a look-up by block number | cmp.w r3, #868 | build | Floor | hash |
+| `0x2813e488` | 4 | nam-core | cmp.w r3, #832, in front of a look-up by block number | cmp.w r3, #868 | build | Floor | hash |
+| `0x2813e4f8` | 4 | nam-core | literal 0x284e575c | 0x28012000 | build | Floor | hash |
+| `0x2813e758` | 4 | nam-core | cmp.w r3, #832, in front of a look-up by block number | cmp.w r3, #868 | build | Floor | hash |
+| `0x2813e7a8` | 4 | nam-core | literal 0x284e575c | 0x28012000 | build | Floor | hash |
+| `0x2813e7c0` | 4 | nam-core | literal 0x284e575c | 0x28012000 | build | Floor | hash |
+| `0x2813e7c4` | 4 | nam-core | cmp.w r0, #832, in front of a look-up by block number | cmp.w r0, #868 | build | Floor | hash |
+| `0x2813e7fc` | 4 | nam-core | literal 0x284e575c | 0x28012000 | build | Floor | hash |
+| `0x2813f5a4` | 4 | nam-core | cmp.w r3, #832, in front of a look-up by block number | cmp.w r3, #868 | build | Floor | hash |
+| `0x2813f682` | 4 | nam-core | cmp.w r3, #832, in front of a look-up by block number | cmp.w r3, #868 | build | Floor | hash |
+| `0x2813f740` | 4 | nam-core | literal 0x284e575c | 0x28012000 | build | Floor | hash |
+| `0x281405ee` | 10 | nam-core | a block has a model when its number is 832 or less | ... 868 or less, but not 833 (code in the seg0 cave) | build | Floor | hash |
+| `0x28143c5a` | 4 | nam-core | cmp.w r2, #832, in front of a look-up by block number | cmp.w r2, #868 | build | Floor | hash |
+| `0x28143c84` | 4 | nam-core | cmp.w r3, #832, in front of a look-up by block number | cmp.w r3, #868 | build | Floor | hash |
+| `0x28143ce2` | 4 | nam-core | cmp.w r3, #832, in front of a look-up by block number | cmp.w r3, #868 | build | Floor | hash |
+| `0x28143d42` | 4 | nam-core | cmp.w r3, #832, in front of a look-up by block number | cmp.w r3, #868 | build | Floor | hash |
+| `0x28143de6` | 4 | nam-core | cmp.w r1, #832, in front of a look-up by block number | cmp.w r1, #868 | build | Floor | hash |
+| `0x28143e04` | 4 | nam-core | cmp.w r3, #832, in front of a look-up by block number | cmp.w r3, #868 | build | Floor | hash |
+| `0x28143e3e` | 4 | nam-core | cmp.w r3, #832, in front of a look-up by block number | cmp.w r3, #868 | build | Floor | hash |
+| `0x28143e90` | 4 | nam-core | cmp.w r1, #832, in front of a look-up by block number | cmp.w r1, #868 | build | Floor | hash |
+| `0x28143f2c` | 4 | nam-core | cmp.w r3, #832, in front of a look-up by block number | cmp.w r3, #868 | build | Floor | hash |
+| `0x28143fa4` | 4 | nam-core | literal 0x284e575c | 0x28012000 | build | Floor | hash |
+| `0x28145290` | 4 | nam-core | cmp.w r3, #832, in front of a look-up by block number | cmp.w r3, #868 | build | Floor | hash |
+| `0x281453bc` | 4 | nam-core | cmp.w r3, #832, in front of a look-up by block number | cmp.w r3, #868 | build | Floor | hash |
+| `0x2814547c` | 4 | nam-core | literal 0x284e575c | 0x28012000 | build | Floor | hash |
+| `0x281456ce` | 4 | nam-core | cmp.w r2, #832, in front of a look-up by block number | cmp.w r2, #868 | build | Floor | hash |
+| `0x281457ee` | 4 | nam-core | cmp.w r3, #832, in front of a look-up by block number | cmp.w r3, #868 | build | Floor | hash |
+| `0x28145838` | 4 | nam-core | literal 0x284e575c | 0x28012000 | build | Floor | hash |
+| `0x28145962` | 4 | nam-core | cmp.w r2, #832, in front of a look-up by block number | cmp.w r2, #868 | build | Floor | hash |
+| `0x28145988` | 4 | nam-core | cmp.w r3, #832, in front of a look-up by block number | cmp.w r3, #868 | build | Floor | hash |
+| `0x28145ae4` | 4 | nam-core | cmp.w r2, #832, in front of a look-up by block number | cmp.w r2, #868 | build | Floor | hash |
+| `0x28145b08` | 4 | nam-core | literal 0x284e575c | 0x28012000 | build | Floor | hash |
 | `0x281474e0` | 8 | tuner-trails | first 8 B of the Trails-on tuner input mute 0x281474e0(ctx, dsp, 1): push {r4-r7,lr}; sub sp,#12; mov r4,r0; mov r7,r1 | ldr.w pc,[pc,#0]; .word wrapper\|1 (the wrapper returns 0 for DSP 1 when the tuner opens with Trails on and path 1 feeds path 2 with no input on path 2, else replays the … | build | Floor | hash |
-| `0x2814798c` | 8 | nam-core | a block's kind: error -301 above 832 | error -301 at 833 and above 868 (code in the seg0 cave) | build | emulator | hash |
+| `0x2814798c` | 8 | nam-core | a block's kind: error -301 above 832 | error -301 at 833 and above 868 (code in the seg0 cave) | build | Floor | hash |
 | `0x28147dc8` | 8 | ir-filter | core assignment: push {r4-r7,lr}; sub sp,#0x14; movs r3,#0; mov r4,r0 | ldr.w pc -> if_core (replays, rest at 0x28147dd0) | build | stock | hash |
 | `0x28147e94` | 8 | ir-filter | core assignment, block kind 7: push.w {r4-r8,lr}; sub sp,#0x20; movs r7,#0 | ldr.w pc -> if_core7 (rest at 0x28147e9c) | build | stock | hash |
 | `0x28148a84` | 8 | ir-filter | movs r3,#0; b.w 0x28148908; nop (model assignment stub) | ldr.w pc -> if_assign | build | stock | hash |
@@ -2393,7 +2393,7 @@ readable names [stock].
 | · `emmc-part-13` | `0x1207cb..0x12086c` | 161 sectors | stock |  | Partition 13: Entry 13 (contents not identified). Range = header sector 0x1207cb + data from 0x1207cc, 0xa0 sectors as the stock table has it ({header sector, data … | stock |
 | · `emmc-part-12` | `0x12086c..0x12090d` | 161 sectors | stock |  | Partition 12: Entry 12 (contents not identified). Range = header sector 0x12086c + data from 0x12086d, 0xa0 sectors as the stock table has it ({header sector, data … | stock |
 | · `emmc-part-11` | `0x12090d..0x1a0d0d` | 525,312 sectors | stock |  | Partition 11: Entry 11 (contents not identified). Range starts at the data sector 0x12090d: the table's header sector 0x12090c is also the last sector of partition 12's … | stock |
-| · `emmc-user-defaults` | `0x1a0d0d..0x1a134d` | 1,600 sectors | stock |  | The blocks' saved defaults (user defaults): two copies of one file, 833 records of 290 B each, room for 1,412. Opened at 0x28126dd4. | emulator |
+| · `emmc-user-defaults` | `0x1a0d0d..0x1a134d` | 1,600 sectors | stock |  | The blocks' saved defaults (user defaults): two copies of one file, 833 records of 290 B each, room for 1,412. Opened at 0x28126dd4. | Floor |
 | · `emmc-part-14` | `0x1a134d..0x22174e` | 525,313 sectors | stock |  | Partition 14: Entry 14 (contents not identified). Range = header sector 0x1a134d + data from 0x1a134e, 0x80400 sectors as the stock table has it ({header sector, data … | stock |
 | · `emmc-part-15` | `0x2a3c06..0x3b7607` | 1,128,961 sectors | stock |  | Partition 15: Entry 15 (contents not identified; the last partition). Range = header sector 0x2a3c06 + data from 0x2a3c07, 0x113a00 sectors as the stock table has it … | stock |
 | · `emmc-gap-before-store` | `0x3b7607..0x400000` | 297,465 sectors | picture-store |  | Sectors from the last partition's end to our picture store. The NAM capture store takes 0x3c0000..0x3c8100 of it and the version region 0x3c8100..0x3f0200 (both below); … | Floor |
