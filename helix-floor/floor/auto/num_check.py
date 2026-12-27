@@ -200,7 +200,14 @@ def new_defaults(what):
             """Every stock number's default, amp and cab forms too, from Fretwire's backup, against HX_BACKUP's."""
             u.close()
             out = os.path.abspath(os.path.join(d, f"{name}.json"))
-            subprocess.run([uc.FRETWIRE, "backup-device", "--color", "never", out], capture_output=True, timeout=240, check=True)
+            for turn in (1, 2):                            # (once in a while the unit isn't ready right after our own session ends)
+                r = subprocess.run([uc.FRETWIRE, "backup-device", "--color", "never", out], capture_output=True, text=True, timeout=240)
+                if r.returncode == 0:
+                    break
+                print(f"  backup {turn} failed: {(r.stdout + r.stderr).strip()[-200:]}")
+                u.settle(5)
+            else:
+                raise uc.Fail("no backup")
             wake(u)
             a, b = (json.load(open(f)) for f in (os.environ["HX_BACKUP"], out))
             ok(a["user_defaults"] == b["user_defaults"], f"{name}: all stock defaults as in the backup ({len(b['user_defaults'])} saved)")
