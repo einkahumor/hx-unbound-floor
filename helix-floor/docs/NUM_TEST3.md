@@ -86,7 +86,7 @@ data of the stock file, only 451 and 452 are missing.
 | Check | Result |
 |---|---|
 | 1. Starts, suite R; presets, favorites, IRs, setlists, defaults | pass; as in the backup, after the flash and after all tests |
-| 2. All 38 blocks and the 30 Legacy effects added, with the file's knobs and defaults | 133 of 134 read (69 stock samples among them). The one: stock's 334, a hidden note value reads 6, the file says 9; the stock file has the same data, so not ours |
+| 2. All 38 blocks and the 30 Legacy effects added, with the file's knobs and defaults | 133 of 134 (samples of the other stock blocks among them). The one: stock's 334, a hidden note value reads 6, the file says 9; the stock file has the same data, so not ours |
 | 3. Legacy lists; 415, 428, 449, 455 by sound | right; 4 of 4 change the sound |
 | 4. Saved preset with 837, 858, 838, 382; reload, **power cycle** | same blocks and values, SC Listen off again |
 | 5. Defaults saved, used, cleared: 836, 845, 859, 865 | pass, no other default changed. 834 / 835 kept theirs over the power cycle |
@@ -94,7 +94,7 @@ data of the stock file, only 451 and 452 are missing.
 | Bypass, move, change to stock and back, two snapshots (834, 835) | pass |
 | 7. Names on the screen | "Sidechain" fits under the knob with room. SC Low Cut and SC High Cut (Ducked Delay) nearly touch, but read well. Titles "Hard Gate SC", stereo with the icon; the lists have no "SC" in them |
 | 8. SC Listen | "SC Listen On" as a warning; off after leaving the preset; Clear Listen works |
-| Suites R and E | 43 PASS, 0 FAIL, 2 SKIP (one FAIL at first: the check still expected Q Filter to be missing from Filter > Legacy) |
+| Suites R and E | 43 PASS, 0 FAIL, 2 SKIP (one FAIL at first, passed when repeated: the check still expected Q Filter to be missing from Filter > Legacy) |
 | 9. Sound: 15 effects, mono and stereo | 115 of 120. Two: LA Studio mono with one key side, known. Three passed when repeated: Autofilter against stock (five long takes: within 0.4 dB), LA Studio "other sources" 1.3 dB (limit 1) |
 | Dynamix Flanger | 20 of 20 |
 | Transient Shaper | 10 of 16, the same six as on every build (Attack -30 does little on short hits) |
