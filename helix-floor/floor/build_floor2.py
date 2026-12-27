@@ -95,6 +95,10 @@ def main():
     assert os.environ.get("NAM_KEY_NEW_IDS") != "1" or os.environ.get("NAM_KEY_STUDIO") == "1", "NAM_KEY_NEW_IDS=1 needs NAM_KEY_STUDIO=1"
     # NAM_KEY_NEW_DEFAULTS=1: saved defaults ("save as user default") for those numbers too (more_ids.py, docs/NUM_TEST2.md)
     assert os.environ.get("NAM_KEY_NEW_DEFAULTS") != "1" or os.environ.get("NAM_KEY_NEW_IDS") == "1", "NAM_KEY_NEW_DEFAULTS=1 needs NAM_KEY_NEW_IDS=1"
+    # NAM_KEY_NEW_IDS_ALL=1: the other 30 blocks on Legacy effects' numbers too; NAM_KEY_SC_NAMES=1: "Sidechain" / "SC" on the screen instead of
+    # "Key" (key_words.py). Both: docs/NUM_TEST3.md
+    assert os.environ.get("NAM_KEY_NEW_IDS_ALL") != "1" or os.environ.get("NAM_KEY_NEW_IDS") == "1", "NAM_KEY_NEW_IDS_ALL=1 needs NAM_KEY_NEW_IDS=1"
+    assert os.environ.get("NAM_KEY_SC_NAMES") != "1" or os.environ.get("NAM_SIDECHAIN") == "1", "NAM_KEY_SC_NAMES=1 needs NAM_SIDECHAIN=1"
     # TEST HGS1D: Clear Listen shows the public set's result and a read-back (clear_listen_arm.DIAG, docs/HGS_TEST1D.md)
     assert os.environ.get("NAM_CL_DIAG") != "1" or listen, "NAM_CL_DIAG=1 needs NAM_KEY_LISTEN=1"
     # TEST HGT1: picker Hard Gate / Hard Gate Stereo, title Hard Gate Key, the stereo icon (key_title_arm.py, docs/HGT_TEST1.md)

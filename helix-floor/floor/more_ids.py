@@ -34,10 +34,17 @@ import save_guard_arm as sg
 
 ENABLED = os.environ.get("NAM_KEY_NEW_IDS") == "1"
 DEFAULTS = os.environ.get("NAM_KEY_NEW_DEFAULTS") == "1"                              # saved defaults for them too (needs ENABLED)
+ALL = os.environ.get("NAM_KEY_NEW_IDS_ALL") == "1"                                    # the other 30 blocks too (needs ENABLED)
 STOCK_MAX, NONE, MAX = 832, 833, 868                  # (MAX: a Thumb-2 immediate; 834..865 for all 32 blocks on Legacy numbers)
 COUNT = MAX + 1
 # saved presets name them: fixed. 834, 835: the owner, 2026-12-26
 IDS = {"HD2_CompressorLAStudioCompKeyMono": 834, "HD2_CompressorLAStudioCompKeyStereo": 835}
+# NAM_KEY_NEW_IDS_ALL=1 (docs/NUM_TEST3.md): the other blocks that took a Legacy effect's number, mono and stereo, 836..865
+REST = ("CompressorDeluxeComp", "FilterMutantFilter", "FilterMysterFilter", "FilterAutoFilter", "CompressorAutoSwell", "GateHorizonGate",
+        "CompressorRochesterComp", "CompressorKinkyComp", "CompressorRedSqueeze", "Compressor3BandComp", "CompressorOptoComp",
+        "DelayDuckedDelay", "FlangerDynamixFlanger", "DelaySwellAdriatic", "DelaySwellVintageDigital")
+if ALL:
+    IDS.update({f"HD2_{n}Key{w}": 836 + 2 * k + s for k, n in enumerate(REST) for s, w in enumerate(("Mono", "Stereo"))})
 OLD_MAP, OLD_ITEMS = 0x284C8758, 0x284E575C
 HOME, HOME_END = 0x28011000, 0x28013000                # after the model tables' region (docs/firmware_map.json)
 MAP, ITEMS = HOME, HOME + 0x1000
@@ -136,29 +143,32 @@ def code():
 
 
 def _defaults(a):
-    """The file with a record for each number up to MAX. Line 6's file area has room for 1,412 (two copies of 409,564 bytes), a file from
-    before has 833: the first save or clear of a new number writes blank ones ("none saved") behind them, in the same open file, so the
-    file changes as a whole or not at all, as with any save. Reading needs nothing: behind the end of the file is "none saved"."""
+    """The file with a record for each number up to MAX. Line 6's file area has room for 1,412 (two copies of 409,564 bytes). A file from
+    before has 833, or fewer if an older firmware made it (812 on the owner's Floor). So the first save or clear of any number first writes
+    blank records ("none saved") from the file's end up to MAX, in the same open file: the file changes as a whole or not at all, as with any
+    save. NUM2 began at 833 whatever the length: 812..832 became zeros, and a record that begins with 0 is "one is saved" (stock leaves such
+    a gap too when a number far behind the end is saved). It begins at 833 at the latest: stock lets a file grow by a record of junk when its
+    last one is saved. Reading needs nothing: behind the end of the file is "none saved"."""
     PC = 15
     a.label("W"); a.raw(sg.mov(1, 5)); a.ldr_lit(2, "W_va"); a.raw(bytes.fromhex("01e0"))                # b over the next two
     a.label("K"); a.raw(sg.mov(1, 4)); a.ldr_lit(2, "K_va")
     # r1 the record's place in the file, r2 where to go on
-    a.ldr_lit(0, "end833"); a.raw(bytes.fromhex("081a")); a.bcc(LO, "go")             # subs r0, r1, r0: a stock number
-    a.bcc(EQ, "refuse")                                # 833 is no block
-    a.raw(sg.movw(3, RECORD * (MAX - STOCK_COUNT))); a.raw(eg.cmp_reg(0, 3)); a.bcc(HI, "refuse")
+    a.ldr_lit(3, "end833"); a.raw(eg.cmp_reg(1, 3)); a.bcc(EQ, "refuse")              # 833 is no block
+    a.ldr_lit(0, "end"); a.raw(eg.cmp_reg(1, 0)); a.bcc(HS, "refuse")
     a.raw(bytes.fromhex("76b5"))                       # push {r1, r2, r4, r5, r6, lr}
-    a.ldr_lit(4, "out"); a.raw(bytes.fromhex("206b")); a.ldr_lit(5, "end"); a.raw(eg.cmp_reg(0, 5)); a.bcc(HS, "long")   # ldr r0, [r4, #0x30]
+    a.ldr_lit(4, "out"); a.raw(bytes.fromhex("256b")); a.raw(eg.cmp_reg(5, 0)); a.bcc(HS, "long")        # ldr r5, [r4, #0x30]: the length
+    a.raw(eg.cmp_reg(5, 3)); a.bcc(LO, "short"); a.raw(sg.mov(5, 3)); a.label("short")                   # r5 where the blank ones begin
     a.ldr_lit(6, "blank"); a.raw(sg.mov(0, 6)); a.raw(sg.movs(1, 0)); a.raw(sg.movw(2, RECORD)); a.ldr_lit(3, "memset"); a.raw(sg.blx(3))
     a.raw(sg.movs(0, 8)); a.raw(eg.strb(0, 6, 0)); a.raw(sg.movs(0, 0xFF))
     for i in range(1, 5):
         a.raw(eg.strb(0, 6, i))
-    a.raw(sg.mov(0, 4)); a.ldr_lit(1, "end833"); a.raw(sg.movs(2, 0)); a.ldr_lit(3, "seek_va"); a.raw(sg.blx(3))
-    a.raw(sg.movs(5, COUNT - STOCK_COUNT))
+    a.raw(sg.mov(0, 4)); a.raw(sg.mov(1, 5)); a.raw(sg.movs(2, 0)); a.ldr_lit(3, "seek_va"); a.raw(sg.blx(3))
     a.label("more")
     a.raw(sg.mov(0, 4)); a.raw(sg.mov(1, 6)); a.raw(sg.movw(2, RECORD)); a.ldr_lit(3, "write"); a.raw(sg.blx(3))
-    a.raw(bytes.fromhex("013d")); a.bcc(NE, "more")
+    a.raw(sg.movw(0, RECORD)); a.raw(bytes.fromhex("2d18"))                           # adds r5, r5, r0
+    a.ldr_lit(0, "end"); a.raw(eg.cmp_reg(5, 0)); a.bcc(LO, "more")
     a.label("long"); a.raw(bytes.fromhex("bde87640"))  # pop.w {r1, r2, r4, r5, r6, lr}
-    a.label("go"); a.raw(bytes.fromhex("9646"))        # mov lr, r2
+    a.raw(bytes.fromhex("9646"))                       # mov lr, r2
     a.raw(sg.movs(2, 0)); a.ldr_lit(0, "out"); a.ldr_lit(PC, "seek_va")
     a.label("refuse"); a.raw(bytes.fromhex("0c32" "1047"))                            # adds r2, #12; bx r2: to the close
     for name, v in (("W_va", 0x28126FB0 | 1), ("K_va", 0x281271C0 | 1), ("end833", RECORD * STOCK_COUNT), ("end", RECORD * COUNT),

@@ -210,9 +210,11 @@ four kinds of broken InputTap code, five of broken Key Listen code and seven of 
 - **Preset ids:** ids must be ≤ 832, and only 10 are free in stock. NAM takes 380, 516, 572 and 768, and Hard Gate
   Key takes 382, Hard Gate Key Stereo 383, Noise Gate Key 381 and 605. Current main's NAM blocks also take 383 and
   517, so there Hard Gate Key Stereo moves to 518 and no free id is left.
-  - **A larger range works offline** (`NAM_KEY_NEW_IDS=1`, 2026-12-26, [NUM_TEST1.md](NUM_TEST1.md); not yet on a unit): LA Studio
-    Comp Key on 834 and 835. 833 is the firmware's "no model" value and stays that. If it passes, the other 30 can follow.
-    `NAM_KEY_NEW_DEFAULTS=1` ([NUM_TEST2.md](NUM_TEST2.md)) gives them saved defaults too.
+  - **A larger range works** (`NAM_KEY_NEW_IDS=1`, passed on the Floor 2026-12-26, [NUM_TEST1.md](NUM_TEST1.md)): LA Studio
+    Comp Key on 834 and 835. 833 is the firmware's "no model" value and stays that.
+    `NAM_KEY_NEW_DEFAULTS=1` ([NUM_TEST2.md](NUM_TEST2.md)) gives them saved defaults too: NUM2 failed (it left a gap in a file from older
+    firmware), NUM2C is the fix. `NAM_KEY_NEW_IDS_ALL=1` ([NUM_TEST3.md](NUM_TEST3.md)) moves the other 30 to 836..865.
+  - **`NAM_KEY_SC_NAMES=1`** shows "SC" / "Sidechain" where the blocks said "Key" (NUM_TEST3.md). This page keeps the old word: the names inside stay.
   - **Until then, ids of stock Legacy models** (`RECLAIM`; the owner 2026-12-25: legacy effects may go, the delays last).
     Deluxe Comp Key takes 435 and 436 (Vetta Comp, Vetta Juice); the envelope filters 442, 443 and 449..452 (Q Filter,
     Seeker, Tron Down, Tron Up, Voice Box, V Tron); Autoswell 415 and 416 (Blue Comp, Blue Comp Treb); Horizon Gate

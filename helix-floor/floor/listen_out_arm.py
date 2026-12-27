@@ -34,6 +34,7 @@ Patches (Entry 0, every stock byte checked first):
 """
 import struct
 
+import key_words
 import listen_store_arm as ls
 import listen_table_arm as lt
 import listen_warn_arm as lw
@@ -43,7 +44,7 @@ ID = ls.ID
 NAMES, SLOT = ("Phones", 'Phones + 1/4"', "Phones + XLR", "Phones + Digital"), 32   # nam-lite GK33 (`LISTEN_PLUS`):
 # callers pass len 0x20 (the settings slot paint 0x280c2dee) or 0x11, both hold "Phones + Digital" and its 0
 MIN, MAX, DEFAULT = 1, len(NAMES), 1
-LABEL = b"Key Listen\nOutput"
+LABEL = f"{key_words.WORD} Listen\nOutput".encode()
 LABELS, LABEL_LEN = 0x28097C58, 27
 LABEL_VA = LABELS + LABEL_LEN * ID
 SHORT_VA = 0x28098ACC + LABEL_LEN * ID                   # the short-label slot: checked empty, left empty

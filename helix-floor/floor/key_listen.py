@@ -35,6 +35,7 @@ import sys
 import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import key_words  # noqa: E402
 from upstream import TOOLS  # noqa: E402
 sys.path.insert(0, os.path.join(TOOLS, "sharc"))
 import sasm  # noqa: E402
@@ -133,7 +134,7 @@ PORT = 0                                    # Hard Gate Key's root port that ena
 # ---- the model blob, Entry 4, Entry 0
 SLOT, NAME = 9, "KeyListen"
 LABELS = ("Off", "On")
-DISPLAY, SHORT = "Key Listen", "Listen"
+DISPLAY, SHORT = f"{key_words.WORD} Listen", "Listen"
 COST_ADD = 10                               # GK30: 170 -> 180
 
 

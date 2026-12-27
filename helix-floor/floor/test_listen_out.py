@@ -16,6 +16,7 @@ import sys
 import capstone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import key_words  # noqa: E402
 import listen_out_arm as lo  # noqa: E402
 import test_save_guard as t  # noqa: E402
 
@@ -161,7 +162,7 @@ def main():
     assert ins == [f"movw ip, #{(cave | 1) & 0xFFFF:#x}", f"movt ip, #{(cave | 1) >> 16:#x}", "bx ip"], ins
     assert len(sp[LIMITS]) == 10
     assert sp[F_SITE] == bytes.fromhex("5ff800f0") + struct.pack("<I", (t.CAVE + of) | 1) and F_SITE % 4 == 0
-    assert sp[LABEL_VA] == b"Key Listen\nOutput".ljust(27, b"\0")
+    assert sp[LABEL_VA] == (b"SC Listen\nOutput" if key_words.ENABLED else b"Key Listen\nOutput").ljust(27, b"\0")
     assert struct.unpack("<24H", sp[TABLE])[12:] == PAGE3_4
     assert struct.unpack("<24H", sp[TABLE])[:12] == (0x1F, 0x08, 0x20, 0x96, 0x9F, 0x99, 0, 1, 2, 3, 4, 5)
     ok += 1

@@ -21,6 +21,7 @@ import struct
 
 import clear_listen_arm as cl
 import excl_guard_arm as eg
+import key_words
 import listen_table_arm as lt
 import save_guard_arm as sg
 
@@ -28,7 +29,7 @@ LIT, LIT_LOAD, TICK = 0x280CE554, 0x280CE266, 0x280CC74C
 MSG_CNT = 0x281B97DC
 STOCK = {LIT: struct.pack("<I", TICK | 1)}
 PERIOD = 500                                                     # poll passes (>= 10 ms each): ~5 s
-TEXT, MS = b"Key Listen On", cl.MSG_MS
+TEXT, MS = f"{key_words.WORD} Listen On".encode(), cl.MSG_MS
 LO, NE = 0x3, 0x1
 
 

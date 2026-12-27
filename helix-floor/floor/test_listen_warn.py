@@ -11,6 +11,7 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import key_words  # noqa: E402
 import listen_table_arm as lt  # noqa: E402
 import listen_warn_arm as lw  # noqa: E402
 import test_clear_listen as tc  # noqa: E402
@@ -106,7 +107,7 @@ def main():
     live = {(0, 8): off, (3, 8): on_i, (8, 8): on_i, (12, 8): on_f, (25, 8): on_i}
     live.update({(n, 8): on_i for n in PATH_ENDS})
     log, st = run(PERIOD - 1, blocks=blocks, live=live)
-    assert st == 0 and log["handle"] == 1 and log["msg"] == [(b"Key Listen On", 1000)], log
+    assert st == 0 and log["handle"] == 1 and log["msg"] == [(b"SC Listen On" if key_words.ENABLED else b"Key Listen On", 1000)], log
     assert log["copy"] == [n for n in range(13) if n != 10] and log["get"] == [(0, 8), (12, 8)], log
     ok += 1
     # ---- Listen On only in a path end and in non-Listen blocks: no message, every block looked at
@@ -139,7 +140,7 @@ def main():
     sc2 = [("HD2_GateHardGateKeyMono", 382, 8), ("HD2_GateHardGateKeyStereo", 383, 8)]
     log, st = run(PERIOD - 1, models=sc2, blocks={1: mi(384, 9), 2: mi(382, 9), 5: mi(383, 9)},
                   live={(1, 8): on_i, (2, 8): off, (5, 8): on_i})
-    assert log["get"] == [(2, 8), (5, 8)] and log["msg"] == [(b"Key Listen On", 1000)], log
+    assert log["get"] == [(2, 8), (5, 8)] and log["msg"] == [(b"SC Listen On" if key_words.ENABLED else b"Key Listen On", 1000)], log
     ok += 1
     assert (lw.LIT, lw.TICK, lw.MSG_CNT, lw.PERIOD) == (LIT, TICK, MSG_CNT, PERIOD)
     ok += 1
