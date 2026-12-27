@@ -1,6 +1,6 @@
 # NFU3: NAM Full, the Sidechain blocks and Headphones Monitor in one build
 
-Status: **built and flashed 2026-12-27 (from the Pi, suite R passed), tests running**
+Status: **PARTLY PASSED on the unit 2026-12-27: everything but NAM Full, which stays silent.** Cause found and fixed on this branch, not yet built (next: NFU4)
 
 ## Build
 
@@ -37,6 +37,28 @@ DSP 0's addresses are the same. `full_moved_proof.py`: with Headphones Monitor e
 - **Time on DSP 1, estimate only.** NAM Full needs up to 116,000 of 150,000 cycles a block, and left at least 8.7 % idle on upstream's unit; it stops itself below 3.0 %.
   Ours add at most five ListenOut reads (303 instructions each) and Headphones Monitor's five small members, about 2,100 instructions: 1.4 % at one cycle each, 2.8 % at two.
   So about 6 to 7 % should be left. Only a playing capture shows it.
+
+## Result (2026-12-27, scripted)
+
+| Check | Result |
+|---|---|
+| Install, tag, presets, favorites, IRs, setlists | PASS, unchanged |
+| R and E with Look A, every sidechain block | 44 PASS, 0 FAIL, 1 SKIP (no reference picture given) |
+| V Tron, Voice Box by sound | PASS |
+| SC Listen Output | 5 of 5 (and off) |
+| A2 Lite, Lite 16, Lite 14, Pedal by sound | as on ALL7 (0.05 %, 0.02 %; 2.8 %, 3.6 %, 1.8 % left) |
+| **NAM A2 Full, both captures** | **FAIL: silent (-180 dBFS)**, on path 1's and path 2's output |
+
+Not run, as NFU4 replaces this build: every block (`db_look.py`), the knob over all slots, audio, the outside keys, 10 minutes of NAM Full.
+
+**Cause.** The engine is on path 2 as it should be, but NAM Full's loader had switched itself off at the start: its state in memory reads
+`AFB_STATE=2 AFB_REASON=4`, "template: magic" (`nam_sound_check.py where`). It reads the built-in Full table from the memory card at a fixed place, sector
+0x101ad + 0xa4. The sidechain blocks and Headphones Monitor make the parts of Entry 5 before Blob 0 longer, so in this build the table is at 0x101ce + 0x70.
+The build's own check of that place runs before those blocks go in, and passed. It is a fault of our merge, not of upstream's NAM Full.
+
+**Fix.** `full_classes.place_table` sets the loader's address on the finished image, and `full_classes.check` now compares it there. On this build's own file the check
+fails; after the step three words of Entry 0 differ (sector, byte, checksum). In the emulator the loader goes off with reason 4 with the old address and loads the
+table with the new one (`tests/test_full_with_sidechain.py`). What comes after the loader (the DSP program with its moved addresses) is still untried.
 
 ## On the unit
 
