@@ -34,6 +34,15 @@ run hdrive $P hdrive_check.py
 run filters3 $P block_sound_check.py 451 452
 run backup2 $P backup_compare.py "$HX_BACKUP" backups/all6/after_tests.json
 ;;
-*) echo "all6_run.sh first | rest"; exit 1 ;;
+again)                                          # after the flanger check lost the unit (2026-12-27): what it kept from running, then
+for i in 1 2 3; do run edits-$i $P num_check.py edits checks/all6-edits-$i; done    # the read timeouts, counted ("note: reading")
+run flanger2 $P key_block_check.py dfk --flanger
+run shaper $P key_block_check.py tsh --shaper
+run hdrive $P hdrive_check.py
+run filters3 $P block_sound_check.py 451 452
+run edits-4 $P num_check.py edits checks/all6-edits-4
+run backup2 $P backup_compare.py "$HX_BACKUP" backups/all6/after_tests.json
+;;
+*) echo "all6_run.sh first | rest | again"; exit 1 ;;
 esac
 echo "== done $(date -u +%T)"
