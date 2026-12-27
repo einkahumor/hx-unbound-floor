@@ -68,9 +68,9 @@ Before installing other firmware: Headphones Monitor back to 1..3 (pi_run.sh fla
 
 **All 844 blocks (`db_look.py`):** every block that is not a "WithPan" cab (refused, -21, as before) loads. 88 differ from the file, none by a fault of this build:
 
-- 72 in knob 1 only, by less than one display step (Ring Mod 1280 -> 1300 Hz, MM4 Jet Flanger 0.55 -> 0.60), IR blocks by slot. Upstream's IR/NAM filter (letter I,
+- 72 in knob 1 only: 70 by less than one display step (Ring Mod 1280 -> 1300 Hz, MM4 Jet Flanger 0.55 -> 0.60), two IR blocks by slot. Upstream's IR/NAM filter (letter I,
   since 99a3439) sends every new block's knob 1 a step of 0. Its comment says other blocks don't change; Line 6's step (`0x28122a48` -> `0x28121614`)
-  rounds a decimal value to the display step. NUM3, without I, reads the file's values. Fix, not done: settle only IR and NAM blocks (`if_settle`).
+  rounds a decimal value to the display step. NUM3, without I, reads the file's values. Fixed on branch `fix/ir-filter-first-knob` (2026-12-27), not in this build.
 - IR blocks start on slot 7, the first with an IR: the filter's purpose.
 - Note values read 1/4: stock remembers the last one (`persistent: note`). 584 is the owner's saved default. Loopers have no values to read.
 
