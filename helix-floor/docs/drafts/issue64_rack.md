@@ -9,9 +9,10 @@ Code: [`hx-unbound-for-all`](https://github.com/einkahumor/hx-unbound-floor/tree
 - NAM A2 Lite, Pedal and Lite 16 / 14
 - DSP meter, Focus View, real-gear names, boot screen
 - IR/NAM filter
-- Hard Gate and other blocks with a key input, Key Listen Output
-- Headphones Monitor with more sources
-- Fixes for Line 6's USB stall and clicks, build tag
+- Sidechain: 38 blocks (19 effects, mono and stereo: gates, compressors, filters, delays and more) that listen to another input, with SC Listen to hear it. These are in every HX Unbound build
+- Headphones Monitor with more sources, also in every HX Unbound build
+- Fixes for Line 6's own bugs: the USB stall and clicks, and two stereo faults (3-Band Comp, Horizon Drive)
+- A build tag, shown when it starts
 
 **Not yet:** the new screens (Look A; about 5.5 KB of fast memory short), the NAM store, NAM Full, the metronome.
 
@@ -19,7 +20,7 @@ Code: [`hx-unbound-for-all`](https://github.com/einkahumor/hx-unbound-floor/tree
 
 **Please go in this order, and stop if something is wrong:**
 1. Only the fixes and a build tag. Does it start, show the tag, connect to HX Edit and sound normal?
-2. Tick HX Unbound, with every other new box off. Convert a capture on the page, import it as a User IR and play it through a NAM A2 Lite block.
+2. Tick HX Unbound, with every other new box off. Convert a capture on the page, import it as a User IR and play it through a NAM A2 Lite block. Then add a Hard Gate from Dynamics > Sidechain: does its Sidechain knob pick the input it listens to?
 3. Add the boot screen, DSP meter, Focus View and names. With the meter you can read what a NAM block costs on a Rack, which is still open in the list above.
 4. Then one option at a time. Before installing any other firmware, set Headphones Monitor back to Multi, 1/4" or XLR.
 
@@ -27,7 +28,7 @@ For each step, please post the options, the MD5 the page shows, and what worked 
 
 @samuellloydshelby @mighty190E you both offered to test. Would one of you like to try step 1?
 
-**Planned next:** fixing what you find, then a read-only check of how the Rack uses its memory card (needed before the NAM store), then NAM Full, the new screens and the metronome. If it works out, I'd like to offer it here as PRs.
+**Planned next:** fixing what you find, then a read-only check of how the Rack uses its memory card (needed before the NAM store), then NAM Full, the new screens and the metronome. Once it has run on real units I'd like to offer the builder here as a PR. The sidechain blocks come first, in a PR of their own.
 
 Thanks to Nekoshin00, whose Rack port showed that this works on real hardware.
 
