@@ -15,16 +15,17 @@ Status 2026-12-28: **the page builds HX Unbound for both, experimental; nothing 
 
 Emulator tests (`models/run_tests.py FLOOR.hxf MODEL.hxf --builds DIR`, each single test that passes on the Floor here, without the
 compiler): **LT 514 of 540, Rack 506 of 540**. The others belong to a part the model does not get (NAM Full, the store, the Rack's
-Look A), name the Floor's own bytes or order, or meet the LT's Home button (below). Five real faults were found this way and fixed;
+Look A), name the Floor's own bytes or order, or meet the LT's Home button (below). Six real faults were found this way and fixed;
 an emulator does not replace a unit.
 
-| Fault (2026-12-26, before any build was given out) | Where |
+| Fault (found 2026-12-26, the last one 2026-12-28; before any build was given out) | Where |
 |---|---|
 | A module's branches to the stock code kept the Floor's targets: the DSP meter's settings notice would have hung the unit | LT, Rack |
 | The stock's memory goes on past the second screen buffer: Look A's level bars and tuner screen kept the Floor's addresses | LT |
 | Four variables (the app's key and encoder listeners among them) taken for code | Rack |
 | Focus View took the Home button, the LT's only way between Edit and Play view: it starts switched off there | LT |
 | Look A's start left the LT in Play view | LT |
+| Look A's IN / OUT tiles and level bars read the wrong inputs and outputs: the compiler had added to an address with an OR, which only the Floor's allows | LT |
 
 ## Why it can work
 
@@ -62,8 +63,9 @@ Not a copy of the builder per model, and no `if LT` at each address: upstream ch
    build. The checks of stock bytes stay: they compare with the model's own bytes at a place of the same shape.
 4. The prebuilt modules (`m4/*.bin`): their addresses are exchanged in the finished code, no compiler needed. A compiler hides them
    in more ways than a word: an address made from another (`add r1, r5, #0x358`), negated ones in range checks, tables it worked
-   out, one `movt` for two addresses. `derived.py` follows the registers through the code, Floor and model side by side; where a sum
-   comes out wrong, a detour behind the module's end makes the right address.
+   out, one `movt` for two addresses, an addition written as an OR or a bit insert because the Floor's address has zeros there
+   (`tests/test_models_bits.py`). `derived.py` follows the registers through the code, Floor and model side by side; where a sum
+   comes out wrong, a detour behind the module's end makes the right address, and such an OR becomes an `add`.
 5. The page offers a model only the options that build for it and pass the same checks as the Floor's.
 
 Use: `models/build_model.py MODEL.hxf --mix SPMNU -o OUT.hxf`; the tables again after a source changed:

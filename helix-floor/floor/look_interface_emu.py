@@ -148,9 +148,11 @@ class Screen(copy_.Screen):
 
     def _replace(self):
         super()._replace()
-        locked = int(json.load(open(path_of(self.kind) + ".fn6c.json"))["LOCK"]["locked"]) & ~1
         self.full = 0                                   # NAM Full's engine lock is on (path 2 is its)
-        self._at(locked, lambda u, *_: self._back(u, self.full))
+        facts = path_of(self.kind) + ".fn6c.json"       # (a build without NAM Full, like the LT's and the Rack's, has no lock)
+        if os.path.exists(facts):
+            locked = int(json.load(open(facts))["LOCK"]["locked"]) & ~1
+            self._at(locked, lambda u, *_: self._back(u, self.full))
         self.number = 1                                 # every NAM block's Model
         self._at(be.PARAM_READ, self.model_number)
 
