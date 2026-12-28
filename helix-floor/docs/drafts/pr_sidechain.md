@@ -22,7 +22,7 @@ They cost about 2% of a path's DSP more than the stock block (3-Band Comp 4 to 7
 
 `helix-floor/docs/SIDECHAIN.md` has the numbers, the costs, what each block does with a stereo pair, and how it works.
 
-**Tested on my Floor:** this branch's `SMNLFIVK` build, with only a build tag added (#122). I played it: a gate opens on the chosen input only, SC Listen and its cuts work, Clear Listen turns it off, and NAM A2 Lite and NAM Full play next to it. By script:
+**Tested on my Floor:** this branch's `SMNLFIVK` build as it was just before I merged #128 into it, with only a build tag added (#122). With #128 only the main ARM program differs: the DSP code, graphs and model database are identical. That newer build passes the offline checks and has not been on a Floor. I played it: a gate opens on the chosen input only, SC Listen and its cuts work, Clear Listen turns it off, and NAM A2 Lite and NAM Full play next to it. By script:
 
 | Check | Result |
 |---|---|
@@ -36,7 +36,7 @@ My fork's builds have had the blocks since 25 December. There, more of them were
 **Good to know**
 - It goes with the page's two builds only (`SMNLFIVK`, `SPMNLVK`), so there are two more reference builds, not twice as many.
 - 3-Band Comp Stereo is a copy of the stock block, so it has the fault that #124 fixes. When #124 is merged, I'll put the same fix in the copy.
-- It touches the firmware map and the reference table, as my other open PRs do (#122 to #125, #129). I'll refresh whichever is left when one is merged.
+- It touches the firmware map and the reference table, as my other open PRs do (#122 to #125, #129). #128 has put those five in conflict; I'll refresh them, and whichever is left each time one is merged.
 
 **Planned next**, each a PR of its own:
 - Digital In (S/PDIF, and AES through the Variax jack) as a sidechain source, with a setting for the digital input
