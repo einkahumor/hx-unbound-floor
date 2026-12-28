@@ -65,6 +65,7 @@ INSPECTOR_SHOW, INSPECTOR_INIT = 0x28093788, 0x280B1858
 # is given by the literals of app init that hold its paint, handler, data and the place the node goes to, read from the
 # image: a build may put its own routine there.
 VIEW_REG, LAYER_REG = 0x2808A974, 0x2808A9D0
+HOME_PAINT_AT, HOME_PAINT_STOCK, METER_CFG = 0x2809372C, 0x280D6BE9, 1712      # the home view's paint; the DSP meter's settings from its own
 VIEWS = ((0x2809372C, 0x28093728, 0x280936C8, 0x28093730),      # 0 home
          (0x28093738, 0x28093734, 0x280936CC, 0x2809373C),      # save / rename
          (0x28093744, 0x28093740, 0x280936D8, 0x28093748),      # tuner
@@ -171,6 +172,8 @@ CHAIN_MODELS = {"x": (2, 0, 0), "d": (14, 1, 0), "a": (11, 0, 0)}
 
 
 class Rig(me.Floor):
+    focus_on = True                                         # (the LT: _as_the_floor)
+
     def __init__(self, image):
         """image: the stock file or a built one. (Floor.__init__ is not used: it is the metronome's set-up.)"""
         self.path = image
@@ -220,11 +223,28 @@ class Rig(me.Floor):
             self._boot_look_a()
             self.present = True
             self.flush()
+        if os.environ.get("HELIX_MODEL") == "lt":
+            self._as_the_floor()
         self.notices.clear()
         self.calls.clear()
         self.recording = True
 
     # ---- set-up ----
+    def _as_the_floor(self):
+        """The LT where the tests expect the Floor: in its Edit view (Look A's start takes Home twice, through the Play view and back;
+        the rig's delay lets it stop halfway, test_lt_home.py goes all the way: so Home once more, and the firmware knows where it is),
+        and Home is Focus View's, which is off there until it is switched on. (The next paint takes note of the setting, focus_emmc.s
+        fe_focus; these tests don't all paint.)"""
+        if self.view() == 8:
+            self.press(2)
+            self.flush()
+        assert self.view() == 0
+        paint = self.get(HOME_PAINT_AT)
+        if self.focus_on and paint != HOME_PAINT_STOCK:
+            self.setting("pictures.focus_view", 1)
+            at = (paint & ~1) + METER_CFG + 3
+            self.mu.mem_write(at, bytes([self.byte(at) & ~4]))
+
     def _register(self, register, paint, handler, data, var):
         self.mu.reg_write(UC_ARM_REG_R2, data)
         node = self.call(register, paint, handler)

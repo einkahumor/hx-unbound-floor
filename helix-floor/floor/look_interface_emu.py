@@ -81,7 +81,8 @@ def fresh_parts(path):
     read = lambda name: open(name, "rb").read()
     far, live = bytearray(read(far)), json.load(open(path + ".live.json"))
     word = int(json.load(open(manifest))["places"]["note_locked"], 16) - lp.FAR_VA
-    far[word:word + 4] = struct.pack("<I", json.load(open(path + ".fn6c.json"))["LOCK"]["locked"] | 1)
+    if os.path.exists(path + ".fn6c.json"):                  # (else no NAM Full in the build: no note)
+        far[word:word + 4] = struct.pack("<I", json.load(open(path + ".fn6c.json"))["LOCK"]["locked"] | 1)
     parts = {"header": (lh.VA, read(lh.BIN)), "panel": (lp.VA, read(near)), "far": (lp.FAR_VA, bytes(far))}
     memory = me.base(path)
     there = lambda a: (a, next(m[a - b:a - b + 4] for b, m in memory.items() if b <= a < b + len(m)))

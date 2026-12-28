@@ -65,7 +65,8 @@ class Home(dc.Screen):
         near, far, manifest = look_panel.variant_paths(LOOK_A)
         word = int(json.load(open(manifest))["places"]["note_locked"], 16) - look_panel.FAR_VA
         far = bytearray(open(far, "rb").read())
-        far[word:word + 4] = struct.pack("<I", json.load(open(self.path + ".fn6c.json"))["LOCK"]["locked"] | 1)
+        if os.path.exists(self.path + ".fn6c.json"):    # (else no NAM Full in the build: no note)
+            far[word:word + 4] = struct.pack("<I", json.load(open(self.path + ".fn6c.json"))["LOCK"]["locked"] | 1)
         for at, part in ((look_header.VA, open(look_header.BIN, "rb").read()), (look_panel.VA, open(near, "rb").read()),
                          (look_panel.FAR_VA, bytes(far))):
             mu.mem_write(at, part)

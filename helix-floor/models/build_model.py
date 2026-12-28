@@ -995,7 +995,7 @@ def whole_pages():
         try:
             return stock_write(self, at, data, *a)
         except u.UcError:
-            if not 0x28000000 <= at < 0x2A000000:
+            if not (0x28000000 <= at < 0x2A000000 or 0x10000000 <= at < 0x10100000):   # (the SDRAM, the local SRAM)
                 raise ValueError(f"a write to {at:#x}: not mapped") from None
             mem_map(self, at, len(data))
             return stock_write(self, at, data, *a)
@@ -1042,9 +1042,12 @@ def main(argv):
     if run:
         whole_pages()
         os.environ["HX_FLOOR_HXF"] = argv[0]
+        import own_code
         if argv[1] == "pytest":                                              # (its own import hook would read the tests past ours)
             import pytest
+            own_code.install(table, M4, _open, lambda why: pytest.skip(why, allow_module_level=True))
             raise SystemExit(pytest.main(["--assert=plain", "-p", "no:cacheprovider", "-p", "no:xdist", *argv[2:]]))
+        own_code.install(table, M4, _open, lambda why: None)
         script = os.path.realpath(argv[1])
         sys.path.insert(0, os.path.dirname(script))
         sys.argv = [script] + argv[2:]
