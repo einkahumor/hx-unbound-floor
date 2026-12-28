@@ -16,9 +16,10 @@ One page that builds for every Helix model, with all of the owner's additions **
 
 - Page `floor-web/` works for Floor, LT, Rack, Stomp, Stomp XL, HX Effects. Based on upstream `a3dd4c2` (#118), upstream's newest on 2026-12-27.
 - Last build of this branch on the Floor: **ALL7** (`c18a0098`), passed 2026-12-27 (scripted; `helix-floor/docs/ALL_TEST7.md`): every option but NAM Full,
-  with the sidechain blocks' own numbers, every Legacy effect, and the IR/NAM filter's fix. The Floor has **NFU4** since then
-  (`2a1d17ee`, NAM Full too, branch `full-with-sidechain`): all but NAM Full passes; Full is silent, because a stored capture's checksum doesn't fit the table that
-  Headphones Monitor moves. Fixed on that branch (b5a61b6c), next NFU5, on the owner's word (`docs/NFU_TEST4.md` there).
+  with the sidechain blocks' own numbers, every Legacy effect, and the IR/NAM filter's fix. 
+- **NFU5** (`fac3a1f3`, all of that with NAM Full, branch `full-with-sidechain`), 2026-12-28: everything passes and NAM Full plays both captures exactly, but it
+  **drops out for 0.5 s now and then** (on Multi 10 times in 45 minutes; `docs/NFU_TEST5.md` there). The only fault left. Whether upstream's own build does it too:
+  **UPF1** (`d5328c85`, branch `upstream-tagged`, `docs/UPF_TEST1.md` there), on the Floor since 2026-12-28.
   The Floor's NAM store holds captures since then: 1 JCM800 (A2 Lite, Lite 16, Lite 14), 2 Boss SD-1 (A2 Lite, Pedal), 3 and 4 their A2 Fulls.
   Finished builds are in `~/Code/floor-builds`. **Never flash** NUM2, CE1 and the others listed in the report, section 3.
 - LT and Rack: they build and pass the emulator tests, and never ran on a unit (`helix-floor/docs/MODELS_PORT.md`).
@@ -48,6 +49,9 @@ One page that builds for every Helix model, with all of the owner's additions **
 
 7. Later: **Send, Return and FX Loop over USB and Digital** (owner, 2026-12-27; not started): 6 new blocks beside the stock ones (each mono and stereo), numbers from
    866, one port list for USB and Digital: To, From, both in FX Loop. Mono offers single ports, stereo pairs. USB first; Digital in needs point 6.
+8. Some day, "if we're really bored" (owner, 2026-12-28): **a preset loses its blocks when a path's output is None**, on writing it back over USB and on save + load.
+   **Stock 3.80.0 does it too** (path 2 tested there; path 1 on NFU5), with a stock Gain. The Floor's own output list has no None, so it takes an editor to get there.
+   Check: `save_path2_none.py` (branch `floor-unit-checks-usb`). Path 2's input on None is fine.
 
 ## How to
 
