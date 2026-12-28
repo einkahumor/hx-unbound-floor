@@ -18,8 +18,8 @@ One page that builds for every Helix model, with all of the owner's additions **
 - Last build of this branch on the Floor: **ALL7** (`c18a0098`), passed 2026-12-27 (scripted; `helix-floor/docs/ALL_TEST7.md`): every option but NAM Full,
   with the sidechain blocks' own numbers, every Legacy effect, and the IR/NAM filter's fix. 
 - **NFU5** (`fac3a1f3`, all of that with NAM Full, branch `full-with-sidechain`), 2026-12-28: everything passes and NAM Full plays both captures exactly, but it
-  **drops out for 0.5 s now and then** (on Multi 10 times in 45 minutes; `docs/NFU_TEST5.md` there). The only fault left. Whether upstream's own build does it too:
-  **UPF1** (`d5328c85`, branch `upstream-tagged`, `docs/UPF_TEST1.md` there), on the Floor since 2026-12-28.
+  **drops out for 0.5 s now and then** (on Multi 10 times in 45 minutes; `docs/NFU_TEST5.md` there). The only fault left, and **upstream's own build has it too**:
+  **UPF1** (`d5328c85`, upstream's main c1e04519 + the tag, branch `upstream-tagged`, `docs/UPF_TEST1.md` there), on the Floor since 2026-12-28. Not reported yet.
   The Floor's NAM store holds captures since then: 1 JCM800 (A2 Lite, Lite 16, Lite 14), 2 Boss SD-1 (A2 Lite, Pedal), 3 and 4 their A2 Fulls.
   Finished builds are in `~/Code/floor-builds`. **Never flash** NUM2, CE1 and the others listed in the report, section 3.
 - LT and Rack: they build and pass the emulator tests, and never ran on a unit (`helix-floor/docs/MODELS_PORT.md`).
