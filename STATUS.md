@@ -19,26 +19,33 @@ One page that builds for every Helix model, with all of the owner's additions **
   Headphones Monitor (not on the LT: it has no Return 3/4) are **in every build**; the page's four boxes for them are gone. The letters K, B, O, H stay in the builder.
   Every combination the page allows was built once: Floor 137, LT 53, Rack 32 (`helix-floor/scripts/standard_mixes.py`).
 - On the Floor: **NFD2** (`94bd7121`): NFU6 with the dropout fix (and test code that shows a dropout's cause), **passed 2026-12-28**: 45 minutes on Multi without a dropout,
-  where NFD1 (`da786415`, the same without the fix) had 3 in 30 (`docs/NFD_TEST1.md`, `NFD_TEST2.md`, branch `full-with-sidechain`). By ear: open.
+  where NFD1 (`da786415`, the same without the fix) had 3 in 30 (`docs/NFD_TEST1.md`, `NFD_TEST2.md`, branch `full-with-sidechain`). By ear passed too
+  (the owner: NAM of all sizes, the sidechain blocks, Clear Listen).
   The full set of checks ran on **NFU6** (`ebb7ddee`, `docs/NFU_TEST6.md`).
-- **NAM Full's 0.5 s dropouts: found and fixed**, in upstream's own build too (UPF1, `d5328c85`). Not reported yet.
+- **NAM Full's 0.5 s dropouts: found and fixed**, in upstream's own build too (UPF1, `d5328c85`).
   Cause (2026-12-28): DSP 1's self-check. Layer 8 starts later than its deadline, by 255 cycles at most, and the check mutes the block for 1,500 blocks.
-  The fix (a limit of 122,000 cycles instead of 118,000) has its own branch from upstream's main: `nam-full-dropouts` (worktree `~/Code/hx-unbound-floor-nd`).
+  The fix (a limit of 122,000 cycles instead of 118,000) is merged here. For upstream: branch `fix/nam-full-dropouts` (worktree `~/Code/hx-unbound-floor-nd`),
+  posted as **#129** on 2026-12-28.
+  A capture in the store carries the sum of the whole model table: a changed table silences every stored one. A spare word evens it out
+  (`tests/test_fn_stored_captures.py`).
 - The Floor's NAM store holds captures: 1 JCM800 (A2 Lite, Lite 16, Lite 14), 2 Boss SD-1 (A2 Lite, Pedal), 3 and 4 their A2 Fulls.
   Finished builds are in `~/Code/floor-builds`. **Never flash** NUM2, CE1 and the others listed in the report, section 3.
-- LT and Rack: they build and pass the emulator tests, and never ran on a unit (`helix-floor/docs/MODELS_PORT.md`).
-- Posted upstream, open: #122 build tags, #123 the IR/NAM filter's fix, #124 3-Band Comp stereo, #125 Horizon Drive stereo; refreshed on `c1e04519` 2026-12-28.
+- LT and Rack: they build and pass the emulator tests, and never ran on a unit (`helix-floor/docs/MODELS_PORT.md`). 2026-12-28: a real fault found in the LT's
+  new screens and fixed (additions the compiler wrote as bit operations; `tests/test_models_bits.py`).
+- Posted upstream, open: #122 build tags, #123 the IR/NAM filter's fix, #124 3-Band Comp stereo, #125 Horizon Drive stereo, #129 NAM Full's dropouts; all on `c1e04519`.
   They share the firmware map and the reference builds: after one is merged, or main moves, the others need a refresh (promised in the PRs):
   merge main, `helix-floor/scripts/firmware_map_merge.py WORKTREE`, `builder_references.py`, the tests.
 - The page is not published, and the two drafts for upstream's issues (`drafts/` on `build-log`) are not posted: the owner's decision.
 
 ## Next, in this order
 
-1. **The dropout fix:** it holds (NFD2). Merge `nam-full-dropouts` here, renew the references, make its PR (posting it: the owner's word).
+1. **The dropout fix:** done: merged here, #129 upstream.
 2. **Publish the page:** the owner looks at it first.
 3. **Three PRs upstream, apart** (owner, 2026-12-28), each on a fresh branch from upstream's main (the old fork branches are far behind):
-   **Sidechain** soon, after the owner's hands-on; **the unified builder** after testers for LT and Rack, whom the owner looks for on GitHub and Discord
+   **Sidechain**: branch `sidechain-blocks` (worktree `~/Code/hx-unbound-floor-sk`, from `c1e04519`), draft `drafts/pr_sidechain.md` on `build-log`; not pushed, the owner reads it first;
+   **the unified builder** after testers for LT and Rack, whom the owner looks for on GitHub and Discord
    (they build from this branch); **Headphones Monitor** waits for point 4.
+   LT / Rack builds and test counts only when the owner asks or testers need one (owner, 2026-12-28).
    LT / Rack still open: memory card look, store. Look A on the Rack and the metronome need zig.
 4. **Digital Input** (S/PDIF + Variax, S/PDIF only, AES on the Variax jack) and Headphones Monitor's Digital options: `helix-floor/docs/DIGITAL_INPUT_PLAN.md`
    (agreed 2026-12-27, not started). First: can the Variax converter be muted by itself; ~~does the Variax jack take AES~~ (yes, tested on stock with the WING 2026-12-27).
