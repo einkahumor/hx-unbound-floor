@@ -14,7 +14,7 @@ One page that builds for every Helix model, with all of the owner's additions **
 
 ## State (2026-12-28)
 
-- Page `floor-web/` works for Floor, LT, Rack, Stomp, Stomp XL, HX Effects. Based on upstream's main `c1e04519` (#127), the newest on 2026-12-28.
+- Page `floor-web/` works for Floor, LT, Rack, Stomp, Stomp XL, HX Effects. Based on upstream's main `c1e04519` (#127); main moved on 2026-12-28 to `ffe6d0d5` (#128, pictures of the inputs and outputs in Focus View), not merged here yet.
 - **NAM Full, the sidechain blocks and Headphones Monitor are in one build** (`full-with-sidechain` merged here 2026-12-28). The sidechain blocks, SC Listen Output and
   Headphones Monitor (not on the LT: it has no Return 3/4) are **in every build**; the page's four boxes for them are gone. The letters K, B, O, H stay in the builder.
   Every combination the page allows was built once: Floor 137, LT 53, Rack 32 (`helix-floor/scripts/standard_mixes.py`).
@@ -32,7 +32,7 @@ One page that builds for every Helix model, with all of the owner's additions **
   Finished builds are in `~/Code/floor-builds`. **Never flash** NUM2, CE1 and the others listed in the report, section 3.
 - LT and Rack: they build and pass the emulator tests, and never ran on a unit (`helix-floor/docs/MODELS_PORT.md`). 2026-12-28: a real fault found in the LT's
   new screens and fixed (additions the compiler wrote as bit operations; `tests/test_models_bits.py`).
-- Posted upstream, open: #122 build tags, #123 the IR/NAM filter's fix, #124 3-Band Comp stereo, #125 Horizon Drive stereo, #129 NAM Full's dropouts; all on `c1e04519`.
+- Posted upstream, open: #122 build tags, #123 the IR/NAM filter's fix, #124 3-Band Comp stereo, #125 Horizon Drive stereo, #129 NAM Full's dropouts, all on `c1e04519` and **in conflict since #128**: they need the refresh; and **#131 the Sidechain blocks** (2026-12-28, with #128 merged in).
   They share the firmware map and the reference builds: after one is merged, or main moves, the others need a refresh (promised in the PRs):
   merge main, `helix-floor/scripts/firmware_map_merge.py WORKTREE`, `builder_references.py`, the tests.
 - The page is not published, and the two drafts for upstream's issues (`drafts/` on `build-log`) are not posted: the owner's decision.
@@ -42,7 +42,7 @@ One page that builds for every Helix model, with all of the owner's additions **
 1. **The dropout fix:** done: merged here, #129 upstream.
 2. **Publish the page:** the owner looks at it first.
 3. **Three PRs upstream, apart** (owner, 2026-12-28), each on a fresh branch from upstream's main (the old fork branches are far behind):
-   **Sidechain**: branch `sidechain-blocks` (worktree `~/Code/hx-unbound-floor-sk`, from `c1e04519`), draft `drafts/pr_sidechain.md` on `build-log`; not pushed, the owner reads it first;
+   **Sidechain**: posted as **#131** (branch `sidechain-blocks`, worktree `~/Code/hx-unbound-floor-sk`). Its build before #128 was tested on the Floor as SCP1 (`docs/SCP_TEST1.md`, branch `sidechain-tagged`);
    **the unified builder** after testers for LT and Rack, whom the owner looks for on GitHub and Discord
    (they build from this branch); **Headphones Monitor** waits for point 4.
    LT / Rack builds and test counts only when the owner asks or testers need one (owner, 2026-12-28).
