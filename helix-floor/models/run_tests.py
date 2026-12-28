@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Run floor/test_*.py on the Floor, then those that pass there on a model through its table (build_model.py --run).
 
-  python run_tests.py FLOOR.hxf MODEL.hxf [--builds DIR] [part of a name ..]      -> one line a file that does not pass, and the count
+  python run_tests.py FLOOR.hxf MODEL.hxf [MODEL.hxf] [--builds DIR] [part of a name ..]   -> one line a file that does not pass, and the
+                                                                                   count (the Floor's side runs once for both)
 
 A file with a main runs as a script, the others by pytest, where every test counts. --builds: tests that take a finished build get
 DIR/<floor|lt|rack>_look.hxf (a mix with Look A and N, built with BROWSE=0) and _meter.hxf (one with the meter and Focus View, no
@@ -13,6 +14,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FLOOR = os.path.join(os.path.dirname(HERE), "floor")
@@ -22,8 +24,10 @@ Got = collections.namedtuple("Got", "passed text")                           # p
 
 def one(job):
     stock, test, model, builds = job
-    env = dict(os.environ, HX_FLOOR_HXF=stock, PYTHONDONTWRITEBYTECODE="1")
     name = "lt" if model and "_LT_" in os.path.basename(stock) else "rack" if model else "floor"
+    temp = os.path.join(tempfile.gettempdir(), f"run_tests_{name}")          # (tests keep compiled code there, by their sources alone)
+    os.makedirs(temp, exist_ok=True)
+    env = dict(os.environ, HX_FLOOR_HXF=stock, PYTHONDONTWRITEBYTECODE="1", TMPDIR=temp, TEMP=temp, TMP=temp)
     for var, kind in (("BROWSE_IMAGE_HXF", "look"), ("BROWSE_METER_HXF", "meter")):
         path = os.path.join(builds or "", f"{name}_{kind}.hxf")
         if builds and os.path.exists(path):
@@ -43,8 +47,9 @@ def one(job):
     return Got(done, tail[:80])
 
 
-def main(floor, model, *parts):
-    floor, model, parts, builds = os.path.abspath(floor), os.path.abspath(model), list(parts), None
+def main(floor, *parts):
+    models = [os.path.abspath(p) for p in parts if p.endswith(".hxf")]
+    floor, parts, builds = os.path.abspath(floor), [p for p in parts if not p.endswith(".hxf")], None
     if "--builds" in parts:
         k = parts.index("--builds")
         builds = os.path.abspath(parts[k + 1])
@@ -53,10 +58,16 @@ def main(floor, model, *parts):
     with concurrent.futures.ThreadPoolExecutor(os.cpu_count() - 2) as pool:
         base = dict(zip(tests, pool.map(one, [(floor, t, False, builds) for t in tests])))
         good = [t for t in tests if base[t].passed]
-        its = dict(zip(good, pool.map(one, [(model, t, True, builds) for t in good])))
+        done = [dict(zip(good, pool.map(one, [(model, t, True, builds) for t in good]))) for model in models]
     for t in tests:
         if t not in good and parts:
             print(f"(Floor) {os.path.basename(t)}: {base[t].text}")
+    for model, its in zip(models, done):
+        print(f"== {os.path.basename(model)}")
+        report(tests, good, base, its)
+
+
+def report(tests, good, base, its):
     same = [t for t in good if base[t].passed <= its[t].passed]
     for t in good:
         if t not in same:
