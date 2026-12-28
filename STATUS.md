@@ -18,10 +18,10 @@ One page that builds for every Helix model, with all of the owner's additions **
 - **NAM Full, the sidechain blocks and Headphones Monitor are in one build** (`full-with-sidechain` merged here 2026-12-28). The sidechain blocks, SC Listen Output and
   Headphones Monitor (not on the LT: it has no Return 3/4) are **in every build**; the page's four boxes for them are gone. The letters K, B, O, H stay in the builder.
   Every combination the page allows was built once: Floor 137, LT 53, Rack 32 (`helix-floor/scripts/standard_mixes.py`).
-- On the Floor: **NFD2** (`94bd7121`), a test build: NFU6 with the dropout fix, flashed 2026-12-28, its test was running when this was written: the result is in
-  `BUILD_TAG.md` and `docs/NFD_TEST2.md` (branch `full-with-sidechain`). **NFD1** (`da786415`) before it found the cause (`docs/NFD_TEST1.md`).
-  Last good build: **NFU6** (`ebb7ddee`), everything on, passed 2026-12-28 (`docs/NFU_TEST6.md`); by ear: open.
-- **The only fault left: NAM Full drops out for 0.5 s now and then**, in upstream's own build too (UPF1, `d5328c85`). Not reported yet.
+- On the Floor: **NFD2** (`94bd7121`): NFU6 with the dropout fix (and test code that shows a dropout's cause), **passed 2026-12-28**: 45 minutes on Multi without a dropout,
+  where NFD1 (`da786415`, the same without the fix) had 3 in 30 (`docs/NFD_TEST1.md`, `NFD_TEST2.md`, branch `full-with-sidechain`). By ear: open.
+  The full set of checks ran on **NFU6** (`ebb7ddee`, `docs/NFU_TEST6.md`).
+- **NAM Full's 0.5 s dropouts: found and fixed**, in upstream's own build too (UPF1, `d5328c85`). Not reported yet.
   Cause (2026-12-28): DSP 1's self-check. Layer 8 starts later than its deadline, by 255 cycles at most, and the check mutes the block for 1,500 blocks.
   The fix (a limit of 122,000 cycles instead of 118,000) has its own branch from upstream's main: `nam-full-dropouts` (worktree `~/Code/hx-unbound-floor-nd`).
 - The Floor's NAM store holds captures: 1 JCM800 (A2 Lite, Lite 16, Lite 14), 2 Boss SD-1 (A2 Lite, Pedal), 3 and 4 their A2 Fulls.
@@ -34,7 +34,7 @@ One page that builds for every Helix model, with all of the owner's additions **
 
 ## Next, in this order
 
-1. **The dropout fix:** NFD2's result; when it holds, merge `nam-full-dropouts` here, renew the references, and make its PR.
+1. **The dropout fix:** it holds (NFD2). Merge `nam-full-dropouts` here, renew the references, make its PR (posting it: the owner's word).
 2. **Publish the page:** the owner looks at it first.
 3. **Three PRs upstream, apart** (owner, 2026-12-28), each on a fresh branch from upstream's main (the old fork branches are far behind):
    **Sidechain** soon, after the owner's hands-on; **the unified builder** after testers for LT and Rack, whom the owner looks for on GitHub and Discord
@@ -44,6 +44,8 @@ One page that builds for every Helix model, with all of the owner's additions **
    (agreed 2026-12-27, not started). First: can the Variax converter be muted by itself; ~~does the Variax jack take AES~~ (yes, tested on stock with the WING 2026-12-27).
 5. Later: **Send, Return and FX Loop over USB and Digital** (owner, 2026-12-27; not started): 6 new blocks beside the stock ones (each mono and stereo), numbers from
    866, one port list for USB and Digital: To, From, both in FX Loop. Mono offers single ports, stereo pairs. USB first; Digital in needs point 4.
+   Also later: **a rare jump in what comes in over USB** (58 or 59 samples and a click, about twice in 5 hours of recordings, on upstream's build too): the Pi or the Floor?
+   `nam_long.py` names it since 2026-12-28.
 6. Some day, "if we're really bored" (owner, 2026-12-28): **a preset loses its blocks when a path's output is None**, on writing it back over USB and on save + load.
    **Stock 3.80.0 does it too** (path 2 tested there; path 1 on NFU5), with a stock Gain. The Floor's own output list has no None, so it takes an editor to get there.
    Check: `save_path2_none.py` (branch `floor-unit-checks-usb`). Path 2's input on None is fine.
