@@ -39,31 +39,31 @@ var SPLASH = "helix-floor/floor/splash/unbound_boot.png";
 // REFERENCE holds a short list of mixes (helix-floor/scripts/builder_references.py REFERENCE_MIXES says why these):
 // the page builds every mix, and a build of a mix not on it reports reference "none" (not checked against a PC build).
 var REFERENCE = {        // mix -> MD5 of its PC build (build_floor2.py <stock> --mix <mix>): builder_references.py writes it
-  "": "1de566f12a66f8ba4f49ac3766ae74b5",
-  "M": "5cc3145c70f7200a8075bf0570fed004",
-  "SPMN": "e6f25b5ae3b1d0b93b56ced971b46e73",
-  "C": "2f3a669726844ceedb2031fbb668b837",
-  "SPMC": "592fd2dd02db87071b542d467a5266bb",
-  "F": "8344018cb2749171f83f7e98f8c6efb3",
-  "SMNLF": "dc74552b0532444de36869d15747a2d1",
-  "SPMLI": "e12e907a59b5b9df91a0020613765511",
-  "MNLFI": "74e736ad8a5cbd06846b6b3e9f48e9bc",
-  "SPMNLV": "b23dc4d745e7f1fca3c30bd0dd0049d5",
-  "PMNLCIV": "f8abe02380e063df569f67523ee480f6",
-  "SMNLFIV": "de8afd95b19c21141a243332be8daa6b",
-  "SPMNU": "b38313ddcd676f4fe60202d049d701c4",
-  "SPMNUK": "0572d3bf3117cb049d330df511884a92",
-  "SPMNUH": "8d6a01cf25c516667099159a901af443",
-  "SPMNUKOH": "d51927bf815f16387328f8f01b2e9aef",
-  "SPDNUKOH": "9322be3488835cb66493b59ce8098104",
-  "SPWNUKOH": "6e4f08bc6516a7e0d1113a32a8226b54",
-  "SPMNLCIVUKOH": "196235bbacad861307e47217781c204f",
-  "SMNLFIVU": "95dd2ca94d9f292cb483a2276ebf2d68",
-  "SPMNLCIVUKOH5": "9869bcb1bf87ff8976326ebfb2030797",
-  "SMNLFIVU5": "b489eb6838f0eee6427429ea340f93f4",
-  "SPMNUKB": "7b34ed923ab9d494e771d6c65ba7f2d2",
-  "SPMNLCIVUKBOH5": "3ed14c0ecec3a9af966a4cc82c59b2c8",
-  "SMNLFIVUKBOH5": "0dd7a7d25391c1d4417252d362ea2d42",
+  "": "5547db702f49535d9916fc097945e914",
+  "M": "f7ccb89b9f5e738a30ccaf26bd3e3ffe",
+  "SPMN": "7d3fad44ef3aa828de4d0407dcfe3999",
+  "C": "88a4493e6700af98e57bf6e38f6cb72b",
+  "SPMC": "451c87302ff6520257f47559e359a4fe",
+  "F": "005e3e7194a090272036598cf950ccd4",
+  "SMNLF": "f2ecd20d55c8fb5497a531ac1d641a74",
+  "SPMLI": "034a14521688a05e7e5da25f40b60e25",
+  "MNLFI": "bb2ac13c0a26633aabcf55c865613266",
+  "SPMNLV": "a87e9caca35176b81cdc9ea94cc51c44",
+  "PMNLCIV": "df7672f4f0153044cff285ba7cc7897f",
+  "SMNLFIV": "0a3706a6df275518f564721cc8fb072d",
+  "SPMNU": "e76c069d5ef61e224dd0b6e509d43f71",
+  "SPMNUK": "442af788f84f50e2b66c3526e189c269",
+  "SPMNUH": "0d0b49e3aa5bdd6f114eafeda86adddb",
+  "SPMNUKOH": "5a0c35b94deceaea39d9ecc226983adf",
+  "SPDNUKOH": "51dd69ea6a7ea15859c8e755cd7dd9e5",
+  "SPWNUKOH": "0e3ea51f584b16cc0f32a59712908423",
+  "SPMNLCIVUKOH": "cdce65a610a205df334724c2e778c52e",
+  "SMNLFIVU": "3f9fbac500f423636b39ece77ca4301f",
+  "SPMNLCIVUKOH5": "a226ae6a1807890478c36befbbcf9ea4",
+  "SMNLFIVU5": "d59d87944d1c3669952164f47a3b6cb8",
+  "SPMNUKB": "727985a51e90b1938cc34e9cf764234a",
+  "SPMNLCIVUKBOH5": "59d241ab115f7f54900283a5d46c42eb",
+  "SMNLFIVUKBOH5": "499f27ee9f2310979a4eca4b49489863",
 };
 var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor (short-list mixes only), before the tag
   // (the 3-Band Comp fix changed every mix; SPMN (cf799a52...) and SPMNU (126cfb46...) ran on a Floor without it)
@@ -92,7 +92,7 @@ var MODEL_REFERENCE = {
 // when REFERENCE was made.
 // tests/test_floor_web_build.py fails when they change: rebuild the table with helix-floor/scripts/builder_references.py
 // <stock .hxf> (the short list: about 5 minutes).
-var INPUTS_SHA256 = "1430222f42224b227ea0a1c73239653468d387cee9f4426ae17976a9acef86ab";
+var INPUTS_SHA256 = "15fa0ff115e53663f9ed7d425eed8cd34c68dd0936821fee5baa8faac8756453";
 
 // Every build: the faster two-NAM kernel layout, the DSP rewrites, the editor's screen mirror, the stopped-clock fix,
 // the model tables in SDRAM, the metronome (helix-floor/floor/stage_metro.py; Off until it is switched on in Global
