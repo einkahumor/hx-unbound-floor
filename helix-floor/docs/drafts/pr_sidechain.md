@@ -22,7 +22,16 @@ They cost about 2% of a path's DSP more than the stock block (3-Band Comp 4 to 7
 
 `helix-floor/docs/SIDECHAIN.md` has the numbers, the costs, what each block does with a stereo pair, and how it works.
 
-**Tested:** my fork's builds have had these blocks on my Floor since 25 December, also beside NAM Full: all 38 load, a saved preset, a favorite and the user defaults come back after a power cycle, the blocks react to the other inputs on both paths, and with Sidechain on Self they sound like the stock block. I've played them too. My builds have more options than this one, and **this exact build has not been on a Floor yet**. HX Edit doesn't know the blocks; I haven't tried what it does with a preset that has one.
+**Tested on my Floor:** this branch's `SMNLFIVK` build, with only a build tag added (#122). I played it: a gate opens on the chosen input only, SC Listen and its cuts work, Clear Listen turns it off, and NAM A2 Lite and NAM Full play next to it. By script:
+
+| Check | Result |
+|---|---|
+| All 38 blocks load with their defaults, and SC Listen is on in one block at a time | pass |
+| Ducked Delay, mono and stereo: ducks to Guitar, USB 3 and USB 4, and sounds like the stock block with Sidechain on Self | 8 of 8 |
+| SC Listen Output: off, Phones, + 1/4", + XLR, + Digital, cleared | 6 of 6 |
+| A saved preset loads as it was saved | pass |
+
+My fork's builds have had the blocks since 25 December. There, more of them were checked by sound, and presets, a favorite and user defaults came back after a power cycle. The `SPMNLVK` build has not been on a Floor. HX Edit doesn't know the blocks; I haven't tried what it does with a preset that has one.
 
 **Good to know**
 - It goes with the page's two builds only (`SMNLFIVK`, `SPMNLVK`), so there are two more reference builds, not twice as many.
