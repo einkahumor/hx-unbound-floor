@@ -22,7 +22,8 @@ def install(table, m4, raw_open, skip):
         if not name:
             skip("this test compiles code for the Floor")
             return code
-        return table.module(name, data, False)[:len(code)]
+        ready = table.module(name, data, False)
+        return ready if len(ready) > len(data) else ready[:len(code)]        # (longer: detours behind its end, see exchange())
     module, boot, panel = browse.compiled, look_boot.compile_, look_panel.compiled
 
     @functools.wraps(module)

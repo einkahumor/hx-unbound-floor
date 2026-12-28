@@ -13,10 +13,18 @@ Status 2026-12-28: **the page builds HX Unbound for both, experimental; nothing 
 | NAM Full | not yet (its DSP program does not fit) | not yet |
 | Metronome | not yet: its mode is drawn on the Floor's strips and rings | not yet |
 
-Emulator tests (`models/run_tests.py FLOOR.hxf MODEL.hxf --builds DIR`, each single test that passes on the Floor here, without the
-compiler): **LT 514 of 540, Rack 506 of 540**. The others belong to a part the model does not get (NAM Full, the store, the Rack's
-Look A), name the Floor's own bytes or order, or meet the LT's Home button (below). Six real faults were found this way and fixed;
-an emulator does not replace a unit.
+Emulator tests (`models/run_tests.py FLOOR.hxf MODEL.hxf --builds DIR`, 2026-12-28, now with a build of each model): of the 2,399 single
+tests that pass on the Floor here, **about 1,450 pass on the LT and 944 on the Rack**. Most of the others don't run there: they compile
+code of their own for the Floor, or need a part the model does not get (NAM Full, the store, the Rack's Look A). Of the LT's about 100 failures:
+
+| Tests | Why they fail |
+|---|---|
+| 53, Home and Focus View | the LT's Home button does something else (below) |
+| 30, the home wheel's traces | they name the Floor's addresses; against the LT's own stock firmware all 15 traces are the same |
+| about 15 | they read NAM Full's or the store's part, or expect the Floor's file or order |
+
+On the Rack 34 more stop as the emulator opens the model database, with the Rack's stock file as well. Six real faults were found with these
+tests and fixed; an emulator does not replace a unit.
 
 | Fault (found 2026-12-26, the last one 2026-12-28; before any build was given out) | Where |
 |---|---|
