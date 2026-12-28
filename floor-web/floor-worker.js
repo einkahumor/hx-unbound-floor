@@ -79,10 +79,10 @@ var MODEL_REFERENCE = {
     "none": "70496a70ccbdaaf9b97cf42dbd3d0b58",
     "U": "bcb51ef29e1a25330948ad8ad841c22b",
     "SPMNU": "54623dca9ec08940741eab03123fe88a",
-    "SPMNLU": "74251e1c6754d42f8a0957813c5bf37d",
-    "SPMNLVU": "7cc3b93d95357f8c27d297edbb6c939f",
+    "SPMNLU": "3508a20b5935b32ab5333754bcf5f0d2",
+    "SPMNLVU": "9d6cebd79869e5d0210aad89c9954392",
     "SPMNUKBO": "2ce745fad62a043abbb1c230e5b587a8",
-    "SMNLVUKBO": "4716cf511884ed3230fab74c1ed6fd26",
+    "SMNLVUKBO": "4d1f4a619957a963d0217979cb63b988",
   },
   Helix_Rack: {
     "none": "94c96e2cfe25dfe5c0bf732a709d68fe",
@@ -97,7 +97,7 @@ var MODEL_REFERENCE = {
 // when REFERENCE was made.
 // tests/test_floor_web_build.py fails when they change: rebuild the table with helix-floor/scripts/builder_references.py
 // <stock .hxf> (the short list: about 5 minutes).
-var INPUTS_SHA256 = "06735acf53cc9d8e28f953b68e39a79aea1982ff6f46a946c609fa67f82a8520";
+var INPUTS_SHA256 = "e16bcfe5f8522d7b8d0c1c3a369e53d2db8fd26cfc4b38d448849a2dc57122bd";
 
 // Every build: the faster two-NAM kernel layout, the DSP rewrites, the editor's screen mirror, the stopped-clock fix,
 // the model tables in SDRAM, the metronome (helix-floor/floor/stage_metro.py; Off until it is switched on in Global
