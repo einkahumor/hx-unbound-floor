@@ -1,6 +1,7 @@
 # NFU5: NFU4 with a Full table that stored captures fit
 
-Status: **flashed 2026-12-28 (second try), checks running; NAM Full plays with both captures**
+Status: **PARTLY PASSED on the unit 2026-12-28 (scripted): NAM Full plays both captures exactly, with everything else working beside it, but goes silent for
+0.5 s now and then.** Whether upstream's build does it too: UPF1 (branch upstream-tagged). By hand: open
 
 ## Build
 
@@ -45,3 +46,38 @@ The headphone volume knob is almost all the way down (owner, 2026-12-28): the au
 Risk: medium. NAM Full's DSP program runs with moved addresses and a capture for the first time. A fault could stop the sound, or the start.
 Recovery: ALL7 (c18a0098), from the Pi; else footswitches 6 + 12 at power-on, then Line 6 Updater in Offline Mode.
 Before installing other firmware: Headphones Monitor back to 1..3 (pi_run.sh flash does it itself).
+
+## Result, 2026-12-28
+
+Flash: a first try (01:50 UTC) stopped at setup `aa000002` with nothing written; power off and on, second try good (02:34). Tag, suite R: pass.
+
+| Check | Result |
+|---|---|
+| Presets, favorites, IRs, setlists, before / after the flash / after all tests | the same |
+| NAM Full by sound, JCM800 (3) and Boss SD-1 (4), also with Headphones Monitor on 4 | 0.000 % off the calculated sound |
+| Lite 1 / 2, Lite 16, Lite 14, Pedal | as on ALL7 |
+| R + E | 44 PASS, 1 SKIP (no reference picture) |
+| SC Listen Output | 6 of 6 |
+| V Tron, Voice Box; slots 30 of 30; 3-Band Comp, Horizon Drive | pass |
+| Blocks' values | 779 of 799, as NFU4 |
+| Audio | 52 of 52 (the 15 Phones cases with the volume knob up again) |
+| Key blocks | 103 of 112, then 849 to 853 again 24 of 24, 838 to 843 longer 8 of 8; 834 with a key on one side only is the known one (it hears the mean) |
+
+**NAM Full's dropouts** (`nam_long.py`, `nam_margin.sh`): every round of a looped signal against the one before. Between the dropouts it is exact. Each is 0.49 to
+0.50 s of silence, then right again after 0.55 to 0.60 s: the length of NAM Full's own protections (DSP 1's missed deadline, fn1_layout.py HOLD_BLOCKS; DSP 0's
+frame flood, fn2_layout.py FLOOD_HOLD). The release build has no reader for the counters that say which.
+
+| Set-up | Minutes | Dropouts |
+|---|---|---|
+| Path 1 on USB 3/4, alone (10 of them with Headphones Monitor on 4) | 45 | 0 |
+| with a NAM A2 Lite behind it | 10 | 0 |
+| with a Hard Gate SC, SC Listen on Phones / 1/4" / XLR | 30 / 30 / 30 | 4 / 7 / 4 |
+| Both paths on Multi, alone | 30 | 4 |
+| the same, a stock Hard Gate behind it | 15 | 6 |
+| the same, Global EQ on | 15 | 0 |
+
+They come in bunches (0 to 6 a run), so a clean run proves little.
+
+**Path 2's output on None** is no fault of NAM Full's (`nam_path2_none.py`): it plays with it. But a preset with path 1's or path 2's output on None loses its
+blocks when it is written back over USB or saved and loaded, a stock Gain too (`save_path2_none.py`; HDF1 already did, 2026-12-25). The Floor's own output list
+has no None, HX Edit's files have it as value 0.
