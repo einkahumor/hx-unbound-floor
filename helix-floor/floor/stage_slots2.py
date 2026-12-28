@@ -7,17 +7,30 @@ DM 0x9b6b1..0x9ba5f and PM 0xe6624..0xe674a (floor/nam_floor4.py's R3 and R2).
 
 usage: stage_slots2.py <in.l6ia> <out.l6ia>
 """
+import os
+import struct
 import sys
 
-import os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from upstream import TOOLS  # noqa: E402
 sys.path.insert(0, TOOLS)
 import l6ia  # noqa: E402
 import patch_amp as pa  # noqa: E402
-from build_test2b import shrink_last_big  # noqa: E402
+from build_test2b import SLOT_TYPE, graph_members, shrink_last_big  # noqa: E402
 from build_test2c import graph_sums, shrink_heaps_to  # noqa: E402
 import nam_floor2  # noqa: E402
+
+
+def one_more_object(e5):
+    """DSP 1's last slot gets one render object more than a normal slot: 113 -> 114 (stock has 212 there)."""
+    w = list(struct.unpack("<%dI" % (len(e5) // 4), e5))
+    ln, off = w[w[3]], w[w[3] + 1]
+    base, n = graph_members(w[off:off + ln], 0x600001)
+    slots = [k for k in range(n) if w[off + base + 20 * k + 4] == 0 and w[off + base + 20 * k + 6] == SLOT_TYPE]
+    at = off + base + 20 * slots[15] + 17
+    assert len(slots) == 16 and w[at] == w[off + base + 20 * slots[12] + 17] == 113
+    w[at] += 1
+    return struct.pack("<%dI" % len(w), *w), [f"0x600001: member {slots[15]}: 113 -> 114 render objects (NAM Full with Headphones Monitor)"]
 
 
 def main():
@@ -25,6 +38,9 @@ def main():
     data, _ = pa.load_l6ia_from_any(src)
     ents = l6ia.parse(data)
     new5, rep = shrink_last_big(pa.get_entry_swapped(data, 5))
+    if os.environ.get("FN_H4_MOVED") == "1":           # NAM Full with Headphones Monitor (fn1_layout.H4_MOVED)
+        new5, more = one_more_object(new5)
+        rep += more
     after = graph_sums(new5)
     dm, pm = max(s[0] for s in after), max(s[1] for s in after)
     e2 = data[ents[2]['payload_off']: ents[2]['payload_off'] + ents[2]['payload_len']]

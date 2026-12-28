@@ -34,70 +34,72 @@ var SPLASH = "helix-floor/floor/splash/unbound_boot.png";
 // lock, bridge_port.py, and per-block looks, block_look.py; needs M), U the fixes of Line 6's own faults: the USB stall and
 // click (models/usb_fix.py, on the finished file), the stereo 3-Band Comp (stage_3band_fix.py) and the stereo Horizon Drive
 // (stage_hdrive_fix.py), K Hard Gate with a sidechain (stage_sidechain.py), O SC Listen Output (key_listen_settings.py; needs K),
-// H Headphones Monitor + Return 3/4 (stage_phones_menu.py), 5 the expression pedal over USB (screen_mirror.py PEDAL). K and H not with F yet (build_floor2.py NOT_WITH_FULL).
+// H Headphones Monitor + Return 3/4 (stage_phones_menu.py), 5 the expression pedal over USB (screen_mirror.py PEDAL).
 // (P builds the extra NAM blocks together: the layer code is laid out for the pedal kernel.)
 // REFERENCE holds a short list of mixes (helix-floor/scripts/builder_references.py REFERENCE_MIXES says why these):
 // the page builds every mix, and a build of a mix not on it reports reference "none" (not checked against a PC build).
 var REFERENCE = {        // mix -> MD5 of its PC build (build_floor2.py <stock> --mix <mix>): builder_references.py writes it
-  "": "1de566f12a66f8ba4f49ac3766ae74b5",
-  "M": "5cc3145c70f7200a8075bf0570fed004",
-  "SPMN": "e6f25b5ae3b1d0b93b56ced971b46e73",
-  "C": "2f3a669726844ceedb2031fbb668b837",
-  "SPMC": "592fd2dd02db87071b542d467a5266bb",
-  "F": "8344018cb2749171f83f7e98f8c6efb3",
-  "SMNLF": "dc74552b0532444de36869d15747a2d1",
-  "SPMLI": "e12e907a59b5b9df91a0020613765511",
-  "MNLFI": "74e736ad8a5cbd06846b6b3e9f48e9bc",
-  "SPMNLV": "b23dc4d745e7f1fca3c30bd0dd0049d5",
-  "PMNLCIV": "f8abe02380e063df569f67523ee480f6",
-  "SMNLFIV": "de8afd95b19c21141a243332be8daa6b",
-  "SPMNU": "b38313ddcd676f4fe60202d049d701c4",
-  "SPMNUK": "0572d3bf3117cb049d330df511884a92",
-  "SPMNUH": "8d6a01cf25c516667099159a901af443",
-  "SPMNUKOH": "d51927bf815f16387328f8f01b2e9aef",
-  "SPDNUKOH": "9322be3488835cb66493b59ce8098104",
-  "SPWNUKOH": "6e4f08bc6516a7e0d1113a32a8226b54",
-  "SPMNLCIVUKOH": "196235bbacad861307e47217781c204f",
-  "SMNLFIVU": "95dd2ca94d9f292cb483a2276ebf2d68",
-  "SPMNLCIVUKOH5": "9869bcb1bf87ff8976326ebfb2030797",
-  "SMNLFIVU5": "b489eb6838f0eee6427429ea340f93f4",
-  "SPMNUKB": "7b34ed923ab9d494e771d6c65ba7f2d2",
-  "SPMNLCIVUKBOH5": "3ed14c0ecec3a9af966a4cc82c59b2c8",
+  "": "5547db702f49535d9916fc097945e914",
+  "M": "f7ccb89b9f5e738a30ccaf26bd3e3ffe",
+  "SPMN": "7d3fad44ef3aa828de4d0407dcfe3999",
+  "C": "88a4493e6700af98e57bf6e38f6cb72b",
+  "SPMC": "451c87302ff6520257f47559e359a4fe",
+  "F": "005e3e7194a090272036598cf950ccd4",
+  "SMNLF": "f2ecd20d55c8fb5497a531ac1d641a74",
+  "SPMLI": "034a14521688a05e7e5da25f40b60e25",
+  "MNLFI": "bb2ac13c0a26633aabcf55c865613266",
+  "SPMNLV": "a87e9caca35176b81cdc9ea94cc51c44",
+  "PMNLCIV": "df7672f4f0153044cff285ba7cc7897f",
+  "SMNLFIV": "0a3706a6df275518f564721cc8fb072d",
+  "SPMNU": "e76c069d5ef61e224dd0b6e509d43f71",
+  "SPMNUK": "442af788f84f50e2b66c3526e189c269",
+  "SPMNUH": "0d0b49e3aa5bdd6f114eafeda86adddb",
+  "SPMNUKOH": "5a0c35b94deceaea39d9ecc226983adf",
+  "SPDNUKOH": "51dd69ea6a7ea15859c8e755cd7dd9e5",
+  "SPWNUKOH": "0e3ea51f584b16cc0f32a59712908423",
+  "SPMNLCIVUKOH": "cdce65a610a205df334724c2e778c52e",
+  "SMNLFIVU": "3f9fbac500f423636b39ece77ca4301f",
+  "SPMNLCIVUKOH5": "a226ae6a1807890478c36befbbcf9ea4",
+  "SMNLFIVU5": "d59d87944d1c3669952164f47a3b6cb8",
+  "SPMNUKB": "727985a51e90b1938cc34e9cf764234a",
+  "SPMNLCIVUKBOH5": "59d241ab115f7f54900283a5d46c42eb",
+  "SMNLFIVUKBOH5": "499f27ee9f2310979a4eca4b49489863",
 };
 var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor (short-list mixes only), before the tag
   // (the 3-Band Comp fix changed every mix; SPMN (cf799a52...) and SPMNU (126cfb46...) ran on a Floor without it)
   // (the IR/NAM filter's fix changed every mix with I: ALL6, 53df0de6..., ran on 2026-12-27 without it)
-  "SPMNLCIVUKBOH5": "3ed14c0ecec3a9af966a4cc82c59b2c8",       // ALL7, 2026-12-27
+  "SMNLFIVUKBOH5": "499f27ee9f2310979a4eca4b49489863",        // NFU6, 2026-12-28
 };
 // The same for the Helix LT and Rack (models/build_model.py): not one of them has run on a unit yet.
 var MODEL_REFERENCE = {
   Helix_LT: {
-    "none": "21a185902afad36966aeb832349eec3f",
-    "U": "89508513a144a7ae28a796cd96f261e3",
-    "SPMNU": "5fb292066654ff91a4e58cacc5fd1b8b",
-    "SPMNLU": "65ba921edb88a2019ff4213355f45add",
-    "SPMNLVU": "1e8551863ef06592575454d83e2f6acd",
-    "SPMNUKBO": "4eb47392c793bc1b3d23b9330a7fc27f",
-    "SMNLVUKBO": "a45e75c7885baa4668a07038b949f892",
+    "none": "70496a70ccbdaaf9b97cf42dbd3d0b58",
+    "U": "bcb51ef29e1a25330948ad8ad841c22b",
+    "SPMNU": "54623dca9ec08940741eab03123fe88a",
+    "SPMNLU": "74251e1c6754d42f8a0957813c5bf37d",
+    "SPMNLVU": "7cc3b93d95357f8c27d297edbb6c939f",
+    "SPMNUKBO": "2ce745fad62a043abbb1c230e5b587a8",
+    "SMNLVUKBO": "4716cf511884ed3230fab74c1ed6fd26",
   },
   Helix_Rack: {
-    "none": "a92a4d3675cb20bf3ee435480ed320f3",
-    "U": "4a6bc2d1677a1f3b74e569f8fdca6dba",
-    "SPMNU": "c0d1bdb6683a4a90babca813f4e7776d",
-    "SPMNUKBO": "ae32dc97dbf0dfcdca6b028755c5692d",
-    "SPMNIUKBOH5": "206ed2797908c252cf19fa1a06684faa",
+    "none": "94c96e2cfe25dfe5c0bf732a709d68fe",
+    "U": "2ebeb8f04d95306f3cc0c9813b4dab96",
+    "SPMNU": "a477e2f90088e27d88382bf5dbe7b685",
+    "SPMNUKBO": "efcc0365d94aa2ec88c792d778d4cc2a",
+    "SPMNIUKBOH5": "bfdebcfde090ba5739189d0421594996",
   },
 };
 // The fingerprint of what the builds read (SOURCES, FULL_SOURCES, NAMES_CSV, SPLASH, BASE_ENV, TOGGLE_ENV; build_floor2.py)
 // when REFERENCE was made.
 // tests/test_floor_web_build.py fails when they change: rebuild the table with helix-floor/scripts/builder_references.py
 // <stock .hxf> (the short list: about 5 minutes).
-var INPUTS_SHA256 = "da5d6731344f87a3ac1b4e80e1ed61cf072fee861b8dbb459332be9d49e3c0ce";
+var INPUTS_SHA256 = "b3adae8742f38196a4fc935fe7e4164cc4953de312576a96da63a17395342d88";
 
 // Every build: the faster two-NAM kernel layout, the DSP rewrites, the editor's screen mirror, the stopped-clock fix,
 // the model tables in SDRAM, the metronome (helix-floor/floor/stage_metro.py; Off until it is switched on in Global
-// Settings > Unbound: Metronome) and browsing settings (stage_browse.py; Default until changed in Global Settings >
-// Unbound: Browsing). The store (C) puts the captures store in the cave hole the tables leave
+// Settings > Unbound: Metronome), browsing settings (stage_browse.py; Default until changed in Global Settings >
+// Unbound: Browsing) and the Powercab volume (powercab_vol.py; Off until a cab's source is set in Global Settings >
+// Unbound: Powercab). The store (C) puts the captures store in the cave hole the tables leave
 // (helix-floor/floor/stage_store.py) as the lite store's release (build_floor2.py store_mix_env: the Lite kinds, the
 // store's title, the Lite kernels on the pool, the release profile), so the NAM A2 Lite, NAM Pedal and NAM Lite 16 / 14
 // blocks play their captures from the store; without it they play them from User IR slots.
@@ -110,6 +112,7 @@ var BASE_ENV = {
   NAM_TABLES_SDRAM: "1",
   METRONOME: "1",
   BROWSE: "1",
+  NAM_PC_VOLUME: "1",
 };
 var TOGGLE_ENV = {
   pedal: { NAM_PEDAL: "1", NAM_LAYERS: "1" },        // NAM Pedal, NAM Lite 16 and NAM Lite 14
@@ -177,6 +180,7 @@ var SOURCES = [
   "helix-floor/floor/metro_prebuilt.py",
   "helix-floor/floor/metro_bank.py",
   "helix-floor/floor/m0_click.py",
+  "helix-floor/floor/powercab_vol.py",               // the Powercab volume (every build)
   "helix-floor/floor/browse_settings.py",
   "helix-floor/floor/stage_browse.py",               // browsing settings (every build)
   "helix-floor/floor/stage_3band_fix.py",            // the stock stereo 3-Band Comp and Horizon Drive (U)
@@ -258,6 +262,8 @@ var SOURCES = [
   "helix-floor/floor/m4/ir_filter.s",                // (ir_filter.check_store_constants: the store equates the filter reads)
   "helix-floor/floor/m4/settings.bin",
   "helix-floor/floor/m4/settings.json",
+  "helix-floor/floor/m4/powercab_vol.bin",
+  "helix-floor/floor/m4/powercab_vol.json",
   "helix-floor/floor/m4/unbound_info.bin",
   "helix-floor/floor/m4/unbound_info.json",
   "helix-floor/floor/stage_store.py",          // the captures store without NAM Full (stage_main loads it)
@@ -371,6 +377,7 @@ var FULL_SOURCES = [
   "helix-floor/floor/fn6c_images.py",
   "helix-floor/floor/fn6c_tone.py",
   "helix-floor/floor/fn_arm_checks.py",
+  "helix-floor/floor/full_classes.py",               // (NAM Full with K or H)
   "helix-floor/floor/fn_irq.py",
   "helix-floor/floor/fn_link_hook.py",
   "helix-floor/floor/fn_overlay.py",
@@ -582,7 +589,6 @@ async function build(stock, options, made) {
   if (options.full && options.pedal) throw new Error("NAM Full already includes NAM Pedal and Lite blocks: switch NAM Pedal and Lite blocks off.");
   if (options.look && !(options.meter && options.focus)) throw new Error("The new screens need the DSP meter and Focus View: switch both on too.");
   if (options.live && !(options.meter && options.focus)) throw new Error("Live look needs the DSP meter and Focus View: switch both on too.");
-  if (options.full && (options.key || options.phones)) throw new Error("NAM Full can't be in one build with the hard gate or Headphones Monitor yet: switch one of them off.");
   if (options.keymore && !options.key) throw new Error("More sidechain blocks need the hard gate with a sidechain: switch it on too.");
   if (options.keyout && !options.key) throw new Error("SC Listen Output needs the hard gate with a sidechain: switch it on too.");
   if (options.look && options.pedal && options.filter && (options.names || options.live) && !options.store && !options.full)

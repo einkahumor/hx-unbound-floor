@@ -113,6 +113,8 @@ settings module go in the seg0 cave or after segment 1 (the reserve above Look A
 Every mix has the metronome (stage_metro.py) and browsing settings (stage_browse.py: presets, models and chain blocks can
 load after a delay or on a press), both off until they are switched on at the Floor. METRONOME=0 or BROWSE=0 builds the
 mix without that one, to compare with (the default name ends in _NOMETRO / _NOBROWSE); another build refuses them.
+Every mix also has the Powercab volume (powercab_vol.py: linked Powercab cabs follow an EXP input), off until a cab's
+source is set at the Floor. NAM_PC_VOLUME=0 builds the mix without it (the name ends in _NOPCVOL).
 U adds the fixes of Line 6's own faults: the USB stall and click, the stereo 3-Band Comp, the stereo Horizon Drive (MIX_TOGGLE_ENV).
 Every mix with NAM Full and the new screens (nam_features: F and L) also has the NAM features, NAM_FEATURES: the NAM
 amp list (amp_list.py), "Used by NAM Full" (full_note.py), NAM in violet (Look A's violet parts) and the version knob
@@ -124,6 +126,7 @@ The web builder runs this same command for a NAM Full mix. Default output build/
 """
 import hashlib
 import os
+import shutil
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -164,7 +167,8 @@ FN6C_DSP = {"no_poke": "NAM_NO_POKE", "tone": "NAM_TONE", "flood_ride": "NAM_FLO
 FN6C_KERNEL_NAMES = ("NAM_FN6C",) + tuple(FN6C_DSP.values())
 FN6C_STRAYS = ("FN6A_PINS_CHILD", "FN6C_IMAGES_CHILD", "FN6C_I_STAGE",   # never from the shell (see the docstring)
                "NAM_FULL_RAW_DIR",   # nam_afb's run tables: this folder's generator (nam_full_raw) only
-               "FN_IMAGE_L_SLOT")    # fn6a_island.IMAGE_L_SLOT_ENV: --full sets it from its profile (image_l_slot)
+               "FN_IMAGE_L_SLOT",    # fn6a_island.IMAGE_L_SLOT_ENV: --full sets it from its profile (image_l_slot)
+               "FN_H4_MOVED")        # fn1_layout.H4_MOVED: --full with Headphones Monitor
 FN6C_RAW = ("nam_full_raw.py", "a2_ref.py", "nam_full_floor.py",
             "fn1_layout.py")                     # nam_afb.tables()' generator (nam_full_raw) and what its value map imports
 FN6C_BUILDS = {   # flag: (VARIANT, default output, stage dir)
@@ -236,7 +240,8 @@ MIX_BASE_ENV = {"NAM_KERNEL": "nam_floor5", "NAM_MAX_BLOCKS": "16", "NAM_DIAG": 
                 **{k: _STORE_ENV[k] for k in ("NAM_SCREEN_MIRROR", "NAM_CLK_STOP", "NAM_TUNER_TRAILS")},
                 "NAM_TABLES_SDRAM": "1",
                 "METRONOME": "1",            # the metronome (stage_metro.py): in every mix, Off until it is switched on
-                "BROWSE": "1"}               # browsing settings (stage_browse.py): likewise, each at Default until changed
+                "BROWSE": "1",               # browsing settings (stage_browse.py): likewise, each at Default until changed
+                "NAM_PC_VOLUME": "1"}        # the Powercab volume (powercab_vol.py): likewise, Off until a cab's source is set
 # B: every other sidechain block, mono and stereo (docs/SIDECHAIN.md; the test branch hx-unbound-for-all-ngk had a letter for each)
 KEY_MORE = ("NAM_KEY_NOISE", "NAM_KEY_COMP", "NAM_KEY_SWELL", "NAM_KEY_HORIZON", "NAM_KEY_ENVF", "NAM_KEY_ROCHESTER", "NAM_KEY_KINKY",
             "NAM_KEY_STUDIO", "NAM_KEY_SQUEEZE", "NAM_KEY_3BAND", "NAM_KEY_OPTO", "NAM_KEY_TRANSIENT", "NAM_KEY_DELAY",
@@ -263,10 +268,12 @@ MIX_FULL_DROPS = ("NAM_PAIR", "NAM_NOSENT", "NAM_LB_B0", "NAM_DSP_COST")   # NAM
 MIX_SPLASH = os.path.join(HERE, "splash", "unbound_boot.png")
 MIX_SHELL = ("NAM_", "LOOK_", "FN6")         # what --mix removes from the shell (LOOK_COMPILE starts zig; FN6* leak)
 # what --mix keeps from the shell: the stage folder, the NAM features' switches (NAM_FEATURES: =0 builds a mix without
-# one, =1 is refused on a mix without them; nam_features_off) and the version knob's controller mask
+# one, =1 is refused on a mix without them; nam_features_off), the version knob's controller mask and the Powercab
+# volume's switch (in every mix; =0 builds it without)
 MIX_KEEP = ("NAM_STAGE_DIR", "NAM_AMP_LIST", "NAM_FULL_NOTE", "NAM_VIOLET",    # (NAM_FULL_NOTE: full_note.py, the same kind)
             "NAM_VERSION_KNOB", "NAM_VERSION_KNOB_KEEP",                       # (version_knob.py: the same kind)
-            "NAM_PATH_NOTE")                 # (path_note.py: "Used by NAM Full" on the stock's screens; =0 leaves it out)
+            "NAM_PATH_NOTE",                 # (path_note.py: "Used by NAM Full" on the stock's screens; =0 leaves it out)
+            "NAM_PC_VOLUME")                                                   # (powercab_vol.py: =0, a mix without it)
 # The NAM features: the NAM amp list (amp_list.py: NAM's captures in the model list, its own row in Look A's rail), "Used
 # by NAM Full" on path 2 (full_note.py), NAM in violet (Look A's nam_note_violet parts) and the version knob
 # (version_knob.py). On in every mix that can carry them, nam_features: NAM Full (F: the amp list takes over the boot
@@ -308,7 +315,8 @@ def our_mixes():
     return ["U", "D", "W", "K", "KO", "H", "SPDN", "SPWN", "SPMNU", "SPDNU", "SPWNU", "SPMNUK", "SPMNUKO", "SPMNUH", "SPMNUKOH",
             "SPDNUKOH", "SPWNUKOH", "SPMNLUKOH", "SPMNLVUKOH", "SPMLIUKOH", "SPMNCUKOH", "SPDNCIUKOH", "SPMNLCIVUKOH",
             "DFU", "WFU", "SMNLFIVU", "5", "SPMNU5", "SPMNUKOH5", "SPMNLCIVUKOH5", "SMNLFIVU5",
-            "KB", "SPMNUKB", "SPMNUKBOH", "SPMNLUKBOH", "SPMNCUKBOH", "SPMNLCIVUKBOH5"]
+            "KB", "SPMNUKB", "SPMNUKBOH", "SPMNLUKBOH", "SPMNCUKBOH", "SPMNLCIVUKBOH5",
+            "FK", "FH", "NFKBOH", "DFUKBOH", "WFUKBOH", "SMNLFIVUKBOH5"]
 
 
 def page_mixes():
@@ -337,8 +345,6 @@ def mix_check(mix):
         sys.exit("The new screens need the DSP meter and Focus View: switch both on too.")
     if "V" in mix and "M" not in mix:
         sys.exit("Live look needs the DSP meter and Focus View: switch both on too.")
-    if "F" in mix and set("KH") & set(mix):
-        sys.exit(NOT_WITH_FULL)
     if "B" in mix and "K" not in mix:
         sys.exit("More sidechain blocks need the hard gate with a sidechain: switch it on too.")
     if "O" in mix and "K" not in mix:
@@ -348,9 +354,8 @@ def mix_check(mix):
     return mix
 
 
-# NAM Full's kernel knows the graph library's class table and DSP 1's graph by address (fn1_layout CLASS_TABLE, REC;
-# fn2_checks asserts both); the hard gate moves the table, Headphones Monitor changes the graph.
-NOT_WITH_FULL = "NAM Full can't be in one build with the hard gate or Headphones Monitor yet: switch one of them off."
+# (NAM Full's kernel knows the graph library's class table and DSP 1's graph by address, fn1_layout CLASS_TABLE and REC; K moves the table,
+# H changes the graph: full_classes.py and fn1_layout.H4_MOVED make them fit)
 NEEDS_STORE = ("The new screens, NAM Pedal and Lite blocks and the IR/NAM filter, with real-gear names or live look, do "
                "not fit in the firmware's free room together without the NAM store: with the store their modules move into "
                "the larger space the store build makes, so switch the NAM store on (or one of them off).")
@@ -977,7 +982,7 @@ def _main():
                        and not (twin and k == fn_overlay.ENV))
         for k in shell:
             del os.environ[k]
-        no_metro, no_browse = (os.environ.get(k) == "0" for k in ("METRONOME", "BROWSE"))
+        no_metro, no_browse, no_pcvol = (os.environ.get(k) == "0" for k in ("METRONOME", "BROWSE", "NAM_PC_VOLUME"))
         nam_asked = [k for k in NAM_FEATURES if os.environ.get(k) == "1"]
         if nam_asked and not nam_features(mix):
             sys.exit(NAM_FEATURES_NEED.format(asked=", ".join(k + "=1" for k in nam_asked),
@@ -996,6 +1001,9 @@ def _main():
         if no_browse:                        # BROWSE=0: likewise without browsing settings
             os.environ["BROWSE"] = "0"
             print("build_floor2: BROWSE=0: this mix without browsing settings")
+        if no_pcvol:                         # NAM_PC_VOLUME=0: likewise without the Powercab volume
+            os.environ["NAM_PC_VOLUME"] = "0"
+            print("build_floor2: NAM_PC_VOLUME=0: this mix without the Powercab volume")
         print(f"build_floor2: --mix {mix or 'none'} (the web builder's environment)" +
               (f"; removed from the shell's: {', '.join(shell)}" if shell else ""))
     elif any(os.environ.get(k) == "1" for k in NAM_FEATURES):
@@ -1059,6 +1067,9 @@ def _main():
     fn6c_leak = {k: os.environ.pop(k) for k in FN6C_SWITCHES + fn_profile.OWNED + FN6C_STRAYS
                  if k in os.environ and k not in keep}
     prof = fn_profile.switches() if fn6c else {}
+    if fn6c and phones:                      # DSP 1's H4 records move (fn1_layout.H4_MOVED), for every stage
+        assert not {"fn1_layout", "fn2_layout"} & set(sys.modules), "fn1_layout imported before FN_H4_MOVED was set"
+        os.environ["FN_H4_MOVED"] = "1"
     if fn6c:                                 # image L's slot size, for every stage (they do not see the profile)
         import fn6a_island
         os.environ[fn6a_island.IMAGE_L_SLOT_ENV] = str(image_l_slot())
@@ -1084,6 +1095,8 @@ def _main():
         out = out[:-4] + "_NOMETRO.hxf"
     if mix is not None and os.environ.get("BROWSE") == "0" and "-o" not in argv:
         out = out[:-4] + "_NOBROWSE.hxf"
+    if mix is not None and os.environ.get("NAM_PC_VOLUME") == "0" and "-o" not in argv:
+        out = out[:-4] + "_NOPCVOL.hxf"
     b = os.path.join(ROOT, "build", FN6C_BUILDS[FULL_FLAG][2]) if fn6c else os.path.join(ROOT, "build")
     if fn6c:
         sys.stdout = _Tee(sys.stdout, open(out + ".log", "w", encoding="utf-8"))
@@ -1154,6 +1167,9 @@ def _main():
     if fixh:                                         # (stage_hdrive_fix.py, docs/HDF_TEST1.md)
         bf.run(os.path.join(HERE, "stage_hdrive_fix.py"), s3, s3 + ".fixh")
         os.replace(s3 + ".fixh", s3)
+    s3pre = s3 + ".pre" if fn6c and (key or phones) else None    # (full_classes.py: the image NAM Full's DSP checks compare with)
+    if s3pre:
+        shutil.copyfile(s3, s3pre)
     if key:                                  # Dynamics -> Sidechain: Hard Gate Key, mono and stereo (stage_sidechain.py)
         bf.run(os.path.join(HERE, "stage_sidechain.py"), s3, s3 + ".sc")
         os.replace(s3 + ".sc", s3)
@@ -1175,7 +1191,6 @@ def _main():
         fn6b_island.pins()                   # stage: FN6a's kernel for the pins)
         import fullnam_cost
         assert fullnam_cost.LITES_WITH_FULL == 1, "fullnam_cost: LITES_WITH_FULL is not 1 under NAM_FN6B=1"
-        import shutil
         import fn_arm_checks
         import fn2_checks
         import fn6c_checks
@@ -1185,10 +1200,14 @@ def _main():
         assert {k: os.environ.get(k) for k in fn_profile.OWNED} == {k: prof.get(k) for k in fn_profile.OWNED}, \
             "this process's profile variables are not the profile's"
         arm = fn_arm_checks.fn6a_arm_checks(s3, s4, mlog)    # (stage_main's output does not depend on the FN6c switches)
+        if s3pre:                            # the Sidechain blocks' and Headphones Monitor's Entries 2 / 5 aside until NAM
+            #                                  Full's checks are done
+            import full_classes
+            full_classes.park(s4, s3pre, s4 + ".sc")
         tables = fn_arm_checks.tables_hole(mlog)
         assert arm.get("LITES_WITH_FULL") == 1, arm.get("LITES_WITH_FULL")
         _lwf_pin(1, mlog)
-        fn1j = fn2_checks.fn2_checks(s2, s3, s4, klog, mlog, _ldr_blocks, kernel=FN3_KERNEL, arm=False,
+        fn1j = fn2_checks.fn2_checks(s2, s3pre or s3, s4, klog, mlog, _ldr_blocks, kernel=FN3_KERNEL, arm=False,
                                      blob0_extra=fn6b_res["append_words"])
         s4m, s4l = s4 + ".stage_main", s4 + ".locked"
         shutil.copyfile(s4, s4m)             # stage_main's output (fn6c_checks: Entry 2 / 5 unchanged after the stages)
@@ -1207,9 +1226,9 @@ def _main():
         print(f"FN6c lock: the UNLOCK word at {unlock_check(s4, linfo):#x} is 0 (C6 0b: kept in both profiles)")
         import json
         import stage_model                   # D1's model check on the final image (env-independent)
-        models_chk = stage_model.fn6a_model_checks(s4)
+        models_chk = stage_model.fn6a_model_checks(s3pre or s4)      # (with the Sidechain blocks: before their models)
         print(f"FN6c models (D1 fn6a_model_checks): {models_chk}")
-        g2 = fn6c_checks.fn6c_checks(s4, fn6b_res, linfo, finfo, fn6c_on, s2=s2, s3=s3, s4m=s4m, s4l=s4l, klog=klog,
+        g2 = fn6c_checks.fn6c_checks(s4, fn6b_res, linfo, finfo, fn6c_on, s2=s2, s3=s3pre or s3, s4m=s4m, s4l=s4l, klog=klog,
                                      kline=fn6c_kline, variant=FN6C_BUILDS[FULL_FLAG][0], modules=modules,
                                      pool=prof.get("NAM_LITE_POOL") == "1")   # (Entry 5's Lite images: the profile's)
         release_decode_check(finfo, fn6c_kline)
@@ -1231,6 +1250,10 @@ def _main():
         store_lite = store_lite or os.environ.get("NAM_STORE_LITE") == "1"   # (the version knob's vk_sb, below)
         for k in list(full_env) + ["NAM_MAX_BLOCKS"]:
             del os.environ[k]
+        if s3pre:                            # their DSP side back, NAM Full's class words to the moved table
+            print(full_classes.unpark(s4, s3pre, s4 + ".sc"))
+            os.remove(s4 + ".sc")
+            os.remove(s3pre)
         checked = hashlib.md5(open(s4, "rb").read()).hexdigest()    # the s4 every check above read
         print(f"build_floor2: FN6c checked s4 md5 {checked}")
     os.environ.pop("NAM_DIAG", None)
@@ -1275,6 +1298,7 @@ def _main():
     if "L" in (mix or ""):                   # Look A, as the web builder adds it: before packing, in its environment
         env_now = dict(os.environ)
         os.environ.update(mix_env(mix), BROWSE=env_now["BROWSE"],        # (BROWSE=0: without its looks too;
+                          NAM_PC_VOLUME=env_now["NAM_PC_VOLUME"],
                           **{k: env_now[k] for k in NAM_FEATURES if k in env_now})   # NAM_VIOLET=0: its parts)
         bf.run(os.path.join(HERE, "stage_look.py"), "--l6ia", s4, s4 + ".look", "--live", s4 + ".live.json")
         os.environ.clear()
@@ -1335,6 +1359,9 @@ def _main():
         import usb_fix_stage                 # after the metronome, which appends to that core's segment
         print(usb_fix_stage.apply_l6ia(s4, s4))
         assert "ALL OK" in bf.run(os.path.join(TOOLS, "l6ia_verify.py"), s4)
+    if s3pre:                                # NAM Full's addresses against the finished image's graph; the loader's place of the
+        print(full_classes.place_table(s4))  # Full table on the memory card, which moves with the two features' parts of Entry 5
+        print(full_classes.check(s4))
     if tag is not None:                      # last, on the finished image: Entry 0's two version strings only
         bf.run(os.path.join(HERE, "stage_build_tag.py"), s4, s4 + ".tag", "--tag", tag)   # (it checks that)
         os.replace(s4 + ".tag", s4)

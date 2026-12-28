@@ -23,6 +23,9 @@
   "0x10005195": "0x100051e1",
   "0x100059e0": "0x10005a2c",
   "0x10006644": "0x10006590",
+  "0x10007000": "0x10006e30",
+  "0x1000777c": "0x100075ac",
+  "0x10009ae5": "0x10009935",
   "0x10009bcc": "0x10009a1c",
   "0x10009bcd": "0x10009a1d",
   "0x1000dfa0": "0x1000f768",
@@ -44,6 +47,7 @@
   "0x10011758": "0x10013000",
   "0x10080000": "0x10080000",
   "0x10080280": "0x10080280",
+  "0x10086274": "0x100877ec",
   "0x10086280": "0x100877f8",
   "0x10088a30": "0x10089fb0",
   "0x10088cb4": "0x1008a234",
@@ -62,6 +66,7 @@
   "0x1008bb6c": "0x1008d0ec",
   "0x1008c000": "0x1008d580",
   "0x1008c05c": "0x1008d5dc",
+  "0x1008c0ac": "0x1008d62c",
   "0x1008c0bc": "0x1008d63c",
   "0x1008c2b8": "0x1008d838",
   "0x1008c42c": "0x1008d9ac",
@@ -85,6 +90,10 @@
   "0x2807e400": "0x2807f4f0",
   "0x2807e770": "0x2807f860",
   "0x28080450": "0x28081f80",
+  "0x28082540": "0x2808383c",
+  "0x280825c4": "0x280838c0",
+  "0x28082604": "0x28083900",
+  "0x28082680": "0x2808397c",
   "0x28083618": "0x28084914",
   "0x28083630": "0x2808492c",
   "0x28083648": "0x28084944",
@@ -120,10 +129,12 @@
   "0x2808b68d": "0x2808dde9",
   "0x2808b7e0": "0x2808dfd8",
   "0x2808b8c0": "0x2808e098",
+  "0x2808b8c1": "0x2808e099",
   "0x2808c140": "0x2808e870",
   "0x2808c1a4": "0x2808e8d4",
   "0x2808c1e4": "0x2808e914",
   "0x2808c244": "0x2808e974",
+  "0x2808c248": "0x2808e978",
   "0x2808c268": "0x2808e998",
   "0x2808c4d0": "0x2808ec1c",
   "0x2808c760": "0x2808eeac",
@@ -534,6 +545,12 @@
   "0x280c4420": "0x280c6cf0",
   "0x280c443c": "0x280c6d0c",
   "0x280c4450": "0x280c6d20",
+  "0x280c5000": "0x280c78d0",
+  "0x280c59a1": "0x280c8271",
+  "0x280c61e8": "0x280c8ab8",
+  "0x280c61f0": "0x280c8ac0",
+  "0x280c61f4": "0x280c8ac4",
+  "0x280c87b9": "0x280cb089",
   "0x280c8dec": "0x280cb6bc",
   "0x280c8edc": "0x280cb7ac",
   "0x280c8fd0": "0x280cb8a0",
@@ -1407,8 +1424,10 @@
   "0x2817590c": "0x281799a4",
   "0x281759d0": "0x28179a74",
   "0x28175a08": "0x28179aac",
+  "0x28175a14": "0x28179ab8",
   "0x28177adc": "0x2817bb50",
   "0x28180000": "0x2818408c",
+  "0x281802bc": "0x28184348",
   "0x28180674": "0x28184700",
   "0x28180678": "0x28184704",
   "0x28180750": "0x281847dc",
@@ -2271,22 +2290,23 @@
   "nam_floor2.py:0x9e000": 30
  },
  "unknown": {
+  "0x10086000": "test_powercab_vol.py:83",
   "0x10088000": "test_metro_fs.py:40",
   "0x1008a000": "test_metro_fs.py:40",
   "0x1008cd00": "test_nam_violet.py:40",
   "0x1008e4e0": "look_header.py:24",
   "0x1008e540": "io_meter_live.py:17",
   "0x1008e555": "test_version_knob_live.py:436",
-  "0x10090b98": "look_a_nam_browse.json",
-  "0x10090bc4": "look_a_nam_note_violet_browse.json",
-  "0x10090bc8": "look_a_nam.json",
-  "0x10090bf8": "look_a_nam_note_violet.json",
-  "0x10090e60": "look_a_nam_browse.json",
+  "0x10090ba8": "look_a_nam_browse.json",
+  "0x10090bd4": "look_a_nam_note_violet_browse.json",
+  "0x10090bd8": "look_a_nam.json",
+  "0x10090c08": "look_a_nam_note_violet.json",
+  "0x10090e70": "look_a_nam_browse.json",
   "0x10090e88": "amp_list.py:123",
-  "0x10090e8c": "look_a_nam.json",
-  "0x10090e90": "look_a_nam_note_violet_browse.json",
-  "0x10090ec0": "look_a_nam_note_violet.json",
-  "0x10090ef0": "look_a_nam_note_violet.json",
+  "0x10090e9c": "look_a_nam.json",
+  "0x10090ea0": "look_a_nam_note_violet_browse.json",
+  "0x10090ed0": "look_a_nam_note_violet.json",
+  "0x10090f00": "look_a_nam_note_violet.json",
   "0x10090f28": "amp_list.py:123",
   "0x10091000": "look_panel_live.py:439",
   "0x10092000": "hxf_ram.py:69",
@@ -2305,11 +2325,13 @@
   "0x20060000": "test_amp_list.py:45",
   "0x20061000": "test_amp_list.py:45",
   "0x28080000": "test_title_row.py:40",
+  "0x28082000": "test_powercab_vol.py:82",
   "0x2808b86e": "metro_mode.py:23",
   "0x2808b884": "metro_mode.py:23",
   "0x2808b898": "metro_mode.py:23",
   "0x2808b8a8": "metro_mode.py:23",
   "0x2808bdc4": "test_look_ask.py:43",
+  "0x2808c000": "test_powercab_vol.py:84",
   "0x2814f000": "test_metro_mode.py:234",
   "0x28173a08": "test_metro_mode.py:262",
   "0x2819a005": "test_load_guard.py:12",
@@ -2470,7 +2492,7 @@
   "0x1001a794",
   "0x1001a7e0",
   "0x1001a9fd",
-  "0x1001d800",
+  "0x1001c800",
   "0x1001e000",
   "0x1001ed3c",
   "0x1001ed84",
@@ -2696,6 +2718,7 @@
   "0x28074000",
   "0x28078000",
   "0x2807a800",
+  "0x28175000",
   "0x281a0000",
   "0x281b0000",
   "0x28310000",
@@ -2849,54 +2872,54 @@
   "0x29f956a6",
   "0x29f9574a",
   "0x29f95c76",
-  "0x29f96570",
-  "0x29f96574",
-  "0x29f96bec",
-  "0x29f96bf0",
-  "0x29f975fc",
-  "0x29f97600",
-  "0x29f97604",
-  "0x29f97614",
-  "0x29f97618",
-  "0x29f9761c",
-  "0x29f97868",
-  "0x29f9786c",
-  "0x29f97870",
-  "0x29f9787c",
-  "0x29f97880",
-  "0x29f9788c",
-  "0x29f97890",
-  "0x29f97894",
-  "0x29f97ca4",
-  "0x29f97ca8",
-  "0x29f97cac",
-  "0x29f97cbc",
-  "0x29f97cc0",
-  "0x29f97cc4",
-  "0x29f97f10",
-  "0x29f97f14",
-  "0x29f97f18",
-  "0x29f97f24",
-  "0x29f97f28",
-  "0x29f97f34",
-  "0x29f97f38",
-  "0x29f97f3c",
-  "0x29f981d0",
-  "0x29f981d4",
-  "0x29f981d8",
-  "0x29f981e4",
-  "0x29f981e8",
-  "0x29f981f4",
-  "0x29f981f8",
-  "0x29f981fc",
-  "0x29f98898",
-  "0x29f9889c",
-  "0x29f988a0",
-  "0x29f988ac",
-  "0x29f988b0",
-  "0x29f988bc",
-  "0x29f988c0",
-  "0x29f988c4",
+  "0x29f965c0",
+  "0x29f965c4",
+  "0x29f96c3c",
+  "0x29f96c40",
+  "0x29f9764c",
+  "0x29f97650",
+  "0x29f97654",
+  "0x29f97664",
+  "0x29f97668",
+  "0x29f9766c",
+  "0x29f978b8",
+  "0x29f978bc",
+  "0x29f978c0",
+  "0x29f978cc",
+  "0x29f978d0",
+  "0x29f978dc",
+  "0x29f978e0",
+  "0x29f978e4",
+  "0x29f97cf4",
+  "0x29f97cf8",
+  "0x29f97cfc",
+  "0x29f97d0c",
+  "0x29f97d10",
+  "0x29f97d14",
+  "0x29f97f60",
+  "0x29f97f64",
+  "0x29f97f68",
+  "0x29f97f74",
+  "0x29f97f78",
+  "0x29f97f84",
+  "0x29f97f88",
+  "0x29f97f8c",
+  "0x29f98220",
+  "0x29f98224",
+  "0x29f98228",
+  "0x29f98234",
+  "0x29f98238",
+  "0x29f98244",
+  "0x29f98248",
+  "0x29f9824c",
+  "0x29f988e8",
+  "0x29f988ec",
+  "0x29f988f0",
+  "0x29f988fc",
+  "0x29f98900",
+  "0x29f9890c",
+  "0x29f98910",
+  "0x29f98914",
   "0x29fa0000",
   "0x29fa1800",
   "0x29fa8000",
@@ -2907,8 +2930,8 @@
   "0x29ffffff"
  ],
  "checksums_open": {
-  "53cb9fb285effa185ef16940c904334b": "amp_list.py",
   "8db6ed8f8b913fd55fe044f1604695e4": "amp_list.py",
+  "53cb9fb285effa185ef16940c904334b": "amp_list.py",
   "55aa102829a910288dab102859b01028": "bridge_port.py",
   "805caa03e8a30fd6ff7892f32ed5a9f4": "floor_hxf.py",
   "c0f3160141f40001c2f1170221fa02f0": "ir_title.py",
@@ -2916,24 +2939,25 @@
   "f0b581b00c4641f60001c2f6fa110a68": "test_amp_list.py",
   "a73c417efb5be91f17b1202bc629294f": "test_cb_log_live.py",
   "80ab36c630b9f20d72ffaede017512f9": "test_fn6c_main.py",
-  "e3e9b5d4b5729280d158ec0351e91035": "test_fn_release.py",
-  "5cc1a287fc38c1e7831b5989da3f1c1d": "test_fn_release.py",
-  "ddeaf8688eaa52df17ddf3017bb641a1": "test_fn_release.py",
+  "2d61dc0c65cc1d05f6c8a6485e81f832": "test_fn_release.py",
+  "13d77a0def32f599fc9a7c2ae8397905": "test_fn_release.py",
+  "405c75e5a2845f72a12b56ea6b9eebc4": "test_fn_release.py",
+  "31bd1c4ed23ce1e867b1953c938105f2": "test_fn_release.py",
   "b972aad274d3d97c874cc9458d9226e9": "test_fn_release.py",
   "3e163e621b03b02077caf17fd4ee09dc": "test_fn_release.py",
-  "13d77a0def32f599fc9a7c2ae8397905": "test_fn_release.py",
+  "5241fd19f07471494fb2e3a08cc4d217": "test_fn_release.py",
   "c4c9d939aff54b6b121f4c9a87a54442": "test_fn_release.py",
-  "69e20acc8590bac2b33d608ed705ea7c": "test_fn_release.py",
-  "9081d28997fd597d34c6b086b55f3528": "test_fn_release.py",
+  "e3e9b5d4b5729280d158ec0351e91035": "test_fn_release.py",
   "0e878090d875d928e223942d2b7ee5bc": "test_lite_build.py",
   "034b03ebc101d1e90031c2e903317047": "test_look_panel.py",
+  "f000010c2301720101090375426131f7": "test_powercab_vol.py",
   "da5e6b11feafc6acdc0db8387db9642d": "test_settings.py",
   "09b40de25b6d26415eb9581ec3b0c038": "test_stage_metro.py",
+  "024b1b6803b97047fff738badc971b28": "version_knob.py",
   "1bbe9a84978dfeeaa225a46227d57a4f": "version_knob.py",
-  "2de9f04f2ded028ba5b007460df11e00": "version_knob.py",
   "6278931e0f2b3ff670af01a151f823f0": "version_knob.py",
-  "dc971b28cc8a1b28fc8a1b282c8b1b28": "version_knob.py",
-  "024b1b6803b97047fff738badc971b28": "version_knob.py"
+  "2de9f04f2ded028ba5b007460df11e00": "version_knob.py",
+  "dc971b28cc8a1b28fc8a1b282c8b1b28": "version_knob.py"
  },
  "bytes_open": [],
  "stock_bytes": {
@@ -3317,6 +3341,14 @@
   "nam_title.py@0x280aca80:2a4911224846": "2a4911224846",
   "notify_guard_arm.py@0x2813ba7c:2de9f041054600f58040": "2de9f041054600f58040",
   "path_note.py@0x2808c760:82b02de9f04f": "82b02de9f04f",
+  "powercab_vol.py:a1590c28": "71820c28",
+  "powercab_vol.py@0x1000777c:30b5ca1c32f00302": "30b5ca1c32f00302",
+  "powercab_vol.py@0x2808c1a4:10b504460b490822": "10b504460b490822",
+  "powercab_vol.py@0x2808c248:38b5064d04462846": "38b5064d04462846",
+  "powercab_vol.py@0x280c61e8:0148": "0148",
+  "powercab_vol.py@0x280c61f0:a1590c28": "71820c28",
+  "powercab_vol.py@0x281567e0:5ff800f049910810": "5ff800f0c9a60810",
+  "powercab_vol.py@0x281569f8:5ff800f069910810": "5ff800f0e9a60810",
   "save_guard_arm.py@0x280fffee:05f10b012046fff70efa": "05f10b012046fff70efa",
   "save_guard_arm.py@0x28138500:2a466946384607f049fe": "2a466946384607f049fe",
   "screen_mirror.py@0x10009bcc:0120fff77fbf": "0120fff77fbf",
@@ -7054,7 +7086,7 @@
    }
   },
   "look_panel.bin": {
-   "sha": "4120a7cf47943489",
+   "sha": "5b0145714efce765",
    "unknown": [
     "0x1008e558",
     "0x1008e55c",
@@ -7064,19 +7096,19 @@
     "0x1008e5e0",
     "0x10090964",
     "0x100909e6",
-    "0x10090a02",
-    "0x10090bec",
+    "0x10090a12",
     "0x10090bfc",
-    "0x10090c00",
-    "0x10090c04",
-    "0x10090c94",
-    "0x10090d94",
+    "0x10090c0c",
+    "0x10090c10",
+    "0x10090c14",
+    "0x10090ca4",
     "0x10090da4",
-    "0x10090db8",
-    "0x10090dbc",
-    "0x10090dc2",
-    "0x10090eac",
-    "0x10090eb4"
+    "0x10090db4",
+    "0x10090dc8",
+    "0x10090dcc",
+    "0x10090dd2",
+    "0x10090ebc",
+    "0x10090ec4"
    ],
    "at": {
     "0x138/0x13c": [
@@ -7367,26 +7399,26 @@
      "0x281b9200",
      "0x281bd2e0"
     ],
-    "0x25ec": [
+    "0x25fc": [
      "0x2808e009",
      "0x28090755"
     ],
-    "0x25f0": [
+    "0x2600": [
      "0x2808db29",
      "0x28090275"
     ],
-    "0x25f4": [
+    "0x2604": [
      "0x2808e679",
      "0x28090dc5"
     ],
-    "0x25f8": [
+    "0x2608": [
      "0x2808eab5",
      "0x28091201"
     ]
    }
   },
   "look_panel_browse.bin": {
-   "sha": "9bfe96a24a74747a",
+   "sha": "fd1dbf6632159d61",
    "unknown": [
     "0x1008e558",
     "0x1008e55c",
@@ -7396,19 +7428,19 @@
     "0x1008e5e0",
     "0x10090934",
     "0x100909b6",
-    "0x100909d2",
-    "0x10090bbc",
+    "0x100909e2",
     "0x10090bcc",
-    "0x10090bd0",
-    "0x10090bd4",
-    "0x10090c64",
-    "0x10090d64",
+    "0x10090bdc",
+    "0x10090be0",
+    "0x10090be4",
+    "0x10090c74",
     "0x10090d74",
-    "0x10090d88",
-    "0x10090d8c",
-    "0x10090d96",
-    "0x10090e80",
-    "0x10090e88"
+    "0x10090d84",
+    "0x10090d98",
+    "0x10090d9c",
+    "0x10090da6",
+    "0x10090e90",
+    "0x10090e98"
    ],
    "at": {
     "0x138/0x13c": [
@@ -7691,26 +7723,26 @@
      "0x281b9200",
      "0x281bd2e0"
     ],
-    "0x25bc": [
+    "0x25cc": [
      "0x2808e009",
      "0x28090755"
     ],
-    "0x25c0": [
+    "0x25d0": [
      "0x2808db29",
      "0x28090275"
     ],
-    "0x25c4": [
+    "0x25d4": [
      "0x2808e679",
      "0x28090dc5"
     ],
-    "0x25c8": [
+    "0x25d8": [
      "0x2808eab5",
      "0x28091201"
     ]
    }
   },
   "look_panel_far.bin": {
-   "sha": "91f6f981798079fe",
+   "sha": "6fd2d579d7323102",
    "unknown": [
     "-0x1008e540",
     "0x1008cd08",
@@ -7747,75 +7779,76 @@
     "0x100908d0",
     "0x10090930",
     "0x10090964",
-    "0x10090b22",
-    "0x10090b26",
-    "0x10090b2c",
+    "0x10090a04",
+    "0x10090b32",
+    "0x10090b36",
     "0x10090b3c",
-    "0x10090b45",
     "0x10090b4c",
-    "0x10090b53",
-    "0x10090b59",
-    "0x10090b5f",
-    "0x10090b6e",
-    "0x10090b72",
-    "0x10090b75",
-    "0x10090b78",
+    "0x10090b55",
+    "0x10090b5c",
+    "0x10090b63",
+    "0x10090b69",
+    "0x10090b6f",
     "0x10090b7e",
+    "0x10090b82",
     "0x10090b85",
-    "0x10090b89",
-    "0x10090b8f",
+    "0x10090b88",
+    "0x10090b8e",
     "0x10090b95",
-    "0x10090b9c",
-    "0x10090ba4",
-    "0x10090ba8",
-    "0x10090bad",
-    "0x10090baf",
-    "0x10090bb1",
-    "0x10090bb3",
+    "0x10090b99",
+    "0x10090b9f",
+    "0x10090ba5",
+    "0x10090bac",
     "0x10090bb4",
     "0x10090bb8",
+    "0x10090bbd",
+    "0x10090bbf",
+    "0x10090bc1",
+    "0x10090bc3",
     "0x10090bc4",
     "0x10090bc8",
-    "0x10090be8",
-    "0x10090bec",
-    "0x10090bf0",
-    "0x10090bf4",
+    "0x10090bd4",
+    "0x10090bd8",
+    "0x10090bf8",
     "0x10090bfc",
     "0x10090c00",
-    "0x10090c94",
-    "0x10090d94",
+    "0x10090c04",
+    "0x10090c0c",
+    "0x10090c10",
+    "0x10090ca4",
     "0x10090da4",
     "0x10090db4",
-    "0x10090db8",
-    "0x10090dbc",
-    "0x10090dc0",
-    "0x10090dc2",
     "0x10090dc4",
+    "0x10090dc8",
     "0x10090dcc",
-    "0x10090dec",
-    "0x10090e0c",
-    "0x10090e4c",
-    "0x10090e8c",
-    "0x10090eac",
-    "0x10090eb4",
-    "0x1008ea39 (made at 0xc850: bx ip)",
-    "0x1008edd9 (made at 0xc7e2: bx ip)",
-    "0x1008ee69 (made at 0xc7d8: bx ip)",
-    "0x1008eeb7 (made at 0xc7c4: bx ip)",
-    "0x1008eecf (made at 0xc7f6: bx ip)",
-    "0x1008eeeb (made at 0xc832: bx ip)",
-    "0x10090115 (made at 0xc7ce: bx ip)",
-    "0x1009033d (made at 0xc7ec: bx ip)",
-    "0x100903ab (made at 0xc828: bx ip)",
-    "0x10090445 (made at 0xc846: bx ip)",
-    "0x100904a1 (made at 0xc800: bx ip)",
-    "0x100904e1 (made at 0xc80a: bx ip)",
-    "0x100905a9 (made at 0xc814: bx ip)",
-    "0x100905e7 (made at 0xc83c: bx ip)",
-    "0x10090621 (made at 0xc81e: bx ip)",
-    "0x10090667 (made at 0xc85a: bx ip)",
-    "0x1009070d (made at 0xc864: bx ip)",
-    "0x10090787 (made at 0xc86e: bx ip)",
+    "0x10090dd0",
+    "0x10090dd2",
+    "0x10090dd4",
+    "0x10090ddc",
+    "0x10090dfc",
+    "0x10090e1c",
+    "0x10090e5c",
+    "0x10090e9c",
+    "0x10090ebc",
+    "0x10090ec4",
+    "0x1008ea39 (made at 0xc8a0: bx ip)",
+    "0x1008edd9 (made at 0xc832: bx ip)",
+    "0x1008ee69 (made at 0xc828: bx ip)",
+    "0x1008eeb7 (made at 0xc814: bx ip)",
+    "0x1008eecf (made at 0xc846: bx ip)",
+    "0x1008eeeb (made at 0xc882: bx ip)",
+    "0x10090115 (made at 0xc81e: bx ip)",
+    "0x1009033d (made at 0xc83c: bx ip)",
+    "0x100903ab (made at 0xc878: bx ip)",
+    "0x10090445 (made at 0xc896: bx ip)",
+    "0x100904a1 (made at 0xc850: bx ip)",
+    "0x100904e1 (made at 0xc85a: bx ip)",
+    "0x100905a9 (made at 0xc864: bx ip)",
+    "0x100905e7 (made at 0xc88c: bx ip)",
+    "0x10090621 (made at 0xc86e: bx ip)",
+    "0x10090667 (made at 0xc8aa: bx ip)",
+    "0x1009070d (made at 0xc8b4: bx ip)",
+    "0x10090787 (made at 0xc8be: bx ip)",
     "0x28188db0 (made at 0x240: add.w r7, r7, #0x30)",
     "0x281893c0 (made at 0x340c: ldr r3, [r0, r1])",
     "0x28189f93 (made at 0x340c: ldr r3, [r0, r1])"
@@ -8565,30 +8598,30 @@
      "0x2818a381",
      "0x2818e455"
     ],
-    "0x620e/0x6212": [
+    "0x625e/0x6262": [
      "0x281b8e04",
      "0x281bcee4"
     ],
-    "0x6258/0x625c": [
+    "0x62a8/0x62ac": [
      "0x281b899c",
      "0x281bca7c"
     ],
-    "0x62aa/0x62b0": [
+    "0x62fa/0x6300": [
      "0x281043e9",
      "0x28108041"
     ],
-    "0x62b8/0x62bc": [
+    "0x6308/0x630c": [
      "0x28114a1d",
      "0x28118975"
     ],
-    "0x62c2/0x62c8": [
+    "0x6312/0x6318": [
      "0x28148ccd",
      "0x2814cc35"
     ]
    }
   },
   "look_panel_far_browse.bin": {
-   "sha": "9480ebaa7ef417e4",
+   "sha": "f2b4e7caa173286b",
    "unknown": [
     "-0x1008e540",
     "0x1008cd08",
@@ -8625,76 +8658,77 @@
     "0x100908a0",
     "0x10090900",
     "0x10090934",
-    "0x10090af2",
-    "0x10090af6",
-    "0x10090afc",
+    "0x100909d4",
+    "0x10090b02",
+    "0x10090b06",
     "0x10090b0c",
-    "0x10090b15",
     "0x10090b1c",
-    "0x10090b23",
-    "0x10090b29",
-    "0x10090b2f",
-    "0x10090b3e",
-    "0x10090b42",
-    "0x10090b45",
-    "0x10090b48",
+    "0x10090b25",
+    "0x10090b2c",
+    "0x10090b33",
+    "0x10090b39",
+    "0x10090b3f",
     "0x10090b4e",
+    "0x10090b52",
     "0x10090b55",
-    "0x10090b59",
-    "0x10090b5f",
+    "0x10090b58",
+    "0x10090b5e",
     "0x10090b65",
-    "0x10090b6c",
-    "0x10090b74",
-    "0x10090b78",
-    "0x10090b7d",
-    "0x10090b7f",
-    "0x10090b81",
-    "0x10090b83",
+    "0x10090b69",
+    "0x10090b6f",
+    "0x10090b75",
+    "0x10090b7c",
     "0x10090b84",
     "0x10090b88",
+    "0x10090b8d",
+    "0x10090b8f",
+    "0x10090b91",
+    "0x10090b93",
     "0x10090b94",
     "0x10090b98",
-    "0x10090bb8",
-    "0x10090bbc",
-    "0x10090bc0",
-    "0x10090bc4",
+    "0x10090ba4",
+    "0x10090ba8",
+    "0x10090bc8",
     "0x10090bcc",
     "0x10090bd0",
-    "0x10090c64",
-    "0x10090d64",
+    "0x10090bd4",
+    "0x10090bdc",
+    "0x10090be0",
+    "0x10090c74",
     "0x10090d74",
     "0x10090d84",
-    "0x10090d88",
-    "0x10090d8c",
-    "0x10090d90",
     "0x10090d94",
-    "0x10090d96",
     "0x10090d98",
+    "0x10090d9c",
     "0x10090da0",
-    "0x10090dc0",
-    "0x10090de0",
-    "0x10090e20",
-    "0x10090e60",
-    "0x10090e80",
-    "0x10090e88",
-    "0x1008ea39 (made at 0xcecc: bx ip)",
-    "0x1008ed9d (made at 0xce5e: bx ip)",
-    "0x1008ee2d (made at 0xce54: bx ip)",
-    "0x1008ee7b (made at 0xce40: bx ip)",
-    "0x1008ee93 (made at 0xce72: bx ip)",
-    "0x1008eeaf (made at 0xceae: bx ip)",
-    "0x100900d9 (made at 0xce4a: bx ip)",
-    "0x10090301 (made at 0xce68: bx ip)",
-    "0x1009036f (made at 0xcea4: bx ip)",
-    "0x10090409 (made at 0xcec2: bx ip)",
-    "0x10090465 (made at 0xce7c: bx ip)",
-    "0x100904a5 (made at 0xce86: bx ip)",
-    "0x1009056d (made at 0xce90: bx ip)",
-    "0x100905ab (made at 0xceb8: bx ip)",
-    "0x100905e5 (made at 0xce9a: bx ip)",
-    "0x1009062b (made at 0xced6: bx ip)",
-    "0x100906d1 (made at 0xcee0: bx ip)",
-    "0x1009074b (made at 0xceea: bx ip)",
+    "0x10090da4",
+    "0x10090da6",
+    "0x10090da8",
+    "0x10090db0",
+    "0x10090dd0",
+    "0x10090df0",
+    "0x10090e30",
+    "0x10090e70",
+    "0x10090e90",
+    "0x10090e98",
+    "0x1008ea39 (made at 0xcf1c: bx ip)",
+    "0x1008ed9d (made at 0xceae: bx ip)",
+    "0x1008ee2d (made at 0xcea4: bx ip)",
+    "0x1008ee7b (made at 0xce90: bx ip)",
+    "0x1008ee93 (made at 0xcec2: bx ip)",
+    "0x1008eeaf (made at 0xcefe: bx ip)",
+    "0x100900d9 (made at 0xce9a: bx ip)",
+    "0x10090301 (made at 0xceb8: bx ip)",
+    "0x1009036f (made at 0xcef4: bx ip)",
+    "0x10090409 (made at 0xcf12: bx ip)",
+    "0x10090465 (made at 0xcecc: bx ip)",
+    "0x100904a5 (made at 0xced6: bx ip)",
+    "0x1009056d (made at 0xcee0: bx ip)",
+    "0x100905ab (made at 0xcf08: bx ip)",
+    "0x100905e5 (made at 0xceea: bx ip)",
+    "0x1009062b (made at 0xcf26: bx ip)",
+    "0x100906d1 (made at 0xcf30: bx ip)",
+    "0x1009074b (made at 0xcf3a: bx ip)",
     "0x28188db0 (made at 0x240: add.w r7, r7, #0x30)",
     "0x281893c0 (made at 0x3650: ldr r3, [r0, r1])",
     "0x28189f93 (made at 0x3650: ldr r3, [r0, r1])"
@@ -9480,30 +9514,30 @@
      "0x2818a381",
      "0x2818e455"
     ],
-    "0x688a/0x688e": [
+    "0x68da/0x68de": [
      "0x281b8e04",
      "0x281bcee4"
     ],
-    "0x68d4/0x68d8": [
+    "0x6924/0x6928": [
      "0x281b899c",
      "0x281bca7c"
     ],
-    "0x6926/0x692c": [
+    "0x6976/0x697c": [
      "0x281043e9",
      "0x28108041"
     ],
-    "0x6934/0x6938": [
+    "0x6984/0x6988": [
      "0x28114a1d",
      "0x28118975"
     ],
-    "0x693e/0x6944": [
+    "0x698e/0x6994": [
      "0x28148ccd",
      "0x2814cc35"
     ]
    }
   },
   "look_panel_far_nam.bin": {
-   "sha": "3da2a5be175d9e5f",
+   "sha": "922629a01473e88f",
    "unknown": [
     "-0x1008e540",
     "0x1008cd08",
@@ -9540,75 +9574,76 @@
     "0x100908d0",
     "0x10090930",
     "0x10090964",
-    "0x10090b22",
-    "0x10090b26",
-    "0x10090b2c",
+    "0x10090a04",
+    "0x10090b32",
+    "0x10090b36",
     "0x10090b3c",
-    "0x10090b45",
     "0x10090b4c",
-    "0x10090b53",
-    "0x10090b59",
-    "0x10090b5f",
-    "0x10090b6e",
-    "0x10090b72",
-    "0x10090b75",
-    "0x10090b78",
+    "0x10090b55",
+    "0x10090b5c",
+    "0x10090b63",
+    "0x10090b69",
+    "0x10090b6f",
     "0x10090b7e",
+    "0x10090b82",
     "0x10090b85",
-    "0x10090b89",
-    "0x10090b8f",
+    "0x10090b88",
+    "0x10090b8e",
     "0x10090b95",
-    "0x10090b9c",
-    "0x10090ba4",
-    "0x10090ba8",
-    "0x10090bad",
-    "0x10090baf",
-    "0x10090bb1",
-    "0x10090bb3",
+    "0x10090b99",
+    "0x10090b9f",
+    "0x10090ba5",
+    "0x10090bac",
     "0x10090bb4",
     "0x10090bb8",
+    "0x10090bbd",
+    "0x10090bbf",
+    "0x10090bc1",
+    "0x10090bc3",
     "0x10090bc4",
     "0x10090bc8",
-    "0x10090be8",
-    "0x10090bec",
-    "0x10090bf0",
-    "0x10090bf4",
+    "0x10090bd4",
+    "0x10090bd8",
+    "0x10090bf8",
     "0x10090bfc",
     "0x10090c00",
-    "0x10090c94",
-    "0x10090d94",
+    "0x10090c04",
+    "0x10090c0c",
+    "0x10090c10",
+    "0x10090ca4",
     "0x10090da4",
     "0x10090db4",
-    "0x10090db8",
-    "0x10090dbc",
-    "0x10090dc0",
-    "0x10090dc2",
     "0x10090dc4",
+    "0x10090dc8",
     "0x10090dcc",
-    "0x10090dec",
-    "0x10090e0c",
-    "0x10090e4c",
-    "0x10090e8c",
-    "0x10090eac",
-    "0x10090eb4",
-    "0x1008ea39 (made at 0xdbb0: bx ip)",
-    "0x1008edd9 (made at 0xdb42: bx ip)",
-    "0x1008ee69 (made at 0xdb38: bx ip)",
-    "0x1008eeb7 (made at 0xdb24: bx ip)",
-    "0x1008eecf (made at 0xdb56: bx ip)",
-    "0x1008eeeb (made at 0xdb92: bx ip)",
-    "0x10090115 (made at 0xdb2e: bx ip)",
-    "0x1009033d (made at 0xdb4c: bx ip)",
-    "0x100903ab (made at 0xdb88: bx ip)",
-    "0x10090445 (made at 0xdba6: bx ip)",
-    "0x100904a1 (made at 0xdb60: bx ip)",
-    "0x100904e1 (made at 0xdb6a: bx ip)",
-    "0x100905a9 (made at 0xdb74: bx ip)",
-    "0x100905e7 (made at 0xdb9c: bx ip)",
-    "0x10090621 (made at 0xdb7e: bx ip)",
-    "0x10090667 (made at 0xdbba: bx ip)",
-    "0x1009070d (made at 0xdbc4: bx ip)",
-    "0x10090787 (made at 0xdbce: bx ip)",
+    "0x10090dd0",
+    "0x10090dd2",
+    "0x10090dd4",
+    "0x10090ddc",
+    "0x10090dfc",
+    "0x10090e1c",
+    "0x10090e5c",
+    "0x10090e9c",
+    "0x10090ebc",
+    "0x10090ec4",
+    "0x1008ea39 (made at 0xdc00: bx ip)",
+    "0x1008edd9 (made at 0xdb92: bx ip)",
+    "0x1008ee69 (made at 0xdb88: bx ip)",
+    "0x1008eeb7 (made at 0xdb74: bx ip)",
+    "0x1008eecf (made at 0xdba6: bx ip)",
+    "0x1008eeeb (made at 0xdbe2: bx ip)",
+    "0x10090115 (made at 0xdb7e: bx ip)",
+    "0x1009033d (made at 0xdb9c: bx ip)",
+    "0x100903ab (made at 0xdbd8: bx ip)",
+    "0x10090445 (made at 0xdbf6: bx ip)",
+    "0x100904a1 (made at 0xdbb0: bx ip)",
+    "0x100904e1 (made at 0xdbba: bx ip)",
+    "0x100905a9 (made at 0xdbc4: bx ip)",
+    "0x100905e7 (made at 0xdbec: bx ip)",
+    "0x10090621 (made at 0xdbce: bx ip)",
+    "0x10090667 (made at 0xdc0a: bx ip)",
+    "0x1009070d (made at 0xdc14: bx ip)",
+    "0x10090787 (made at 0xdc1e: bx ip)",
     "0x28188db0 (made at 0x240: add.w r7, r7, #0x30)",
     "0x281893c0 (made at 0x4088: ldr r3, [r0, r1])",
     "0x28189f93 (made at 0x4088: ldr r3, [r0, r1])"
@@ -10566,30 +10601,30 @@
      "0x2818a381",
      "0x2818e455"
     ],
-    "0x750e/0x7512": [
+    "0x755e/0x7562": [
      "0x281b8e04",
      "0x281bcee4"
     ],
-    "0x7558/0x755c": [
+    "0x75a8/0x75ac": [
      "0x281b899c",
      "0x281bca7c"
     ],
-    "0x75aa/0x75b0": [
+    "0x75fa/0x7600": [
      "0x281043e9",
      "0x28108041"
     ],
-    "0x75b8/0x75bc": [
+    "0x7608/0x760c": [
      "0x28114a1d",
      "0x28118975"
     ],
-    "0x75c2/0x75c8": [
+    "0x7612/0x7618": [
      "0x28148ccd",
      "0x2814cc35"
     ]
    }
   },
   "look_panel_far_nam_browse.bin": {
-   "sha": "30b14737f6a82d90",
+   "sha": "6b27c51260530236",
    "unknown": [
     "-0x1008e540",
     "0x1008cd08",
@@ -10626,76 +10661,77 @@
     "0x100908a0",
     "0x10090900",
     "0x10090934",
-    "0x10090af2",
-    "0x10090af6",
-    "0x10090afc",
+    "0x100909d4",
+    "0x10090b02",
+    "0x10090b06",
     "0x10090b0c",
-    "0x10090b15",
     "0x10090b1c",
-    "0x10090b23",
-    "0x10090b29",
-    "0x10090b2f",
-    "0x10090b3e",
-    "0x10090b42",
-    "0x10090b45",
-    "0x10090b48",
+    "0x10090b25",
+    "0x10090b2c",
+    "0x10090b33",
+    "0x10090b39",
+    "0x10090b3f",
     "0x10090b4e",
+    "0x10090b52",
     "0x10090b55",
-    "0x10090b59",
-    "0x10090b5f",
+    "0x10090b58",
+    "0x10090b5e",
     "0x10090b65",
-    "0x10090b6c",
-    "0x10090b74",
-    "0x10090b78",
-    "0x10090b7d",
-    "0x10090b7f",
-    "0x10090b81",
-    "0x10090b83",
+    "0x10090b69",
+    "0x10090b6f",
+    "0x10090b75",
+    "0x10090b7c",
     "0x10090b84",
     "0x10090b88",
+    "0x10090b8d",
+    "0x10090b8f",
+    "0x10090b91",
+    "0x10090b93",
     "0x10090b94",
     "0x10090b98",
-    "0x10090bb8",
-    "0x10090bbc",
-    "0x10090bc0",
-    "0x10090bc4",
+    "0x10090ba4",
+    "0x10090ba8",
+    "0x10090bc8",
     "0x10090bcc",
     "0x10090bd0",
-    "0x10090c64",
-    "0x10090d64",
+    "0x10090bd4",
+    "0x10090bdc",
+    "0x10090be0",
+    "0x10090c74",
     "0x10090d74",
     "0x10090d84",
-    "0x10090d88",
-    "0x10090d8c",
-    "0x10090d90",
     "0x10090d94",
-    "0x10090d96",
     "0x10090d98",
+    "0x10090d9c",
     "0x10090da0",
-    "0x10090dc0",
-    "0x10090de0",
-    "0x10090e20",
-    "0x10090e60",
-    "0x10090e80",
-    "0x10090e88",
-    "0x1008ea39 (made at 0xe258: bx ip)",
-    "0x1008ed9d (made at 0xe1ea: bx ip)",
-    "0x1008ee2d (made at 0xe1e0: bx ip)",
-    "0x1008ee7b (made at 0xe1cc: bx ip)",
-    "0x1008ee93 (made at 0xe1fe: bx ip)",
-    "0x1008eeaf (made at 0xe23a: bx ip)",
-    "0x100900d9 (made at 0xe1d6: bx ip)",
-    "0x10090301 (made at 0xe1f4: bx ip)",
-    "0x1009036f (made at 0xe230: bx ip)",
-    "0x10090409 (made at 0xe24e: bx ip)",
-    "0x10090465 (made at 0xe208: bx ip)",
-    "0x100904a5 (made at 0xe212: bx ip)",
-    "0x1009056d (made at 0xe21c: bx ip)",
-    "0x100905ab (made at 0xe244: bx ip)",
-    "0x100905e5 (made at 0xe226: bx ip)",
-    "0x1009062b (made at 0xe262: bx ip)",
-    "0x100906d1 (made at 0xe26c: bx ip)",
-    "0x1009074b (made at 0xe276: bx ip)",
+    "0x10090da4",
+    "0x10090da6",
+    "0x10090da8",
+    "0x10090db0",
+    "0x10090dd0",
+    "0x10090df0",
+    "0x10090e30",
+    "0x10090e70",
+    "0x10090e90",
+    "0x10090e98",
+    "0x1008ea39 (made at 0xe2a8: bx ip)",
+    "0x1008ed9d (made at 0xe23a: bx ip)",
+    "0x1008ee2d (made at 0xe230: bx ip)",
+    "0x1008ee7b (made at 0xe21c: bx ip)",
+    "0x1008ee93 (made at 0xe24e: bx ip)",
+    "0x1008eeaf (made at 0xe28a: bx ip)",
+    "0x100900d9 (made at 0xe226: bx ip)",
+    "0x10090301 (made at 0xe244: bx ip)",
+    "0x1009036f (made at 0xe280: bx ip)",
+    "0x10090409 (made at 0xe29e: bx ip)",
+    "0x10090465 (made at 0xe258: bx ip)",
+    "0x100904a5 (made at 0xe262: bx ip)",
+    "0x1009056d (made at 0xe26c: bx ip)",
+    "0x100905ab (made at 0xe294: bx ip)",
+    "0x100905e5 (made at 0xe276: bx ip)",
+    "0x1009062b (made at 0xe2b2: bx ip)",
+    "0x100906d1 (made at 0xe2bc: bx ip)",
+    "0x1009074b (made at 0xe2c6: bx ip)",
     "0x28188db0 (made at 0x240: add.w r7, r7, #0x30)",
     "0x281893c0 (made at 0x42f8: ldr r3, [r0, r1])",
     "0x28189f93 (made at 0x42f8: ldr r3, [r0, r1])"
@@ -11689,30 +11725,30 @@
      "0x2818a381",
      "0x2818e455"
     ],
-    "0x7bb6/0x7bba": [
+    "0x7c06/0x7c0a": [
      "0x281b8e04",
      "0x281bcee4"
     ],
-    "0x7c00/0x7c04": [
+    "0x7c50/0x7c54": [
      "0x281b899c",
      "0x281bca7c"
     ],
-    "0x7c52/0x7c58": [
+    "0x7ca2/0x7ca8": [
      "0x281043e9",
      "0x28108041"
     ],
-    "0x7c60/0x7c64": [
+    "0x7cb0/0x7cb4": [
      "0x28114a1d",
      "0x28118975"
     ],
-    "0x7c6a/0x7c70": [
+    "0x7cba/0x7cc0": [
      "0x28148ccd",
      "0x2814cc35"
     ]
    }
   },
   "look_panel_far_nam_note.bin": {
-   "sha": "a137d2b0c10cff72",
+   "sha": "e0505be0c305d634",
    "unknown": [
     "-0x1008e540",
     "0x1008cd08",
@@ -11749,75 +11785,76 @@
     "0x100908d0",
     "0x10090930",
     "0x10090964",
-    "0x10090b22",
-    "0x10090b26",
-    "0x10090b2c",
+    "0x10090a04",
+    "0x10090b32",
+    "0x10090b36",
     "0x10090b3c",
-    "0x10090b45",
     "0x10090b4c",
-    "0x10090b53",
-    "0x10090b59",
-    "0x10090b5f",
-    "0x10090b6e",
-    "0x10090b72",
-    "0x10090b75",
-    "0x10090b78",
+    "0x10090b55",
+    "0x10090b5c",
+    "0x10090b63",
+    "0x10090b69",
+    "0x10090b6f",
     "0x10090b7e",
+    "0x10090b82",
     "0x10090b85",
-    "0x10090b89",
-    "0x10090b8f",
+    "0x10090b88",
+    "0x10090b8e",
     "0x10090b95",
-    "0x10090b9c",
-    "0x10090ba4",
-    "0x10090ba8",
-    "0x10090bad",
-    "0x10090baf",
-    "0x10090bb1",
-    "0x10090bb3",
+    "0x10090b99",
+    "0x10090b9f",
+    "0x10090ba5",
+    "0x10090bac",
     "0x10090bb4",
     "0x10090bb8",
+    "0x10090bbd",
+    "0x10090bbf",
+    "0x10090bc1",
+    "0x10090bc3",
     "0x10090bc4",
     "0x10090bc8",
-    "0x10090be8",
-    "0x10090bec",
-    "0x10090bf0",
-    "0x10090bf4",
+    "0x10090bd4",
+    "0x10090bd8",
+    "0x10090bf8",
     "0x10090bfc",
     "0x10090c00",
-    "0x10090c94",
-    "0x10090d94",
+    "0x10090c04",
+    "0x10090c0c",
+    "0x10090c10",
+    "0x10090ca4",
     "0x10090da4",
     "0x10090db4",
-    "0x10090db8",
-    "0x10090dbc",
-    "0x10090dc0",
-    "0x10090dc2",
     "0x10090dc4",
+    "0x10090dc8",
     "0x10090dcc",
-    "0x10090dec",
-    "0x10090e0c",
-    "0x10090e4c",
-    "0x10090e8c",
-    "0x10090eac",
-    "0x10090eb4",
-    "0x1008ea39 (made at 0xde38: bx ip)",
-    "0x1008edd9 (made at 0xddca: bx ip)",
-    "0x1008ee69 (made at 0xddc0: bx ip)",
-    "0x1008eeb7 (made at 0xddac: bx ip)",
-    "0x1008eecf (made at 0xddde: bx ip)",
-    "0x1008eeeb (made at 0xde1a: bx ip)",
-    "0x10090115 (made at 0xddb6: bx ip)",
-    "0x1009033d (made at 0xddd4: bx ip)",
-    "0x100903ab (made at 0xde10: bx ip)",
-    "0x10090445 (made at 0xde2e: bx ip)",
-    "0x100904a1 (made at 0xdde8: bx ip)",
-    "0x100904e1 (made at 0xddf2: bx ip)",
-    "0x100905a9 (made at 0xddfc: bx ip)",
-    "0x100905e7 (made at 0xde24: bx ip)",
-    "0x10090621 (made at 0xde06: bx ip)",
-    "0x10090667 (made at 0xde42: bx ip)",
-    "0x1009070d (made at 0xde4c: bx ip)",
-    "0x10090787 (made at 0xde56: bx ip)",
+    "0x10090dd0",
+    "0x10090dd2",
+    "0x10090dd4",
+    "0x10090ddc",
+    "0x10090dfc",
+    "0x10090e1c",
+    "0x10090e5c",
+    "0x10090e9c",
+    "0x10090ebc",
+    "0x10090ec4",
+    "0x1008ea39 (made at 0xde88: bx ip)",
+    "0x1008edd9 (made at 0xde1a: bx ip)",
+    "0x1008ee69 (made at 0xde10: bx ip)",
+    "0x1008eeb7 (made at 0xddfc: bx ip)",
+    "0x1008eecf (made at 0xde2e: bx ip)",
+    "0x1008eeeb (made at 0xde6a: bx ip)",
+    "0x10090115 (made at 0xde06: bx ip)",
+    "0x1009033d (made at 0xde24: bx ip)",
+    "0x100903ab (made at 0xde60: bx ip)",
+    "0x10090445 (made at 0xde7e: bx ip)",
+    "0x100904a1 (made at 0xde38: bx ip)",
+    "0x100904e1 (made at 0xde42: bx ip)",
+    "0x100905a9 (made at 0xde4c: bx ip)",
+    "0x100905e7 (made at 0xde74: bx ip)",
+    "0x10090621 (made at 0xde56: bx ip)",
+    "0x10090667 (made at 0xde92: bx ip)",
+    "0x1009070d (made at 0xde9c: bx ip)",
+    "0x10090787 (made at 0xdea6: bx ip)",
     "0x28188db0 (made at 0x240: add.w r7, r7, #0x30)",
     "0x281893c0 (made at 0x42f4: ldr r3, [r0, r1])",
     "0x28189f93 (made at 0x42f4: ldr r3, [r0, r1])"
@@ -12795,30 +12832,30 @@
      "0x2818a381",
      "0x2818e455"
     ],
-    "0x777a/0x777e": [
+    "0x77ca/0x77ce": [
      "0x281b8e04",
      "0x281bcee4"
     ],
-    "0x77c4/0x77c8": [
+    "0x7814/0x7818": [
      "0x281b899c",
      "0x281bca7c"
     ],
-    "0x7816/0x781c": [
+    "0x7866/0x786c": [
      "0x281043e9",
      "0x28108041"
     ],
-    "0x7824/0x7828": [
+    "0x7874/0x7878": [
      "0x28114a1d",
      "0x28118975"
     ],
-    "0x782e/0x7834": [
+    "0x787e/0x7884": [
      "0x28148ccd",
      "0x2814cc35"
     ]
    }
   },
   "look_panel_far_nam_note_browse.bin": {
-   "sha": "58bdf424653121af",
+   "sha": "1ee63d6b5b78fb12",
    "unknown": [
     "-0x1008e540",
     "0x1008cd08",
@@ -12855,76 +12892,77 @@
     "0x100908a0",
     "0x10090900",
     "0x10090934",
-    "0x10090af2",
-    "0x10090af6",
-    "0x10090afc",
+    "0x100909d4",
+    "0x10090b02",
+    "0x10090b06",
     "0x10090b0c",
-    "0x10090b15",
     "0x10090b1c",
-    "0x10090b23",
-    "0x10090b29",
-    "0x10090b2f",
-    "0x10090b3e",
-    "0x10090b42",
-    "0x10090b45",
-    "0x10090b48",
+    "0x10090b25",
+    "0x10090b2c",
+    "0x10090b33",
+    "0x10090b39",
+    "0x10090b3f",
     "0x10090b4e",
+    "0x10090b52",
     "0x10090b55",
-    "0x10090b59",
-    "0x10090b5f",
+    "0x10090b58",
+    "0x10090b5e",
     "0x10090b65",
-    "0x10090b6c",
-    "0x10090b74",
-    "0x10090b78",
-    "0x10090b7d",
-    "0x10090b7f",
-    "0x10090b81",
-    "0x10090b83",
+    "0x10090b69",
+    "0x10090b6f",
+    "0x10090b75",
+    "0x10090b7c",
     "0x10090b84",
     "0x10090b88",
+    "0x10090b8d",
+    "0x10090b8f",
+    "0x10090b91",
+    "0x10090b93",
     "0x10090b94",
     "0x10090b98",
-    "0x10090bb8",
-    "0x10090bbc",
-    "0x10090bc0",
-    "0x10090bc4",
+    "0x10090ba4",
+    "0x10090ba8",
+    "0x10090bc8",
     "0x10090bcc",
     "0x10090bd0",
-    "0x10090c64",
-    "0x10090d64",
+    "0x10090bd4",
+    "0x10090bdc",
+    "0x10090be0",
+    "0x10090c74",
     "0x10090d74",
     "0x10090d84",
-    "0x10090d88",
-    "0x10090d8c",
-    "0x10090d90",
     "0x10090d94",
-    "0x10090d96",
     "0x10090d98",
+    "0x10090d9c",
     "0x10090da0",
-    "0x10090dc0",
-    "0x10090de0",
-    "0x10090e20",
-    "0x10090e60",
-    "0x10090e80",
-    "0x10090e88",
-    "0x1008ea39 (made at 0xe4e0: bx ip)",
-    "0x1008ed9d (made at 0xe472: bx ip)",
-    "0x1008ee2d (made at 0xe468: bx ip)",
-    "0x1008ee7b (made at 0xe454: bx ip)",
-    "0x1008ee93 (made at 0xe486: bx ip)",
-    "0x1008eeaf (made at 0xe4c2: bx ip)",
-    "0x100900d9 (made at 0xe45e: bx ip)",
-    "0x10090301 (made at 0xe47c: bx ip)",
-    "0x1009036f (made at 0xe4b8: bx ip)",
-    "0x10090409 (made at 0xe4d6: bx ip)",
-    "0x10090465 (made at 0xe490: bx ip)",
-    "0x100904a5 (made at 0xe49a: bx ip)",
-    "0x1009056d (made at 0xe4a4: bx ip)",
-    "0x100905ab (made at 0xe4cc: bx ip)",
-    "0x100905e5 (made at 0xe4ae: bx ip)",
-    "0x1009062b (made at 0xe4ea: bx ip)",
-    "0x100906d1 (made at 0xe4f4: bx ip)",
-    "0x1009074b (made at 0xe4fe: bx ip)",
+    "0x10090da4",
+    "0x10090da6",
+    "0x10090da8",
+    "0x10090db0",
+    "0x10090dd0",
+    "0x10090df0",
+    "0x10090e30",
+    "0x10090e70",
+    "0x10090e90",
+    "0x10090e98",
+    "0x1008ea39 (made at 0xe530: bx ip)",
+    "0x1008ed9d (made at 0xe4c2: bx ip)",
+    "0x1008ee2d (made at 0xe4b8: bx ip)",
+    "0x1008ee7b (made at 0xe4a4: bx ip)",
+    "0x1008ee93 (made at 0xe4d6: bx ip)",
+    "0x1008eeaf (made at 0xe512: bx ip)",
+    "0x100900d9 (made at 0xe4ae: bx ip)",
+    "0x10090301 (made at 0xe4cc: bx ip)",
+    "0x1009036f (made at 0xe508: bx ip)",
+    "0x10090409 (made at 0xe526: bx ip)",
+    "0x10090465 (made at 0xe4e0: bx ip)",
+    "0x100904a5 (made at 0xe4ea: bx ip)",
+    "0x1009056d (made at 0xe4f4: bx ip)",
+    "0x100905ab (made at 0xe51c: bx ip)",
+    "0x100905e5 (made at 0xe4fe: bx ip)",
+    "0x1009062b (made at 0xe53a: bx ip)",
+    "0x100906d1 (made at 0xe544: bx ip)",
+    "0x1009074b (made at 0xe54e: bx ip)",
     "0x28188db0 (made at 0x240: add.w r7, r7, #0x30)",
     "0x281893c0 (made at 0x4564: ldr r3, [r0, r1])",
     "0x28189f93 (made at 0x4564: ldr r3, [r0, r1])"
@@ -13938,30 +13976,30 @@
      "0x2818a381",
      "0x2818e455"
     ],
-    "0x7e22/0x7e26": [
+    "0x7e72/0x7e76": [
      "0x281b8e04",
      "0x281bcee4"
     ],
-    "0x7e6c/0x7e70": [
+    "0x7ebc/0x7ec0": [
      "0x281b899c",
      "0x281bca7c"
     ],
-    "0x7ebe/0x7ec4": [
+    "0x7f0e/0x7f14": [
      "0x281043e9",
      "0x28108041"
     ],
-    "0x7ecc/0x7ed0": [
+    "0x7f1c/0x7f20": [
      "0x28114a1d",
      "0x28118975"
     ],
-    "0x7ed6/0x7edc": [
+    "0x7f26/0x7f2c": [
      "0x28148ccd",
      "0x2814cc35"
     ]
    }
   },
   "look_panel_far_nam_note_violet.bin": {
-   "sha": "d9877b8932554873",
+   "sha": "a7efee69c6c8418f",
    "unknown": [
     "-0x1008e540",
     "0x1008cd08",
@@ -13999,76 +14037,77 @@
     "0x10090900",
     "0x10090960",
     "0x10090994",
-    "0x10090b52",
-    "0x10090b56",
-    "0x10090b5c",
+    "0x10090a34",
+    "0x10090b62",
+    "0x10090b66",
     "0x10090b6c",
-    "0x10090b75",
     "0x10090b7c",
-    "0x10090b83",
-    "0x10090b89",
-    "0x10090b8f",
-    "0x10090b9e",
-    "0x10090ba2",
-    "0x10090ba5",
-    "0x10090ba8",
+    "0x10090b85",
+    "0x10090b8c",
+    "0x10090b93",
+    "0x10090b99",
+    "0x10090b9f",
     "0x10090bae",
+    "0x10090bb2",
     "0x10090bb5",
-    "0x10090bb9",
-    "0x10090bbf",
+    "0x10090bb8",
+    "0x10090bbe",
     "0x10090bc5",
-    "0x10090bcc",
-    "0x10090bd4",
-    "0x10090bd8",
-    "0x10090bdd",
-    "0x10090bdf",
-    "0x10090be1",
-    "0x10090be3",
+    "0x10090bc9",
+    "0x10090bcf",
+    "0x10090bd5",
+    "0x10090bdc",
     "0x10090be4",
     "0x10090be8",
+    "0x10090bed",
+    "0x10090bef",
+    "0x10090bf1",
+    "0x10090bf3",
     "0x10090bf4",
     "0x10090bf8",
-    "0x10090c18",
-    "0x10090c1c",
-    "0x10090c20",
-    "0x10090c24",
+    "0x10090c04",
+    "0x10090c08",
+    "0x10090c28",
     "0x10090c2c",
     "0x10090c30",
-    "0x10090cc4",
-    "0x10090dc4",
-    "0x10090dd6",
-    "0x10090de8",
-    "0x10090dec",
-    "0x10090df0",
-    "0x10090df4",
-    "0x10090df6",
+    "0x10090c34",
+    "0x10090c3c",
+    "0x10090c40",
+    "0x10090cd4",
+    "0x10090dd4",
+    "0x10090de6",
     "0x10090df8",
+    "0x10090dfc",
     "0x10090e00",
-    "0x10090e20",
-    "0x10090e40",
-    "0x10090e80",
-    "0x10090ec0",
-    "0x10090ee0",
-    "0x10090ee8",
+    "0x10090e04",
+    "0x10090e06",
+    "0x10090e08",
+    "0x10090e10",
+    "0x10090e30",
+    "0x10090e50",
+    "0x10090e90",
+    "0x10090ed0",
     "0x10090ef0",
-    "0x1008ea39 (made at 0xe95c: bx ip)",
-    "0x1008edd9 (made at 0xe8ee: bx ip)",
-    "0x1008ee69 (made at 0xe8e4: bx ip)",
-    "0x1008eeb7 (made at 0xe8d0: bx ip)",
-    "0x1008eecf (made at 0xe902: bx ip)",
-    "0x1008eeeb (made at 0xe93e: bx ip)",
-    "0x10090139 (made at 0xe8da: bx ip)",
-    "0x10090361 (made at 0xe8f8: bx ip)",
-    "0x100903cf (made at 0xe934: bx ip)",
-    "0x10090469 (made at 0xe952: bx ip)",
-    "0x100904c5 (made at 0xe90c: bx ip)",
-    "0x10090505 (made at 0xe916: bx ip)",
-    "0x100905cd (made at 0xe920: bx ip)",
-    "0x1009060b (made at 0xe948: bx ip)",
-    "0x10090645 (made at 0xe92a: bx ip)",
-    "0x1009068b (made at 0xe966: bx ip)",
-    "0x10090731 (made at 0xe970: bx ip)",
-    "0x100907ab (made at 0xe97a: bx ip)",
+    "0x10090ef8",
+    "0x10090f00",
+    "0x1008ea39 (made at 0xe9ac: bx ip)",
+    "0x1008edd9 (made at 0xe93e: bx ip)",
+    "0x1008ee69 (made at 0xe934: bx ip)",
+    "0x1008eeb7 (made at 0xe920: bx ip)",
+    "0x1008eecf (made at 0xe952: bx ip)",
+    "0x1008eeeb (made at 0xe98e: bx ip)",
+    "0x10090139 (made at 0xe92a: bx ip)",
+    "0x10090361 (made at 0xe948: bx ip)",
+    "0x100903cf (made at 0xe984: bx ip)",
+    "0x10090469 (made at 0xe9a2: bx ip)",
+    "0x100904c5 (made at 0xe95c: bx ip)",
+    "0x10090505 (made at 0xe966: bx ip)",
+    "0x100905cd (made at 0xe970: bx ip)",
+    "0x1009060b (made at 0xe998: bx ip)",
+    "0x10090645 (made at 0xe97a: bx ip)",
+    "0x1009068b (made at 0xe9b6: bx ip)",
+    "0x10090731 (made at 0xe9c0: bx ip)",
+    "0x100907ab (made at 0xe9ca: bx ip)",
     "0x28188db0 (made at 0x240: add.w r7, r7, #0x30)",
     "0x281893c0 (made at 0x4800: ldr r3, [r0, r1])",
     "0x28189f93 (made at 0x4800: ldr r3, [r0, r1])"
@@ -15106,31 +15145,31 @@
      "0x2818a381",
      "0x2818e455"
     ],
-    "0x7c86/0x7c8a": [
+    "0x7cd6/0x7cda": [
      "0x281b8e04",
      "0x281bcee4"
     ],
-    "0x7cd0/0x7cd4": [
+    "0x7d20/0x7d24": [
      "0x281b899c",
      "0x281bca7c"
     ],
-    "0x7d22/0x7d28": [
+    "0x7d72/0x7d78": [
      "0x281043e9",
      "0x28108041"
     ],
-    "0x7d30/0x7d34": [
+    "0x7d80/0x7d84": [
      "0x28114a1d",
      "0x28118975"
     ],
-    "0x7d3a/0x7d40": [
+    "0x7d8a/0x7d90": [
      "0x28148ccd",
      "0x2814cc35"
     ],
-    "0x7daa/0x7dae": [
+    "0x7dfa/0x7dfe": [
      "0x28114a1d",
      "0x28118975"
     ],
-    "0x7db4/0x7dba": [
+    "0x7e04/0x7e0a": [
      "0x28148ccd",
      "0x2814cc35"
     ],
@@ -15174,30 +15213,30 @@
      "0x2808ee39",
      "0x28091585"
     ],
-    "0x86e8": [
+    "0x8738": [
      "0x2808e080",
      "0x280907cc"
     ],
-    "0x86f8": [
+    "0x8748": [
      "0x2808dd50",
      "0x2809049c"
     ],
-    "0x8708": [
+    "0x8758": [
      "0x2808dc90",
      "0x280903dc"
     ],
-    "0x8718": [
+    "0x8768": [
      "0x2808dcc0",
      "0x2809040c"
     ],
-    "0x8728": [
+    "0x8778": [
      "0x2808ea84",
      "0x280911d0"
     ]
    }
   },
   "look_panel_far_nam_note_violet_browse.bin": {
-   "sha": "481fcf4f7cef44ed",
+   "sha": "90c7cc5c5e807ff6",
    "unknown": [
     "-0x1008e540",
     "0x1008cd08",
@@ -15235,77 +15274,78 @@
     "0x100908cc",
     "0x1009092c",
     "0x10090960",
-    "0x10090b1e",
-    "0x10090b22",
-    "0x10090b28",
+    "0x10090a00",
+    "0x10090b2e",
+    "0x10090b32",
     "0x10090b38",
-    "0x10090b41",
     "0x10090b48",
-    "0x10090b4f",
-    "0x10090b55",
-    "0x10090b5b",
-    "0x10090b6a",
-    "0x10090b6e",
-    "0x10090b71",
-    "0x10090b74",
+    "0x10090b51",
+    "0x10090b58",
+    "0x10090b5f",
+    "0x10090b65",
+    "0x10090b6b",
     "0x10090b7a",
+    "0x10090b7e",
     "0x10090b81",
-    "0x10090b85",
-    "0x10090b8b",
+    "0x10090b84",
+    "0x10090b8a",
     "0x10090b91",
-    "0x10090b98",
-    "0x10090ba0",
-    "0x10090ba4",
-    "0x10090ba9",
-    "0x10090bab",
-    "0x10090bad",
-    "0x10090baf",
+    "0x10090b95",
+    "0x10090b9b",
+    "0x10090ba1",
+    "0x10090ba8",
     "0x10090bb0",
     "0x10090bb4",
+    "0x10090bb9",
+    "0x10090bbb",
+    "0x10090bbd",
+    "0x10090bbf",
     "0x10090bc0",
     "0x10090bc4",
-    "0x10090be4",
-    "0x10090be8",
-    "0x10090bec",
-    "0x10090bf0",
+    "0x10090bd0",
+    "0x10090bd4",
+    "0x10090bf4",
     "0x10090bf8",
     "0x10090bfc",
-    "0x10090c90",
-    "0x10090d90",
-    "0x10090da2",
-    "0x10090db4",
-    "0x10090db8",
-    "0x10090dbc",
-    "0x10090dc0",
+    "0x10090c00",
+    "0x10090c08",
+    "0x10090c0c",
+    "0x10090ca0",
+    "0x10090da0",
+    "0x10090db2",
     "0x10090dc4",
-    "0x10090dc6",
     "0x10090dc8",
+    "0x10090dcc",
     "0x10090dd0",
-    "0x10090df0",
-    "0x10090e10",
-    "0x10090e50",
-    "0x10090e90",
-    "0x10090eb0",
-    "0x10090eb8",
+    "0x10090dd4",
+    "0x10090dd6",
+    "0x10090dd8",
+    "0x10090de0",
+    "0x10090e00",
+    "0x10090e20",
+    "0x10090e60",
+    "0x10090ea0",
     "0x10090ec0",
-    "0x1008ea39 (made at 0xf024: bx ip)",
-    "0x1008ed9d (made at 0xefb6: bx ip)",
-    "0x1008ee2d (made at 0xefac: bx ip)",
-    "0x1008ee7b (made at 0xef98: bx ip)",
-    "0x1008ee93 (made at 0xefca: bx ip)",
-    "0x1008eeaf (made at 0xf006: bx ip)",
-    "0x100900fd (made at 0xefa2: bx ip)",
-    "0x10090325 (made at 0xefc0: bx ip)",
-    "0x10090393 (made at 0xeffc: bx ip)",
-    "0x1009042d (made at 0xf01a: bx ip)",
-    "0x10090489 (made at 0xefd4: bx ip)",
-    "0x100904c9 (made at 0xefde: bx ip)",
-    "0x10090591 (made at 0xefe8: bx ip)",
-    "0x100905cf (made at 0xf010: bx ip)",
-    "0x10090609 (made at 0xeff2: bx ip)",
-    "0x1009064f (made at 0xf02e: bx ip)",
-    "0x100906f5 (made at 0xf038: bx ip)",
-    "0x1009076f (made at 0xf042: bx ip)",
+    "0x10090ec8",
+    "0x10090ed0",
+    "0x1008ea39 (made at 0xf074: bx ip)",
+    "0x1008ed9d (made at 0xf006: bx ip)",
+    "0x1008ee2d (made at 0xeffc: bx ip)",
+    "0x1008ee7b (made at 0xefe8: bx ip)",
+    "0x1008ee93 (made at 0xf01a: bx ip)",
+    "0x1008eeaf (made at 0xf056: bx ip)",
+    "0x100900fd (made at 0xeff2: bx ip)",
+    "0x10090325 (made at 0xf010: bx ip)",
+    "0x10090393 (made at 0xf04c: bx ip)",
+    "0x1009042d (made at 0xf06a: bx ip)",
+    "0x10090489 (made at 0xf024: bx ip)",
+    "0x100904c9 (made at 0xf02e: bx ip)",
+    "0x10090591 (made at 0xf038: bx ip)",
+    "0x100905cf (made at 0xf060: bx ip)",
+    "0x10090609 (made at 0xf042: bx ip)",
+    "0x1009064f (made at 0xf07e: bx ip)",
+    "0x100906f5 (made at 0xf088: bx ip)",
+    "0x1009076f (made at 0xf092: bx ip)",
     "0x28188db0 (made at 0x240: add.w r7, r7, #0x30)",
     "0x281893c0 (made at 0x4a90: ldr r3, [r0, r1])",
     "0x28189f93 (made at 0x4a90: ldr r3, [r0, r1])"
@@ -16379,31 +16419,31 @@
      "0x2818a381",
      "0x2818e455"
     ],
-    "0x834e/0x8352": [
+    "0x839e/0x83a2": [
      "0x281b8e04",
      "0x281bcee4"
     ],
-    "0x8398/0x839c": [
+    "0x83e8/0x83ec": [
      "0x281b899c",
      "0x281bca7c"
     ],
-    "0x83ea/0x83f0": [
+    "0x843a/0x8440": [
      "0x281043e9",
      "0x28108041"
     ],
-    "0x83f8/0x83fc": [
+    "0x8448/0x844c": [
      "0x28114a1d",
      "0x28118975"
     ],
-    "0x8402/0x8408": [
+    "0x8452/0x8458": [
      "0x28148ccd",
      "0x2814cc35"
     ],
-    "0x8472/0x8476": [
+    "0x84c2/0x84c6": [
      "0x28114a1d",
      "0x28118975"
     ],
-    "0x847c/0x8482": [
+    "0x84cc/0x84d2": [
      "0x28148ccd",
      "0x2814cc35"
     ],
@@ -16447,30 +16487,30 @@
      "0x2808ee39",
      "0x28091585"
     ],
-    "0x8db0": [
+    "0x8e00": [
      "0x2808e080",
      "0x280907cc"
     ],
-    "0x8dc0": [
+    "0x8e10": [
      "0x2808dd50",
      "0x2809049c"
     ],
-    "0x8dd0": [
+    "0x8e20": [
      "0x2808dc90",
      "0x280903dc"
     ],
-    "0x8de0": [
+    "0x8e30": [
      "0x2808dcc0",
      "0x2809040c"
     ],
-    "0x8df0": [
+    "0x8e40": [
      "0x2808ea84",
      "0x280911d0"
     ]
    }
   },
   "look_panel_far_note.bin": {
-   "sha": "0a7f12b5a27b253c",
+   "sha": "95094e2864c9bb10",
    "unknown": [
     "-0x1008e540",
     "0x1008cd08",
@@ -16507,75 +16547,76 @@
     "0x100908d0",
     "0x10090930",
     "0x10090964",
-    "0x10090b22",
-    "0x10090b26",
-    "0x10090b2c",
+    "0x10090a04",
+    "0x10090b32",
+    "0x10090b36",
     "0x10090b3c",
-    "0x10090b45",
     "0x10090b4c",
-    "0x10090b53",
-    "0x10090b59",
-    "0x10090b5f",
-    "0x10090b6e",
-    "0x10090b72",
-    "0x10090b75",
-    "0x10090b78",
+    "0x10090b55",
+    "0x10090b5c",
+    "0x10090b63",
+    "0x10090b69",
+    "0x10090b6f",
     "0x10090b7e",
+    "0x10090b82",
     "0x10090b85",
-    "0x10090b89",
-    "0x10090b8f",
+    "0x10090b88",
+    "0x10090b8e",
     "0x10090b95",
-    "0x10090b9c",
-    "0x10090ba4",
-    "0x10090ba8",
-    "0x10090bad",
-    "0x10090baf",
-    "0x10090bb1",
-    "0x10090bb3",
+    "0x10090b99",
+    "0x10090b9f",
+    "0x10090ba5",
+    "0x10090bac",
     "0x10090bb4",
     "0x10090bb8",
+    "0x10090bbd",
+    "0x10090bbf",
+    "0x10090bc1",
+    "0x10090bc3",
     "0x10090bc4",
     "0x10090bc8",
-    "0x10090be8",
-    "0x10090bec",
-    "0x10090bf0",
-    "0x10090bf4",
+    "0x10090bd4",
+    "0x10090bd8",
+    "0x10090bf8",
     "0x10090bfc",
     "0x10090c00",
-    "0x10090c94",
-    "0x10090d94",
+    "0x10090c04",
+    "0x10090c0c",
+    "0x10090c10",
+    "0x10090ca4",
     "0x10090da4",
     "0x10090db4",
-    "0x10090db8",
-    "0x10090dbc",
-    "0x10090dc0",
-    "0x10090dc2",
     "0x10090dc4",
+    "0x10090dc8",
     "0x10090dcc",
-    "0x10090dec",
-    "0x10090e0c",
-    "0x10090e4c",
-    "0x10090e8c",
-    "0x10090eac",
-    "0x10090eb4",
-    "0x1008ea39 (made at 0xcad8: bx ip)",
-    "0x1008edd9 (made at 0xca6a: bx ip)",
-    "0x1008ee69 (made at 0xca60: bx ip)",
-    "0x1008eeb7 (made at 0xca4c: bx ip)",
-    "0x1008eecf (made at 0xca7e: bx ip)",
-    "0x1008eeeb (made at 0xcaba: bx ip)",
-    "0x10090115 (made at 0xca56: bx ip)",
-    "0x1009033d (made at 0xca74: bx ip)",
-    "0x100903ab (made at 0xcab0: bx ip)",
-    "0x10090445 (made at 0xcace: bx ip)",
-    "0x100904a1 (made at 0xca88: bx ip)",
-    "0x100904e1 (made at 0xca92: bx ip)",
-    "0x100905a9 (made at 0xca9c: bx ip)",
-    "0x100905e7 (made at 0xcac4: bx ip)",
-    "0x10090621 (made at 0xcaa6: bx ip)",
-    "0x10090667 (made at 0xcae2: bx ip)",
-    "0x1009070d (made at 0xcaec: bx ip)",
-    "0x10090787 (made at 0xcaf6: bx ip)",
+    "0x10090dd0",
+    "0x10090dd2",
+    "0x10090dd4",
+    "0x10090ddc",
+    "0x10090dfc",
+    "0x10090e1c",
+    "0x10090e5c",
+    "0x10090e9c",
+    "0x10090ebc",
+    "0x10090ec4",
+    "0x1008ea39 (made at 0xcb28: bx ip)",
+    "0x1008edd9 (made at 0xcaba: bx ip)",
+    "0x1008ee69 (made at 0xcab0: bx ip)",
+    "0x1008eeb7 (made at 0xca9c: bx ip)",
+    "0x1008eecf (made at 0xcace: bx ip)",
+    "0x1008eeeb (made at 0xcb0a: bx ip)",
+    "0x10090115 (made at 0xcaa6: bx ip)",
+    "0x1009033d (made at 0xcac4: bx ip)",
+    "0x100903ab (made at 0xcb00: bx ip)",
+    "0x10090445 (made at 0xcb1e: bx ip)",
+    "0x100904a1 (made at 0xcad8: bx ip)",
+    "0x100904e1 (made at 0xcae2: bx ip)",
+    "0x100905a9 (made at 0xcaec: bx ip)",
+    "0x100905e7 (made at 0xcb14: bx ip)",
+    "0x10090621 (made at 0xcaf6: bx ip)",
+    "0x10090667 (made at 0xcb32: bx ip)",
+    "0x1009070d (made at 0xcb3c: bx ip)",
+    "0x10090787 (made at 0xcb46: bx ip)",
     "0x28188db0 (made at 0x240: add.w r7, r7, #0x30)",
     "0x281893c0 (made at 0x3678: ldr r3, [r0, r1])",
     "0x28189f93 (made at 0x3678: ldr r3, [r0, r1])"
@@ -17345,30 +17386,30 @@
      "0x2818a381",
      "0x2818e455"
     ],
-    "0x647a/0x647e": [
+    "0x64ca/0x64ce": [
      "0x281b8e04",
      "0x281bcee4"
     ],
-    "0x64c4/0x64c8": [
+    "0x6514/0x6518": [
      "0x281b899c",
      "0x281bca7c"
     ],
-    "0x6516/0x651c": [
+    "0x6566/0x656c": [
      "0x281043e9",
      "0x28108041"
     ],
-    "0x6524/0x6528": [
+    "0x6574/0x6578": [
      "0x28114a1d",
      "0x28118975"
     ],
-    "0x652e/0x6534": [
+    "0x657e/0x6584": [
      "0x28148ccd",
      "0x2814cc35"
     ]
    }
   },
   "look_panel_far_note_browse.bin": {
-   "sha": "570582726ed512e5",
+   "sha": "40434ddfd4623f85",
    "unknown": [
     "-0x1008e540",
     "0x1008cd08",
@@ -17405,76 +17446,77 @@
     "0x100908a0",
     "0x10090900",
     "0x10090934",
-    "0x10090af2",
-    "0x10090af6",
-    "0x10090afc",
+    "0x100909d4",
+    "0x10090b02",
+    "0x10090b06",
     "0x10090b0c",
-    "0x10090b15",
     "0x10090b1c",
-    "0x10090b23",
-    "0x10090b29",
-    "0x10090b2f",
-    "0x10090b3e",
-    "0x10090b42",
-    "0x10090b45",
-    "0x10090b48",
+    "0x10090b25",
+    "0x10090b2c",
+    "0x10090b33",
+    "0x10090b39",
+    "0x10090b3f",
     "0x10090b4e",
+    "0x10090b52",
     "0x10090b55",
-    "0x10090b59",
-    "0x10090b5f",
+    "0x10090b58",
+    "0x10090b5e",
     "0x10090b65",
-    "0x10090b6c",
-    "0x10090b74",
-    "0x10090b78",
-    "0x10090b7d",
-    "0x10090b7f",
-    "0x10090b81",
-    "0x10090b83",
+    "0x10090b69",
+    "0x10090b6f",
+    "0x10090b75",
+    "0x10090b7c",
     "0x10090b84",
     "0x10090b88",
+    "0x10090b8d",
+    "0x10090b8f",
+    "0x10090b91",
+    "0x10090b93",
     "0x10090b94",
     "0x10090b98",
-    "0x10090bb8",
-    "0x10090bbc",
-    "0x10090bc0",
-    "0x10090bc4",
+    "0x10090ba4",
+    "0x10090ba8",
+    "0x10090bc8",
     "0x10090bcc",
     "0x10090bd0",
-    "0x10090c64",
-    "0x10090d64",
+    "0x10090bd4",
+    "0x10090bdc",
+    "0x10090be0",
+    "0x10090c74",
     "0x10090d74",
     "0x10090d84",
-    "0x10090d88",
-    "0x10090d8c",
-    "0x10090d90",
     "0x10090d94",
-    "0x10090d96",
     "0x10090d98",
+    "0x10090d9c",
     "0x10090da0",
-    "0x10090dc0",
-    "0x10090de0",
-    "0x10090e20",
-    "0x10090e60",
-    "0x10090e80",
-    "0x10090e88",
-    "0x1008ea39 (made at 0xd154: bx ip)",
-    "0x1008ed9d (made at 0xd0e6: bx ip)",
-    "0x1008ee2d (made at 0xd0dc: bx ip)",
-    "0x1008ee7b (made at 0xd0c8: bx ip)",
-    "0x1008ee93 (made at 0xd0fa: bx ip)",
-    "0x1008eeaf (made at 0xd136: bx ip)",
-    "0x100900d9 (made at 0xd0d2: bx ip)",
-    "0x10090301 (made at 0xd0f0: bx ip)",
-    "0x1009036f (made at 0xd12c: bx ip)",
-    "0x10090409 (made at 0xd14a: bx ip)",
-    "0x10090465 (made at 0xd104: bx ip)",
-    "0x100904a5 (made at 0xd10e: bx ip)",
-    "0x1009056d (made at 0xd118: bx ip)",
-    "0x100905ab (made at 0xd140: bx ip)",
-    "0x100905e5 (made at 0xd122: bx ip)",
-    "0x1009062b (made at 0xd15e: bx ip)",
-    "0x100906d1 (made at 0xd168: bx ip)",
-    "0x1009074b (made at 0xd172: bx ip)",
+    "0x10090da4",
+    "0x10090da6",
+    "0x10090da8",
+    "0x10090db0",
+    "0x10090dd0",
+    "0x10090df0",
+    "0x10090e30",
+    "0x10090e70",
+    "0x10090e90",
+    "0x10090e98",
+    "0x1008ea39 (made at 0xd1a4: bx ip)",
+    "0x1008ed9d (made at 0xd136: bx ip)",
+    "0x1008ee2d (made at 0xd12c: bx ip)",
+    "0x1008ee7b (made at 0xd118: bx ip)",
+    "0x1008ee93 (made at 0xd14a: bx ip)",
+    "0x1008eeaf (made at 0xd186: bx ip)",
+    "0x100900d9 (made at 0xd122: bx ip)",
+    "0x10090301 (made at 0xd140: bx ip)",
+    "0x1009036f (made at 0xd17c: bx ip)",
+    "0x10090409 (made at 0xd19a: bx ip)",
+    "0x10090465 (made at 0xd154: bx ip)",
+    "0x100904a5 (made at 0xd15e: bx ip)",
+    "0x1009056d (made at 0xd168: bx ip)",
+    "0x100905ab (made at 0xd190: bx ip)",
+    "0x100905e5 (made at 0xd172: bx ip)",
+    "0x1009062b (made at 0xd1ae: bx ip)",
+    "0x100906d1 (made at 0xd1b8: bx ip)",
+    "0x1009074b (made at 0xd1c2: bx ip)",
     "0x28188db0 (made at 0x240: add.w r7, r7, #0x30)",
     "0x281893c0 (made at 0x38bc: ldr r3, [r0, r1])",
     "0x28189f93 (made at 0x38bc: ldr r3, [r0, r1])"
@@ -18280,30 +18322,30 @@
      "0x2818a381",
      "0x2818e455"
     ],
-    "0x6af6/0x6afa": [
+    "0x6b46/0x6b4a": [
      "0x281b8e04",
      "0x281bcee4"
     ],
-    "0x6b40/0x6b44": [
+    "0x6b90/0x6b94": [
      "0x281b899c",
      "0x281bca7c"
     ],
-    "0x6b92/0x6b98": [
+    "0x6be2/0x6be8": [
      "0x281043e9",
      "0x28108041"
     ],
-    "0x6ba0/0x6ba4": [
+    "0x6bf0/0x6bf4": [
      "0x28114a1d",
      "0x28118975"
     ],
-    "0x6baa/0x6bb0": [
+    "0x6bfa/0x6c00": [
      "0x28148ccd",
      "0x2814cc35"
     ]
    }
   },
   "look_panel_nam.bin": {
-   "sha": "c15b953489678f7f",
+   "sha": "2a3f6004eb91a52c",
    "unknown": [
     "0x1008e558",
     "0x1008e55c",
@@ -18313,19 +18355,19 @@
     "0x1008e5e0",
     "0x10090964",
     "0x100909e6",
-    "0x10090a02",
-    "0x10090bec",
+    "0x10090a12",
     "0x10090bfc",
-    "0x10090c00",
-    "0x10090c04",
-    "0x10090c94",
-    "0x10090d94",
+    "0x10090c0c",
+    "0x10090c10",
+    "0x10090c14",
+    "0x10090ca4",
     "0x10090da4",
-    "0x10090db8",
-    "0x10090dbc",
-    "0x10090dc2",
-    "0x10090eac",
-    "0x10090eb4"
+    "0x10090db4",
+    "0x10090dc8",
+    "0x10090dcc",
+    "0x10090dd2",
+    "0x10090ebc",
+    "0x10090ec4"
    ],
    "at": {
     "0x138/0x13c": [
@@ -18616,26 +18658,26 @@
      "0x281b9200",
      "0x281bd2e0"
     ],
-    "0x25ec": [
+    "0x25fc": [
      "0x2808e009",
      "0x28090755"
     ],
-    "0x25f0": [
+    "0x2600": [
      "0x2808db29",
      "0x28090275"
     ],
-    "0x25f4": [
+    "0x2604": [
      "0x2808e679",
      "0x28090dc5"
     ],
-    "0x25f8": [
+    "0x2608": [
      "0x2808eab5",
      "0x28091201"
     ]
    }
   },
   "look_panel_nam_browse.bin": {
-   "sha": "c7524c1e2c727f58",
+   "sha": "56dbf1ee0bab5c0a",
    "unknown": [
     "0x1008e558",
     "0x1008e55c",
@@ -18645,19 +18687,19 @@
     "0x1008e5e0",
     "0x10090934",
     "0x100909b6",
-    "0x100909d2",
-    "0x10090bbc",
+    "0x100909e2",
     "0x10090bcc",
-    "0x10090bd0",
-    "0x10090bd4",
-    "0x10090c64",
-    "0x10090d64",
+    "0x10090bdc",
+    "0x10090be0",
+    "0x10090be4",
+    "0x10090c74",
     "0x10090d74",
-    "0x10090d88",
-    "0x10090d8c",
-    "0x10090d96",
-    "0x10090e80",
-    "0x10090e88"
+    "0x10090d84",
+    "0x10090d98",
+    "0x10090d9c",
+    "0x10090da6",
+    "0x10090e90",
+    "0x10090e98"
    ],
    "at": {
     "0x138/0x13c": [
@@ -18940,26 +18982,26 @@
      "0x281b9200",
      "0x281bd2e0"
     ],
-    "0x25bc": [
+    "0x25cc": [
      "0x2808e009",
      "0x28090755"
     ],
-    "0x25c0": [
+    "0x25d0": [
      "0x2808db29",
      "0x28090275"
     ],
-    "0x25c4": [
+    "0x25d4": [
      "0x2808e679",
      "0x28090dc5"
     ],
-    "0x25c8": [
+    "0x25d8": [
      "0x2808eab5",
      "0x28091201"
     ]
    }
   },
   "look_panel_nam_note.bin": {
-   "sha": "c9e4a05e2a2e5209",
+   "sha": "faf76a6566a3b5a4",
    "unknown": [
     "0x1008e558",
     "0x1008e55c",
@@ -18969,19 +19011,19 @@
     "0x1008e5e0",
     "0x10090964",
     "0x100909e6",
-    "0x10090a02",
-    "0x10090bec",
+    "0x10090a12",
     "0x10090bfc",
-    "0x10090c00",
-    "0x10090c04",
-    "0x10090c94",
-    "0x10090d94",
+    "0x10090c0c",
+    "0x10090c10",
+    "0x10090c14",
+    "0x10090ca4",
     "0x10090da4",
-    "0x10090db8",
-    "0x10090dbc",
-    "0x10090dc2",
-    "0x10090eac",
-    "0x10090eb4"
+    "0x10090db4",
+    "0x10090dc8",
+    "0x10090dcc",
+    "0x10090dd2",
+    "0x10090ebc",
+    "0x10090ec4"
    ],
    "at": {
     "0x138/0x13c": [
@@ -19272,26 +19314,26 @@
      "0x281b9200",
      "0x281bd2e0"
     ],
-    "0x25ec": [
+    "0x25fc": [
      "0x2808e009",
      "0x28090755"
     ],
-    "0x25f0": [
+    "0x2600": [
      "0x2808db29",
      "0x28090275"
     ],
-    "0x25f4": [
+    "0x2604": [
      "0x2808e679",
      "0x28090dc5"
     ],
-    "0x25f8": [
+    "0x2608": [
      "0x2808eab5",
      "0x28091201"
     ]
    }
   },
   "look_panel_nam_note_browse.bin": {
-   "sha": "07c47dbac93a0b2e",
+   "sha": "b9103d21ad07cd4f",
    "unknown": [
     "0x1008e558",
     "0x1008e55c",
@@ -19301,19 +19343,19 @@
     "0x1008e5e0",
     "0x10090934",
     "0x100909b6",
-    "0x100909d2",
-    "0x10090bbc",
+    "0x100909e2",
     "0x10090bcc",
-    "0x10090bd0",
-    "0x10090bd4",
-    "0x10090c64",
-    "0x10090d64",
+    "0x10090bdc",
+    "0x10090be0",
+    "0x10090be4",
+    "0x10090c74",
     "0x10090d74",
-    "0x10090d88",
-    "0x10090d8c",
-    "0x10090d96",
-    "0x10090e80",
-    "0x10090e88"
+    "0x10090d84",
+    "0x10090d98",
+    "0x10090d9c",
+    "0x10090da6",
+    "0x10090e90",
+    "0x10090e98"
    ],
    "at": {
     "0x138/0x13c": [
@@ -19596,26 +19638,26 @@
      "0x281b9200",
      "0x281bd2e0"
     ],
-    "0x25bc": [
+    "0x25cc": [
      "0x2808e009",
      "0x28090755"
     ],
-    "0x25c0": [
+    "0x25d0": [
      "0x2808db29",
      "0x28090275"
     ],
-    "0x25c4": [
+    "0x25d4": [
      "0x2808e679",
      "0x28090dc5"
     ],
-    "0x25c8": [
+    "0x25d8": [
      "0x2808eab5",
      "0x28091201"
     ]
    }
   },
   "look_panel_nam_note_violet.bin": {
-   "sha": "9fdf04352169f418",
+   "sha": "6f19f5de1d73b971",
    "unknown": [
     "0x1008e558",
     "0x1008e55c",
@@ -19625,19 +19667,19 @@
     "0x1008e5e0",
     "0x10090994",
     "0x10090a16",
-    "0x10090a32",
-    "0x10090c1c",
+    "0x10090a42",
     "0x10090c2c",
-    "0x10090c30",
-    "0x10090c34",
-    "0x10090cc4",
-    "0x10090dc4",
-    "0x10090dd6",
-    "0x10090dec",
-    "0x10090df0",
-    "0x10090df6",
-    "0x10090ee0",
-    "0x10090ee8"
+    "0x10090c3c",
+    "0x10090c40",
+    "0x10090c44",
+    "0x10090cd4",
+    "0x10090dd4",
+    "0x10090de6",
+    "0x10090dfc",
+    "0x10090e00",
+    "0x10090e06",
+    "0x10090ef0",
+    "0x10090ef8"
    ],
    "at": {
     "0x138/0x13c": [
@@ -19936,26 +19978,26 @@
      "0x281b9200",
      "0x281bd2e0"
     ],
-    "0x261c": [
+    "0x262c": [
      "0x2808e009",
      "0x28090755"
     ],
-    "0x2620": [
+    "0x2630": [
      "0x2808db29",
      "0x28090275"
     ],
-    "0x2624": [
+    "0x2634": [
      "0x2808e679",
      "0x28090dc5"
     ],
-    "0x2628": [
+    "0x2638": [
      "0x2808eab5",
      "0x28091201"
     ]
    }
   },
   "look_panel_nam_note_violet_browse.bin": {
-   "sha": "b224926b206550a3",
+   "sha": "41e1761d7b44a550",
    "unknown": [
     "0x1008e558",
     "0x1008e55c",
@@ -19965,19 +20007,19 @@
     "0x1008e5e0",
     "0x10090960",
     "0x100909e2",
-    "0x100909fe",
-    "0x10090be8",
+    "0x10090a0e",
     "0x10090bf8",
-    "0x10090bfc",
-    "0x10090c00",
-    "0x10090c90",
-    "0x10090d90",
-    "0x10090da2",
-    "0x10090db8",
-    "0x10090dbc",
-    "0x10090dc6",
-    "0x10090eb0",
-    "0x10090eb8"
+    "0x10090c08",
+    "0x10090c0c",
+    "0x10090c10",
+    "0x10090ca0",
+    "0x10090da0",
+    "0x10090db2",
+    "0x10090dc8",
+    "0x10090dcc",
+    "0x10090dd6",
+    "0x10090ec0",
+    "0x10090ec8"
    ],
    "at": {
     "0x138/0x13c": [
@@ -20260,26 +20302,26 @@
      "0x281b9200",
      "0x281bd2e0"
     ],
-    "0x25e8": [
+    "0x25f8": [
      "0x2808e009",
      "0x28090755"
     ],
-    "0x25ec": [
+    "0x25fc": [
      "0x2808db29",
      "0x28090275"
     ],
-    "0x25f0": [
+    "0x2600": [
      "0x2808e679",
      "0x28090dc5"
     ],
-    "0x25f4": [
+    "0x2604": [
      "0x2808eab5",
      "0x28091201"
     ]
    }
   },
   "look_panel_note.bin": {
-   "sha": "bb3809fd0a1e54e1",
+   "sha": "26255fe1a18bf8f4",
    "unknown": [
     "0x1008e558",
     "0x1008e55c",
@@ -20289,19 +20331,19 @@
     "0x1008e5e0",
     "0x10090964",
     "0x100909e6",
-    "0x10090a02",
-    "0x10090bec",
+    "0x10090a12",
     "0x10090bfc",
-    "0x10090c00",
-    "0x10090c04",
-    "0x10090c94",
-    "0x10090d94",
+    "0x10090c0c",
+    "0x10090c10",
+    "0x10090c14",
+    "0x10090ca4",
     "0x10090da4",
-    "0x10090db8",
-    "0x10090dbc",
-    "0x10090dc2",
-    "0x10090eac",
-    "0x10090eb4"
+    "0x10090db4",
+    "0x10090dc8",
+    "0x10090dcc",
+    "0x10090dd2",
+    "0x10090ebc",
+    "0x10090ec4"
    ],
    "at": {
     "0x138/0x13c": [
@@ -20592,26 +20634,26 @@
      "0x281b9200",
      "0x281bd2e0"
     ],
-    "0x25ec": [
+    "0x25fc": [
      "0x2808e009",
      "0x28090755"
     ],
-    "0x25f0": [
+    "0x2600": [
      "0x2808db29",
      "0x28090275"
     ],
-    "0x25f4": [
+    "0x2604": [
      "0x2808e679",
      "0x28090dc5"
     ],
-    "0x25f8": [
+    "0x2608": [
      "0x2808eab5",
      "0x28091201"
     ]
    }
   },
   "look_panel_note_browse.bin": {
-   "sha": "5dcecd2314e6393a",
+   "sha": "dea9f8028def86bd",
    "unknown": [
     "0x1008e558",
     "0x1008e55c",
@@ -20621,19 +20663,19 @@
     "0x1008e5e0",
     "0x10090934",
     "0x100909b6",
-    "0x100909d2",
-    "0x10090bbc",
+    "0x100909e2",
     "0x10090bcc",
-    "0x10090bd0",
-    "0x10090bd4",
-    "0x10090c64",
-    "0x10090d64",
+    "0x10090bdc",
+    "0x10090be0",
+    "0x10090be4",
+    "0x10090c74",
     "0x10090d74",
-    "0x10090d88",
-    "0x10090d8c",
-    "0x10090d96",
-    "0x10090e80",
-    "0x10090e88"
+    "0x10090d84",
+    "0x10090d98",
+    "0x10090d9c",
+    "0x10090da6",
+    "0x10090e90",
+    "0x10090e98"
    ],
    "at": {
     "0x138/0x13c": [
@@ -20916,19 +20958,19 @@
      "0x281b9200",
      "0x281bd2e0"
     ],
-    "0x25bc": [
+    "0x25cc": [
      "0x2808e009",
      "0x28090755"
     ],
-    "0x25c0": [
+    "0x25d0": [
      "0x2808db29",
      "0x28090275"
     ],
-    "0x25c4": [
+    "0x25d4": [
      "0x2808e679",
      "0x28090dc5"
     ],
-    "0x25c8": [
+    "0x25d8": [
      "0x2808eab5",
      "0x28091201"
     ]
@@ -28709,6 +28751,68 @@
     "0x114": [
      "0x2808c761",
      "0x2808eead"
+    ]
+   }
+  },
+  "powercab_vol.bin": {
+   "sha": "86f296fabcf6a872",
+   "unknown": [],
+   "at": {
+    "0x6c4": [
+     "0x280c59a1",
+     "0x280c8271"
+    ],
+    "0x6c8": [
+     "0x28082558",
+     "0x28083854"
+    ],
+    "0x6cc": [
+     "0x280825c4",
+     "0x280838c0"
+    ],
+    "0x6d8": [
+     "0x281802bc",
+     "0x28184348"
+    ],
+    "0x6dc": [
+     "0x28175a14",
+     "0x28179ab8"
+    ],
+    "0x6e0": [
+     "0x10086274",
+     "0x100877ec"
+    ],
+    "0x6e4": [
+     "0x2808b8c1",
+     "0x2808e099"
+    ],
+    "0x6e8": [
+     "0x2808c1a5",
+     "0x2808e8d5"
+    ],
+    "0x6ec": [
+     "0x2808c249",
+     "0x2808e979"
+    ],
+    "0x6f4": [
+     "0x1000777d",
+     "0x100075ad"
+    ],
+    "0x6f8": [
+     "0x284e80b8",
+     "0x284eaba8"
+    ],
+    "0x700": [
+     "0x281567e1",
+     "0x2815aa29"
+    ],
+    "0x704": [
+     "0x281569f9",
+     "0x2815a7b1"
+    ],
+    "0x708": [
+     "0x284e8098",
+     "0x284eab88"
     ]
    }
   },

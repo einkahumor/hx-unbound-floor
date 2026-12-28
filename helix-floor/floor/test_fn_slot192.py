@@ -50,6 +50,8 @@ import build_floor2 as B2  # noqa: E402
 TB = 0x29B495                       # Full's table end: image L's tables base in the FN builds
 PAIR = {"NAM_PAIR": "1", "NAM_NOSENT": "1"}
 PEDAL_LAYERS = dict(PAIR, NAM_PEDAL="1", NAM_LAYERS="1")
+MOVED = os.environ.get("FN_H4_MOVED") == "1"      # Headphones Monitor in the build: the tail starts 0x30 words higher
+BASE = 0xB70C8 if MOVED else 0xB7098
 F0L_REP = 0xB734C                   # F0L's REP word (DSP 0's tail)
 
 
@@ -122,7 +124,7 @@ sys.path.insert(0, sys.argv[1])
 import fn6a_images as FI, fn6b_island as BI, fn1_layout as L1
 st = L1.pack("fn1")
 s3 = (st.addr["stage.3"], st.addr["stage.3"] + st.size["stage.3"])
-out = dict(spans={n: list(FI.slot_span(n)) for n in (190, 192)}, base=FI.SLOT_BASE, cursor=L1.H4_TAIL[0], stage3=s3,
+out = dict(spans={n: list(FI.slot_span(n)) for n in (190, 192)}, base=FI.SLOT_BASE, cursor=L1.H4_TAIL[0], tail=L1.H4_TAIL, stage3=s3,
            persist=list(BI.tail_layout()["PERSIST"]), tail_run=list(BI.tail_layout()["RUN"]), h4d=BI.H4D,
            tail0=BI.TAIL[0])
 bad = {}
@@ -136,13 +138,16 @@ out["bad"] = bad
 print("OUT " + json.dumps(out))
 """
     d = run_child(code)
-    assert d["spans"] == {"190": [0xB7098, 0xB7214], "192": [0xB7098, 0xB7218]}, d["spans"]
+    assert d["spans"] == {"190": [BASE, BASE + 380], "192": [BASE, BASE + 384]}, d["spans"]
     assert d["bad"] == {"188": "refused", "191": "refused", "194": "refused"}, d["bad"]
     base = d["base"]
-    assert base == d["cursor"] == d["stage3"][0] == 0xB7098, "the slots start at DSP 1's H4 cursor / stage.3's start"
+    assert base == d["cursor"] == BASE and (MOVED or d["stage3"][0] == BASE), "the slots start at DSP 1's H4 cursor / stage.3's start"
     tail_end = d["tail_run"][0] + d["tail_run"][1]
     for n, (lo, hi) in d["spans"].items():
-        assert lo == base and hi <= d["stage3"][1], f"{n}: the slots leave stage.3 (DSP 1's per-call scratch)"
+        if MOVED:                                              # stage.3 is in fx.15's entries: the tail is the slots' alone
+            assert lo == base and hi <= d["tail"][1] and d["stage3"][1] <= lo, f"{n}: the slots leave the free tail or reach stage.3"
+        else:
+            assert lo == base and hi <= d["stage3"][1], f"{n}: the slots leave stage.3 (DSP 1's per-call scratch)"
         assert d["tail0"] <= lo and hi <= d["persist"][1] <= tail_end, f"{n}: the slots leave the F0L persistent words"
         assert hi <= F0L_REP and hi <= d["h4d"], f"{n}: the slots reach F0L's REP word or the island's H4 data"
 
@@ -153,10 +158,10 @@ def test_default_and_pair_slots():
         for variant in ("plain", "insured"):
             v = d[variant]
             assert "error" not in v, (env, variant, v)
-            assert v["slot_size"] == 190 and v["slots"] == [0xB7098, 0xB7214] and v["h4_is_slots"], (env, variant, v)
+            assert v["slot_size"] == 190 and v["slots"] == [BASE, BASE + 380] and v["h4_is_slots"], (env, variant, v)
             assert v["kinds"] == [0x29BFA0, 0x29BFD1, 0x29BFFB] and v["end"] == 0x29E613, (env, variant, v)
             assert [r[1:] for r in v["runs"]["F"]] == [r[1:] for r in v["runs"]["L"]]
-            assert v["runs"]["L"][0] == ["H4", 0xB7098, 380] and v["images"] == [4855, 4855], v
+            assert v["runs"]["L"][0] == ["H4", BASE, 380] and v["images"] == [4855, 4855], v
         assert d["insured"]["round_trip"] == [0, 0] and d["insured"]["chain_l_exact"], d["insured"]
         assert d["insured"]["chain_l_ic"][0] == 380 and d["insured"]["keep_open"] == 380
         for variant in ("plain", "insured"):                   # (the Full-only fallback's image L: no switch)
@@ -174,11 +179,11 @@ def test_pedal_layers_image_l():
         v = d[variant]
         assert "error" not in v, (variant, v)
         assert v["kernel_flags"] == want, (variant, v["kernel_flags"])     # the echo's "on" side, as built
-        assert v["slot_size"] == 192 and v["slots"] == [0xB7098, 0xB7218] and v["slot"] == [0xB7098, 0xB7158], v
-        assert v["h4_is_slots"] and v["free_h4"][0] == 0xB7218, v
+        assert v["slot_size"] == 192 and v["slots"] == [BASE, BASE + 384] and v["slot"] == [BASE, BASE + 192], v
+        assert v["h4_is_slots"] and v["free_h4"][0] == BASE + 384, v
         # Entry 2's words: K_F / K_L (the island's kinds) and K_F0L14 (GROWK's boot value) do not move
         assert v["kinds"] == [0x29BFA0, 0x29BFD1, 0x29BFFB], [hex(k) for k in v["kinds"]]
-        assert v["runs"]["L"][0] == ["H4", 0xB7098, 384] and v["runs"]["F"][0] == ["H4", 0xB7098, 384], v["runs"]
+        assert v["runs"]["L"][0] == ["H4", BASE, 384] and v["runs"]["F"][0] == ["H4", BASE, 384], v["runs"]
         assert [r[1:] for r in v["runs"]["F"][1:]] == [r[1:] for r in v["runs"]["L"][1:]] == \
             [[0x9B6C1, 512], [0x9B960, 255], [0xE729A, 3430], [0xE6634, 278]], v["runs"]
         assert v["images"] == [4859, 4859] and v["end"] == 0x29E613 + 8, (v["images"], hex(v["end"]))
@@ -260,11 +265,11 @@ out = dict(slot=B.IMAGE_L_SLOT, lite_end=B.LITE_END, fn6a_end=B.FN6A_END, slots=
            items=[[n, a, w] for n, a, w in B.items_all()])
 print("OUT " + json.dumps(out))
 """
-ROW_190 = dict(lite_end=0x29BF91, fn6a_end=0x29E613, slots=[0xB7098, 0xB7214], k13=0x2A2077,
+ROW_190 = dict(lite_end=0x29BF91, fn6a_end=0x29E613, slots=[BASE, BASE + 380], k13=0x2A2077,
                tables={"13": 0x29E613, "14": 0x29F10F}, grow={"13": 0x29FC0B, "14": 0x2A08A0},
                adopt={"13": 0x2A1535, "14": 0x2A1AD6}, end=0x2A20A1, append=27660, fn6a_append=12670, headroom=54699,
                lite_tables=2812, dead_f=15, images=[4855, 4855])
-ROW_192 = dict(lite_end=0x29BF99, fn6a_end=0x29E61B, slots=[0xB7098, 0xB7218], k13=0x2A207F,
+ROW_192 = dict(lite_end=0x29BF99, fn6a_end=0x29E61B, slots=[BASE, BASE + 384], k13=0x2A207F,
                tables={"13": 0x29E61B, "14": 0x29F117}, grow={"13": 0x29FC13, "14": 0x2A08A8},
                adopt={"13": 0x2A153D, "14": 0x2A1ADE}, end=0x2A20A9, append=27668, fn6a_append=12678, headroom=54691,
                lite_tables=2820, dead_f=7, images=[4859, 4859])
