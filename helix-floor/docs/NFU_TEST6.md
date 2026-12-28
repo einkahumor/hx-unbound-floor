@@ -16,6 +16,10 @@ Branch full-with-sidechain, c43b3b6e (NFU5's code merged with upstream's main c1
 
 Log: the same check lines as NFU5, `model_sum` 0x5bfb3633 (the released builds').
 
+Tests on the Mac: settings, firmware map, page, Powercab, sidechain, Headphones Monitor: all pass. `test_fn_release.py`: 48 of 51; the other three
+(`test_repo_has_no_re_modules`, `test_build_needs_only_stock`, `test_fn_run_stage`) failed the same way before the merge (doc names, this Mac's system paths).
+The builds without any of the owner's options are upstream's byte for byte (none, M, C, SPMC, F).
+
 ## What changed
 
 Against NFU5 **Entry 0 only** (96 bytes longer); Entries 1 to 15 are the same byte for byte: the DSP program with NAM Full, the model database, the block graphs.

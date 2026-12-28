@@ -647,7 +647,7 @@ def test_every_mix_has_the_powercab_volume():
     for mix in page_mixes():
         assert b.mix_env(mix)["NAM_PC_VOLUME"] == worker_env(mix)["NAM_PC_VOLUME"] == "1", mix
     page = (ROOT / "floor-web/index.html").read_text(encoding="utf-8")
-    assert "<li><b>Powercab</b>: " in page.split('class="opts')[0] and "Powercab" not in page.split('class="opts', 1)[1]
+    assert "<li><b>Powercab</b> (always there): " in page.split('class="opts')[0] and "Powercab" not in page.split('class="opts', 1)[1]
     assert "pcvol" not in page and "pcvol" not in WORKER.split("var TOGGLE_ENV")[1].split("};\n")[0]
     assert {"helix-floor/floor/powercab_vol.py", "helix-floor/floor/m4/powercab_vol.bin",
             "helix-floor/floor/m4/powercab_vol.json"} <= listed()

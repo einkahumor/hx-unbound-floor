@@ -199,9 +199,9 @@ FULL_ONLY_PLAIN_S4_MD5 = "b972aad274d3d97c874cc9458d9226e9"   # the same with FU
 # the lite release (LITE_*) and the Full-only fallback (FULL_ONLY_*: FULL_ONLY_EXTRA, the Full-only's pins). The debug twin (the overlay, the blank
 # table) is the overlay's own pin: the overlay is not in the repository.
 LITE_RELEASE_S4_MD5 = "2d61dc0c65cc1d05f6c8a6485e81f832"
-LITE_RELEASE_MD5 = "9734910454c2f92447d0095736b8c47a"
+LITE_RELEASE_MD5 = "405c75e5a2845f72a12b56ea6b9eebc4"
 FULL_ONLY_RELEASE_S4_MD5 = "31bd1c4ed23ce1e867b1953c938105f2"
-FULL_ONLY_RELEASE_MD5 = "f1f2e049ed8ff0bd436e6b0b497adced"
+FULL_ONLY_RELEASE_MD5 = "5241fd19f07471494fb2e3a08cc4d217"
 # The same mix without NAM_IR_FILTER (the page's MNLF, filter option off): the release s4 (lite; FULL_ONLY_EXTRA)
 LITE_NOFILTER_S4_MD5 = "e3e9b5d4b5729280d158ec0351e91035"
 FULL_ONLY_NOFILTER_S4_MD5 = "3e163e621b03b02077caf17fd4ee09dc"
@@ -3385,7 +3385,7 @@ def test_addrs_by_name():
         return
     d = addrs_facts()
     assert d["kind"] == "Addrs" and d["fields"][:12] == ["a1", "a2", "la", "ca", "cb", "tcode", "mirror", "meter", "fe",
-                                                         "ck", "ui", "filt"] and d["fields"][12:] == ["hole", "fx", "sett", "sh", "st", "blk", "metro", "pcv", "tt", "ktitle", "kla"], d
+                                                         "ck", "ui", "filt"] and d["fields"][12:] == ["hole", "fx", "sett", "sh", "st", "blk", "metro", "pcv", "tt", "ktitle", "kla", "wide"], d
     assert d["live"]["settings"] == d["sett"][0] == d["own_live"]["settings"], d
     assert d["live"]["fs_tab"] == d["own_live"]["fs_tab"] and d["fs_next"] == 0, d
     print(f"    Addrs {d['fields']}; live.json settings {d['live']['settings']}, fs_tab {d['live']['fs_tab']}")
