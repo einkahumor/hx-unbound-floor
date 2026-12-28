@@ -79,5 +79,6 @@ frame flood, fn2_layout.py FLOOD_HOLD). The release build has no reader for the 
 They come in bunches (0 to 6 a run), so a clean run proves little.
 
 **Path 2's output on None** is no fault of NAM Full's (`nam_path2_none.py`): it plays with it. But a preset with path 1's or path 2's output on None loses its
-blocks when it is written back over USB or saved and loaded, a stock Gain too (`save_path2_none.py`; HDF1 already did, 2026-12-25). The Floor's own output list
+blocks when it is written back over USB or saved and loaded, a stock Gain too (`save_path2_none.py`; HDF1 already did, 2026-12-25). **Stock 3.80.0
+does the same** (path 2, 2026-12-28 09:34 UTC). The Floor's own output list
 has no None, HX Edit's files have it as value 0.
