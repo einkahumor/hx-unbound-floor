@@ -1,4 +1,4 @@
-<!-- DRAFT, not posted. PR from einkahumor:fix/3band-comp-stereo to Suddl3:main (branch local, not pushed). Title:
+<!-- POSTED 2026-12-28 as #124. PR from einkahumor:fix/3band-comp-stereo to Suddl3:main. Title:
      Stock stereo 3-Band Comp: Lo X Freq reaches the left side too -->
 
 The stock 3-Band Comp in stereo has a fault of Line 6's: with Lo X Freq below 1000 Hz, its left and right low bands are not the same. This fixes it in every build, with no option on the page.
@@ -19,10 +19,10 @@ The stock 3-Band Comp in stereo has a fault of Line 6's: with Lo X Freq below 10
 
 **Tested**
 - With the fix off (`NAM_3BAND_FIX=0`), `SMNLFIV` is still `afc927ab`, byte for byte. With it on, one byte of Entry 5 differs, and the checksums.
-- On my Floor, in a build of my fork with the same word changed: the low band alone is the same left and right (0.0 dB).
+- On my Floor, in a build of my fork (more options, the same block data word for word): left minus right is 0.0 dB in every octave from 63 Hz to 4 kHz with a signal in it. That's with the low band alone and with all bands at their defaults, Lo X Freq at 100, 200, 400 and 1000 Hz.
 - **Not yet on a Floor:** this branch's own builds. All 12 reference builds change, so the page's "tested" marks no longer match.
 
-Details: `helix-floor/docs/STOCK_3BAND.md`. The stock stereo Horizon Drive has a similar fault, in a PR of its own. Both change the same list of base settings and the reference builds, so whichever is merged second needs those renewed; I'll do that.
+Details: `helix-floor/docs/STOCK_3BAND.md`. The stock stereo Horizon Drive has a similar fault, fixed in #125. These two, #122 and #123 touch some of the same files (firmware map, reference builds), so after one is merged the others need a refresh; I'll do that.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

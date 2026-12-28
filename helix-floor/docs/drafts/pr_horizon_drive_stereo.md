@@ -1,4 +1,4 @@
-<!-- DRAFT, not posted. PR from einkahumor:fix/horizon-drive-stereo to Suddl3:main (branch local, not pushed). Title:
+<!-- POSTED 2026-12-28 as #125. PR from einkahumor:fix/horizon-drive-stereo to Suddl3:main. Title:
      Stock stereo Horizon Drive: Gate Range reaches the left side too -->
 
 The stock Horizon Drive in stereo has a fault of Line 6's: Gate Range changes the gate on the right side only. This fixes it in every build, with no option on the page.
@@ -19,10 +19,10 @@ The stock Horizon Drive in stereo has a fault of Line 6's: Gate Range changes th
 
 **Tested**
 - With the fix off (`NAM_HDRIVE_FIX=0`), `SMNLFIV` is still `afc927ab`, byte for byte.
-- On my Floor, in a build of my fork with the same block data: left and right are the same on both settings.
+- On my Floor, in a build of my fork (more options, the same block data word for word), measured as above: left and right are the same on both settings, at all six levels from -20 to -75 dBFS. Extended now gives -68.6 / -68.6, -79.6 / -79.6 and -87.9 / -87.9. The mono block is as before.
 - **Not yet on a Floor:** this branch's own builds. All 12 reference builds change, so the page's "tested" marks no longer match.
 
-Details: `helix-floor/docs/STOCK_HORIZON_DRIVE.md`. The stock stereo 3-Band Comp has a similar fault, in a PR of its own. Both change the same list of base settings and the reference builds, so whichever is merged second needs those renewed; I'll do that.
+Details: `helix-floor/docs/STOCK_HORIZON_DRIVE.md`. The stock stereo 3-Band Comp has a similar fault, fixed in #124. These two, #122 and #123 touch some of the same files (firmware map, reference builds), so after one is merged the others need a refresh; I'll do that.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
