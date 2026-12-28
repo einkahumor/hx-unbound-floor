@@ -6,6 +6,8 @@ Title: Sidechain blocks: 38 blocks that listen to another input (optional)
 
 **The blocks:** Hard Gate, Noise Gate, Horizon Gate, Deluxe Comp, Rochester Comp, Kinky Comp, LA Studio Comp, Red Squeeze, 3-Band Comp, Ampeg Opto Comp, Autoswell, Transient Shaper, Mutant Filter, Mystery Filter, Autofilter, Dynamix Flanger, Ducked Delay, Adriatic Swell, Vintage Swell.
 
+These are the blocks that have a Sidechain on Line 6's Helix Stadium: all its Dynamics models but Feedbacker ([manual](https://manuals.line6.com/en/helix-stadium/v1.5/effect-blocks)), and Mutant Filter, Mystery Filter and Autofilter (named in the manual of [Stadium Native](https://manuals.line6.com/helix-stadium-native/v1.4/effect-blocks)). I left out the Legacy compressors, and added five that have no Sidechain there as far as the manuals say: Dynamix Flanger, Ducked Delay, Adriatic Swell, Vintage Swell, and Transient Shaper, which the Stadium doesn't have.
+
 **Each has its stock knobs and four more:**
 - **Sidechain**: Self (as stock), Guitar, Aux, Mic, Return 1 to 4, Return 1-2, 3-4, USB 1-2, 3-4, 5-6, 7-8
 - **Low Cut** and **High Cut** for the sidechain signal
