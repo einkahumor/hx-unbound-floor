@@ -1,4 +1,4 @@
-(Draft. Not posted, not pushed: the owner reads it first. Branch `sidechain-blocks`, worktree `~/Code/hx-unbound-floor-sk`.)
+(Posted 2026-12-28 as #131. Branch `sidechain-blocks`, worktree `~/Code/hx-unbound-floor-sk`.)
 
 Title: Sidechain blocks: 38 blocks that listen to another input (optional)
 
@@ -22,7 +22,7 @@ They cost about 2% of a path's DSP more than the stock block (3-Band Comp 4 to 7
 
 `helix-floor/docs/SIDECHAIN.md` has the numbers, the costs, what each block does with a stereo pair, and how it works.
 
-**Tested on my Floor:** this branch's `SMNLFIVK` build as it was just before I merged #128 into it, with only a build tag added (#122). With #128 only the main ARM program differs: the DSP code, graphs and model database are identical. That newer build passes the offline checks and has not been on a Floor. I played it: a gate opens on the chosen input only, SC Listen and its cuts work, Clear Listen turns it off, and NAM A2 Lite and NAM Full play next to it. By script:
+**Tested on my Floor:** this branch's `SMNLFIVK` build as it was just before I merged #128 into it, with only a build tag added (#122). With #128 only the main ARM program differs: the DSP code, graphs and model database are identical. That newer build passes the offline tests and has not been on a Floor. (On my Mac two tests in `test_fn_release.py` fail, `test_build_needs_only_stock` and `test_fn_run_stage`; both fail the same way on `main`, over macOS paths.) I played it: a gate opens on the chosen input only, SC Listen and its cuts work, Clear Listen turns it off, and NAM A2 Lite and NAM Full play next to it. By script:
 
 | Check | Result |
 |---|---|
