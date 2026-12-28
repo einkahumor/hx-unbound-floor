@@ -1,6 +1,6 @@
 Hi all. On my fork, the Floor's builder page can now build HX Unbound for the LT too, from your own stock 3.80.0 file.
 
-**No build from it has been installed on an LT yet.** I only have a Floor, so this has only run in an emulator (514 of the 540 tests that pass for the Floor; the rest cover parts the LT doesn't get, or expect the Floor's own layout). It may not start on a real unit. I'm looking for someone to try it.
+**No build from it has been installed on an LT yet.** I only have a Floor, so this has only run in an emulator (about 1,450 of the 2,400 tests that pass for the Floor pass for the LT too; most of the rest can't run there: they need code compiled for the LT, or cover parts it doesn't get). It may not start on a real unit. I'm looking for someone to try it.
 
 Page: https://einkahumor.github.io/hx-unbound-floor/floor-web/ (choose your file, then tick "HX Unbound (experimental)")
 Code: [`hx-unbound-for-all`](https://github.com/einkahumor/hx-unbound-floor/tree/hx-unbound-for-all), notes in [MODELS_PORT.md](https://github.com/einkahumor/hx-unbound-floor/blob/hx-unbound-for-all/helix-floor/docs/MODELS_PORT.md)
