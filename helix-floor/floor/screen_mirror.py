@@ -108,6 +108,9 @@ def assemble(*, check=False, update_symbols=False):
     return code, syms
 
 
+PLAIN_LEN = 1572                         # floor_mirror.bin's length, the module without PEDAL (tests/test_floor_web_build.py checks it)
+
+
 def load():
     return open(BIN, "rb").read(), json.load(open(SYMS))
 

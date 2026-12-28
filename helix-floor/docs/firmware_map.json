@@ -105,7 +105,7 @@
     "data_sector": "0x4004",
     "size_sectors": "0x4001"
    },
-   "changed_by": "nothing: stage_main asserts it stays stock (stage_main.py:1069, 1099)"
+   "changed_by": "nothing: stage_main asserts it stays stock (stage_main.py:1074, 1104)"
   },
   {
    "entry": 2,
@@ -2839,7 +2839,7 @@
    "what": "DSP meter + Focus View toggle, 1988 B; e.g. 0x1001f484 in the lite16_14 / Look A SPMNL mix (others 0x1001f82c, 0x1001f2dc, 0x1001f3b0); holds RAM state dm_imgs +1592 (42 B), dm_seq +1634 (8), dm_cfg +1712 (4), dm_track +1716 (272)",
    "when": "NAM_DSP_METER=1",
    "persist": "image",
-   "source": "helix-floor/floor/stage_main.py:553-556",
+   "source": "helix-floor/floor/stage_main.py:559-562",
    "evidence": "CODE",
    "evidence_note": "m4/floor_dsp_meter.bin size; bases from project notes live.json"
   },
@@ -3061,7 +3061,7 @@
    "what": "screen mirror 1572 B (spy variant 1752 B); seg0 cave, or after seg1 when NAM_PEDAL: e.g. 0x1008c64c in pedal mixes (0x1001f208 in FOCUS15..27); RAM state fm_seq +992 .. fm_hash +1092 (480 B) to the end; spy fm_idx +1104, fm_ring +1108 (64 B)",
    "when": "NAM_SCREEN_MIRROR=1 (set in every browser-builder mix)",
    "persist": "image",
-   "source": "helix-floor/floor/stage_main.py:544-550,567-575",
+   "source": "helix-floor/floor/stage_main.py:544-556,573-581",
    "evidence": "FLOOR",
    "evidence_note": "0x1001f208 FOCUS15_LIVE poke on unit (FIND:929); size CODE"
   },
@@ -3074,7 +3074,7 @@
    "what": "two clock-stop wrappers, 176 B, after seg1 behind focus_emmc when present: e.g. 0x1008c59c in pedal/lite/Look A mixes (0x1008c0ac in FOCUS20); no RAM variables",
    "when": "NAM_CLK_STOP=1 (set in every browser-builder mix)",
    "persist": "image",
-   "source": "helix-floor/floor/stage_main.py:557-564",
+   "source": "helix-floor/floor/stage_main.py:563-570",
    "evidence": "FLOOR",
    "evidence_note": "FOCUS20 at 0x1008c0ac (FIND:990)"
   },
@@ -3087,7 +3087,7 @@
    "what": "the tuner trails wrapper, 100 B, position independent, word aligned: the seg0 cave when it has room, else after segment 1 behind every other module there (above Look A's place, in the reserve, when it would run into it); no RAM variables",
    "when": "NAM_TUNER_TRAILS=1 (set in every browser-builder mix and the release)",
    "persist": "image",
-   "source": "helix-floor/floor/stage_main.py:683-692",
+   "source": "helix-floor/floor/stage_main.py:689-698",
    "evidence": "CODE",
    "evidence_note": "the first, 92-byte wrapper live-tested in RAM at 0x1001e000 on a Floor 2026-12-19 (FIND tuner trails); the Trails and null checks added after review are emulator-tested"
   },
@@ -3100,7 +3100,7 @@
    "what": "unbound info (cmd 0x4f): code + table, 348 to 416 B without the settings module and 472 to 496 B with it (whose settings table the reply carries). In the store's builds in the tables' hole; without the store after segment 1, below Look A's header at 0x1008cd00 when it fits, else in the reserve at 0x10091000 with the settings module right after it (the meter mixes among the +tables rows). With NAM Full (--full) not here: in its room in the tables' hole below the IR filter's room (fullnam_route.info_place, info_room). With the settings module that room is 508 B at 0x1001ed5c..0x1001ef58 in the release (six blocks; the lite filter's 908 B room above it) and 484 B at 0x1001ed84..0x1001ef68 in the Full-only fallback; without it 428 and 404 B (filter rooms 752 and 728 B)",
    "when": "NAM_UNBOUND_INFO unset or != 0 (default on)",
    "persist": "image",
-   "source": "helix-floor/floor/stage_main.py:577-595",
+   "source": "helix-floor/floor/stage_main.py:583-601",
    "evidence": "CODE",
    "evidence_note": "tests/test_floor_emulator.py:170-176"
   },
@@ -3124,7 +3124,7 @@
    "what": "IR / NAM slot filter, the form without NAM_STORE_LITE: 892 B (if_cls class table 128 B at +764; if_on, the value address of the switch's pack word, at +728 and its field, if_fld, at +732; if_full / if_sb, the Full's id and the store's state block, at +742 / +760: 0 unless the FN6c step writes them); seg0 cave if it fits, else after seg1 behind unbound info; with NAM Full (--full) the NAM A2 Lite's id only, in the last 892 B of the tables' cave hole (0x1001ef68..0x1001f2e4 in --full's hole, 0x100119a4..0x1001f2e4, its tables' three models), never after seg1; with the store title too the FN6c step writes if_full / if_sb (stage_full.filter_full_words): the Full's Model knob steps only through the store numbers whose name cache entry holds a capture; the switch (vid 0xCE) Off leaves that knob stock too. With NAM_STORE_LITE (both FN6c profiles; not the Full-only fallback) the lite form (m4/ir_filter_lite.bin, 940 B, the same place; stage_full.lite_filter_build): if_ktab (+776, up to 7 entries of {pid, kind, class mask}: the Full, the A2 Lite, Lite 16 / 14, Pedal; the FN6c step writes it with if_sb at +808, if_on is at +764 and if_cls at +812) replaces if_full / if_pids, and every NAM block the store serves steps only through the numbers of its own kind and layer class, read lock-free from the state byte of the name cache (bits 2..5), so the Full's knob no longer steps onto Lite numbers; the switch does not reach these blocks (2026-12-22): it is the IR blocks' there; a turn with no held number that way stays, a number not read yet counts as not held",
    "when": "NAM_IR_FILTER=1 (the builder's IR/NAM filter option, letter I)",
    "persist": "image",
-   "source": "helix-floor/floor/stage_main.py:599-617",
+   "source": "helix-floor/floor/stage_main.py:605-623",
    "evidence": "CODE",
    "evidence_note": "m4/ir_filter.bin"
   },
@@ -5760,7 +5760,7 @@
    "asserts_stock": true,
    "source": "helix-floor/floor/screen_mirror.py:27",
    "evidence": "FLOOR",
-   "evidence_note": "8 B asserted (STOCK, screen_mirror.py:131-133); spy used on unit for key codes (FIND:909)",
+   "evidence_note": "8 B asserted (STOCK, screen_mirror.py:134-136); spy used on unit for key codes (FIND:909)",
    "alt_group": "event-post-0x2808b668",
    "shares_site_with": [
     "look-a-post-literal",
@@ -6716,7 +6716,7 @@
    "when": "",
    "installed": "build",
    "asserts_stock": true,
-   "source": "helix-floor/floor/arm_guards.py:5-8,33; helix-floor/floor/stage_main.py:729",
+   "source": "helix-floor/floor/arm_guards.py:5-8,33; helix-floor/floor/stage_main.py:735",
    "evidence": "EMU",
    "evidence_note": "site STOCK (S3); behaviour EMU test_arm_guards; only the first 4 B are asserted",
    "stock_sha": "9fbaf819e7cfcc7d"
@@ -6748,7 +6748,7 @@
    "when": "",
    "installed": "build",
    "asserts_stock": true,
-   "source": "helix-floor/floor/ir_title.py:37,214; helix-floor/floor/stage_main.py:736",
+   "source": "helix-floor/floor/ir_title.py:37,214; helix-floor/floor/stage_main.py:742",
    "evidence": "EMU",
    "evidence_note": "site STOCK (S3); EMU test_ir_title; all 8 B asserted",
    "stock_sha": "500cbe6c53529c63"
@@ -6764,7 +6764,7 @@
    "when": "",
    "installed": "build",
    "asserts_stock": true,
-   "source": "helix-floor/floor/ir_title.py:33; helix-floor/floor/stage_main.py:734-735",
+   "source": "helix-floor/floor/ir_title.py:33; helix-floor/floor/stage_main.py:740-741",
    "evidence": "EMU",
    "evidence_note": "site STOCK (S3); EMU test_ir_title",
    "stock_sha": "b81e9403414f2d6e"
@@ -20481,7 +20481,7 @@
    "group": "everyday",
    "read_at": "helix-floor/floor/nam_pedal.py:9",
    "offline_evidence": "test_nam_pedal.py",
-   "floor_evidence": "FOCUS28_NAMPEDAL 2026-11-17 on savedadodo's Floor (helix-floor/README.md:295)"
+   "floor_evidence": "FOCUS28_NAMPEDAL 2026-11-17 on savedadodo's Floor (helix-floor/README.md:290)"
   },
   {
    "name": "NAM_PEDAL_COST",
@@ -20582,7 +20582,7 @@
    "needs": [],
    "excludes": [],
    "group": "everyday",
-   "read_at": "helix-floor/floor/stage_main.py:1070",
+   "read_at": "helix-floor/floor/stage_main.py:1075",
    "offline_evidence": "test_draft_names.py; tests/test_floor_tables_sdram.py",
    "floor_evidence": "PAIR_NAMES 2026-11-11 (FINDINGS.md:857); c4cdd52b on the test Floor 2026-11-29"
   },
@@ -22695,7 +22695,7 @@
     0
    ],
    "what": "Seg0 cave: guards, Tables 1/2, browser lists, optional modules (mirror, meter, clk stop, info, IR filter, Focus View, names, TABLES_SDRAM); writes live.json",
-   "self_checks": "verify() read-back (stage_main.py:882-1024); stock bytes at hooked sites; Entry 1 stock (stage_main.py:1097)",
+   "self_checks": "verify() read-back (stage_main.py:887-1029); stock bytes at hooked sites; Entry 1 stock (stage_main.py:1102)",
    "in_builder": true
   },
   {
@@ -22908,7 +22908,7 @@
    "date": "2026-11-17",
    "whose_floor": "savedadodo's",
    "outcome": "NAM unchanged, pedal plays, refusals both ways, 30 s steady",
-   "source": "helix-floor/README.md:295"
+   "source": "helix-floor/README.md:290"
   },
   {
    "name": "savedadodo's 2026-11-20 image",
@@ -23216,6 +23216,16 @@
    "mix": "SMNLFIVUKBOH5",
    "reference_md5": "499f27ee9f2310979a4eca4b49489863",
    "tested_mark": true
+  },
+  {
+   "mix": "SPMNUKBOH",
+   "reference_md5": "e4916d90a53493504a82ad5f493fff44",
+   "tested_mark": false
+  },
+  {
+   "mix": "SMNLFIVUKBOH",
+   "reference_md5": "915b94ef4cb5b864f927b447f3843c22",
+   "tested_mark": false
   }
  ],
  "measured": {

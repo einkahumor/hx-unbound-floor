@@ -546,8 +546,14 @@ def build_e0(e0, src_ni, new_ni, n_params, xeno_ni=None, names=None, extras=(), 
         mcode, msyms = screen_mirror.load()
         # NAM_PEDAL: the cave is full (the pedal's rows need ~210 bytes): the mirror module (position-independent;
         # only the trampoline at REGALL names it) goes after segment 1's bytes instead, behind the Focus View reader
-        # and the clock-stop wrappers
-        mirror = (None if extras else put(mcode), mcode, msyms)
+        # and the clock-stop wrappers. So does the larger one with the pedal over USB (NAM_INPUT_EXT) when it doesn't fit
+        # below the meter: 16 bytes too long in every mix with the meter but without these blocks and the new screens. The
+        # usual module's place then stays empty, so all behind it is where the prebuilt code (the metronome's) expects it
+        behind = len(dsp_meter.load()[0]) if dsp_meter.ENABLED else 0
+        full = CAVE + len(cave) + len(mcode) + behind > CAVE_END
+        if full and not extras:
+            put(bytes(screen_mirror.PLAIN_LEN))
+        mirror = (None if extras or full else put(mcode), mcode, msyms)
     if sf:                                             # NAM Full: the meter at Look A's prebuilt place (none without it)
         put(sf.meter_pad(CAVE + len(cave), dsp_meter.ENABLED))
     elif ss:                                           # the store's builds: the same pin (stage_store.meter_pin)
@@ -794,8 +800,7 @@ def build_e0(e0, src_ni, new_ni, n_params, xeno_ni=None, names=None, extras=(), 
     for h, p, l, d, n in segs[1:]:
         struct.pack_into('<3I', out, h + delta, l, d, n + delta)
     struct.pack_into('<I', out, 4, len(out))
-    # (NAM_PEDAL: the mirror module after segment 1; NAM Full's models, NAM_FN6A: wherever it was placed)
-    mtail = bool(mirror and (mirror[0] >= focus_emmc.VA if FN6A else PEDAL))
+    mtail = bool(mirror and mirror[0] >= focus_emmc.VA)    # (the mirror module: with NAM_PEDAL, or when the cave is full)
     ftail = bool(filt and filt[0] >= focus_emmc.VA)    # (the IR filter after segment 1 when the cave is full)
     utail = bool(ui and ui[0] >= focus_emmc.VA)        # (the info module after segment 1; NAM Full: in the tables' hole)
     stail = bool(sett and sett[0] >= focus_emmc.VA)    # (the settings module too, and the Powercab volume behind it)

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Merge conflicts in the firmware map (docs/firmware_map.json, line_refs.json, FIRMWARE_MAP.md, FIRMWARE_MAP_UNKNOWNS.md), in the middle of a git merge.
 
-  firmware_map_merge.py        the two JSON files entry by entry from git's three versions; in the .md files this branch's side of what is left
+  firmware_map_merge.py [REPO]   (REPO: the worktree in the middle of the merge; default this one)   the two JSON files entry by entry from git's three versions; in the .md files this branch's side of what is left
                                (their tables are written from the JSON afterwards); lists what really conflicts (this branch's is taken)
 
 Then: firmware_map.py doc; refs --move; refs --update once the rest is checked by hand; check. The reference MD5s always conflict when both sides
@@ -10,6 +10,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DOCS = "helix-floor/docs/"
@@ -90,7 +91,7 @@ def merge(b, o, t, path=()):
 
 
 def main():
-    os.chdir(ROOT)
+    os.chdir(sys.argv[1] if len(sys.argv) > 1 else ROOT)
     stage = lambda i, f: json.loads(subprocess.check_output(["git", "show", f":{i}:{DOCS}{f}"]))
     left = subprocess.check_output(["git", "diff", "--name-only", "--diff-filter=U"], text=True).split()
     for f in ("firmware_map.json", "line_refs.json"):

@@ -116,23 +116,25 @@ def recorded(text=None):
 #   PMNLCIV    everything with the store (C) but the boot screen: the fullest non-Full layout
 #   SMNLFIV    the all-in-one: every option NAM Full allows; the build of upstream's page
 # Ours (the letters D W U K B O H 5, build_floor2.our_mixes), after them:
-#   SPMNU         the page's default selection (upstream's SPMN with the fixes of Line 6's bugs)
+#   SPMNUKBOH     the page's default selection (upstream's SPMN with the fixes of Line 6's bugs) with what is in every build: the sidechain blocks,
+#                 SC Listen Output and Headphones Monitor; SMNLFIVUKBOH: every option there is with NAM Full but the pedal over USB
+#   SPMNU         without those (a test build)
 #   SPMNUK        with the hard gate; SPMNUH: with Headphones Monitor
 #   SPMNUKOH      with both and SC Listen Output; SPDNUKOH / SPWNUKOH: with the meter alone / Focus View alone
 #   SPMNLCIVUKOH  every option there is without NAM Full but the pedal over USB; SMNLFIVU: the same with NAM Full
 #   SPMNLCIVUKOH5, SMNLFIVU5  those two with the expression pedal over USB (its larger mirror module)
-#   SPMNUKB, SPMNLCIVUKBOH5  the hard gate and the other sidechain blocks; every option there is without NAM Full
+#   SPMNUKB, SPMNLCIVUKBOH5  the hard gate and the other sidechain blocks; every option there is without NAM Full (SMNLFIVUKBOH5: with it)
 # TESTED (a mix run on a Floor) may only name short-list mixes (tests/test_floor_web_build.py).
 REFERENCE_MIXES = ("", "M", "SPMN", "C", "SPMC", "F", "SMNLF", "SPMLI", "MNLFI", "SPMNLV", "PMNLCIV", "SMNLFIV")
 OUR_REFERENCE_MIXES = ("SPMNU", "SPMNUK", "SPMNUH", "SPMNUKOH", "SPDNUKOH", "SPWNUKOH", "SPMNLCIVUKOH", "SMNLFIVU",
                        "SPMNLCIVUKOH5", "SMNLFIVU5", "SPMNUKB", "SPMNLCIVUKBOH5",
-                       "SMNLFIVUKBOH5")
+                       "SMNLFIVUKBOH5", "SPMNUKBOH", "SMNLFIVUKBOH")
 
 
 # Helix LT and Rack (models/build_model.py, the page's MODEL_MIX): the plain one, the fixes alone, the page's default, and the
 # fullest of each kind.
 MODEL_MIXES = {"Helix_LT": ("none", "U", "SPMNU", "SPMNLU", "SPMNLVU", "SPMNUKBO", "SMNLVUKBO"),
-               "Helix_Rack": ("none", "U", "SPMNU", "SPMNUKBO", "SPMNIUKBOH5")}
+               "Helix_Rack": ("none", "U", "SPMNU", "SPMNUKBO", "SPMNIUKBOH5", "SPMNUKBOH")}
 
 
 def model_references(stock, out_dir):

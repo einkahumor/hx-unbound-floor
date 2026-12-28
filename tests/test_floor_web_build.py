@@ -369,9 +369,12 @@ def test_fingerprint_covers_what_the_worker_fetches():
 def test_page_toggles_match_the_worker():
     page = (ROOT / "floor-web/index.html").read_text(encoding="utf-8")
     assert re.findall(r'data-opt="(\w+)" checked', page) == ["splash", "pedal", "meter", "focus", "names", "nam", "fixes"]
-    floor = ["splash", "pedal", "meter", "focus", "names", "look", "store", "full", "filter", "live", "key", "keymore", "keyout", "phones", "input"]
+    floor = ["splash", "pedal", "meter", "focus", "names", "look", "store", "full", "filter", "live", "input"]
     assert re.findall(r'<input type="checkbox" data-opt="(\w+)"', page) == ["unbound"] + floor + ["nam", "fixes"]     # (unbound: LT and Rack; nam: HX Stomp and XL)
-    assert sorted(o for o, _ in js_letters()) == sorted(floor + ["fixes"])
+    # in every HX Unbound build, no choice on the page: the sidechain blocks, SC Listen Output, Headphones Monitor (not on the LT)
+    standard = ["key", "keymore", "keyout", "phones"]
+    assert "options.key = options.keymore = options.keyout = u; options.phones = u && model !== \"Helix_LT\";" in page and "\n  standard(options);\n" in page
+    assert sorted(o for o, _ in js_letters()) == sorted(floor + standard + ["fixes"])
     # live look: the bridge port (with its reply lock) and per-block looks together, behind one toggle that needs the meter
     assert 'live: { NAM_BRIDGE_PORT: "1", NAM_BLOCK_LOOK: "1" }' in WORKER
     assert 'if (options.live && !(options.meter && options.focus)) throw new Error(' in WORKER
@@ -388,6 +391,12 @@ def test_developer_file_is_handed_out():
     assert '.live.json"' in WORKER and "more.live.hxf_md5 = sum" in WORKER and "live: live," in WORKER
     page = (ROOT / "floor-web/index.html").read_text(encoding="utf-8")
     assert 'id="liveLink"' in page and 'id="devBox"' in page and '".live.json"' in page
+
+
+def test_the_plain_mirrors_place():
+    """stage_main leaves the module's usual place empty when the one with the pedal over USB doesn't fit there (M5)."""
+    src = (ROOT / "helix-floor/floor/screen_mirror.py").read_text(encoding="utf-8")
+    assert int(re.search(r"^PLAIN_LEN = (\d+)", src, re.M)[1]) == (ROOT / "helix-floor/floor/m4/floor_mirror.bin").stat().st_size
 
 
 def test_hidden_rows_stay_hidden():

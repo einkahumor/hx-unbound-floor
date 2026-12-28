@@ -122,6 +122,15 @@ input[type=text] { font: inherit; padding: 4px 6px; background: var(--bg); color
     <div class="opts noprint" data-models="Helix_LT Helix_Rack">
       <label><input type="checkbox" data-opt="unbound"><div><b>HX Unbound (experimental)</b><span>Two NAM A2 Lite blocks per path that play captures from User IR slots, faster DSP code for stock amps and drives, browsing settings (Global Settings &gt; Unbound), and the options that then show here. <b>Nobody has run such a build on a unit of this model yet:</b> it may not start, and then you need the recovery below. Not there yet: NAM Full, the NAM store, the metronome<span data-models="Helix_Rack"> and the new screens</span>.</span></div></label>
     </div>
+    <div data-models="Helix_Floor Helix_LT Helix_Rack" data-unbound>
+      <h3>In every build: sidechain blocks and more to listen to</h3>
+      <ul id="alwaysIn">
+        <li><b>Sidechain folders</b>: blocks that listen to another input: Guitar, Aux, Mic, Return 1 to 4, Return 1-2 or 3-4, or USB 1-2, 3-4, 5-6 or 7-8, with low and high cut. Each in mono and stereo: Hard Gate, Noise Gate, Horizon Gate, Autoswell, Deluxe Comp, Red Squeeze, Kinky Comp, LA Studio Comp, Rochester Comp, 3-Band Comp, Ampeg Opto Comp and Transient Shaper (Dynamics); Mutant Filter, Mystery Filter and Autofilter (Filter); Dynamix Flanger (Modulation); Ducked Delay, Adriatic Swell and Vintage Swell (Delay). The normal blocks stay.<span data-models="Helix_LT"> The Helix LT has no Aux, Mic and Return 3/4: the list shows them as &quot;No Aux&quot; and so on.</span></li>
+        <li><b>SC Listen</b>: hear a block's sidechain in the headphones, or also on the 1/4", XLR or digital output (Global Settings &gt; Ins/Outs, page 3: SC Listen Output).</li>
+        <li data-models="Helix_Floor Helix_Rack"><b>Headphones Monitor</b> (Global Settings &gt; Ins/Outs): four more choices: Multi, 1/4" or XLR with Return 3/4, and Return 3/4 alone.</li>
+      </ul>
+      <p class="muted">A preset, favorite or user default you saved with one of the sidechain blocks on an earlier test build opens a Legacy effect there: add the block again.</p>
+    </div>
     <div class="opts noprint" data-models="Helix_Floor Helix_LT Helix_Rack" data-unbound>
       <label><input type="checkbox" data-opt="splash" checked><div><b>Boot screen</b><span>HX Floor Unbound picture while it starts.</span></div></label>
       <label><input type="checkbox" data-opt="pedal" checked><div><b>NAM Pedal and Lite blocks</b><span>Three lighter NAM blocks: NAM Pedal for pedal captures, and NAM Lite 16 / Lite 14 (37% and 34% of a DSP instead of 43%) for the Light and Lighter versions HX Edit Unbound makes of a capture. With the NAM store they play captures from it too.</span></div></label>
@@ -134,10 +143,6 @@ input[type=text] { font: inherit; padding: 4px 6px; background: var(--bg); color
       <label data-models="Helix_Floor"><input type="checkbox" data-opt="full"><div><b>NAM Full (beta)</b><span>Plays full-size A2 captures from the NAM store, and includes the NAM Pedal, NAM Lite 16 and NAM Lite 14 blocks (switching it on switches that option off). Put it on path 1, with path 2 empty and Preset Spillover off: the Floor greys it out otherwise, and path 2's DSP runs it. One NAM A2 Lite, NAM Lite 16 or NAM Lite 14 block can sit beside it on path 1. A NAM Pedal block can't be added there, and no NAM block can be added to path 2 while it is there. If a preset loads a NAM Pedal beside it, delete the NAM Pedal: it is silent with a pedal capture and can overload the DSP with an amp capture. With the new screens you also get your captures by name in the model list, a Version knob on the Lite blocks and NAM blocks in violet. Building it needs about 4 GB of free memory: on an 8 GB PC, close other tabs and programs first.</span></div></label>
       <label><input type="checkbox" data-opt="filter"><div><b>IR/NAM filter</b><span>Knob 1 of an IR block steps only through User IR slots that hold IRs, and knob 1 of a NAM block only through those that hold a capture that block plays (with the NAM store, the NAM store numbers that hold one): each NAM block, Lite, Pedal or Full, steps only through those of its kind. Empty slots are skipped, and a new block starts on a filled slot of its kind. HX Edit, presets and snapshots can still choose any slot. Global Settings &gt; Unbound &gt; IR/NAM Filter switches it Off and On on the Floor; with the NAM store the page is called IR Filter and is for the IR blocks only, as the NAM blocks always skip the numbers they cannot play.</span></div></label>
       <label data-models="Helix_Floor Helix_LT"><input type="checkbox" data-opt="live"><div><b>Live look (preview)</b><span>HX Edit Unbound changes Focus View's background and picture as you edit, while HX Edit stays connected, and each block can have a look of its own. Adds a second editor port that only HX Edit Unbound's tools use. Needs the DSP meter and Focus View.</span></div></label>
-      <label><input type="checkbox" data-opt="key"><div><b>Hard gate with a sidechain</b><span>Dynamics &gt; Sidechain: Hard Gate and Hard Gate Stereo that open on another input: Guitar, Aux, Mic, Return 1 to 4, Return 1-2 or 3-4, or USB 1-2, 3-4, 5-6 or 7-8. With low and high cut for the sidechain, and SC Listen to hear it in the headphones.<span data-models="Helix_LT"> The Helix LT has no Aux, Mic and Return 3/4: the list shows them as &quot;No Aux&quot; and so on.</span></span></div></label>
-      <label><input type="checkbox" data-opt="keymore"><div><b>More sidechain blocks</b><span>The Sidechain folders also get, each in mono and stereo: Noise Gate, Horizon Gate, Autoswell, Deluxe Comp, Red Squeeze, Kinky Comp, LA Studio Comp, Rochester Comp, 3-Band Comp, Ampeg Opto Comp and Transient Shaper (Dynamics); Mutant Filter, Mystery Filter and Autofilter (Filter); Dynamix Flanger (Modulation); Ducked Delay, Adriatic Swell and Vintage Swell (Delay). The normal blocks stay. A preset, favorite or user default you saved with one of these on an earlier test build opens a Legacy effect there: add the block again. Needs the hard gate with a sidechain.</span></div></label>
-      <label><input type="checkbox" data-opt="keyout"><div><b>SC Listen Output</b><span>Global Settings &gt; Ins/Outs, page 3: send SC Listen to the 1/4", XLR or digital output too, not only the headphones. Needs the hard gate with a sidechain.</span></div></label>
-      <label data-models="Helix_Floor Helix_Rack"><input type="checkbox" data-opt="phones"><div><b>Headphones Monitor with Return 3/4</b><span>Four more choices in Global Settings &gt; Ins/Outs &gt; Headphones Monitor: Multi, 1/4" or XLR with Return 3/4, and Return 3/4 alone. <b>Before you install any other firmware, set it back to Multi, 1/4" or XLR.</b></span></div></label>
       <label><input type="checkbox" data-opt="input"><div><b>Expression pedal over USB (for tests)</b><span>A program on the computer (<code>floor_input.py</code> in the repository) can move EXP 1 to 3, for automatic tests. The real pedals work as before.</span></div></label>
     </div>
     <div class="opts noprint" data-models="HX_Stomp HX_Stomp_XL">
@@ -202,7 +207,6 @@ input[type=text] { font: inherit; padding: 4px 6px; background: var(--bg); color
   <section id="recovery">
     <h2>Recovery, or going back to stock</h2>
     <ol>
-      <li data-models="Helix_Floor">If Headphones Monitor is on a Return 3/4 choice and the unit still works, set it back to Multi, 1/4" or XLR first.</li>
       <li>Switch the unit off. Hold these while you switch it on, until it is in update mode (the screen may stay dark):
         <div class="tablewrap"><table><tbody id="keysTable">
           <tr><td>Helix Floor, Helix LT</td><td>footswitches <b>6 + 12</b></td></tr>
@@ -276,10 +280,8 @@ var lookOpt = document.querySelector('[data-opt="look"]'), meterOpt = document.q
 var liveOpt = document.querySelector('[data-opt="live"]');
 [lookOpt, liveOpt].forEach(function (e) { e.addEventListener("change", function () { if (e.checked) meterOpt.checked = focusOpt.checked = true; }); });   // Look A and live look need both
 [meterOpt, focusOpt].forEach(function (e) { e.addEventListener("change", function () { if (!e.checked) lookOpt.checked = liveOpt.checked = false; }); });
-var keyOpt = opt("key"), keymoreOpt = opt("keymore"), keyoutOpt = opt("keyout"), phonesOpt = opt("phones");
-keyoutOpt.addEventListener("change", function () { if (keyoutOpt.checked) keyOpt.checked = true; });     // SC Listen Output needs the hard gate
-keymoreOpt.addEventListener("change", function () { if (keymoreOpt.checked) keyOpt.checked = true; });   // so do the other sidechain blocks
-keyOpt.addEventListener("change", function () { if (!keyOpt.checked) keyoutOpt.checked = keymoreOpt.checked = false; });
+// In every HX Unbound build (the owner, 2026-12-27): the sidechain blocks, SC Listen Output, Headphones Monitor (the LT has no Return 3/4).
+function standard(options) { var u = unbound(); options.key = options.keymore = options.keyout = u; options.phones = u && model !== "Helix_LT"; }
 var pedalOpt = document.querySelector('[data-opt="pedal"]');
 var storeChoice = STORE_DEFAULT;     // the user's own choice for the NAM store box; NAM Full only overrides it while ticked
 function setStore() { storeOpt.checked = fullOpt.checked || storeChoice; }
@@ -297,6 +299,7 @@ buildBtn.addEventListener("click", async function () {
   bst.className = "status"; bst.textContent = "Starting...";
   var options = {};
   toggles.forEach(function (t) { options[t.getAttribute("data-opt")] = on(t.getAttribute("data-opt")); });   // (only what this model shows)
+  standard(options);
   options.tag = tagEl.value.trim();
   options.other = !floorModel();                     // (the USB fixes and the tag, on Helix LT and Rack also HX Unbound)
   var full = options.full && !options.other, made;

@@ -7,8 +7,8 @@ Status: **ported, offline checks pass, passed on the owner's Floor from this rep
 in every build there since. This port uses that build's DSP and model-database stage unchanged. The one new part is
 where the 8 value names live (below). Port plan and decisions: [PHONES_MONITOR_PORT_PLAN.md](PHONES_MONITOR_PORT_PLAN.md).
 
-**Before installing any other firmware, set Headphones Monitor back to 1, 2 or 3.** Values 4..7 exist only in these
-builds.
+Values 4..7 exist only in these builds. Installing any firmware puts Headphones Monitor back to Multi (seen on the owner's Floor 2026-12-27,
+from 1/4"), so nothing has to be set before.
 
 ## What you get
 
@@ -42,9 +42,8 @@ NAM_PHONES_MENU=1 <the mix's other NAM_* settings> python helix-floor/floor/buil
 - It excludes `NAM_TABLES_SDRAM` (both use the Entry 2 copy; that flag hashes the whole copy).
 - Without `-o`, the output name ends in `_PHONES.hxf`. With the flag off, every build is byte-identical to one
   without this code.
-- On the builder page (`floor-web`) as option H, "Headphones Monitor 4..7", off by default (added 2026-12-11). The
-  page runs the same steps as below. Its PMH build is test 1's `c6105927`, the same file, so PMH is marked as run on
-  a Floor. The page repeats the "back to 1..3" rule beside the option and in its install and recovery steps.
+- On the builder page (`floor-web`) it is in every HX Unbound build since 2026-12-28 (an option from 2026-12-11 on; not on the Helix LT, which has no
+  Return 3/4). The letter H stays in `build_floor2.py --mix`, for test builds.
 
 Steps, in `build_floor2.py`: `stage_main` (with the flag: the names and the literal), then `test_phones_menu.py` on
 the stock file, then `stage_phones_menu.py` on Entries 4 / 5, then `l6ia_verify` and the rest as usual (DSP_OPT,
