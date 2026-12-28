@@ -70,9 +70,9 @@ stock file. Put in the Helix Floor's file and it has toggles for the boot screen
 blocks, the DSP meter, Focus View, real-gear names, new screens (Look A), the NAM store, NAM Full, the fixes of Line 6's own bugs (above), an
 expression pedal over USB for automatic tests and a build tag. In every build: 38 blocks with a [sidechain](helix-floor/docs/SIDECHAIN.md), SC Listen Output and more
 Headphones Monitor choices. What the screens show is set on the Floor, in Global Settings > Unbound
-([feature settings](helix-floor/docs/SETTINGS.md)). The other models' 3.80.0 files work too: Helix LT, Rack and HX Effects get the USB fixes and the tag, HX Stomp and
-Stomp XL also NAM A2 Lite ([what is known per model](helix-floor/docs/MODEL_COMPARISON.md)); the USB fixes have not run
-on those models yet. Its source is [floor-web/](floor-web/index.html), published by the manual `pages` workflow.
+([feature settings](helix-floor/docs/SETTINGS.md)). The other models' 3.80.0 files work too: Helix LT and Rack get most of the Floor's options
+([which ones](helix-floor/docs/MODELS_PORT.md)), HX Stomp and Stomp XL NAM A2 Lite, and all of them with HX Effects the fixes and the tag
+([what is known per model](helix-floor/docs/MODEL_COMPARISON.md)); **the LT and Rack builds and the fixes have not run on those models yet**. Its source is [floor-web/](floor-web/index.html), published by the manual `pages` workflow.
 (Upstream's page builds one firmware with everything of upstream's in it, mix `SMNLFIV`.)
 
 **The NAM store.** With the builder's **NAM store** option (off by default; `C` in `build_floor2.py --mix`; NAM Full has the
