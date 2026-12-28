@@ -1,3 +1,5 @@
+(Posted 2026-12-28 as #129.)
+
 Title: NAM A2 Full: no more 0.5 s dropouts
 
 Now and then a NAM A2 Full block goes silent for half a second and comes back by itself. On your `main` (`c1e04519`, mix `SMNLFIV`) it did so after 5 min 42 s on my Floor. In my fork's build, which has more options but the same NAM Full code, it happened about once every 4 to 15 minutes.
