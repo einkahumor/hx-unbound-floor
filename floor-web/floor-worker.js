@@ -96,8 +96,9 @@ var INPUTS_SHA256 = "1430222f42224b227ea0a1c73239653468d387cee9f4426ae17976a9ace
 
 // Every build: the faster two-NAM kernel layout, the DSP rewrites, the editor's screen mirror, the stopped-clock fix,
 // the model tables in SDRAM, the metronome (helix-floor/floor/stage_metro.py; Off until it is switched on in Global
-// Settings > Unbound: Metronome) and browsing settings (stage_browse.py; Default until changed in Global Settings >
-// Unbound: Browsing). The store (C) puts the captures store in the cave hole the tables leave
+// Settings > Unbound: Metronome), browsing settings (stage_browse.py; Default until changed in Global Settings >
+// Unbound: Browsing) and the Powercab volume (powercab_vol.py; Off until a cab's source is set in Global Settings >
+// Unbound: Powercab). The store (C) puts the captures store in the cave hole the tables leave
 // (helix-floor/floor/stage_store.py) as the lite store's release (build_floor2.py store_mix_env: the Lite kinds, the
 // store's title, the Lite kernels on the pool, the release profile), so the NAM A2 Lite, NAM Pedal and NAM Lite 16 / 14
 // blocks play their captures from the store; without it they play them from User IR slots.
@@ -110,6 +111,7 @@ var BASE_ENV = {
   NAM_TABLES_SDRAM: "1",
   METRONOME: "1",
   BROWSE: "1",
+  NAM_PC_VOLUME: "1",
 };
 var TOGGLE_ENV = {
   pedal: { NAM_PEDAL: "1", NAM_LAYERS: "1" },        // NAM Pedal, NAM Lite 16 and NAM Lite 14
@@ -177,6 +179,7 @@ var SOURCES = [
   "helix-floor/floor/metro_prebuilt.py",
   "helix-floor/floor/metro_bank.py",
   "helix-floor/floor/m0_click.py",
+  "helix-floor/floor/powercab_vol.py",               // the Powercab volume (every build)
   "helix-floor/floor/browse_settings.py",
   "helix-floor/floor/stage_browse.py",               // browsing settings (every build)
   "helix-floor/floor/stage_3band_fix.py",            // the stock stereo 3-Band Comp and Horizon Drive (U)
@@ -258,6 +261,8 @@ var SOURCES = [
   "helix-floor/floor/m4/ir_filter.s",                // (ir_filter.check_store_constants: the store equates the filter reads)
   "helix-floor/floor/m4/settings.bin",
   "helix-floor/floor/m4/settings.json",
+  "helix-floor/floor/m4/powercab_vol.bin",
+  "helix-floor/floor/m4/powercab_vol.json",
   "helix-floor/floor/m4/unbound_info.bin",
   "helix-floor/floor/m4/unbound_info.json",
   "helix-floor/floor/stage_store.py",          // the captures store without NAM Full (stage_main loads it)

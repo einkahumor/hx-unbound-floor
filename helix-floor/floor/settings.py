@@ -78,11 +78,12 @@ class Place:
 # The groups, in marker 2's bit order (append only) and, but for PAGE_AFTER, the Unbound pages' order; the module that declares each one's SETTINGS.
 # (key_listen is hx-unbound-for-all's: always last, after upstream's; its setting is on Ins/Outs, not on an Unbound page)
 GROUPS = ("dsp_meter", "ir_filter", "look_a", "version_knob", "metronome", "browse", "interface", "pictures", "names",
-          "key_listen")
+          "powercab_vol", "key_listen")
 GROUP_MODULES = {"dsp_meter": "dsp_meter", "ir_filter": "ir_filter", "look_a": "look_settings",
                  "metronome": "metro_settings", "browse": "browse_settings", "version_knob": "version_knob_settings",
                  "interface": "interface_settings", "pictures": "pictures_settings",
-                 "names": "names_settings", "key_listen": "key_listen_settings"}
+                 "names": "names_settings", "powercab_vol": "powercab_vol",
+                 "key_listen": "key_listen_settings"}
 # Groups whose settings every build with the module has, by their vids; their page only where their module is ENABLED
 ALWAYS = ("look_a",)
 PAGE_AFTER = {"look_a": "interface"}        # a group whose page comes after another's
@@ -119,6 +120,9 @@ REGISTRY = (
     Place("pictures.blocks", "pictures", 62, 11, 1, 0xE6, 0),
     Place("pictures.focus_view", "pictures", 62, 12, 1, 0xE7, 1),
     Place("names.models", "names", 62, 13, 1, 0xE8, 0),
+    Place("powercab_vol.cab1", "powercab_vol", 62, 14, 2, 0xE9, 0),
+    Place("powercab_vol.cab2", "powercab_vol", 62, 16, 2, 0xEA, 1),
+    Place("powercab_vol.max", "powercab_vol", 62, 18, 4, 0xEB, 2),
     # (hx-unbound-for-all's, from the far end of the words and of the 8-bit vids: next_place never comes near it)
     Place("key_listen.output", "key_listen", 132, 25, 2, 0xBD, ("Ins/Outs", 0x280C3E4C)),
 )

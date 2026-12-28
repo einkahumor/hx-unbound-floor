@@ -44,7 +44,7 @@ and `NAM_TABLES_SDRAM` are headnoodle's.
    - **How to answer:** A static proof that no stock code or allocator reaches it; peek `0x29fa17e0`..`0x2a000000`
      after long use on a Look A unit and compare with the pattern.
    - **Needs:** Offline reading for the proof; a Floor for the peek.
-   - **Source:** FINDINGS.md:936; look_panel.c:1324; look_panel.py:27.
+   - **Source:** FINDINGS.md:936; look_panel.c:1334; look_panel.py:27.
 
 5. **How large is the SDRAM, and where does it end?**
    - **Why it matters / what it unlocks:** Confirms that `0x29822b44`..`0x2a000000` exists on every Floor. Everything in
@@ -111,7 +111,7 @@ and `NAM_TABLES_SDRAM` are headnoodle's.
       their Global Settings first.
     - **How to answer:** Install a build without Look A and compare settings before and after, noting all pages first.
     - **Needs:** A Floor.
-    - **Source:** FINDINGS.md:909; floor-web/index.html:110.
+    - **Source:** FINDINGS.md:909; floor-web/index.html:111.
 
 13. **Does the stock partition table's one-sector overlap (partition 12's last data sector `0x12090c` is partition 11's
     header) matter?**
@@ -171,7 +171,7 @@ and `NAM_TABLES_SDRAM` are headnoodle's.
       "free" RAM there repeats the 2026-12-02 freeze pattern.
     - **How to answer:** List it in the map and `look_a.json`, extend the reserved range, update the docstrings.
     - **Needs:** Offline reading and a code change; a person (the owner) to decide.
-    - **Source:** floor/auto/floor_emmc.py:19; m4/look_panel.c:1324; auto/floor_poke.py:13-14.
+    - **Source:** floor/auto/floor_emmc.py:19; m4/look_panel.c:1334; auto/floor_poke.py:13-14.
 
 20. **Is the SHARC-side DDR2 gap `0x30dac0`..`0x328000` (moved Heap 6, kernel tables) really unused by stock SHARC code
     at run time?**
@@ -201,7 +201,7 @@ and `NAM_TABLES_SDRAM` are headnoodle's.
       would show whether a cheaper guard exists.
     - **How to answer:** Disassemble `0x280941c0` and its table `0x280941ec` for a spare ID in the stock image.
     - **Needs:** Offline reading.
-    - **Source:** look_panel.c:4558.
+    - **Source:** look_panel.c:4568.
 
 24. **What does the unit do with presets over the block caps (more than 2 big-slot blocks per DSP), and which SHARC slot
     does a new block bind to when none fits?**
@@ -281,7 +281,8 @@ and `NAM_TABLES_SDRAM` are headnoodle's.
 
 38. **Which build ran on each Floor, and has any current builder reference image run on one?**
     - **Why it matters / what it unlocks:** The per-mix Floor record. The page's "tested" list
-      is empty again (ALL6, 2026-12-27, was SPMNLCIVUKBOH5 before the IR/NAM filter's fix), so it warns on every mix until its current file has run on a Floor. Open points: the image on the test Floor 2026-11-27 15:35 to 11-28 21:17 (d7d321b2, 807b4dbb or
+      is empty again (ALL6, 2026-12-27, was SPMNLCIVUKBOH5 before the IR/NAM filter's fix), so it warns on every mix until its current file has run on a Floor. Upstream's own files without the owner's additions: SMNLFIV 72052b31 and SPMNLV b31601f5 ran on
+       Suddl3's Floor, 2026-12-27. Open points: the image on the test Floor 2026-11-27 15:35 to 11-28 21:17 (d7d321b2, 807b4dbb or
       aee26983), whether SPMNL 21a39fdc (Look A) has been on the owner's Floor since 2026-12-02 and its checklist result,
       and which build froze on 2026-12-02.
     - **How to answer:** Ask the owner and savedadodo; record the result of that build; read the `0x4f`
@@ -301,14 +302,14 @@ and `NAM_TABLES_SDRAM` are headnoodle's.
       reuse needs address-based placement; the default-on step needs a run on a second Floor.
     - **How to answer:** Decide whether to add an address-placed allocator; follow-up PR; regenerate references.
     - **Needs:** A person (the owner; savedadodo's or the owner's Floor for the run).
-    - **Source:** floor/stage_main.py:503.
+    - **Source:** floor/stage_main.py:506.
 
 41. **What declared DSP cost do main builds use: 3600 or 3250?**
     - **Why it matters / what it unlocks:** HX Edit budgets NAM at 48% and refuses swaps (issue #23). README says 3600
       with the mirror off; builder images have 3250 with the mirror on, those with NAM Full too (the Full-only fallback 3600).
     - **How to answer:** Read the `DSP_COST` default in `stage_main`; decide which wording is true.
     - **Needs:** Offline reading; a person (the owner).
-    - **Source:** FINDINGS.md:881; helix-floor/README.md:31; floor-web/floor-worker.js:101-108.
+    - **Source:** FINDINGS.md:881; helix-floor/README.md:31; floor-web/floor-worker.js:102-109.
 
 42. **What are SHARC heaps d, e, f and g for (heap e is about 21K words in Block 1)?**
     - **Why it matters / what it unlocks:** Heap e is the only large unexplained on-chip memory. If over-sized it could
@@ -414,7 +415,7 @@ and `NAM_TABLES_SDRAM` are headnoodle's.
     - **Why it matters / what it unlocks:** A player choosing 40 px icons would silently lose Look A's tiles.
     - **How to answer:** Decide the cap and make `store_input` and Look A agree.
     - **Needs:** A person (the owner).
-    - **Source:** m4/look_panel.c:1521; floor/store_input.py:74.
+    - **Source:** m4/look_panel.c:1531; floor/store_input.py:74.
 
 56. **Can a hybrid effect-kind NAM work (Table 2 byte 22 = 2, browser btype 1), and what does byte 22 select?**
     - **Why it matters / what it unlocks:** NAM as an effect, escaping the 2-amp limit.
@@ -466,7 +467,7 @@ and `NAM_TABLES_SDRAM` are headnoodle's.
 
 | Question | Needs | Source |
 | --- | --- | --- |
-| Do the guards behave correctly with `NAM_MAX_BLOCKS=16` (shipped value)? Tests only run the 13-block rules. | Offline reading | floor/build_floor2.py:1122 |
+| Do the guards behave correctly with `NAM_MAX_BLOCKS=16` (shipped value)? Tests only run the 13-block rules. | Offline reading | floor/build_floor2.py:1132 |
 | Units of the task sleep at `0x1008971c`: microseconds, ticks x 10, or milliseconds (three sources differ)? | Offline reading | floor/m4/floor_mirror.s:48 |
 | LCD init address: `0x2808ab8a` or `0x2808ab56` (call site versus function)? | Offline reading | floor_mirror.s:30 |
 | Can `GET_VALUE` `0x28150828` fail at run time for the meter's two settings (vids 0xCC/0xCD; the meter keeps the last value)? | Offline reading | m4/floor_dsp_meter.s:42 |
@@ -477,7 +478,7 @@ and `NAM_TABLES_SDRAM` are headnoodle's.
 | What is stock `0x2808ee50` (stubbed in tests; guess: widget registration)? | Offline reading | helix-floor/floor/test_look_panel.py:6-7, 36 |
 | Global EQ store `0x284e6998` (44-byte records) versus main store `0x284e80ac` (40-byte): two stores or two layouts? | Offline reading | an earlier investigation (not in the repository) |
 | What owns the present chain's original target (stock literal `0x100032f9`) in a full build? | Offline reading | an earlier investigation (not in the repository) |
-| Does the icon load offset agree: `focus_emmc.s` says TBL + `0x1000`, Look A reads ICONS + 5120? | Offline reading | m4/focus_emmc.s:52; look_panel.c:1527 |
+| Does the icon load offset agree: `focus_emmc.s` says TBL + `0x1000`, Look A reads ICONS + 5120? | Offline reading | m4/focus_emmc.s:52; look_panel.c:1537 |
 | Stock block-record counter "n records + 3": what are the extra three? | Offline reading | FINDINGS.md:390, :389 |
 | What does the third IR test at `0x280ac546` do (left stock)? | Offline reading | FINDINGS.md:56, :449 |
 | Does HX Edit apply its own block rules, or only the unit's? | A Floor | FINDINGS.md:327 |
