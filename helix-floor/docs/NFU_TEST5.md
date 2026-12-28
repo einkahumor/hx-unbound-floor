@@ -1,7 +1,7 @@
 # NFU5: NFU4 with a Full table that stored captures fit
 
 Status: **PARTLY PASSED on the unit 2026-12-28 (scripted): NAM Full plays both captures exactly, with everything else working beside it, but goes silent for
-0.5 s now and then.** Whether upstream's build does it too: UPF1 (branch upstream-tagged). By hand: open
+0.5 s now and then.** **Upstream's own build does it too** (UPF1, branch upstream-tagged). By hand: open
 
 ## Build
 
