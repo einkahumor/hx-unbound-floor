@@ -20,6 +20,7 @@ One page that builds for every Helix model, with all of the owner's additions **
 - **NFU5** (`fac3a1f3`, all of that with NAM Full, branch `full-with-sidechain`), 2026-12-28: everything passes and NAM Full plays both captures exactly, but it
   **drops out for 0.5 s now and then** (on Multi 10 times in 45 minutes; `docs/NFU_TEST5.md` there). The only fault left, and **upstream's own build has it too**:
   **UPF1** (`d5328c85`, upstream's main c1e04519 + the tag, branch `upstream-tagged`, `docs/UPF_TEST1.md` there), on the Floor since 2026-12-28. Not reported yet.
+- **NFU6** (`ebb7ddee`) = NFU5 merged with upstream's main c1e04519 (2026-12-28), built, not flashed: `docs/NFU_TEST6.md` on `full-with-sidechain`.
   The Floor's NAM store holds captures since then: 1 JCM800 (A2 Lite, Lite 16, Lite 14), 2 Boss SD-1 (A2 Lite, Pedal), 3 and 4 their A2 Fulls.
   Finished builds are in `~/Code/floor-builds`. **Never flash** NUM2, CE1 and the others listed in the report, section 3.
 - LT and Rack: they build and pass the emulator tests, and never ran on a unit (`helix-floor/docs/MODELS_PORT.md`).
@@ -31,8 +32,7 @@ One page that builds for every Helix model, with all of the owner's additions **
    letter B gives every sidechain block a number of its own, 834 to 865, with saved defaults. The page's texts say so.
    **V Tron and Voice Box are back too:** SC Listen's DSP code moved from theirs (`0x449`) to 45 words nothing runs (`0x8cd0d`; `docs/LISTEN_FIX_2026-12-25.md`).
    Passed on the unit: SC Listen and Clear Listen, V Tron, Voice Box, the wahs, the stock sound paths. No Legacy effect is lost any more.
-2. Upstream's main is `7e765b0b` (2026-12-28), with #120 and #121 merged; not merged here yet. A trial merge of upstream's `release/page-tested`
-   had conflicts in many files.
+2. Upstream's main is `c1e04519` (2026-12-28: #120, #121, #126, #127). Merged into `full-with-sidechain` (c43b3b6e), not here yet: it comes with that branch.
 3. **NAM Full in one build with the key blocks and Headphones Monitor.** The largest piece: NAM Full's DSP program has the class table's address and DSP 1's
    graph written into it, and ours move both (`fn1_layout`, `fn2_checks`).
    After it: the sidechain blocks become part of the standard build, no longer an option on the page (owner, 2026-12-27). Until then Sidechain and
