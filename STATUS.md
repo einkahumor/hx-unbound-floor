@@ -16,8 +16,9 @@ One page that builds for every Helix model, with all of the owner's additions **
 
 - Page `floor-web/` works for Floor, LT, Rack, Stomp, Stomp XL, HX Effects. Based on upstream `a3dd4c2` (#118), upstream's newest on 2026-12-27.
 - Last build of this branch on the Floor: **ALL7** (`c18a0098`), passed 2026-12-27 (scripted; `helix-floor/docs/ALL_TEST7.md`): every option but NAM Full,
-  with the sidechain blocks' own numbers, every Legacy effect, and the IR/NAM filter's fix. The Floor has **NFU3** since then
-  (NAM Full too, branch `full-with-sidechain`): all but NAM Full passes; Full is silent, the cause is fixed on that branch, next NFU4 (`docs/NFU_TEST3.md` there).
+  with the sidechain blocks' own numbers, every Legacy effect, and the IR/NAM filter's fix. The Floor has **NFU4** since then
+  (`2a1d17ee`, NAM Full too, branch `full-with-sidechain`): all but NAM Full passes; Full is silent, because a stored capture's checksum doesn't fit the table that
+  Headphones Monitor moves. Fixed on that branch (b5a61b6c), next NFU5, on the owner's word (`docs/NFU_TEST4.md` there).
   The Floor's NAM store holds captures since then: 1 JCM800 (A2 Lite, Lite 16, Lite 14), 2 Boss SD-1 (A2 Lite, Pedal), 3 and 4 their A2 Fulls.
   Finished builds are in `~/Code/floor-builds`. **Never flash** NUM2, CE1 and the others listed in the report, section 3.
 - LT and Rack: they build and pass the emulator tests, and never ran on a unit (`helix-floor/docs/MODELS_PORT.md`).
@@ -29,7 +30,7 @@ One page that builds for every Helix model, with all of the owner's additions **
    letter B gives every sidechain block a number of its own, 834 to 865, with saved defaults. The page's texts say so.
    **V Tron and Voice Box are back too:** SC Listen's DSP code moved from theirs (`0x449`) to 45 words nothing runs (`0x8cd0d`; `docs/LISTEN_FIX_2026-12-25.md`).
    Passed on the unit: SC Listen and Clear Listen, V Tron, Voice Box, the wahs, the stock sound paths. No Legacy effect is lost any more.
-2. Upstream: #119, #120 and #121 were open on 2026-12-27 (Powercab volume, page text). After they are merged: a trial merge of upstream's `release/page-tested`
+2. Upstream's main is `7e765b0b` (2026-12-28), with #120 and #121 merged; not merged here yet. A trial merge of upstream's `release/page-tested`
    had conflicts in many files.
 3. **NAM Full in one build with the key blocks and Headphones Monitor.** The largest piece: NAM Full's DSP program has the class table's address and DSP 1's
    graph written into it, and ours move both (`fn1_layout`, `fn2_checks`).
@@ -38,7 +39,8 @@ One page that builds for every Helix model, with all of the owner's additions **
 4. Build with a tag, flash (the owner's word for each build), test, record.
    **Answered 2026-12-27:** an install resets Headphones Monitor to Multi (one flash, with 1/4" set before). So the "back to Multi, 1/4" or XLR" warning can go,
    and Headphones Monitor can become standard with Sidechain: do both with the NAM Full merge.
-   The IR/NAM filter's fix is in (ALL7); its PR is a draft on `build-log` (`drafts/pr_ir_filter_first_knob.md`), not posted.
+   Posted upstream, open 2026-12-28: #122 build tags, #123 the IR/NAM filter's fix, #124 3-Band Comp stereo, #125 Horizon Drive stereo. They share the firmware map
+   and the reference builds: after one is merged the others need a refresh (promised in the PRs).
    Fixes go upstream apart from features: a branch and a PR for each (owner, 2026-12-27).
 5. LT / Rack: first testers, memory card look, store. Look A on the Rack and the metronome need zig.
 6. Later: **Digital Input** (S/PDIF + Variax, S/PDIF only, AES on the Variax jack) and Headphones Monitor's Digital options: `helix-floor/docs/DIGITAL_INPUT_PLAN.md`
