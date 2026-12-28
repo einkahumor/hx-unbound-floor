@@ -1,6 +1,6 @@
 # NFU5: NFU4 with a Full table that stored captures fit
 
-Status: **built 2026-12-28, not flashed**
+Status: **flashed 2026-12-28 (second try), checks running; NAM Full plays with both captures**
 
 ## Build
 
