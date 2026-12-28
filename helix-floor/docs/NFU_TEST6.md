@@ -1,6 +1,6 @@
 # NFU6: NFU5 on upstream's newest main
 
-Status: **built 2026-12-28, not flashed**
+Status: **PASSED on the unit 2026-12-28 (scripted, only what the build changes). By hand: open**
 
 ## Build
 
@@ -56,3 +56,20 @@ too: UPF_TEST1.md, branch upstream-tagged).
 Risk: low. No Powercab here, so its volume control can't be tried; Off, it sends nothing.
 Recovery: NFU5, from the Pi; else footswitches 6 + 12 at power-on, then Line 6 Updater in Offline Mode.
 Before installing other firmware: Headphones Monitor back to 1..3 (pi_run.sh flash does it itself).
+
+## Result, 2026-12-28
+
+Flashed from the Pi 11:22 to 11:46 UTC (owner: yes). Checks (`nfu6_run.sh`): 7 minutes.
+
+| Check | Result |
+|---|---|
+| Suite R with the tag | pass |
+| Presets, favorites, IRs, setlists; the 7 captures | the same as before |
+| NAM Full, captures 3 and 4 | 0.000 % off the calculated sound; the paths took their set-up at the first start (UPF1's fault didn't show) |
+| NAM A2 Lite 1 | 0.0 % off NFU5's |
+| The Model knob (`model_lock_check.py`, 380 and 383) | locked on a new block; a press unlocks it, another locks it again |
+| Unbound's pages (`settings_pages.py`) | 11, each with its number; Powercab last, both sources Off, Max Volume 100 % |
+| SC Listen Output | on Ins/Outs, page 3 knob 5, as before; 6 of 6 outputs |
+| SC Listen and Clear Listen, exclusive, path 2 | pass |
+
+Open, by hand: Clear Listen and NAM Full by ear. NAM Full's 0.5 s dropouts are still there to be expected: its code is NFU5's and upstream's.
