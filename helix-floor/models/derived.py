@@ -2,7 +2,8 @@
 
 exchange() in build_model.py replaces the addresses a module holds. The compiler also makes one address from another when both
 are near each other on the Floor; that distance may not be the model's. derived() follows the constants through the code, the
-Floor's value and the model's side by side, and lists every place where an address is made or used."""
+Floor's value and the model's side by side, and lists every place where an address is made or used. bits() finds the additions
+to an address that the compiler wrote as an OR or a bit insert, which only the Floor's address allows."""
 import collections
 import struct
 
@@ -90,9 +91,35 @@ FIRST = ("push", "stmdb", "ldr", "ldrb", "ldrh", "movw", "mov", "movs", "sub", "
          "mrs", "cpsid", "lsls", "lsrs", "bic", "ubfx", "and", "str", "tst", "bl", "b", "add", "vpush", "vldr", "it")
 
 
-def derived(code, va, changes, words, made={}, roots=()):
+def bits(op, x, y):
+    """How an address that lies elsewhere on the model goes through a bit operation. x, y: the operands' [(old, new)], None if not
+    known. -> None: nothing to do; "add": an addition that the compiler wrote as an OR, for on the Floor the address has zeros
+    where the other number has its bits, and the model's has not; "same": an OR that is none, right on both; "bad"."""
+    moved = lambda vals: any(a != b and a >= 0x10000000 for a, b in vals or ())
+    if not moved(x) and not moved(y):
+        return None
+    if op == "orn" or op in ("orr", "eor") and moved(x) and moved(y):
+        return "bad"
+    if moved(y):
+        x, y = y, x
+    if not y:
+        return {"orr": "add", "eor": "bad"}.get(op)
+    f = {"orr": lambda a, b: a | b, "eor": lambda a, b: a ^ b, "and": lambda a, b: a & b, "bic": lambda a, b: a & ~b}[op]
+    if op == "orr" and not any(a & c for a, _ in x for c, _ in y):
+        return "add" if any(b & d for _, b in x for _, d in y) else None
+    for a, b in x:
+        for c, d in y:
+            old, new = f(a, c), f(b, d)
+            if (new - old != b - a) if old >= 0x10000000 else new != old:
+                return "bad"
+    return "same"
+
+
+def derived(code, va, changes, words, made={}, roots=(), found=None):
     """-> [Use]. code: the Floor's module, va its place; changes: {offset of the word or the movt: {old: new}} (exchange()'s);
-    words: the offsets of its literals; made: {offset: {old: new}} of instructions that make an address and are put right; roots: more offsets where code begins."""
+    words: the offsets of its literals; made: {offset: {old: new}} of instructions that make an address and are put right; roots: more offsets where code begins;
+    found: gets {offset: {(bits()'s answer, the instruction)}}."""
+    found = {} if found is None else found
     ins, uses, seen = decode(code, words), {}, collections.defaultdict(set)
     calls = {i.operands[0].imm for i in ins.values() if i.mnemonic in ("bl", "blx") and i.operands[0].type == arm.ARM_OP_IMM}
     todo = [(at, {}, {}, 0) for at in sorted({0, 4, 8, 12} | calls | set(roots)) if at in ins]
@@ -250,8 +277,22 @@ def derived(code, va, changes, words, made={}, roots=()):
             elif root in ("mvn", "mvns"):
                 v = val(ops[1])
                 result = {ops[0].reg: v and frozenset((~a & M32, ~b & M32) for a, b in v)}
+            elif root == "bfi":                                              # (an addition too, where the field is empty)
+                v, src, lsb, wide = regs.get(ops[0].reg), regs.get(ops[1].reg), ops[2].imm, ops[3].imm
+                field = ((1 << wide) - 1) << lsb
+                say = bits("orr", v, frozenset([(field, field)]))
+                if any((a ^ b) & field >> lsb for a, b in src or ()) or say == "same":
+                    say = "bad"
+                if say:
+                    found.setdefault(at, set()).add((say, f"{i.mnemonic} {i.op_str}"))
+                if v and not any(a & field for a, _ in v):
+                    n = 1 << wide if len(v) << wide <= MAX_SET else 1        # every number in the field, or one for all
+                    result = {ops[0].reg: frozenset((a + (k << lsb), b + (k << lsb)) for a, b in v for k in range(n))}
             elif root in ("lsl", "lsls") and len(ops) == 3:
                 result = {ops[0].reg: both(val(ops[1]), val(ops[2]), lambda a, b: a << b if b < 32 else 0)}
+            elif root in ("orn", "orns"):
+                if bits("orn", val(ops[1]), val(ops[-1])):
+                    found.setdefault(at, set()).add(("bad", f"{i.mnemonic} {i.op_str}"))
             elif root == "adr":
                 result = {ops[0].reg: frozenset([(va + (at + 4 & ~3) + ops[1].imm,) * 2])}
             elif alu in ALU and ops[0].type == arm.ARM_OP_REG:
@@ -265,6 +306,11 @@ def derived(code, va, changes, words, made={}, roots=()):
                 else:
                     a, b = val(x), shifted(val(y), y)
                     v = both(a, b, ALU[alu])
+                    say = alu in ("orr", "eor", "and", "bic") and bits(alu, a, b)
+                    if say:
+                        found.setdefault(at, set()).add((say, f"{i.mnemonic} {i.op_str}"))
+                    if say == "add":                                         # (the other number not known: followed as if it were 0)
+                        v = a and b and both(a, b, ALU["add"]) or a or b
                     result = {ops[0].reg: v}
                     note(i, "value", a, v)
             fix = made.get(at)

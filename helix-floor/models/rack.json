@@ -1605,77 +1605,89 @@
   "0x2981dbd4": "0x298208c4"
  },
  "by_hand": {
-  "0x28156c90": [
-   "0x2815a9f0",
+  "0x10011750": [
+   "0x10013048",
    "the long call's stub for that function"
   ],
-  "0x281569f8": [
-   "0x2815a7b0",
+  "0x10011760": [
+   "0x10012f38",
    "the long call's stub for that function"
   ],
-  "0x280bc13c": [
-   "0x280bea1c",
-   "call 1 of 1 of 0x28148dd0 in 0x280bbd8c"
-  ],
-  "0x28115980": [
-   "0x28119a38",
-   "0x28115982 is 0x28119a3a there"
-  ],
-  "0x28156770": [
-   "0x2815ab38",
+  "0x100117b0": [
+   "0x10013040",
    "the long call's stub for that function"
   ],
-  "0x281567e0": [
-   "0x2815aa28",
+  "0x10011818": [
+   "0x10012fb0",
    "the long call's stub for that function"
   ],
-  "0x281569a8": [
-   "0x2815ae00",
-   "the long call's stub for that function"
+  "0x10090000": [
+   "0x10090000",
+   "free there too (test_unbound_info.py's bytes)"
   ],
-  "0x28115982": [
-   "0x28119a3a",
+  "0x28090174": [
+   "0x28092840",
+   "call 1 of 7 of 0x281043e8 in 0x2809016c"
+  ],
+  "0x28090308": [
+   "0x280929da",
    "the only call of that function there"
   ],
-  "0x28156ac8": [
-   "0x2815a870",
-   "the long call's stub for that function"
+  "0x28093292": [
+   "0x28095afa",
+   "the only call of that function there"
   ],
-  "0x281f2030": [
-   "0x281f6a1c",
-   "the word at 0x28109d50 (the Floor's 0x281060f8) + 0x8"
-  ],
-  "0x281f2034": [
-   "0x281f6a20",
-   "the word at 0x28109d50 (the Floor's 0x281060f8) + 0xc"
-  ],
-  "0x28156870": [
-   "0x2815a960",
-   "the long call's stub for that function"
-  ],
-  "0x28156af4": [
-   "0x2815aacc",
-   "the long call's stub for that function"
-  ],
-  "0x28156af0": [
-   "0x2815aac8",
-   "the long call's stub for that function"
-  ],
-  "0x280b075e": [
-   "0x280b30de",
-   "target 0 of the jump at 0x280b2d90"
+  "0x280ac354": [
+   "0x280aecd0",
+   "what the ldr at 0x280aeb6c reads"
   ],
   "0x280b06c4": [
    "0x280b3044",
    "target 2 of the jump at 0x280b2d90"
   ],
-  "0x28166658": [
-   "0x2816a7e0",
-   "the word at 0x1000fa94 (the Floor's 0x1000e2cc) + 0x4"
+  "0x280b075e": [
+   "0x280b30de",
+   "target 0 of the jump at 0x280b2d90"
   ],
-  "0x28090174": [
-   "0x28092840",
-   "call 1 of 7 of 0x281043e8 in 0x2809016c"
+  "0x280bc13c": [
+   "0x280bea1c",
+   "call 1 of 1 of 0x28148dd0 in 0x280bbd8c"
+  ],
+  "0x280c3210": [
+   "0x280c5ae0",
+   "target 5 of the jump at 0x280c5ad6"
+  ],
+  "0x280c32ea": [
+   "0x280c5bba",
+   "target 2 of the jump at 0x280c5ad6"
+  ],
+  "0x28115980": [
+   "0x28119a38",
+   "0x28115982 is 0x28119a3a there"
+  ],
+  "0x28115982": [
+   "0x28119a3a",
+   "the only call of that function there"
+  ],
+  "0x2814ea34": [
+   "0x2815299c",
+   "0x2814ea2c is 0x28152994 there"
+  ],
+  "0x28150000": [
+   "0x28153ea8",
+   "call 1 of 3 of 0x28093000 in 0x2814f448"
+  ],
+  "0x28156758": [
+   "0x2815a8a8",
+   "the long call's stub for that function"
+  ],
+  "0x28156770": [
+   "0x2815ab38",
+   "the long call's stub for that function"
+  ],
+  "0x28156774": [
+   "0x2815ab3c",
+   "the long call's stub for that function"
   ],
   "0x281567b0": [
    "0x2815aa80",
@@ -1685,12 +1697,52 @@
    "0x2815aa84",
    "the long call's stub for that function"
   ],
-  "0x280ac354": [
-   "0x280aecd0",
-   "what the ldr at 0x280aeb6c reads"
+  "0x281567e0": [
+   "0x2815aa28",
+   "the long call's stub for that function"
   ],
-  "0x28156d10": [
-   "0x2815a948",
+  "0x28156870": [
+   "0x2815a960",
+   "the long call's stub for that function"
+  ],
+  "0x28156874": [
+   "0x2815a964",
+   "the long call's stub for that function"
+  ],
+  "0x281568b8": [
+   "0x2815aa08",
+   "the long call's stub for that function"
+  ],
+  "0x281568f0": [
+   "0x2815a8c8",
+   "the long call's stub for that function"
+  ],
+  "0x28156958": [
+   "0x2815ae68",
+   "the long call's stub for that function"
+  ],
+  "0x28156980": [
+   "0x2815a828",
+   "the long call's stub for that function"
+  ],
+  "0x281569a8": [
+   "0x2815ae00",
+   "the long call's stub for that function"
+  ],
+  "0x281569b0": [
+   "0x2815ae78",
+   "the long call's stub for that function"
+  ],
+  "0x281569c8": [
+   "0x2815a968",
+   "the long call's stub for that function"
+  ],
+  "0x281569e8": [
+   "0x2815a850",
+   "the long call's stub for that function"
+  ],
+  "0x281569f8": [
+   "0x2815a7b0",
    "the long call's stub for that function"
   ],
   "0x28156a40": [
@@ -1701,9 +1753,61 @@
    "0x2815ad44",
    "the long call's stub for that function"
   ],
-  "0x28093292": [
-   "0x28095afa",
-   "the only call of that function there"
+  "0x28156a48": [
+   "0x2815aae8",
+   "the long call's stub for that function"
+  ],
+  "0x28156ac8": [
+   "0x2815a870",
+   "the long call's stub for that function"
+  ],
+  "0x28156acc": [
+   "0x2815a874",
+   "the long call's stub for that function"
+  ],
+  "0x28156af0": [
+   "0x2815aac8",
+   "the long call's stub for that function"
+  ],
+  "0x28156af4": [
+   "0x2815aacc",
+   "the long call's stub for that function"
+  ],
+  "0x28156b00": [
+   "0x2815a888",
+   "the long call's stub for that function"
+  ],
+  "0x28156b30": [
+   "0x2815a7b8",
+   "the long call's stub for that function"
+  ],
+  "0x28156c68": [
+   "0x2815aad0",
+   "the long call's stub for that function"
+  ],
+  "0x28156c78": [
+   "0x2815aaa0",
+   "the long call's stub for that function"
+  ],
+  "0x28156c90": [
+   "0x2815a9f0",
+   "the long call's stub for that function"
+  ],
+  "0x28156cb8": [
+   "0x2815a800",
+   "the long call's stub for that function"
+  ],
+  "0x28156cc8": [
+   "0x2815ab68",
+   "the long call's stub for that function"
+  ],
+  "0x28156d08": [
+   "0x2815aa50",
+   "the long call's stub for that function"
+  ],
+  "0x28156d10": [
+   "0x2815a948",
+   "the long call's stub for that function"
   ],
   "0x2815c1ac": [
    "0x28160334",
@@ -1713,137 +1817,33 @@
    "0x2816a7dc",
    "the word at 0x1000fa94 (the Floor's 0x1000e2cc)"
   ],
-  "0x2814ea34": [
-   "0x2815299c",
-   "0x2814ea2c is 0x28152994 there"
-  ],
-  "0x28267e5e": [
-   "0x28267e5e",
-   "the model blobs' magic number"
-  ],
-  "0x28156c78": [
-   "0x2815aaa0",
-   "the long call's stub for that function"
-  ],
-  "0x28156b30": [
-   "0x2815a7b8",
-   "the long call's stub for that function"
-  ],
-  "0x28156a48": [
-   "0x2815aae8",
-   "the long call's stub for that function"
-  ],
-  "0x281569c8": [
-   "0x2815a968",
-   "the long call's stub for that function"
-  ],
-  "0x28156d08": [
-   "0x2815aa50",
-   "the long call's stub for that function"
-  ],
-  "0x10011818": [
-   "0x10012fb0",
-   "the long call's stub for that function"
-  ],
-  "0x28156758": [
-   "0x2815a8a8",
-   "the long call's stub for that function"
-  ],
-  "0x28156980": [
-   "0x2815a828",
-   "the long call's stub for that function"
-  ],
-  "0x10011760": [
-   "0x10012f38",
-   "the long call's stub for that function"
-  ],
-  "0x10011750": [
-   "0x10013048",
-   "the long call's stub for that function"
-  ],
-  "0x281c98c4": [
-   "0x281cd9a4",
-   "0x281c927c is 0x281cd35c there"
-  ],
-  "0x28156774": [
-   "0x2815ab3c",
-   "the long call's stub for that function"
-  ],
-  "0x28156acc": [
-   "0x2815a874",
-   "the long call's stub for that function"
-  ],
-  "0x28150000": [
-   "0x28153ea8",
-   "call 1 of 3 of 0x28093000 in 0x2814f448"
-  ],
-  "0x280c32ea": [
-   "0x280c5bba",
-   "target 2 of the jump at 0x280c5ad6"
-  ],
-  "0x280c3210": [
-   "0x280c5ae0",
-   "target 5 of the jump at 0x280c5ad6"
-  ],
-  "0x28156c68": [
-   "0x2815aad0",
-   "the long call's stub for that function"
-  ],
-  "0x281569e8": [
-   "0x2815a850",
-   "the long call's stub for that function"
-  ],
-  "0x281568b8": [
-   "0x2815aa08",
-   "the long call's stub for that function"
-  ],
-  "0x28156cb8": [
-   "0x2815a800",
-   "the long call's stub for that function"
-  ],
-  "0x100117b0": [
-   "0x10013040",
-   "the long call's stub for that function"
-  ],
-  "0x28156cc8": [
-   "0x2815ab68",
-   "the long call's stub for that function"
-  ],
-  "0x284e03e4": [
-   "0x284e2ed4",
-   "the word at 0x281404a4 (the Floor's 0x2813c53c) + 0x24"
-  ],
-  "0x10090000": [
-   "0x10090000",
-   "free there too (test_unbound_info.py's bytes)"
-  ],
-  "0x28156b00": [
-   "0x2815a888",
-   "the long call's stub for that function"
-  ],
-  "0x28156958": [
-   "0x2815ae68",
-   "the long call's stub for that function"
-  ],
-  "0x28090308": [
-   "0x280929da",
-   "the only call of that function there"
-  ],
-  "0x281569b0": [
-   "0x2815ae78",
-   "the long call's stub for that function"
-  ],
-  "0x28156874": [
-   "0x2815a964",
-   "the long call's stub for that function"
+  "0x28166658": [
+   "0x2816a7e0",
+   "the word at 0x1000fa94 (the Floor's 0x1000e2cc) + 0x4"
   ],
   "0x281973c9": [
    "0x2819b49d",
    "0x281973ac is 0x2819b480 there"
   ],
-  "0x281568f0": [
-   "0x2815a8c8",
-   "the long call's stub for that function"
+  "0x281c98c4": [
+   "0x281cd9a4",
+   "0x281c927c is 0x281cd35c there"
+  ],
+  "0x281f2030": [
+   "0x281f6a1c",
+   "the word at 0x28109d50 (the Floor's 0x281060f8) + 0x8"
+  ],
+  "0x281f2034": [
+   "0x281f6a20",
+   "the word at 0x28109d50 (the Floor's 0x281060f8) + 0xc"
+  ],
+  "0x28267e5e": [
+   "0x28267e5e",
+   "the model blobs' magic number"
+  ],
+  "0x284e03e4": [
+   "0x284e2ed4",
+   "the word at 0x281404a4 (the Floor's 0x2813c53c) + 0x24"
   ]
  },
  "ours": {},
@@ -2930,8 +2930,8 @@
   "0x29ffffff"
  ],
  "checksums_open": {
-  "8db6ed8f8b913fd55fe044f1604695e4": "amp_list.py",
   "53cb9fb285effa185ef16940c904334b": "amp_list.py",
+  "8db6ed8f8b913fd55fe044f1604695e4": "amp_list.py",
   "55aa102829a910288dab102859b01028": "bridge_port.py",
   "805caa03e8a30fd6ff7892f32ed5a9f4": "floor_hxf.py",
   "c0f3160141f40001c2f1170221fa02f0": "ir_title.py",
@@ -2939,15 +2939,15 @@
   "f0b581b00c4641f60001c2f6fa110a68": "test_amp_list.py",
   "a73c417efb5be91f17b1202bc629294f": "test_cb_log_live.py",
   "80ab36c630b9f20d72ffaede017512f9": "test_fn6c_main.py",
-  "c4c9d939aff54b6b121f4c9a87a54442": "test_fn_release.py",
-  "b972aad274d3d97c874cc9458d9226e9": "test_fn_release.py",
+  "13d77a0def32f599fc9a7c2ae8397905": "test_fn_release.py",
+  "2d61dc0c65cc1d05f6c8a6485e81f832": "test_fn_release.py",
   "31bd1c4ed23ce1e867b1953c938105f2": "test_fn_release.py",
+  "3e163e621b03b02077caf17fd4ee09dc": "test_fn_release.py",
   "405c75e5a2845f72a12b56ea6b9eebc4": "test_fn_release.py",
   "5241fd19f07471494fb2e3a08cc4d217": "test_fn_release.py",
-  "3e163e621b03b02077caf17fd4ee09dc": "test_fn_release.py",
+  "b972aad274d3d97c874cc9458d9226e9": "test_fn_release.py",
+  "c4c9d939aff54b6b121f4c9a87a54442": "test_fn_release.py",
   "e3e9b5d4b5729280d158ec0351e91035": "test_fn_release.py",
-  "2d61dc0c65cc1d05f6c8a6485e81f832": "test_fn_release.py",
-  "13d77a0def32f599fc9a7c2ae8397905": "test_fn_release.py",
   "0e878090d875d928e223942d2b7ee5bc": "test_lite_build.py",
   "034b03ebc101d1e90031c2e903317047": "test_look_panel.py",
   "f000010c2301720101090375426131f7": "test_powercab_vol.py",
@@ -2955,8 +2955,8 @@
   "09b40de25b6d26415eb9581ec3b0c038": "test_stage_metro.py",
   "024b1b6803b97047fff738badc971b28": "version_knob.py",
   "1bbe9a84978dfeeaa225a46227d57a4f": "version_knob.py",
-  "6278931e0f2b3ff670af01a151f823f0": "version_knob.py",
   "2de9f04f2ded028ba5b007460df11e00": "version_knob.py",
+  "6278931e0f2b3ff670af01a151f823f0": "version_knob.py",
   "dc971b28cc8a1b28fc8a1b282c8b1b28": "version_knob.py"
  },
  "bytes_open": [],
@@ -6005,6 +6005,9 @@
      "0x280a1fff",
      "0x280a4913"
     ]
+   },
+   "adds": {
+    "0x5c6": "bfi r0, r1, #2, #1"
    }
   },
   "ir_filter.bin": {
@@ -7083,6 +7086,9 @@
      "0x2818c280",
      "0x28190354"
     ]
+   },
+   "adds": {
+    "0xfa2": "orr.w sl, r3, r7"
    }
   },
   "look_panel.bin": {

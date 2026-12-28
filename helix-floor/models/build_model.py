@@ -175,10 +175,11 @@ def rebranch(code, at, by):
                        g & 0xD000 | (off >> 18 & 1) << 13 | (off >> 19 & 1) << 11 | off >> 1 & 0x7FF)
 
 
-def exchange(code, changes, made={}, leaves={}):
+def exchange(code, changes, made={}, leaves={}, adds={}):
     """code with {offset: [old, new]} (an offset "a/b" is a movw / movt pair), and made: {offset: [old, new, the instruction]} of
     the `add.w rd, rn, #n` that make a routine's address from another's (derived.py): those load it behind the module's end. Two movw may share a movt, one of them with a jump
-    to it (`movw; b movt`): where the two then differ in it, that one gets a movt of its own behind the module's end."""
+    to it (`movw; b movt`): where the two then differ in it, that one gets a movt of its own behind the module's end.
+    adds: {offset: the instruction} of the `orr` and `bfi` that add to an address (derived.bits()): the additions they stand for."""
     b, done, own = bytearray(code), {}, []
 
     def put(o, was, v):
@@ -212,6 +213,22 @@ def exchange(code, changes, made={}, leaves={}):
         b[o:o + 4] = branch_w(o, back)
         b += b"".join(struct.pack("<2H", op | x >> 12 | (x >> 11 & 1) << 10, (x >> 8 & 7) << 12 | rd << 8 | x & 255)
                       for op, x in ((0xF240, v & 0xFFFF), (0xF2C0, v >> 16))) + branch_w(back + 8, o + 4)
+    for at in adds:
+        o = int(at, 16)
+        h = struct.unpack_from("<2H", code, o)
+        if h[0] & 0xFFC0 == 0x4300:                                          # orrs rd, rm -> adds rd, rd, rm
+            b[o:o + 2] = struct.pack("<H", 0x1800 | (h[0] >> 3 & 7) << 6 | (h[0] & 7) << 3 | h[0] & 7)
+        elif (h[0] & 0xFFE0 == 0xEA40 or h[0] & 0xFBE0 == 0xF040 and not h[1] & 0x8000) and h[0] & 15 < 13 and h[1] >> 8 & 15 < 13:
+            b[o:o + 2] = struct.pack("<H", h[0] + 0xC0)                      # orr.w -> add.w: the rest is written alike
+        else:                                                                # bfi rd, rn, #lsb, #wide: rd + (rn's bits << lsb)
+            assert h[0] & 0xFFF0 == 0xF360 and h[0] & 15 < 13 and h[1] >> 8 & 15 < 13, f"{at}: not an orr or a bfi"
+            rn, rd, lsb = h[0] & 15, h[1] >> 8 & 15, (h[1] >> 12 & 7) << 2 | h[1] >> 6 & 3
+            t = next(r for r in range(8) if r not in (rn, rd))
+            b += bytes(-len(b) % 4)
+            back = len(b)
+            b[o:o + 4] = branch_w(o, back)
+            b += struct.pack("<6H", 0xB400 | 1 << t, 0xF3C0 | rn, t << 8 | (h[1] & 31) - lsb, 0xEB00 | rd,       # push, ubfx, add.w, pop
+                             (lsb >> 2) << 12 | rd << 8 | (lsb & 3) << 6 | t, 0xBC00 | 1 << t) + branch_w(back + 12, o + 4)
     for at, (old, new) in changes.items():
         if "/" not in at:
             assert struct.unpack_from("<I", code, int(at, 16))[0] == int(old, 16), f"{at}: another module than the table's"
@@ -246,7 +263,7 @@ class Table:
         c = self.code.get(name)
         assert c is None or c["sha"] == hashlib.sha256(code).hexdigest()[:16], f"{name} is newer than models/{self.name}.json"
         assert not (strict and c and c["unknown"]), f"{name} names addresses not known on the {self.name}: {', '.join(c['unknown'][:8])}"
-        out = exchange(code, c["at"], c.get("made", {}), c.get("leaves", {})) if c else code
+        out = exchange(code, c["at"], c.get("made", {}), c.get("leaves", {}), c.get("adds", {})) if c else code
         for start, old, new in OTHER.get(self.name, ()):
             if name.startswith(start):
                 old, new = bytes.fromhex(old), bytes.fromhex(new)
@@ -707,7 +724,8 @@ def tidy(sure):
 
 def made_addresses(b, at, there, here, sure, table):
     """-> ({offset: [old, new, instruction]} of the routines' addresses that a module makes from others and that lie elsewhere
-    on the model, what is not right and cannot be put right)."""
+    on the model, {offset: instruction} of the additions written as bit operations that the model's addresses do not allow,
+    what is not right and cannot be put right)."""
     import bisect
     import derived
     ch, made, bad = collections.defaultdict(dict), collections.defaultdict(dict), {}
@@ -727,8 +745,8 @@ def made_addresses(b, at, there, here, sure, table):
             memo[old] = there(old)
         return memo[old] is not None and memo[old] in (new, new ^ 1) or (any(near) if old >= DATA and memo[old] is None else False)
     for _ in range(20):
-        again, bad = False, {}
-        for u in derived.derived(b, 0, ch, words, made):
+        again, bad, found = False, {}, {}
+        for u in derived.derived(b, 0, ch, words, made, found=found):
             if u.old < DATA and u.kind == "mem" and u.base[0] is not None and right(*u.base) and table(*u.base, u.old):
                 continue
             if not is_addr(u.old) or right(u.old, u.new) or u.base[0] is not None and is_addr(u.base[0]) and not right(*u.base):
@@ -742,8 +760,14 @@ def made_addresses(b, at, there, here, sure, table):
                 bad[f"{u.old:#x} (made at {u.at:#x}: {u.op})"] = 1
         if not again:
             break
-    ops = made.pop("ops", {})
-    return {f"{o:#x}": [f"{old:#x}", f"{new:#x}", ops[o]] for o, x in made.items() for old, new in x.items()}, sorted(bad)
+    ops, adds = made.pop("ops", {}), {}
+    for o, says in sorted(found.items()):
+        how, op = {x for x, _ in says}, next(iter(says))[1]
+        if how == {"add"}:
+            adds[f"{o:#x}"] = op
+        elif how != {"same"}:
+            bad[f"an address through bits (at {o:#x}: {op})"] = 1
+    return {f"{o:#x}": [f"{old:#x}", f"{new:#x}", ops[o]] for o, x in made.items() for old, new in x.items()}, adds, sorted(bad)
 
 
 def make_table(floor, model):
@@ -860,7 +884,7 @@ def make_table(floor, model):
                 open_.append(f"{v:#x}")
             elif w != v:
                 at[f"{o:#x}" if hi is None else f"{o:#x}/{hi:#x}"] = [f"{v:#x}", f"{w:#x}"]
-        made, bad = made_addresses(b, at, there, here, sure, table)
+        made, adds, bad = made_addresses(b, at, there, here, sure, table)
         far = {}
         for o, to in sorted(derived.leaves(b, {o for kind, o, _, _ in its if kind == "word"}).items()):
             assert name in PLACE, f"{name}: a branch at {o:#x} leaves the module: its place belongs in PLACE"
@@ -875,6 +899,8 @@ def make_table(floor, model):
             code[name]["leaves"] = far
         if made:
             code[name]["made"] = made
+        if adds:
+            code[name]["adds"] = adds
     for file, tree in sources().items():
         f = os.path.basename(file)
         for v, n in pairs(tree):
@@ -952,9 +978,9 @@ def make_table(floor, model):
                 if stem and os.path.exists(os.path.join(M4, stem + x)):
                     named |= {int(v, 16) for v in re.findall(r"0x[0-9a-fA-F]{8}\b", open(os.path.join(M4, stem + x), encoding="utf-8").read())}
             module(f, open(os.path.join(M4, f), "rb").read(), named | everywhere)
-    out = {"model": name, "stock_md5": m.M.md5, "found": dict(sorted(found.items())), "by_hand": hand, "ours": keep,
+    out = {"model": name, "stock_md5": m.M.md5, "found": dict(sorted(found.items())), "by_hand": dict(sorted(hand.items())), "ours": keep,
            "numbers": numbers, "numbers_open": open_numbers, "unknown": dict(sorted(unknown.items())), "same": [f"{v:#x}" for v in sorted(same)],
-           "checksums_open": open_md5s, "bytes_open": several, "stock_bytes": dict(sorted(text.items())), "code": code}
+           "checksums_open": dict(sorted(open_md5s.items(), key=lambda x: (x[1], x[0]))), "bytes_open": several, "stock_bytes": dict(sorted(text.items())), "code": code}
     with open(path, "w", encoding="utf-8", newline="\n") as g:
         g.write(json.dumps(out, indent=1) + "\n")
     port, moved = dsp_rewrites(floor, model, "dsp_opt_floor.json")
