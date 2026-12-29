@@ -32,7 +32,8 @@ def one(job):
         path = os.path.join(builds or "", f"{name}_{kind}.hxf")
         if builds and os.path.exists(path):
             env[var] = path
-    script = "__main__" in open(test, encoding="utf-8").read()
+    text = open(test, encoding="utf-8").read()
+    script = "__main__" in text and "pytest.main(" not in text                # (that main would load the file again, past the model's table)
     how = [test, stock] if script else ["pytest", "-q", "--tb=line", "-rp", test]
     argv = [BUILD, "--run", stock] + how if model else how if script else ["-m"] + how
     try:

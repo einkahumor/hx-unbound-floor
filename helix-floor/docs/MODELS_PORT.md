@@ -23,6 +23,9 @@ code of their own for the Floor, or need a part the model does not get (NAM Full
 | 30, the home wheel's traces | they name the Floor's addresses; against the LT's own stock firmware all 15 traces are the same |
 | about 15 | they read NAM Full's or the store's part, or expect the Floor's file or order |
 
+2026-12-29, with upstream's #128 merged in: Focus View's pictures of the inputs and outputs draw on both as on the Floor (all 50 tests; both models
+number their inputs and outputs as the Floor does). Browsing, Focus View and the title row fail in the same places as before.
+
 On the Rack 34 more stop as the emulator opens the model database, with the Rack's stock file as well. Six real faults were found with these
 tests and fixed; an emulator does not replace a unit.
 

@@ -14,7 +14,8 @@ One page that builds for every Helix model, with all of the owner's additions **
 
 ## State (2026-12-28)
 
-- Page `floor-web/` works for Floor, LT, Rack, Stomp, Stomp XL, HX Effects. Based on upstream's main `c1e04519` (#127); main moved on 2026-12-28 to `ffe6d0d5` (#128, pictures of the inputs and outputs in Focus View), not merged here yet.
+- Page `floor-web/` works for Floor, LT, Rack, Stomp, Stomp XL, HX Effects. Based on upstream's main `ffe6d0d5` (#128, pictures of the inputs and outputs in Focus View), merged 2026-12-29: it builds for the Floor, LT and Rack
+  and passes the emulator tests; **no build with #128 has been on the owner's Floor** (NFD2 is from before).
 - **NAM Full, the sidechain blocks and Headphones Monitor are in one build** (`full-with-sidechain` merged here 2026-12-28). The sidechain blocks, SC Listen Output and
   Headphones Monitor (not on the LT: it has no Return 3/4) are **in every build**; the page's four boxes for them are gone. The letters K, B, O, H stay in the builder.
   Every combination the page allows was built once: Floor 137, LT 53, Rack 32 (`helix-floor/scripts/standard_mixes.py`).
@@ -36,6 +37,7 @@ One page that builds for every Helix model, with all of the owner's additions **
   They share the firmware map and the reference builds: after one is merged, or main moves, the others need a refresh (promised in the PRs):
   `helix-floor/scripts/refresh_pr.py WORKTREE STOCK` does the merge, the map and the reference builds; then the checksums in `test_fn_release.py` / `test_floor_tables_sdram.py` (#123, #129), the tests.
   On the Mac `test_build_needs_only_stock` and `test_fn_run_stage` fail on upstream's main too (macOS paths).
+  Run `test_fn_release.py` of this branch in another folder (a worktree): the Python packages are in this one, and three of its tests fail for that; `test_repo_has_no_re_modules` fails here (the key blocks' notes).
 - The page is not published, and the two drafts for upstream's issues (`drafts/` on `build-log`) are not posted: the owner's decision.
 
 ## Next, in this order

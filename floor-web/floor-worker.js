@@ -39,33 +39,33 @@ var SPLASH = "helix-floor/floor/splash/unbound_boot.png";
 // REFERENCE holds a short list of mixes (helix-floor/scripts/builder_references.py REFERENCE_MIXES says why these):
 // the page builds every mix, and a build of a mix not on it reports reference "none" (not checked against a PC build).
 var REFERENCE = {        // mix -> MD5 of its PC build (build_floor2.py <stock> --mix <mix>): builder_references.py writes it
-  "": "5547db702f49535d9916fc097945e914",
-  "M": "f7ccb89b9f5e738a30ccaf26bd3e3ffe",
-  "SPMN": "7d3fad44ef3aa828de4d0407dcfe3999",
-  "C": "88a4493e6700af98e57bf6e38f6cb72b",
-  "SPMC": "451c87302ff6520257f47559e359a4fe",
-  "F": "e3b01d4eb42efeea612de71cca16b9df",
-  "SMNLF": "6976c1356c97ff147c133a507842b538",
-  "SPMLI": "034a14521688a05e7e5da25f40b60e25",
-  "MNLFI": "a88a667d2169ecb86c78ee584114e76c",
-  "SPMNLV": "a87e9caca35176b81cdc9ea94cc51c44",
-  "PMNLCIV": "df7672f4f0153044cff285ba7cc7897f",
-  "SMNLFIV": "7796f47984cfd2d22421265cfbf64fc2",
-  "SPMNU": "e76c069d5ef61e224dd0b6e509d43f71",
-  "SPMNUK": "442af788f84f50e2b66c3526e189c269",
-  "SPMNUH": "0d0b49e3aa5bdd6f114eafeda86adddb",
-  "SPMNUKOH": "5a0c35b94deceaea39d9ecc226983adf",
-  "SPDNUKOH": "51dd69ea6a7ea15859c8e755cd7dd9e5",
-  "SPWNUKOH": "0e3ea51f584b16cc0f32a59712908423",
-  "SPMNLCIVUKOH": "cdce65a610a205df334724c2e778c52e",
-  "SMNLFIVU": "24ecb59e06314360ae2e5cc2c5a1ae30",
-  "SPMNLCIVUKOH5": "a226ae6a1807890478c36befbbcf9ea4",
-  "SMNLFIVU5": "c8216cd9b1abbdc84060bd612a91d87c",
-  "SPMNUKB": "727985a51e90b1938cc34e9cf764234a",
-  "SPMNLCIVUKBOH5": "59d241ab115f7f54900283a5d46c42eb",
-  "SMNLFIVUKBOH5": "a47964d41cb7e38b94de540eca40eb7a",
-  "SPMNUKBOH": "e4916d90a53493504a82ad5f493fff44",
-  "SMNLFIVUKBOH": "9e43c52baf7ebf1205541b41ffefd122",
+  "": "492322061319d1ef7fdcae7d01274f33",
+  "M": "b0644b8d23e1db662e78784e013f35a8",
+  "SPMN": "5d685ffb5fb478384e3025a24ff5d62e",
+  "C": "a89b6c3a6dbe767a04c0adac5875e071",
+  "SPMC": "7e3f54af26d099f1e5406c5a28f040b3",
+  "F": "485469f86e4b83cbda0f87c7b6843853",
+  "SMNLF": "ab84724663a69ad5987ce0d9231174f3",
+  "SPMLI": "c21683bf0ca48ffc7449ac6456de7d58",
+  "MNLFI": "924abd07035499c50cfbe379f30f6e82",
+  "SPMNLV": "a31f2ecd2c8985ad7c68b11fb24ff80e",
+  "PMNLCIV": "54a003d8f83f21fce9bb9c3eacb0cd2e",
+  "SMNLFIV": "5da91b82b2cd13a7bf323abad4402810",
+  "SPMNU": "5b87fc3dbebc9aa6091d4828c9f6b3d2",
+  "SPMNUK": "7ffd8c7471e7e63b2fce4585b69b4a97",
+  "SPMNUH": "eed214dc4870875c9cb1c60e254e7627",
+  "SPMNUKOH": "72e48d785e535fa6934a846ff41cb660",
+  "SPDNUKOH": "38df2f170efe1707c4e12a0b274ed4e6",
+  "SPWNUKOH": "fdc486ac8b2570ddd7c19ea805b5af3a",
+  "SPMNLCIVUKOH": "1970a72c395f849f98f255f9fbf1c33e",
+  "SMNLFIVU": "a67028481cc6d9ce54f6ffe5d42eca08",
+  "SPMNLCIVUKOH5": "ff7d874b9e4cff680d473fe812b52919",
+  "SMNLFIVU5": "71f5398af86caea6baf006702b139b8d",
+  "SPMNUKB": "2eb4625d25e613c62d3a987fe214c6ad",
+  "SPMNLCIVUKBOH5": "418f8130dd2644a19683e9b738ac73f2",
+  "SMNLFIVUKBOH5": "54bcd944d64226bd1eb08adfa284775e",
+  "SPMNUKBOH": "759f172df4351a993d0349fad649698a",
+  "SMNLFIVUKBOH": "26377342e6f6708f58bf332ae24082c2",
 };
 var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor (short-list mixes only), before the tag
   // (the 3-Band Comp fix changed every mix; SPMN (cf799a52...) and SPMNU (126cfb46...) ran on a Floor without it)
@@ -76,28 +76,28 @@ var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor
 // The same for the Helix LT and Rack (models/build_model.py): not one of them has run on a unit yet.
 var MODEL_REFERENCE = {
   Helix_LT: {
-    "none": "70496a70ccbdaaf9b97cf42dbd3d0b58",
-    "U": "bcb51ef29e1a25330948ad8ad841c22b",
-    "SPMNU": "54623dca9ec08940741eab03123fe88a",
-    "SPMNLU": "3508a20b5935b32ab5333754bcf5f0d2",
-    "SPMNLVU": "9d6cebd79869e5d0210aad89c9954392",
-    "SPMNUKBO": "2ce745fad62a043abbb1c230e5b587a8",
-    "SMNLVUKBO": "4d1f4a619957a963d0217979cb63b988",
+    "none": "9154784f95923cc74cc5a371e080b505",
+    "U": "261a40c7aac0815ff6e5b58abcb731ba",
+    "SPMNU": "541108bde01fd89e2f469e48d9f18b44",
+    "SPMNLU": "345dcc9684abb2ceedb5edbec2754472",
+    "SPMNLVU": "62b71397845eb4228066e64d1c3b8a0b",
+    "SPMNUKBO": "265c62d97b4975ef325164d271ce968f",
+    "SMNLVUKBO": "b660ae382213d06feb37a0665a68cbba",
   },
   Helix_Rack: {
-    "none": "94c96e2cfe25dfe5c0bf732a709d68fe",
-    "U": "2ebeb8f04d95306f3cc0c9813b4dab96",
-    "SPMNU": "a477e2f90088e27d88382bf5dbe7b685",
-    "SPMNUKBO": "efcc0365d94aa2ec88c792d778d4cc2a",
-    "SPMNIUKBOH5": "bfdebcfde090ba5739189d0421594996",
-    "SPMNUKBOH": "faa6b3960f3d00187c6fd954551f59b6",
+    "none": "cc00676ea736fa45afe5f8c2feec6173",
+    "U": "eed4cb8183d5cc66fda8af73c2f84374",
+    "SPMNU": "8f407ef7614123a29a378220b0380357",
+    "SPMNUKBO": "fece50f2dbeb3de2450a0bba54fa4df1",
+    "SPMNIUKBOH5": "81a4754cd81faf0c367e7f8fd12f9966",
+    "SPMNUKBOH": "f5154a2f1ce034f3e4cee2a4834fdb50",
   },
 };
 // The fingerprint of what the builds read (SOURCES, FULL_SOURCES, NAMES_CSV, SPLASH, BASE_ENV, TOGGLE_ENV; build_floor2.py)
 // when REFERENCE was made.
 // tests/test_floor_web_build.py fails when they change: rebuild the table with helix-floor/scripts/builder_references.py
 // <stock .hxf> (the short list: about 5 minutes).
-var INPUTS_SHA256 = "e16bcfe5f8522d7b8d0c1c3a369e53d2db8fd26cfc4b38d448849a2dc57122bd";
+var INPUTS_SHA256 = "5664557614d0f4f894bd262c01f0eac6bed5c4f7e332373f7fe838b87c3772d1";
 
 // Every build: the faster two-NAM kernel layout, the DSP rewrites, the editor's screen mirror, the stopped-clock fix,
 // the model tables in SDRAM, the metronome (helix-floor/floor/stage_metro.py; Off until it is switched on in Global
@@ -164,6 +164,7 @@ var SOURCES = [
   "helix-floor/floor/screen_mirror.py",
   "helix-floor/floor/dsp_meter.py",
   "helix-floor/floor/focus_emmc.py",
+  "helix-floor/floor/io_art.py",
   "helix-floor/floor/block_look.py",
   "helix-floor/floor/bridge_port.py",
   "helix-floor/floor/clk_stop.py",
@@ -255,6 +256,7 @@ var SOURCES = [
   "helix-floor/floor/m4/floor_mirror_pedal.bin",     // (NAM_INPUT_EXT's variant)
   "helix-floor/floor/m4/floor_mirror_pedal.json",
   "helix-floor/floor/m4/focus_emmc.bin",
+  "helix-floor/floor/m4/io_art.bin",
   "helix-floor/floor/m4/block_look.bin",
   "helix-floor/floor/m4/block_look.json",
   "helix-floor/floor/m4/bridge_port.bin",

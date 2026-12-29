@@ -39,7 +39,7 @@ class Refs:
     """Carries a file:line reference from a side's version of the file to the working tree's."""
 
     def __init__(self, sides):
-        self.sides, self.files, self.maps, self.odd = sides, git("ls-files").split(), {}, []
+        self.sides, self.files, self.maps, self.odd = sides, sorted(set(git("ls-files").split())), {}, []
 
     def full(self, f):
         if f in self.files:
