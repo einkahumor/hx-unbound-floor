@@ -19,7 +19,7 @@ One page that builds for every Helix model, with all of the owner's additions **
 - **NAM Full, the sidechain blocks and Headphones Monitor are in one build** (`full-with-sidechain` merged here 2026-12-28). The sidechain blocks, SC Listen Output and
   Headphones Monitor (not on the LT: it has no Return 3/4) are **in every build**; the page's four boxes for them are gone. The letters K, B, O, H stay in the builder.
   Every combination the page allows was built once: Floor 137, LT 53, Rack 32 (`helix-floor/scripts/standard_mixes.py`).
-- On the Floor: **NFU7** (`d614976c`, `docs/NFU_TEST7.md`): this branch with #128; the scripted checks passed 2026-12-29, by hand still open. Recovery: NFD2.
+- On the Floor: **NFU7** (`d614976c`, `docs/NFU_TEST7.md`): this branch with #128; passed 2026-12-29, the owner's part too. Recovery: NFD2.
 - **NFD2** (`94bd7121`): NFU6 with the dropout fix (and test code that shows a dropout's cause), **passed 2026-12-28**: 45 minutes on Multi without a dropout,
   where NFD1 (`da786415`, the same without the fix) had 3 in 30 (`docs/NFD_TEST1.md`, `NFD_TEST2.md`, branch `full-with-sidechain`). By ear passed too
   (the owner: NAM of all sizes, the sidechain blocks, Clear Listen).

@@ -1,6 +1,6 @@
 # NFU7: the builder for all models with upstream's #128 (pictures of the inputs and outputs)
 
-Status: **PASSED on the unit 2026-12-29 (scripted; the by-hand steps by script too, the owner's look and ear on screenshots and a recording: open)**
+Status: **PASSED on the unit 2026-12-29 (scripted, and the owner on the screenshots and the recording: "All pass")**
 
 ## Build
 
