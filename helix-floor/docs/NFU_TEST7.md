@@ -1,6 +1,6 @@
 # NFU7: the builder for all models with upstream's #128 (pictures of the inputs and outputs)
 
-Status: **built 2026-12-29, not flashed**
+Status: **PASSED on the unit 2026-12-29 (scripted). By hand: open**
 
 ## Build
 
@@ -36,3 +36,18 @@ Not again: the 38 blocks, the outputs, the 45 minutes without a dropout (the lim
 
 Risk: low. Recovery: NFD2 from the Pi; else footswitches 6 + 12 at power-on, then Line 6 Updater in Offline Mode.
 Before installing other firmware: Headphones Monitor back to 1..3 (pi_run.sh flash does it itself).
+
+## Result, 2026-12-29
+
+Flashed from the Pi 08:12 to 08:36 UTC (owner: yes). Checks (`nfu7_run.sh`): 7 minutes.
+
+| Check | Result |
+|---|---|
+| Suite R with the tag | pass |
+| Presets, favorites, IRs, setlists; the 7 captures | the same as before |
+| NAM Full (captures 3 and 4), A2 Lite 1 | 0.0000 % off NFU6's recordings |
+| The pictures (`io_pictures_check.py`), Look A | 17 of 17 inputs, 12 of 12 outputs (None left out), and one wheel step: the right drawing each time |
+| SC Listen Output | 6 of 6 |
+| Listen and Clear Listen, exclusive, path 2 | pass (run a second time: the script's list of checks was incomplete) |
+
+Not tried: row B's own input and output, path 2's, the pictures in Line 6's own screens (Default).
