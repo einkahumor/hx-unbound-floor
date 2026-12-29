@@ -281,9 +281,8 @@ and `NAM_TABLES_SDRAM` are headnoodle's.
 
 38. **Which build ran on each Floor, and has any current builder reference image run on one?**
     - **Why it matters / what it unlocks:** The per-mix Floor record. The page's "tested" list
-      is empty: SMNLFIVUKBOH5 ran as NFU6 and, with NAM Full's new limit and a test aid, as NFD2 (2026-12-28), both before #128's
-      input and output pictures, not as its
-      current file. So the page warns on every mix until its current file has run on a Floor. Open points: the image on the test Floor 2026-11-27 15:35 to 11-28 21:17 (d7d321b2, 807b4dbb or
+      holds one mix: SMNLFIVUKBOH5, whose current file ran as NFU7 on 2026-12-29 (with a build tag). The page warns on every other
+      mix until its current file has run on a Floor. Open points: the image on the test Floor 2026-11-27 15:35 to 11-28 21:17 (d7d321b2, 807b4dbb or
       aee26983), whether SPMNL 21a39fdc (Look A) has been on the owner's Floor since 2026-12-02 and its checklist result,
       and which build froze on 2026-12-02.
     - **How to answer:** Ask the owner and savedadodo; record the result of that build; read the `0x4f`

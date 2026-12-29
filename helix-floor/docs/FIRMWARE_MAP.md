@@ -3067,7 +3067,7 @@ carries a tested mark [code] (the Floor builds table below).
 | SMNLFIVU5 | `71f5398af86caea6baf006702b139b8d` | no |
 | SPMNUKB | `2eb4625d25e613c62d3a987fe214c6ad` | no |
 | SPMNLCIVUKBOH5 | `418f8130dd2644a19683e9b738ac73f2` | no |
-| SMNLFIVUKBOH5 | `54bcd944d64226bd1eb08adfa284775e` | no |
+| SMNLFIVUKBOH5 | `54bcd944d64226bd1eb08adfa284775e` | yes |
 | SPMNUKBOH | `759f172df4351a993d0349fad649698a` | no |
 | SMNLFIVUKBOH | `26377342e6f6708f58bf332ae24082c2` | no |
 <!-- END TABLE -->

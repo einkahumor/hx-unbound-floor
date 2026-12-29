@@ -39,7 +39,10 @@ One page that builds for every Helix model, with all of the owner's additions **
   `helix-floor/scripts/refresh_pr.py WORKTREE STOCK` does the merge, the map and the reference builds; then the checksums in `test_fn_release.py` / `test_floor_tables_sdram.py` (#123, #129), the tests.
   On the Mac `test_build_needs_only_stock` and `test_fn_run_stage` fail on upstream's main too (macOS paths).
   Run `test_fn_release.py` of this branch in another folder (a worktree): the Python packages are in this one, and three of its tests fail for that; `test_repo_has_no_re_modules` fails here (the key blocks' notes).
-- The page is not published, and the two drafts for upstream's issues (`drafts/` on `build-log`) are not posted: the owner's decision.
+- **The page is online since 2026-12-29:** https://einkahumor.github.io/hx-unbound-floor/floor-web/ (GitHub Pages of the fork, workflow `pages`, started by hand:
+  `gh workflow run pages.yml -R einkahumor/hx-unbound-floor --ref hx-unbound-for-all`; it publishes what is **pushed**). The first version couldn't build NAM Full:
+  a script was missing from the worker's list for the Floor. After a change to the page, build in it: `node helix-floor/scripts/page_live.mjs URL STOCK [opt=1 ...]`.
+- The three drafts for testers (`drafts/` on `build-log`) are not posted: the owner's decision.
 
 ## Next, in this order
 

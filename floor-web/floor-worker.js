@@ -70,8 +70,8 @@ var REFERENCE = {        // mix -> MD5 of its PC build (build_floor2.py <stock> 
 var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor (short-list mixes only), before the tag
   // (the 3-Band Comp fix changed every mix; SPMN (cf799a52...) and SPMNU (126cfb46...) ran on a Floor without it)
   // (the IR/NAM filter's fix changed every mix with I: ALL6, 53df0de6..., ran on 2026-12-27 without it)
-  // (NAM Full's limit of 122,000 cycles changed every mix with F: SMNLFIVUKBOH5, 499f27ee..., ran as NFU6 on 2026-12-28 without it, and as
-  // NFD2 with it and a test aid)
+  // (SMNLFIVUKBOH5 ran as NFU6 and NFD2 on 2026-12-28, before upstream's #128; as it is now: NFU7, 2026-12-29)
+  "SMNLFIVUKBOH5": "54bcd944d64226bd1eb08adfa284775e",
 };
 // The same for the Helix LT and Rack (models/build_model.py): not one of them has run on a unit yet.
 var MODEL_REFERENCE = {
@@ -369,6 +369,7 @@ var FULL_SOURCES = [
   "helix-floor/floor/a2_ref.py",
   "helix-floor/floor/build_floor2.py",
   "helix-floor/floor/usb_fix_stage.py",              // (the USB fixes, for U)
+  "helix-floor/floor/test_phones_menu.py",           // (build_floor2.py runs it on a build with H)
   "helix-floor/floor/fn2_checks.py",
   "helix-floor/floor/fn2_ep.py",
   "helix-floor/floor/fn2_layout.py",
@@ -432,7 +433,6 @@ var FULL_SOURCES = [
 var MODEL_SOURCES = [
   "helix-floor/models/build_model.py",
   "helix-floor/models/relink.py",
-  "helix-floor/floor/test_phones_menu.py",           // (build_floor2.py runs it on a build with H)
 ];
 var MODEL_TABLES = {
   Helix_LT: ["helix-floor/models/lt.json", "helix-floor/models/lt_dsp_opt_floor.json"],

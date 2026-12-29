@@ -966,6 +966,17 @@ def test_full_sources_apart():
     assert lazy == LAZY, lazy
 
 
+def test_full_sources_have_every_script_the_build_runs():
+    """build_floor2.py starts its stages by file name, which no import shows: each is among the files the browser fetches for a
+    NAM Full build (test_phones_menu.py was not, 2026-12-29: no NAM Full build with Headphones Monitor worked on the page).
+    Not in the browser: the personal pictures, and the tests that need capstone."""
+    text = (ROOT / "helix-floor/floor/build_floor2.py").read_text(encoding="utf-8")
+    runs = set(re.findall(r'bf\.run\(os\.path\.join\(HERE, "(\w+\.py)"\)', text))
+    assert len(runs) > 15, runs
+    missing = {r for r in runs if "helix-floor/floor/" + r not in all_listed()}
+    assert missing == {"stage_art.py", "test_arm_guards.py", "test_ir_title.py", "test_key_title.py"}, missing
+
+
 # ---- the worker itself, run by node against a stand-in Pyodide (tests/floor_worker_fake.js)
 
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed: the worker's own JS (the "
@@ -1210,7 +1221,7 @@ def browser_builds(tmp_path, mixes, full, metronome="1", browse="1", extra=None)
 
 @pytest.mark.slow
 @pytest.mark.firmware
-@pytest.mark.parametrize("mix", ["F", "SMNLF", "MNLFI", "SMNLFIV"])
+@pytest.mark.parametrize("mix", ["F", "SMNLF", "MNLFI", "SMNLFIV", "SMNLFIVUKBOH5"])
 def test_full_reference_mixes(tmp_path, mix):
     """The short list's NAM Full mixes (alone, with Look A, with the filter, the all-in-one) as the worker builds them
     from the files it fetches == their REFERENCE MD5s. One test per mix (each build in its own folder): pytest -n runs
