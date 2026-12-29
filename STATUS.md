@@ -40,14 +40,17 @@ One page that builds for every Helix model, with all of the owner's additions **
   On the Mac `test_build_needs_only_stock` and `test_fn_run_stage` fail on upstream's main too (macOS paths).
   Run `test_fn_release.py` of this branch in another folder (a worktree): the Python packages are in this one, and three of its tests fail for that; `test_repo_has_no_re_modules` fails here (the key blocks' notes).
 - **The page is online since 2026-12-29:** https://einkahumor.github.io/hx-unbound-floor/floor-web/ (GitHub Pages of the fork, workflow `pages`, started by hand:
-  `gh workflow run pages.yml -R einkahumor/hx-unbound-floor --ref hx-unbound-for-all`; it publishes what is **pushed**). The first version couldn't build NAM Full:
-  a script was missing from the worker's list for the Floor. After a change to the page, build in it: `node helix-floor/scripts/page_live.mjs URL STOCK [opt=1 ...]`.
+  `gh workflow run pages.yml -R einkahumor/hx-unbound-floor --ref hx-unbound-for-all`; it publishes what is **pushed**). The first version couldn't build NAM Full
+  (a script was missing from the worker's list for the Floor); fixed and published again the same day (`ca1415e0`): the Floor with NAM Full (= NFU7 without its tag),
+  LT and Rack with HX Unbound, built in the live page, match their references. After a change to the page, build in it: `node helix-floor/scripts/page_live.mjs URL STOCK [opt=1 ...]`.
 - The three drafts for testers (`drafts/` on `build-log`) are not posted: the owner's decision.
+- **Upstream's main moved to `7dbaa30b` on 2026-12-28 (#130, metronome options):** not merged here yet, and all six open PRs conflict with it (the page's worker, the map, the
+  settings, the reference builds).
 
 ## Next, in this order
 
 1. **The dropout fix:** done: merged here, #129 upstream.
-2. **Publish the page:** the owner looks at it first.
+2. **Publish the page:** done 2026-12-29. Then the drafts for testers, on the owner's word.
 3. **Three PRs upstream, apart** (owner, 2026-12-28), each on a fresh branch from upstream's main (the old fork branches are far behind):
    **Sidechain**: posted as **#131** (branch `sidechain-blocks`, worktree `~/Code/hx-unbound-floor-sk`). Its build before #128 was tested on the Floor as SCP1 (`docs/SCP_TEST1.md`, branch `sidechain-tagged`);
    **the unified builder** after testers for LT and Rack, whom the owner looks for on GitHub and Discord
