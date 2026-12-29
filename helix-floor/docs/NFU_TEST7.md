@@ -1,0 +1,38 @@
+# NFU7: the builder for all models with upstream's #128 (pictures of the inputs and outputs)
+
+Status: **built 2026-12-29, not flashed**
+
+## Build
+
+```
+build_floor2.py <stock 3.80.0> --mix SMNLFIVUKBOH5 --tag NFU7 -o Helix_Floor_ALL_NFU7.hxf
+```
+Branch hx-unbound-for-all, e477b55f (upstream's main ffe6d0d5). Without the tag: 54bcd944, the page's reference build for this mix.
+
+| | File | MD5 | Log |
+|---|---|---|---|
+| Test | Helix_Floor_ALL_NFU7.hxf | `d614976cb48d0fbbae15658993551269` | build_nfu7.log |
+| Recovery | Helix_Floor_ALL_NFD2.hxf | `94bd7121f85efc23679723bffad13706` | build_nfd2.log |
+
+Log: 36 check lines, as NFD2 and NFU6; `model_sum` 0x5bfb3633 (captures in the store stay valid).
+
+## What changed
+
+- Against NFU6 (the full checks): Entry 0 is 56 bytes longer (#128); Entry 2 4 bytes and Entry 5 56 bytes: NAM Full's limit of 122,000 cycles (the dropout fix, #129).
+- Against NFD2 (on the Floor): the same Entry 0 change; NFD2's test code for the cause of a dropout is gone (Entries 2 and 5, 101 bytes each).
+- Models, graphs, Sidechain's DSP code: the same.
+
+## On the unit
+
+1. Scripted: suite R with the tag, presets against the backup, NAM Full and a Lite by sound, Listen and Clear Listen, the pictures (Focus View on for the check only).
+2. By hand (the owner): the look of the pictures, Clear Listen by ear.
+
+Not again: the 38 blocks, the outputs, the 45 minutes without a dropout (the limit is NFD2's).
+
+| Result | Means | Next |
+|---|---|---|
+| All pass | the page's builds with #128 run on a Floor | the page, the testers' drafts |
+| A picture is wrong or missing | io_art.py's place or the choice's number | against upstream's own build |
+
+Risk: low. Recovery: NFD2 from the Pi; else footswitches 6 + 12 at power-on, then Line 6 Updater in Offline Mode.
+Before installing other firmware: Headphones Monitor back to 1..3 (pi_run.sh flash does it itself).
