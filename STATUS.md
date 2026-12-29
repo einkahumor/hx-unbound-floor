@@ -32,9 +32,10 @@ One page that builds for every Helix model, with all of the owner's additions **
   Finished builds are in `~/Code/floor-builds`. **Never flash** NUM2, CE1 and the others listed in the report, section 3.
 - LT and Rack: they build and pass the emulator tests, and never ran on a unit (`helix-floor/docs/MODELS_PORT.md`). 2026-12-28: a real fault found in the LT's
   new screens and fixed (additions the compiler wrote as bit operations; `tests/test_models_bits.py`).
-- Posted upstream, open: #122 build tags, #123 the IR/NAM filter's fix, #124 3-Band Comp stereo, #125 Horizon Drive stereo, #129 NAM Full's dropouts, all on `c1e04519` and **in conflict since #128**: they need the refresh; and **#131 the Sidechain blocks** (2026-12-28, with #128 merged in).
+- Posted upstream, open: #122 build tags, #123 the IR/NAM filter's fix, #124 3-Band Comp stereo, #125 Horizon Drive stereo, #129 NAM Full's dropouts, **#131 the Sidechain blocks**; all six with #128 merged in (2026-12-29) and mergeable.
   They share the firmware map and the reference builds: after one is merged, or main moves, the others need a refresh (promised in the PRs):
-  merge main, `helix-floor/scripts/firmware_map_merge.py WORKTREE`, `builder_references.py`, the tests.
+  `helix-floor/scripts/refresh_pr.py WORKTREE STOCK` does the merge, the map and the reference builds; then the checksums in `test_fn_release.py` / `test_floor_tables_sdram.py` (#123, #129), the tests.
+  On the Mac `test_build_needs_only_stock` and `test_fn_run_stage` fail on upstream's main too (macOS paths).
 - The page is not published, and the two drafts for upstream's issues (`drafts/` on `build-log`) are not posted: the owner's decision.
 
 ## Next, in this order
