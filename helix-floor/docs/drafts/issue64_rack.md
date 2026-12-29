@@ -26,7 +26,7 @@ Code: [`hx-unbound-for-all`](https://github.com/einkahumor/hx-unbound-floor/tree
 
 For each step, please post the options, the MD5 the page shows, and what worked or didn't.
 
-@samuellloydshelby @mighty190E you both offered to test. Would one of you like to try step 1?
+@samuellloydshelby thanks for the soak test of Nekoshin00's port. You and @mighty190E both offered to test: would one of you like to try step 1? Step 3 then covers the DSP cost you asked about.
 
 **Planned next:** fixing what you find, then a read-only check of how the Rack uses its memory card (needed before the NAM store), then NAM Full, the new screens and the metronome. Once it has run on real units I'd like to offer the builder here as a PR. The sidechain blocks come first, in a PR of their own.
 
