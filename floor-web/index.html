@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HX Unbound for all Helix models</title>
-<meta name="description" content="Build custom firmware for the Line 6 Helix Floor, LT, Rack, HX Stomp, HX Stomp XL and HX Effects, all in your browser.">
+<title>HX Unbound for Helix Floor, LT and Rack</title>
+<meta name="description" content="Build custom firmware for the Line 6 Helix Floor, LT and Rack, all in your browser.">
 <style>
 :root {
   --bg: #f6f5f2; --panel: #ffffff; --text: #1d1d1b; --muted: #5d5b55; --line: #dedbd3;
@@ -74,7 +74,7 @@ input[type=text] { font: inherit; padding: 4px 6px; background: var(--bg); color
 </head>
 <body>
 <main>
-  <h1>HX Unbound for all Helix models</h1>
+  <h1>HX Unbound for Helix Floor, LT and Rack</h1>
   <p class="lede">Build custom firmware for your Helix from your own Line 6 file. Everything runs in this browser. Nothing is uploaded.</p>
   <div class="warn"><b>Unofficial and experimental.</b> Not made or supported by Line 6. Tested on one Helix Floor; <b>this page's builds for the other models have not run on a unit</b>. Installing modified firmware is at your own risk and may void your warranty. Read <a href="#recovery">Recovery</a> first.</div>
   <nav class="noprint"><a href="#s1">Build firmware</a><a href="#s2" data-models="Helix_Floor Helix_LT Helix_Rack" data-unbound>Convert captures</a><a href="#recovery">Recovery</a></nav>
@@ -83,14 +83,12 @@ input[type=text] { font: inherit; padding: 4px 6px; background: var(--bg); color
     <h2>Build firmware</h2>
     <p class="sub">Choose Line 6's own <b>3.80.0</b> file for your model, unchanged. Use Chrome or Edge on a computer.</p>
     <div class="row noprint"><input type="file" id="stock" accept=".hxf" aria-label="Stock firmware file"></div>
-    <div class="status" id="modelStatus" role="status">Models: Helix Floor, Helix LT, Helix Rack, HX Stomp, HX Stomp XL, HX Effects.</div>
+    <div class="status" id="modelStatus" role="status">Models: Helix Floor, Helix LT, Helix Rack.</div>
     <div class="tablewrap"><table id="modelTable">
       <thead><tr><th>Model</th><th>What this page can add</th></tr></thead>
       <tbody>
         <tr><td>Helix Floor</td><td>every option below</td></tr>
-        <tr><td>HX Stomp, HX Stomp XL</td><td>NAM A2 Lite, the USB fixes, build tag</td></tr>
         <tr><td>Helix LT, Helix Rack</td><td>most of the Floor's options (never run on a unit yet), the USB fixes, build tag</td></tr>
-        <tr><td>HX Effects</td><td>the USB fixes, build tag</td></tr>
       </tbody>
     </table></div>
     <div data-models="Helix_Floor">
@@ -145,12 +143,9 @@ input[type=text] { font: inherit; padding: 4px 6px; background: var(--bg); color
       <label data-models="Helix_Floor Helix_LT"><input type="checkbox" data-opt="live"><div><b>Live look (preview)</b><span>HX Edit Unbound changes Focus View's background and picture as you edit, while HX Edit stays connected, and each block can have a look of its own. Adds a second editor port that only HX Edit Unbound's tools use. Needs the DSP meter and Focus View.</span></div></label>
       <label><input type="checkbox" data-opt="input"><div><b>Expression pedal over USB (for tests)</b><span>A program on the computer (<code>floor_input.py</code> in the repository) can move EXP 1 to 3, for automatic tests. The real pedals work as before.</span></div></label>
     </div>
-    <div class="opts noprint" data-models="HX_Stomp HX_Stomp_XL">
-      <label><input type="checkbox" data-opt="nam" checked><div><b>NAM A2 Lite</b><span>Up to three NAM blocks that play captures from User IR slots (upstream hx-stomp-nam-lite's build, <a href="../web/">more about it</a>).</span></div></label>
-    </div>
     <div class="opts noprint" data-models="*">
-      <label><input type="checkbox" data-opt="fixes" checked><div><b>Fixes for Line 6's bugs</b><span>USB: with an editor connected, it can stop for about 5 seconds, and playback can click (HX Effects has no USB audio: only the stop).<span data-models="Helix_Floor"><br>3-Band Comp, stereo: Lo X Freq misses one of the left side's two low band filters. With the fix, presets where it is not at 1 kHz sound a little different on the left.<br>Horizon Drive, stereo: Gate Range changes the right side only. With the fix, presets on Extended gate harder on the left.</span></span></div></label>
-      <label><div><b>Build tag</b><span>Up to 9 characters, shown on the start screen (and on Helix Floor, LT and Rack in Global Settings) to tell builds apart. Leave it empty for none.</span><br><input type="text" id="tag" maxlength="9" size="10" pattern="[A-Za-z0-9 ._+\-]*" autocomplete="off" spellcheck="false" aria-label="Build tag"></div></label>
+      <label><input type="checkbox" data-opt="fixes" checked><div><b>Fixes for Line 6's bugs</b><span>USB: with an editor connected, it can stop for about 5 seconds, and playback can click.<span data-models="Helix_Floor"><br>3-Band Comp, stereo: Lo X Freq misses one of the left side's two low band filters. With the fix, presets where it is not at 1 kHz sound a little different on the left.<br>Horizon Drive, stereo: Gate Range changes the right side only. With the fix, presets on Extended gate harder on the left.</span></span></div></label>
+      <label><div><b>Build tag</b><span>Up to 9 characters, shown on the start screen and in Global Settings, to tell builds apart. Leave it empty for none.</span><br><input type="text" id="tag" maxlength="9" size="10" pattern="[A-Za-z0-9 ._+\-]*" autocomplete="off" spellcheck="false" aria-label="Build tag"></div></label>
       <div class="status bad" id="tagBad" role="status" hidden>The tag can have letters, digits, spaces and . _ + -</div>
     </div>
     <label class="noprint"><input type="checkbox" id="agree"> I know the <a href="#recovery">recovery</a> (<span id="agreeKeys">footswitches <b>6 + 12</b> at power-on</span>) and accept the risk.</label>
@@ -173,11 +168,6 @@ input[type=text] { font: inherit; padding: 4px 6px; background: var(--bg); color
       </ol>
     </details>
     <p class="muted">Please don't share the built file: it is Line 6's firmware with changes. The Floor's faster DSP code is <a href="https://github.com/nocaseguy/hx-stomp-nam-lite/tree/dsp-opt-patch-list">nocaseguy's work</a> (GPL-3.0).</p>
-  </section>
-
-  <section data-models="HX_Stomp HX_Stomp_XL">
-    <h2>Convert captures</h2>
-    <p class="sub">For NAM A2 Lite on HX Stomp and HX Stomp XL, use the converter on <a href="../web/">their own page</a>.</p>
   </section>
 
   <section id="s2" data-models="Helix_Floor Helix_LT Helix_Rack" data-unbound>
@@ -211,7 +201,6 @@ input[type=text] { font: inherit; padding: 4px 6px; background: var(--bg); color
         <div class="tablewrap"><table><tbody id="keysTable">
           <tr><td>Helix Floor, Helix LT</td><td>footswitches <b>6 + 12</b></td></tr>
           <tr><td>Helix Rack</td><td>knobs <b>1 + 6</b> under the screen</td></tr>
-          <tr><td>HX Stomp, HX Stomp XL, HX Effects</td><td>the <b>Page Right (&gt;)</b> button</td></tr>
         </tbody></table></div></li>
       <li>In Line 6 Updater (Offline Mode), install Line 6's own 3.80.0 file for your model.</li>
     </ol>
@@ -234,18 +223,14 @@ var FILES = {
   "b28f3313064eb7cba2a8fb01d0a34d9358b1a73894591f2aa9d74116e3fbf6dc": "Helix_Floor",
   "d59173ca253ddbaedda4b2927b8341416f8cabbe7e631954b4be15eb9e11db5f": "Helix_LT",
   "c3e306efad194aa007ea0fb56048edaafbbd4292140e3503c42f8c8eeb40ca1f": "Helix_Rack",
-  "a56d2be006e7ecb5bbaf93ca0d7759653b654871720f330c232bfe1f2b3fdbfc": "HX_Stomp",
-  "ce1439e17ebe86a2f6a72dace5091ded45c27aa2e5b05ada4c5d639b6852c2d6": "HX_Stomp_XL",
-  "c5e29e834c20f0541805e94e210a770128e049c859931655440e4ebb501506a0": "HX_Effects",
 };
-var KEYS = { Helix_Floor: "footswitches 6 + 12", Helix_LT: "footswitches 6 + 12", Helix_Rack: "knobs 1 + 6", HX_Stomp: "Page Right",
-             HX_Stomp_XL: "Page Right", HX_Effects: "Page Right" };      // held at power-on: update mode
+var KEYS = { Helix_Floor: "footswitches 6 + 12", Helix_LT: "footswitches 6 + 12", Helix_Rack: "knobs 1 + 6" };      // held at power-on: update mode
 var tagEl = document.getElementById("tag"), modelSt = document.getElementById("modelStatus");
 function opt(o) { return document.querySelector('[data-opt="' + o + '"]'); }
 function tagOk() { return /^[A-Za-z0-9 ._+-]{0,9}$/.test(tagEl.value.trim()); }
 function floorModel() { return !model || model === "Helix_Floor"; }      // (no file yet: the Floor's options are shown)
-function unbound() { return floorModel() || /^Helix_/.test(model) && opt("unbound").checked; }    // are the Floor's options there?
-function nothing() { return !unbound() && !opt("fixes").checked && !tagEl.value.trim() && !(/^HX_Stomp/.test(model) && opt("nam").checked); }
+function unbound() { return floorModel() || opt("unbound").checked; }    // are the Floor's options there?
+function nothing() { return !unbound() && !opt("fixes").checked && !tagEl.value.trim(); }
 function showModel() {
   document.querySelectorAll("[data-models]").forEach(function (e) {
     var m = e.getAttribute("data-models").split(" ");
@@ -266,7 +251,7 @@ async function readModel() {
   model = FILES[hex] || null;
   modelSt.className = "status " + (model ? "ok" : "bad");
   modelSt.textContent = model ? model.replace(/_/g, " ") + " 3.80.0" + (model === "Helix_Floor" ? "" : ". This page's builds for this model have not run on a unit yet.")
-    : "Not one of Line 6's 3.80.0 files for Helix Floor, LT, Rack, HX Stomp, HX Stomp XL or HX Effects, unchanged.";
+    : "Not one of Line 6's 3.80.0 files for Helix Floor, LT or Rack, unchanged.";
   showModel(); ready();
 }
 var STORE_DEFAULT = false;   // the NAM store box's default
@@ -301,14 +286,10 @@ buildBtn.addEventListener("click", async function () {
   toggles.forEach(function (t) { options[t.getAttribute("data-opt")] = on(t.getAttribute("data-opt")); });   // (only what this model shows)
   standard(options);
   options.tag = tagEl.value.trim();
-  options.other = !floorModel();                     // (the USB fixes and the tag, on Helix LT and Rack also HX Unbound)
-  var full = options.full && !options.other, made;
+  options.other = !floorModel();                     // (LT and Rack: the USB fixes and the tag, and HX Unbound if ticked)
+  var full = options.full && !options.other;
   function free() { if (full) { worker.terminate(); worker = null; } }   // NAM Full's 1.1 GB Python heap: freed
   var buf = await stock.files[0].arrayBuffer();
-  if (options.other && options.nam && /^HX_Stomp/.test(model)) {
-    try { buf = await stompNam(buf); made = model; }
-    catch (e) { bst.className = "status bad"; bst.textContent = e.message; busy = false; ready(); return; }
-  }
   if (!worker) worker = new Worker("floor-worker.js");
   worker.onmessage = function (ev) {
     var m = ev.data;
@@ -332,28 +313,8 @@ buildBtn.addEventListener("click", async function () {
       free(); busy = false; ready();
     }
   };
-  worker.postMessage({ stock: buf, options: options, made: made }, [buf]);
+  worker.postMessage({ stock: buf, options: options }, [buf]);
 });
-// HX Stomp and XL: NAM A2 Lite by the Stomp page's own worker, in a Python of its own (ended after it); its result is checked
-// against the build pinned there.
-function stompNam(buf) {
-  return new Promise(function (ok, bad) {
-    var w = new Worker("../web/firmware-worker.js");
-    w.onerror = function (e) { w.terminate(); bad(new Error("The NAM A2 Lite step failed: " + (e.message || "its worker did not start"))); };
-    w.onmessage = function (ev) {
-      var m = ev.data;
-      if (m.type === "progress") { prog.max = m.of; prog.value = m.step - 1; bst.textContent = "NAM A2 Lite, step " + m.step + " of " + m.of + ": " + m.text; }
-      else if (m.type === "log") logEl.textContent += m.text;
-      else {
-        w.terminate();
-        if (m.type === "error") bad(new Error(m.text));
-        else if (!m.pinned) bad(new Error("The NAM A2 Lite build is not the reference build. Please report this."));
-        else ok(m.bytes);
-      }
-    };
-    w.postMessage({ stock: buf }, [buf]);
-  });
-}
 
 // ---------- convert + slot map
 var nams = document.getElementById("nams"), first = document.getElementById("firstSlot");

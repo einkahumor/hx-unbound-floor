@@ -85,7 +85,7 @@ vm.runInContext(src, ctx);
   for (const options of builds) {
     cur = { options, fetched: [], env: null, runs: [], progress: [], result: null };
     given = options.md5 || null;
-    await new Promise((r) => { resolve = r; ctx.onmessage({ data: { stock: new ArrayBuffer(8), options, made: options.made } }); });
+    await new Promise((r) => { resolve = r; ctx.onmessage({ data: { stock: new ArrayBuffer(8), options } }); });
     cur.left = Array.from(files.keys()).filter((p) => p.startsWith("/work/"));
     report.push(cur);
   }

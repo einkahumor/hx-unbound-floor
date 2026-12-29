@@ -1,11 +1,11 @@
 // floor-worker.js - the HX Unbound build (helix-floor/floor/build_floor2.py's stages) in the browser.
 // Pyodide runs the repository's own Python on the user's stock Helix Floor 3.80.0 file, without the SHARC simulator check
 // (minutes here), then compares the result's MD5 with the same mix built on a PC.
-// The other models (MODELS) get the last step only: the USB fixes and the build tag (helix-floor/models/usb_fix.py), on
-// their stock file or, for HX Stomp and XL, on the file web/firmware-worker.js made from it (NAM A2 Lite).
+// A Helix LT or Rack file gets the Floor's options (buildModel), or without them the last step only: the USB fixes and the
+// build tag (helix-floor/models/usb_fix.py), which take HX Stomp, Stomp XL and HX Effects files too, but not on this page.
 //
 // In:  { stock: ArrayBuffer, options: { splash, pedal, meter, focus, names, look, store, full, filter, live, usb, key, keyout,
-//        phones, input, tag: "" }, made: undefined | the model's name (the file is a build the page just made, not a stock file) }
+//        phones, input, tag: "" } }
 // Out: { type: "progress", step, of, text } | { type: "log", text }
 //      { type: "done", file, bytes: ArrayBuffer, md5, mix, reference, tested, live } | { type: "error", text }
 //      live: the developer file (<file>.live.json, as build_floor2.py writes it) for helix-floor/floor/auto's live tools, or null
@@ -15,13 +15,10 @@
 
 var PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
 var STOCK_MD5 = "805caa03e8a30fd6ff7892f32ed5a9f4";   // Helix_Floor_v3.80.0_0x7d01f5efb.hxf
-var MODELS = {           // the stock 3.80.0 files (models/usb_fix.py MODELS): MD5 -> model
+var MODELS = {           // the stock 3.80.0 files (from models/usb_fix.py MODELS): MD5 -> model
   "805caa03e8a30fd6ff7892f32ed5a9f4": "Helix_Floor",
   "7505704bd858864e38147e776b3cb7b2": "Helix_LT",
   "4ef2fdf2e5a45e80ccf3ccdf23cf017d": "Helix_Rack",
-  "a2cd8f4ae56f49415380270ebc484bf1": "HX_Stomp",
-  "329e3a26d60d3de1988b6785fa833ee1": "HX_Stomp_XL",
-  "7c2ebdf1bffb6bcc5f89dda97f91e40c": "HX_Effects",
 };
 var NAMES_CSV = "helix-floor/names/real_names.csv";
 var SPLASH = "helix-floor/floor/splash/unbound_boot.png";
@@ -523,8 +520,8 @@ function finish(run, tag) {
 }
 var TAG_RULE = /^[A-Za-z0-9 ._+-]{1,9}$/;            // (stage_build_tag.check_tag's)
 
-// A model without the Floor's options: its stock file, or the file web/firmware-worker.js made from it (made)
-async function buildOther(stock, options, made) {
+// A Helix LT or Rack file without the Floor's options
+async function buildOther(stock, options) {
   var n = 0, of = 2 + (options.fixes ? 1 : 0) + (options.tag ? 1 : 0);
   function step(text) { post({ type: "progress", step: ++n, of: of, text: text }); }
   step("Loading Python and the build tools (first time: about a minute)");
@@ -534,11 +531,10 @@ async function buildOther(stock, options, made) {
   py.FS.writeFile("/work/out.hxf", new Uint8Array(stock));
   step("Checking your file");
   var got = md5("/work/out.hxf"), model = MODELS[got];
-  if (made ? model : !model || model === "Helix_Floor") throw new Error("This is not one of Line 6's 3.80.0 files (" + got + ").");
-  model = made || model;
+  if (!model || model === "Helix_Floor") throw new Error("This is not Line 6's 3.80.0 file for Helix LT or Rack (" + got + ").");
   if (options.fixes) { step("Adding the USB fix"); finish(run, null); }
   if (options.tag) { step("Adding the build tag"); finish(run, options.tag); }
-  var name = model + "_v3.80.0" + (made ? "_NAM_A2_Lite" : "") + (options.fixes ? "_USBFIX" : "");
+  var name = model + "_v3.80.0" + (options.fixes ? "_USBFIX" : "");
   handOver(name, options, { mix: null, reference: "none", tested: false, live: null });
 }
 
@@ -588,10 +584,10 @@ function handOver(name, options, more) {
   post(Object.assign({ type: "done", file: file, bytes: buf, md5: sum }, more), [buf]);
 }
 
-async function build(stock, options, made) {
+async function build(stock, options) {
   if (options.tag && !TAG_RULE.test(options.tag)) throw new Error("The build tag: 1 to 9 letters, digits, spaces or . _ + -");
   if (options.other && options.unbound) return buildModel(stock, options);
-  if (options.other) return buildOther(stock, options, made);
+  if (options.other) return buildOther(stock, options);
   if (options.full && options.pedal) throw new Error("NAM Full already includes NAM Pedal and Lite blocks: switch NAM Pedal and Lite blocks off.");
   if (options.look && !(options.meter && options.focus)) throw new Error("The new screens need the DSP meter and Focus View: switch both on too.");
   if (options.live && !(options.meter && options.focus)) throw new Error("Live look needs the DSP meter and Focus View: switch both on too.");
@@ -699,5 +695,5 @@ function explain(text, o) {
 }
 
 self.onmessage = function (ev) {
-  build(ev.data.stock, ev.data.options, ev.data.made).catch(function (err) { post({ type: "error", text: explain(String(err && err.message || err), ev.data.options) }); });
+  build(ev.data.stock, ev.data.options).catch(function (err) { post({ type: "error", text: explain(String(err && err.message || err), ev.data.options) }); });
 };

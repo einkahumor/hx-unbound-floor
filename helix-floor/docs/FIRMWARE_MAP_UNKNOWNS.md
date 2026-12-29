@@ -111,7 +111,7 @@ and `NAM_TABLES_SDRAM` are headnoodle's.
       their Global Settings first.
     - **How to answer:** Install a build without Look A and compare settings before and after, noting all pages first.
     - **Needs:** A Floor.
-    - **Source:** FINDINGS.md:909; floor-web/index.html:111.
+    - **Source:** FINDINGS.md:909; floor-web/index.html:109.
 
 13. **Does the stock partition table's one-sector overlap (partition 12's last data sector `0x12090c` is partition 11's
     header) matter?**
@@ -288,7 +288,7 @@ and `NAM_TABLES_SDRAM` are headnoodle's.
     - **How to answer:** Ask the owner and savedadodo; record the result of that build; read the `0x4f`
       answer logs; flash one mix.
     - **Needs:** A person (the owner, savedadodo); a Floor to flash (needs the owner's yes).
-    - **Source:** floor-web/floor-worker.js:70-75.
+    - **Source:** floor-web/floor-worker.js:67-72.
 
 39. **Does Look A work with `NAM_TABLES_SDRAM=1` (tables at `0x28001000`)?**
     - **Why it matters / what it unlocks:** Turning headnoodle's flag on for everyone (PR #46).
@@ -309,7 +309,7 @@ and `NAM_TABLES_SDRAM` are headnoodle's.
       with the mirror off; builder images have 3250 with the mirror on, those with NAM Full too (the Full-only fallback 3600).
     - **How to answer:** Read the `DSP_COST` default in `stage_main`; decide which wording is true.
     - **Needs:** Offline reading; a person (the owner).
-    - **Source:** FINDINGS.md:881; helix-floor/README.md:31; floor-web/floor-worker.js:112-120.
+    - **Source:** FINDINGS.md:881; helix-floor/README.md:31; floor-web/floor-worker.js:109-117.
 
 42. **What are SHARC heaps d, e, f and g for (heap e is about 21K words in Block 1)?**
     - **Why it matters / what it unlocks:** Heap e is the only large unexplained on-chip memory. If over-sized it could

@@ -368,9 +368,9 @@ def test_fingerprint_covers_what_the_worker_fetches():
 
 def test_page_toggles_match_the_worker():
     page = (ROOT / "floor-web/index.html").read_text(encoding="utf-8")
-    assert re.findall(r'data-opt="(\w+)" checked', page) == ["splash", "pedal", "meter", "focus", "names", "nam", "fixes"]
+    assert re.findall(r'data-opt="(\w+)" checked', page) == ["splash", "pedal", "meter", "focus", "names", "fixes"]
     floor = ["splash", "pedal", "meter", "focus", "names", "look", "store", "full", "filter", "live", "input"]
-    assert re.findall(r'<input type="checkbox" data-opt="(\w+)"', page) == ["unbound"] + floor + ["nam", "fixes"]     # (unbound: LT and Rack; nam: HX Stomp and XL)
+    assert re.findall(r'<input type="checkbox" data-opt="(\w+)"', page) == ["unbound"] + floor + ["fixes"]     # (unbound: LT and Rack)
     # in every HX Unbound build, no choice on the page: the sidechain blocks, SC Listen Output, Headphones Monitor (not on the LT)
     standard = ["key", "keymore", "keyout", "phones"]
     assert "options.key = options.keymore = options.keyout = u; options.phones = u && model !== \"Helix_LT\";" in page and "\n  standard(options);\n" in page
@@ -670,7 +670,7 @@ def test_full_refuses_pedal():
     """NAM Full with NAM Pedal and Lite blocks: NAM Full already includes those blocks (fn1_arm_facts.FN_ALL_BLOCKS), so
     the worker refuses the pair before any work, with FULL_HAS_PEDAL (the page unticks the other box,
     test_page_full_unticks_pedal; this is the backstop), and so does build_floor2.py --mix, with the same text."""
-    body = re.search(r"async function build\(stock, options, made\) \{\r?\n(.*?)\n\}", WORKER, re.S)[1]
+    body = re.search(r"async function build\(stock, options\) \{\r?\n(.*?)\n\}", WORKER, re.S)[1]
     first = body.splitlines()[3].strip()                  # (after the tag's rule and the other models' two ways out)
     m = re.fullmatch(r'if \(options\.full && options\.pedal\) throw new Error\("([^"]+)"\);', first)
     assert m and m[1] == FULL_HAS_PEDAL, first
@@ -1102,35 +1102,35 @@ def test_worker_adds_the_tag_last():
 
 @needs_node
 def test_worker_other_models():
-    """The other models: the USB fixes and the tag on their stock file (its MD5 checked), or on the file the Stomp page's
-    worker made (made); the Floor's options do nothing there. A file that is none of the six is refused."""
+    """Helix LT and Rack without HX Unbound: the USB fixes and the tag on their stock file (its MD5 checked); the Floor's
+    options do nothing there. Any other file is refused, HX Stomp, Stomp XL and HX Effects too (usb_fix.py itself takes them)."""
     md5s = dict(re.findall(r'"([0-9a-f]{32})": "(\w+)"', WORKER.split("var MODELS = {")[1].split("};")[0]))
     sys.path.insert(0, str(ROOT / "helix-floor/models"))
     import usb_fix
-    assert md5s == {m["md5"]: name for name, m in usb_fix.MODELS.items()}
+    assert md5s == {m["md5"]: name for name, m in usb_fix.MODELS.items() if name.startswith("Helix_")} and len(md5s) == 3
     lt = next(k for k, v in md5s.items() if v == "Helix_LT")
-    st = next(k for k, v in md5s.items() if v == "HX_Stomp")
+    rack = next(k for k, v in md5s.items() if v == "Helix_Rack")
     every = {o: True for o, _ in js_letters()}
     r = fake_options([dict(every, other=True, md5=lt, tag="LT1"), dict(other=True, md5=lt, tag="T"),
-                      dict(other=True, fixes=True, made="HX_Stomp"), dict(other=True, fixes=True, md5="f" * 32),
-                      dict(other=True, fixes=True, md5=st, made="HX_Stomp")])
+                      dict(other=True, fixes=True, md5=rack), dict(other=True, fixes=True, md5="f" * 32)] +
+                     [dict(other=True, fixes=True, md5=m["md5"]) for n, m in usb_fix.MODELS.items() if n.startswith("HX_")])
     assert r[0]["runs"] == [FIX, FIX + ["--no-stall", "--no-click", "--tag", "LT1"]], r[0]
     assert r[0]["result"] == {"file": "Helix_LT_v3.80.0_USBFIX_LT1.hxf", "mix": None, "reference": "none", "live": False}
     assert r[1]["runs"] == [FIX + ["--no-stall", "--no-click", "--tag", "T"]]
-    assert r[2]["result"]["file"] == "HX_Stomp_v3.80.0_NAM_A2_Lite_USBFIX.hxf"
-    assert "not one of Line 6" in r[3]["result"]["error"] and "error" in r[4]["result"]      # (made, but it is the stock file)
+    assert r[2]["result"]["file"] == "Helix_Rack_v3.80.0_USBFIX.hxf"
+    assert len(r) == 7 and all("not Line 6" in b["result"]["error"] and not b["runs"] for b in r[3:])
     for b in r[:3]:
         steps = [s for s, _ in b["progress"]]
         assert steps == list(range(1, len(steps) + 1)) and {n for _, n in b["progress"]} == {len(steps)}, b["progress"]
         assert b["left"] == [], b["left"]
 
 
-def test_page_knows_the_six_files():
-    """The page tells the model by the file's SHA-256: the same six models as the worker's MD5s, each with its recovery."""
+def test_page_knows_the_three_files():
+    """The page tells the model by the file's SHA-256: the same three models as the worker's MD5s, each with its recovery."""
     page = (ROOT / "floor-web/index.html").read_text(encoding="utf-8")
     files = re.findall(r'"([0-9a-f]{64})": "(\w+)"', page)
     models = re.findall(r'"[0-9a-f]{32}": "(\w+)"', WORKER.split("var MODELS = {")[1].split("};")[0])
-    assert sorted(m for _, m in files) == sorted(models) and len(set(h for h, _ in files)) == 6
+    assert sorted(m for _, m in files) == sorted(models) and len(set(h for h, _ in files)) == 3
     keys = re.search(r"var KEYS = \{(.*?)\};", page, re.S)[1]
     assert sorted(re.findall(r"(\w+): \"", keys)) == sorted(models)
 

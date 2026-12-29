@@ -1,4 +1,4 @@
-# Status of the web builder for all Helix models (2026-12-28)
+# Status of the web builder for Helix Floor, LT and Rack (2026-12-29)
 
 Start here. This file is for the owner's own work on branch `hx-unbound-for-all`; leave it out of anything that goes upstream.
 
@@ -10,11 +10,13 @@ Start here. This file is for the owner's own work on branch `hx-unbound-for-all`
 
 ## Goal
 
-One page that builds for every Helix model, with all of the owner's additions **and** every current upstream option.
+One page that builds for Helix Floor, LT and Rack, with all of the owner's additions **and** every current upstream option.
+HX Stomp, Stomp XL and HX Effects are off the page since 2026-12-29 (owner): HXtra and Stomp DXL do more for them. `models/usb_fix.py` still takes all six;
+the USB fixes are offered to both projects in two drafts (`drafts/issue_hxtra_usb_fixes.md`, `issue_dxl_usb_fixes.md` on `build-log`), not posted.
 
 ## State (2026-12-28)
 
-- Page `floor-web/` works for Floor, LT, Rack, Stomp, Stomp XL, HX Effects. Based on upstream's main `ffe6d0d5` (#128, pictures of the inputs and outputs in Focus View), merged 2026-12-29: it builds for the Floor, LT and Rack
+- Page `floor-web/` works for Floor, LT and Rack. Based on upstream's main `ffe6d0d5` (#128, pictures of the inputs and outputs in Focus View), merged 2026-12-29: it builds for the Floor, LT and Rack
   and passes the emulator tests; **NFU7** has it and passed on the owner's Floor (2026-12-29).
 - **NAM Full, the sidechain blocks and Headphones Monitor are in one build** (`full-with-sidechain` merged here 2026-12-28). The sidechain blocks, SC Listen Output and
   Headphones Monitor (not on the LT: it has no Return 3/4) are **in every build**; the page's four boxes for them are gone. The letters K, B, O, H stay in the builder.

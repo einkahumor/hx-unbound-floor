@@ -1,6 +1,6 @@
 name: pages
 
-# Publishes the HX Unbound builder page for all Helix models (floor-web/) with the files its in-browser build runs
+# Publishes the HX Unbound builder page for Helix Floor, LT and Rack (floor-web/) with the files its in-browser build runs
 # (helix-floor/floor, helix-floor/names, helix-floor/models, tools/) and the capture converter (web/), in the repository's own layout:
 # the site root forwards to floor-web/. Manual only; GitHub Pages must be set to "GitHub Actions" in the settings.
 on:
