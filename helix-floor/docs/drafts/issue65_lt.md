@@ -5,7 +5,7 @@ Hi all. On my fork, the Floor's builder page can now build HX Unbound for the LT
 Page: https://einkahumor.github.io/hx-unbound-floor/floor-web/ (choose your file, then tick "HX Unbound (experimental)")
 Code: [`hx-unbound-for-all`](https://github.com/einkahumor/hx-unbound-floor/tree/hx-unbound-for-all), notes in [MODELS_PORT.md](https://github.com/einkahumor/hx-unbound-floor/blob/hx-unbound-for-all/helix-floor/docs/MODELS_PORT.md)
 
-There is also [LoyK's LT port](https://github.com/LoyK/hx-unbound-lt), which has already run on an LT with NAM A2 Lite, the NAM store and the DSP meter. Mine is a different approach: one builder for all models, which finds the LT's addresses itself. I compared them with LoyK's, which helped a lot.
+There is also [LoyK's LT port](https://github.com/LoyK/hx-unbound-lt), which has already run on an LT with NAM A2 Lite, the NAM store and the DSP meter. Mine is a different approach: one builder for the Floor, LT and Rack, which finds the LT's addresses itself. I compared them with LoyK's, which helped a lot.
 
 **What it can build for the LT**
 - NAM A2 Lite, Pedal and Lite 16 / 14
