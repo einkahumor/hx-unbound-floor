@@ -36,7 +36,7 @@ My fork's builds have had the blocks since 25 December. There, more of them were
 **Good to know**
 - It goes with the page's two builds only (`SMNLFIVK`, `SPMNLVK`), so there are two more reference builds, not twice as many.
 - 3-Band Comp Stereo is a copy of the stock block, so it has the fault that #124 fixes. When #124 is merged, I'll put the same fix in the copy.
-- It touches the firmware map and the reference table, as my other open PRs do (#122 to #125, #129). #128 has put those five in conflict; I'll refresh them, and whichever is left each time one is merged.
+- It touches the firmware map and the reference table, as my other open PRs do (#122 to #125, #129). I'll refresh whichever is left each time one is merged.
 
 **Planned next**, each a PR of its own:
 - Digital In (S/PDIF, and AES through the Variax jack) as a sidechain source, with a setting for the digital input
