@@ -47,8 +47,8 @@ HX Stomp, Stomp XL and HX Effects are off the page since 2026-12-29 (owner): HXt
 - **Testers wanted, posted 2026-12-29** (owner): LT on upstream's issue #65, Rack on #64; the Discord text (`drafts/discord_testers.md` on `build-log`) is the owner's to post.
   **First run on a Rack, 2026-12-30:** samuellloydshelby, step 1 (only the fixes, tag STEP1, `e2ecc516`): starts, shows the tag, connects to stock HX Edit, normal.
   Jester27 tries the LT next. Don't publish another page while they are on a step without telling them: the MD5s change.
-- The USB fixes are offered to HXtra (their issue #535) and Stomp DXL (#3), 2026-12-29. A draft offering the Sidechain blocks' source to HXtra
-  (`drafts/issue_hxtra_sidechain.md`): not posted, the owner's word.
+- The USB fixes are offered to HXtra (their issue #535) and Stomp DXL (#3), 2026-12-29. The Sidechain blocks' source and notes are offered to HXtra
+  too (#536, 2026-12-30).
 - **Upstream's main is `7dbaa30b` since 2026-12-28 (#130, metronome options):** merged into all six open PRs and pushed 2026-12-30, all mergeable; **not merged here yet**
   (conflicts: the page and its worker, the map, the settings, the tests; upstream dropped most pinned builds from its tests, so take its side there).
   On the Mac `test_look_boot` fails on upstream's main too (it looks for a font in a Windows folder; with LOOK_FONT set, `test_title_row` fails instead: leave it unset).
