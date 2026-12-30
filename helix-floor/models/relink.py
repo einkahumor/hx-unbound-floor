@@ -392,15 +392,17 @@ class Dsp:
     def _read(path):
         e2 = pa.l6ia.swap32(pa.get_entry_swapped(pa.load_l6ia_from_any(path)[0], 2))
         ldr = dsp_opt_port.Ldr(e2)
-        w, i, data, top = struct.unpack("<%dI" % (len(e2) // 4), e2), 384, {}, 0
+        w, i, data, top, code = struct.unpack("<%dI" % (len(e2) // 4), e2), 384, {}, 0, 0
         while w[i] != 0:
             tag, n, at = w[i:i + 3]
             if tag in (1, 2, 4) and 0xE0000 <= at < 0xE8000:                 # (1, 2: cleared words)
                 top = max(top, at + n)
+            if 0x300000 <= at < 0x328000:                                    # (up to heap c)
+                code = max(code, at + n)
             if tag == 4:
                 data.update((at + k, w[i + 3 + k]) for k in range(n))
             i += 3 + dsp_opt_port.nwords(tag, n)
-        return {p: ldr.get(p) for p in ldr.where}, data, top
+        return {p: ldr.get(p) for p in ldr.where}, data, top, code
 
     @staticmethod
     def _stretches(f, g, gram):
@@ -449,6 +451,10 @@ class Dsp:
     def ends(self):
         """Where Block 3's static data ends: (the Floor's, the model's)."""
         return self.F[2], self.M[2]
+
+    def code_ends(self):
+        """Where the program's code in DDR2 (from 0x300000 on) ends: (the Floor's, the model's)."""
+        return self.F[3], self.M[3]
 
     def registry(self, prim):
         """(the Floor's address, the model's) of a primitive's row (8 words from 0x200000, the id first)."""

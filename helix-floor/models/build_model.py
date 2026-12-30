@@ -51,7 +51,11 @@ DSP_FILES = ("stage_slots.py", "stage_slots2.py", "stage_model.py", "stage_kerne
 KEY_FILES = ("input_tap.py", "key_tap.py", "key_listen.py", "key_listen_out.py", "stage_sidechain.py")     # the key blocks' DSP side
 # Numbers of the DSP side that no instruction loads: a fixed distance from one that does (or from the static data's end).
 DSP_FROM = {0x9B6B1: (0x9BA5F, "heap a's end - 0x3ae (a normal slot's DM)"), 0xE6624: (0xE674A, "heap b's end - 0x126"),
-            0x2B0201: (0x2AF982, "slot 1's top word: the 128 flags + 0x87f"), 0xE729A: ("data end", "the end of Block 3's data")}
+            0x2B0201: (0x2AF982, "slot 1's top word: the 128 flags + 0x87f"), 0xE729A: ("data end", "the end of Block 3's data"),
+            0x30DAC0: ("code end", "behind the DSP code in DDR2 (Heap 6's new place)"),
+            0x325E00: ("code end", "behind Heap 6's new place")}
+CODE_END = 0x30DAC0                          # where the Floor's DSP code in DDR2 ends; the Rack's is longer (0x30dc32): there Heap 6 on
+#                                              the Floor's place wiped 370 words of it, and the Rack hung at the start (2026-12-30)
 CACHE, CACHE_AT = 0xEE64FC, (0x12E2FFC, 0x12E64FB, 0x12E64FC)      # a DSP's resource cache; AFB's reserve in it
 
 # Places relink.py leaves open, each with the way to them that was read in the disassembly: ("literal", the Floor's place of the
@@ -405,7 +409,11 @@ def dsp_numbers(floor, model):
             r = d.number(v)
             if v in DSP_FROM:
                 base, why = DSP_FROM[v]
-                old, new = d.ends() if base == "data end" else (base, d.number(base).at)
+                if base == "code end":                                       # (from the next 64 words on)
+                    old, new = (x + 0x3F & ~0x3F for x in d.code_ends())
+                    assert old == CODE_END, f"the Floor's DSP code in DDR2 ends at {old:#x}"
+                else:
+                    old, new = d.ends() if base == "data end" else (base, d.number(base).at)
                 assert base != "data end" or old == v, f"{v:#x} is not the data's end ({old:#x})"
                 w = v + new - old
             elif v in rows and f == "stage_kernel.py":

@@ -57,11 +57,31 @@ var REFERENCE = {        // mix -> MD5 of its PC build (build_floor2.py <stock> 
 var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor (mixes with a reference only), before the tag; none of the current builds yet
   // (SMNLFIVUKBOH5 ran as NFU7 on 2026-12-29, 54bcd944..., before upstream's #130, the metronome's options)
 };
+// The same as REFERENCE for the Helix LT and Rack (models/build_model.py): builder_references.py --model writes it.
+var MODEL_REFERENCE = {
+  Helix_LT: {
+    "none": "9154784f95923cc74cc5a371e080b505",
+    "U": "261a40c7aac0815ff6e5b58abcb731ba",
+    "SPMNU": "541108bde01fd89e2f469e48d9f18b44",
+    "SPMNLU": "345dcc9684abb2ceedb5edbec2754472",
+    "SPMNLVU": "62b71397845eb4228066e64d1c3b8a0b",
+    "SPMNUKBO": "265c62d97b4975ef325164d271ce968f",
+    "SMNLVUKBO": "b660ae382213d06feb37a0665a68cbba",
+  },
+  Helix_Rack: {
+    "none": "adde040df91dd2b78ad43513643cfa8f",
+    "U": "76a58ff7d1cbddadacb8f08b399e2449",
+    "SPMNU": "ed8cd4cbd8f0530ec91d5255b720e02c",
+    "SPMNUKBO": "1836070773c6322be38670988e11c138",
+    "SPMNIUKBOH5": "fe418f8757550a21b2927a4befab20b9",
+    "SPMNUKBOH": "15f528c54e3bf1cf820e173a5818e8de",
+  },
+};
 // The fingerprint of what the builds read (SOURCES, FULL_SOURCES, NAMES_CSV, SPLASH, BASE_ENV, TOGGLE_ENV; build_floor2.py)
 // when REFERENCE was made.
 // tests/test_floor_web_build.py fails when they change: rebuild the table with helix-floor/scripts/builder_references.py
 // <stock .hxf> (about 3 minutes).
-var INPUTS_SHA256 = "d0385c50df8410a8da74067789cdb4d7c8c1b69bdf59843de6f2e4ee84b0e51f";
+var INPUTS_SHA256 = "753d3bae5b73aa77e6707259188a7834f5f790c3b4b89909efc0f529b1296b23";
 
 // Every build: the faster two-NAM kernel layout, the DSP rewrites, the editor's screen mirror, the stopped-clock fix,
 // the model tables in SDRAM, the metronome (helix-floor/floor/stage_metro.py; Off until it is switched on in Global

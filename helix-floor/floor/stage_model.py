@@ -27,6 +27,7 @@ import l6ia  # noqa: E402
 import patch_amp as pa  # noqa: E402
 import importlib, os  # noqa: E402
 nam_floor = importlib.import_module(os.environ.get("NAM_KERNEL", "nam_floor"))   # (nam_floor4: 2 NAM per DSP)
+import dsp_opt_port  # noqa: E402
 from stage_slots import halfwords, from_halfwords, replace_once  # noqa: E402
 
 E_E2, E_DB, E_GL = 2, 4, 5                 # Floor entries: SHARC LDR, model DB, graph library
@@ -528,7 +529,23 @@ if GR_METER:                                    # + meta gainReductionMeterCount
     add_model_entry3 = _ns["add_model_entry3"]
 
 
+def loaded(e2_raw):
+    """[(first, end)] of what the DSP program's boot stream loads or clears in DDR2 (32-bit words), in order."""
+    w = struct.unpack(f"<{len(e2_raw) // 4}I", e2_raw)
+    out, i = [], 384                                     # (behind the boot kernel)
+    while w[i]:
+        tag, n, at = w[i:i + 3]
+        assert tag <= 12, f"not a block of the boot stream at word {i}: {tag:#x}"
+        if at >= 0x200000:
+            out.append((at, at + n))
+        i += 3 + dsp_opt_port.nwords(tag, n)
+    return sorted(out)
+
+
 def expand_blob0(e2_raw):
+    # The start clears Heap 6: on the program's own code or data the DSPs never come up (a Rack hung, 2026-12-30)
+    on = [f"{a:#x}..{b:#x}" for a, b in loaded(e2_raw) if a <= HEAP6_NEW[1] and HEAP6_NEW[0] < b]
+    assert not on, f"Heap 6's new place {HEAP6_NEW[0]:#x}..{HEAP6_NEW[1]:#x} is on the DSP program's own {', '.join(on)}"
     H = halfwords(e2_raw)
     rep = []
     for old, new, what in (

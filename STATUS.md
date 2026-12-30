@@ -33,7 +33,7 @@ HX Stomp, Stomp XL and HX Effects are off the page since 2026-12-29 (owner): HXt
   (`tests/test_fn_stored_captures.py`).
 - The Floor's NAM store holds captures: 1 JCM800 (A2 Lite, Lite 16, Lite 14), 2 Boss SD-1 (A2 Lite, Pedal), 3 and 4 their A2 Fulls.
   Finished builds are in `~/Code/floor-builds`. **Never flash** NUM2, CE1 and the others listed in the report, section 3.
-- LT and Rack: they build and pass the emulator tests; **HX Unbound runs on a real LT and hangs at the start on a real Rack** (2026-12-30, below; `helix-floor/docs/MODELS_PORT.md`). 2026-12-28: a real fault found in the LT's
+- LT and Rack: they build and pass the emulator tests; **HX Unbound runs on a real LT; on a real Rack it hung at the start: a fault found and fixed 2026-12-30, the new build not installed yet** (below; `helix-floor/docs/MODELS_PORT.md`). 2026-12-28: a real fault found in the LT's
   new screens and fixed (additions the compiler wrote as bit operations; `tests/test_models_bits.py`).
 - Posted upstream, open: #122 build tags, #123 the IR/NAM filter's fix, #124 3-Band Comp stereo, #125 Horizon Drive stereo, #129 NAM Full's dropouts, **#131 the Sidechain blocks**; all six with #128 merged in (2026-12-29) and mergeable.
   They share the firmware map and the reference builds: after one is merged, or main moves, the others need a refresh (promised in the PRs):
@@ -51,7 +51,10 @@ HX Stomp, Stomp XL and HX Effects are off the page since 2026-12-29 (owner): HXt
   The file is `~/Code/floor-builds/Helix_Rack_HANGS_STEP2.hxf` (never hand it out).
   **LT, step 1 passes** (Jester27, `e05cf675`, no tag); their advice for a Mac: keep the updater in front and the screensaver off, or the update fails.
   **LT, step 2 RUNS** (Jester27, 2026-12-30, HX Unbound with only the fixes ticked = `UKBO`, `14330f27`): starts, NAM IRs play, the sidechain Hard Gate works. It has the same
-  parts as the Rack's but Headphones Monitor: a first suspect, not proven. The published page still offers HX Unbound for the Rack.
+  parts as the Rack's but Headphones Monitor. **LT, step 3 RUNS** (Jester27, `536da4d8`): meter, Focus View and names work, but the boot screen stays Line 6's: the option replaces picture 372, the Floor's; the LT and Rack have their own (370, 371).
+  **The Rack's fault (2026-12-30):** the build put the DSPs' Heap 6 on the last 370 words of the Rack's own DSP code, and the start clears it. Fixed here, not pushed:
+  step 2 again, tag STEP2B, is `8ec2c663` (`~/Code/floor-builds/Helix_Rack_STEP2B.hxf`). **The published page still builds the faulty one for the Rack.**
+  The page of this branch, on the Mac, hands out the same file. The #130 merge had dropped the page's `MODEL_REFERENCE` (every LT and Rack build would have failed at its end; never published): back, with a test.
   Don't publish another page while they are on a step without telling them: the MD5s change.
 - The USB fixes are offered to HXtra (their issue #535) and Stomp DXL (#3), 2026-12-29. The Sidechain blocks' source and notes are offered to HXtra
   too (#536, 2026-12-30).
@@ -62,8 +65,8 @@ HX Stomp, Stomp XL and HX Effects are off the page since 2026-12-29 (owner): HXt
 
 ## Next, in this order
 
-0. **The Rack's hang** (2026-12-30; a session of its own): answer on #64 and #65, find the fault offline first, then a new build for the tester.
-   The testers' files come from `70ba8111`; this branch with #130 still builds the same ones for the Rack and the LT.
+0. **The Rack:** push this branch and publish the page (the Rack's MD5s change, the Floor's and the LT's stay), then answer on #64 (step 2 again, tag STEP2B) and on #65.
+   Drafts: `helix-floor/docs/drafts/issue64_rack_step2b.md`, `issue65_lt_step3.md` on `build-log`. Then **the boot screen on the LT and Rack** (`stage_splash.py`: their own pictures).
 
 1. **The dropout fix:** done: merged here, #129 upstream.
 2. **Publish the page:** done 2026-12-29. Testers asked the same day.

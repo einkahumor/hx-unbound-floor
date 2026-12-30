@@ -1233,3 +1233,13 @@ def test_page_says_where_captures_play_from():
     assert "<h2>NAM captures by User IR slot (for a build without the NAM store)</h2>" in page
     assert not re.search(r"upstream's builder|port's builder|savedadodo\.github\.io", page), "no hosted IR-slot builder"
     assert not re.search(r"HX Edit Unbound v?\d|wip/|unbound-lite", page), "the editor by feature only"
+
+
+def test_the_lt_and_rack_references_are_there():
+    """The worker looks each finished LT or Rack build up in MODEL_REFERENCE. (A merge had dropped the table, 2026-12-30: every such
+    build would have failed at its end.)"""
+    import builder_references as br
+    table = WORKER.split("var MODEL_REFERENCE = {")[1].split("\n};")[0]
+    for model, mixes in br.MODEL_MIXES.items():
+        rows = re.search(rf"  {model}: \{{(.*?)\}},", table, re.S)[1]
+        assert tuple(re.findall(r'"(\w+)": "[0-9a-f]{32}"', rows)) == mixes

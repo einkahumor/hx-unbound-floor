@@ -10,18 +10,25 @@ Status 2026-12-30: **the page builds HX Unbound for both. It runs on an LT (the 
 | Rack (samuellloydshelby) | 2: HX Unbound with every box off, tag STEP2 | `0a396285` | **hangs at the start** |
 | LT (Jester27) | 1: only the fixes, no tag | `e05cf675` | installs, all seems normal in a quick test |
 | LT (Jester27) | 2: HX Unbound with every box off but the fixes (`UKBO`), no tag | `14330f27` | **runs**: starts, presets rebuilt; old and newly converted NAM IRs play; the Hard Gate from Sidechain is there and its Sidechain knob changes the input |
+| LT (Jester27) | 3: + boot screen, DSP meter, Focus View, names | `536da4d8` | **runs**: the meter shows P1 and P2, the names switch, Home still goes between Edit and Play; **the boot screen stays Line 6's**: the option replaces the Floor's picture (372), the LT and Rack have their own (370, 371) |
+| Rack | 2 again, with the fix below, tag STEP2B | `8ec2c663` | built 2026-12-30, **not installed yet** |
 
-**The Rack's hang (2026-12-30).** The update finished and the Rack restarted, then stood at "Will restore select Factory Settings..." with the red progress
-line full, 10 minutes long. After a power cycle: no message, the line full again, and stuck. The tester found it recoverable and went back to Nekoshin00's port.
+**The Rack's hang (2026-12-30): a fault found and fixed offline; whether it was the only one, a Rack has to show.** The update finished and
+the Rack restarted, then stood at "Will restore select Factory Settings..." with the red progress line full, 10 minutes long. After a power
+cycle: no message, the line full again, and stuck. The tester went back to Nekoshin00's port.
 
-- The file is `models/build_model.py RACK.hxf --mix KBOH --tag STEP2 -o OUT.hxf`, byte for byte (built again on the Mac): NAM A2 Lite, the faster DSP code,
-  the browsing settings, the sidechain blocks (K, B, O) and Headphones Monitor (H). None of the page's boxes, the fixes included, is in it.
-- The LT's step 2 (`UKBO`) runs with the same parts but Headphones Monitor. So look first at what only the Rack's build has: Headphones Monitor (H), and the Rack's
-  own addresses and room. The Rack's build also had no fixes (U), the LT's did. **Not known which of these it is.**
-- What no test has covered: on the Rack the emulator stops as it opens the model database, with the stock file as well (34 tests, below). The sidechain blocks
-  add 38 models to that database. A place to look first, not a finding.
-- The message is stock's own text in Entry 0; on the Floor an install sets boot flag 1 for it. The second start hung without showing it.
-- To narrow it down: the start in the emulator with the stock file and with KBOH; then builds without H and without K, B, O. Few installs: each one costs the tester a recovery.
+- **Heap 6 lay on the Rack's own DSP code.** Every build with HX Unbound moves the DSPs' Heap 6 behind the program's code in DDR2, and the
+  start clears it. That code ends at `0x30dac0` on the Floor and the LT, at `0x30dc32` on the Rack; the build kept the Floor's `0x30dac0`, so
+  the start wiped the last 370 words (instructions `0x61b580..0x61b864`; tables at `0x2008f6..0x200916` point into them).
+- It fits all that ran and did not: the Rack's step 1 leaves Heap 6 alone, the LT's code ends where the Floor's does. Nekoshin00's port,
+  which runs on a Rack, has Heap 6 at `0x30dc40` ("Rack's LDR data in DDR2 ends at 0x30dc32").
+- How it got through: `rack.json` had the number under `numbers_open` (no answer found), and nothing read that list.
+- Now: Heap 6 at `0x30dc40..0x325f73` and what follows it from `0x325f80`, worked out from the model's own file (`relink.Dsp.code_ends`);
+  `stage_model.expand_blob0` stops a build whose Heap 6 lies on anything the DSP program loads; a test names every number still open, with why.
+- Against the file that hung, the same mix and tag differ in three words of Entry 2: Heap 6's start, end and clear start.
+- Nothing else that the build adds to the DSP program lies on the Rack's own. Headphones Monitor, the first suspect, has not run on a Rack yet.
+- Not covered offline: no emulator here starts the DSPs. The emulator also stops on the Rack as it opens the model database, with the stock
+  file as well (34 tests, below).
 
 | Option | LT | Rack |
 |---|---|---|

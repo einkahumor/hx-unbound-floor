@@ -1,5 +1,5 @@
 // The published builder page (or a local one) in a headless Chromium, as a user would: picks the stock file, sets boxes, builds, downloads.
-//   node page_live.mjs URL STOCK.hxf [opt=0|1 ...]
+//   node page_live.mjs URL STOCK.hxf [opt=0|1 ...] [tag=TEXT]
 // Prints the page's model line, the boxes that are on, its result line and the MD5 of the file it hands out next to the one the page says.
 // Needs Node 22 or newer and a Chromium (CHROME=..., or playwright's chrome-headless-shell in the cache); no packages. page_build.py does
 // the same with playwright. The stock file stays in the local browser. Opt names: the page's data-opt.
@@ -10,7 +10,7 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 
 const [url, stock, ...sets] = process.argv.slice(2);
-if (!url || !stock) { console.error("usage: node page_live.mjs URL STOCK.hxf [opt=0|1 ...]"); process.exit(2); }
+if (!url || !stock) { console.error("usage: node page_live.mjs URL STOCK.hxf [opt=0|1 ...] [tag=TEXT]"); process.exit(2); }
 function chrome() {
   if (process.env.CHROME) return process.env.CHROME;
   const base = join(homedir(), "Library/Caches/ms-playwright");
@@ -62,6 +62,7 @@ try {
   console.log("model:", await js("document.getElementById('modelStatus').innerText"));
   for (const x of sets) {
     const [o, v] = x.split("=");
+    if (o === "tag") { await js(`(() => { const e = document.getElementById("tag"); e.value = ${JSON.stringify(v)}; e.dispatchEvent(new Event("input")); })()`); continue; }
     await js(`(() => { const e = document.querySelector('[data-opt="${o}"]'); if (e.checked !== ${v === "1"}) e.click(); })()`);
   }
   await js("(() => { const e = document.getElementById('agree'); if (!e.checked) e.click(); })()");

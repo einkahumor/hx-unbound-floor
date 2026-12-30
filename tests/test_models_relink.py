@@ -149,3 +149,49 @@ def test_a_branch_out_of_a_module_reaches_the_same_function(model):
     now = {o: to for o, to in now.items() if not 0 <= to < len(new)}        # (a detour of ours at the end of the module)
     assert len(was) == 3 and set(now) == set(was)
     assert {o: home + to for o, to in now.items()} == {o: m(home + to | 1).at & ~1 for o, to in was.items()}
+
+
+# The DSP numbers the tables leave as the Floor's, each read in its source (2026-12-30). A new one stops here: look whether it is the
+# same on the LT and the Rack. (Heap 6's new place was open, and wrong on the Rack: it hung at the start.)
+OPEN = {
+    "stage_model.py:0x601000": "the end of the composites' ids",
+    "stage_kernel.py:0x8c000": "a memory block's bounds", "stage_kernel.py:0x92000": "a memory block's bounds",
+    "stage_kernel.py:0x94000": "a memory block's bounds",
+    "nam_floor.py:0x3fcb00": "a distance in the resource cache", "nam_floor.py:0x12e2ffc": "in the resource cache (moved with its start)",
+    "nam_floor.py:0xe8000": "Block 3's end", "nam_floor2.py:0xe8000": "Block 3's end",
+    "nam_floor2.py:0x9c600": "the simulator's own", "nam_floor2.py:0x9e000": "the simulator's own",
+    **{f"nam_floor.py:{v}": "a memory block's bounds, for the simulator" for v in ("0xb3000", "0xb3001", "0xb6000", "0x91000", "0x91001", "0xa0001")},
+}
+
+
+@pytest.mark.parametrize("model", ["LT", "Rack"])
+def test_no_dsp_number_is_left_open_unread(model):
+    assert not set(table(model)[0]["numbers_open"]) - set(OPEN)
+
+
+@pytest.mark.parametrize("model, end, heap6, behind", [("LT", 0x30DAC0, 0x30DAC0, 0x325E00), ("Rack", 0x30DC32, 0x30DC40, 0x325F80)])
+def test_heap_6_goes_behind_the_dsp_code_in_ddr2(model, end, heap6, behind):
+    """The start clears Heap 6. The Rack's code is 370 words longer than the Floor's (Nekoshin00's port, which runs on a Rack, has the
+    same three numbers)."""
+    n = table(model)[0]["numbers"]
+    assert [int(n.get(k, (k.split(":")[1],))[0], 16) for k in ("stage_model.py:0x30dac0", "nam_floor.py:0x325e00")] == [heap6, behind]
+    assert end <= heap6 and heap6 + 0x18333 < behind < 0x328000
+    assert dsp(model).code_ends() == (0x30DAC0, end)
+
+
+@pytest.mark.parametrize("model", ["Floor", "LT", "Rack"])
+def test_a_heap_6_on_the_dsp_programs_own_code_stops_the_build(model, monkeypatch):
+    sys.path.insert(0, os.path.join(HERE, "..", "helix-floor", "floor"))
+    import stage_model as sm
+    need(model)
+    data = sm.pa.load_l6ia_from_any(files()[model])[0]
+    e = sm.l6ia.parse(data)[sm.E_E2]
+    e2 = data[e["payload_off"]: e["payload_off"] + e["payload_len"]]
+    end = max(b for _, b in sm.loaded(e2))
+    assert end == {"Rack": 0x30DC32}.get(model, 0x30DAC0)
+    monkeypatch.setattr(sm, "HEAP6_NEW", (end - 1, end - 1 + 0x18333))
+    with pytest.raises(AssertionError, match="Heap 6's new place"):
+        sm.expand_blob0(e2)
+    monkeypatch.setattr(sm, "HEAP6_NEW", (end, end + 0x18333))
+    monkeypatch.setattr(sm, "replace_once", lambda *a: 0)                    # (the numbers of the Floor alone are in this source)
+    sm.expand_blob0(e2)

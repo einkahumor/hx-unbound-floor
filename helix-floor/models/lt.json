@@ -2280,13 +2280,11 @@
   ]
  },
  "numbers_open": {
-  "stage_model.py:0x30dac0": 37,
-  "stage_model.py:0x601000": 74,
+  "stage_model.py:0x601000": 75,
   "stage_kernel.py:0x8c000": 184,
   "stage_kernel.py:0x94000": 183,
   "stage_kernel.py:0x92000": 184,
   "nam_floor.py:0x3fcb00": 56,
-  "nam_floor.py:0x325e00": 49,
   "nam_floor.py:0x12e2ffc": 62,
   "nam_floor.py:0xe8000": 38,
   "nam_floor.py:0xb3000": 562,

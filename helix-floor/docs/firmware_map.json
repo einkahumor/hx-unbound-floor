@@ -3410,7 +3410,7 @@
    "alt_group": "sharc-blob0-heap6",
    "when": "",
    "persist": "runtime",
-   "source": "helix-floor/floor/stage_model.py:36-37",
+   "source": "helix-floor/floor/stage_model.py:37-38",
    "evidence": "CODE",
    "evidence_note": "stock values as quoted in project notes section 6.2"
   },
@@ -3425,7 +3425,7 @@
    "alt_group": "sharc-blob0-heap6",
    "when": "",
    "persist": "runtime",
-   "source": "helix-floor/floor/stage_model.py:35-39",
+   "source": "helix-floor/floor/stage_model.py:36-40",
    "evidence": "CODE",
    "evidence_note": "S4/S5 stage_model values"
   },
@@ -3455,7 +3455,7 @@
    "kind": "fixed",
    "when": "",
    "persist": "runtime",
-   "source": "helix-floor/floor/stage_model.py:36-37",
+   "source": "helix-floor/floor/stage_model.py:37-38",
    "evidence": "CODE",
    "evidence_note": "S4 stage_model values (Entry 2 w43530/w43535/w43540)"
   },
@@ -20941,7 +20941,7 @@
     "NAM_LAYERS"
    ],
    "group": "experimental",
-   "read_at": "helix-floor/floor/stage_model.py:90",
+   "read_at": "helix-floor/floor/stage_model.py:91",
    "offline_evidence": "",
    "floor_evidence": "GRTEST: no meter visible (FINDINGS.md:868)"
   },
@@ -22799,7 +22799,7 @@
     5
    ],
    "what": "Add NAM model(s) to model DB and graph library; grow Blob 0, move Heap 6",
-   "self_checks": "Blob 0 relocation check, models parse back, no stock model changed (stage_model.py:703-713)",
+   "self_checks": "Blob 0 relocation check, models parse back, no stock model changed (stage_model.py:720-730)",
    "in_builder": true
   },
   {
