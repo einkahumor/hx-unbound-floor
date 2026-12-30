@@ -2,7 +2,9 @@
 
 Custom firmware for the **Line 6 Helix Floor (3.80.0)**, built by patching your own copy of Line 6's stock firmware file on your own computer. Part of the [HX Unbound](https://github.com/Suddl3/hx-unbound) community.
 
-**[Open the firmware builder](https://suddl3.github.io/hx-unbound-floor/floor-web/)** (Chrome or Edge, on a computer).
+**[Open this branch's firmware builder](https://einkahumor.github.io/hx-unbound-floor/floor-web/)** for Helix Floor, LT and Rack (Chrome or Edge, on a computer).
+
+> This is einkahumor's branch `hx-unbound-for-all` of [Suddl3's HX Unbound Floor](https://github.com/Suddl3/hx-unbound-floor). It adds the Helix LT and Rack, 38 blocks with a sidechain and more ([Build](#build)). LT and Rack builds are being tested: see the issues for the [LT](https://github.com/Suddl3/hx-unbound-floor/issues/65) and the [Rack](https://github.com/Suddl3/hx-unbound-floor/issues/64). The original project's builder, for the Floor only, is [Suddl3's page](https://suddl3.github.io/hx-unbound-floor/floor-web/).
 
 > **Unofficial and experimental.** Not affiliated with, endorsed by or supported by Line 6 or Yamaha Guitar Group. Installing modified firmware is at your own risk and may void your warranty. No firmware is distributed here, and a built file must never be shared. Rehearse the [recovery](helix-floor/README.md#install-and-recovery) before you install anything.
 
@@ -10,7 +12,7 @@ Custom firmware for the **Line 6 Helix Floor (3.80.0)**, built by patching your 
 
 The Floor's own screens in [HX Edit Unbound](https://github.com/Suddl3/hx-edit-unbound)'s style, with input and output level meters and a QWERTY keyboard for names. Pictures from a Helix Floor, stretched to the shape of its screen.
 
-Every build of the [firmware builder](https://suddl3.github.io/hx-unbound-floor/floor-web/) has it; **Global Settings > Unbound: Interface** on the Floor switches between Look A and Line 6's screens (Default), and the Floor asks once at the first start. On a PC, [`helix-floor/floor/stage_look.py`](helix-floor/floor/stage_look.py) adds it to a built image. It has run on a Floor with the NAM store, the NAM Lite blocks and NAM Full (the builder's mixes `SPMNLI` and `MNLFI`). Note your Global Settings before installing: an install resets the stock ones to their defaults ([feature settings](helix-floor/docs/SETTINGS.md) keep theirs). Its gear pictures (block tiles, model list, Focus View) come from a picture store loaded separately from a PC: see [Gear pictures on the Floor](helix-floor/docs/PICTURES.md). With the DSP meter, Global Settings has a seventh category, Unbound ([feature settings](helix-floor/docs/SETTINGS.md)): Look A then shows its cards four a row, each picture over its name; the Global Settings picture below shows the six stock categories.
+It is an option of [this branch's builder](https://einkahumor.github.io/hx-unbound-floor/floor-web/) (Floor and LT) and in every build of [Suddl3's](https://suddl3.github.io/hx-unbound-floor/floor-web/); **Global Settings > Unbound: Interface** on the Floor switches between Look A and Line 6's screens (Default), and the Floor asks once at the first start. On a PC, [`helix-floor/floor/stage_look.py`](helix-floor/floor/stage_look.py) adds it to a built image. It has run on a Floor with the NAM store, the NAM Lite blocks and NAM Full (the builder's mixes `SPMNLI` and `MNLFI`). Note your Global Settings before installing: an install resets the stock ones to their defaults ([feature settings](helix-floor/docs/SETTINGS.md) keep theirs). Its gear pictures (block tiles, model list, Focus View) come from a picture store loaded separately from a PC: see [Gear pictures on the Floor](helix-floor/docs/PICTURES.md). With the DSP meter, Global Settings has a seventh category, Unbound ([feature settings](helix-floor/docs/SETTINGS.md)): Look A then shows its cards four a row, each picture over its name; the Global Settings picture below shows the six stock categories.
 
 | | |
 |---|---|
@@ -65,14 +67,14 @@ This is a standalone repository with imported history, not a GitHub fork, so Git
 
 ## Build
 
-**In the browser:** the [firmware builder](https://suddl3.github.io/hx-unbound-floor/floor-web/) builds the firmware from your own
+**In the browser:** [this branch's firmware builder](https://einkahumor.github.io/hx-unbound-floor/floor-web/) builds the firmware from your own
 stock file. Put in the Helix Floor's file and it has toggles for the boot screen, the NAM Pedal and NAM Lite 16 / 14
 blocks, the DSP meter, Focus View, real-gear names, new screens (Look A), the NAM store, NAM Full, the fixes of Line 6's own bugs (above), an
 expression pedal over USB for automatic tests and a build tag. In every build: 38 blocks with a [sidechain](helix-floor/docs/SIDECHAIN.md), SC Listen Output and more
 Headphones Monitor choices. What the screens show is set on the Floor, in Global Settings > Unbound
 ([feature settings](helix-floor/docs/SETTINGS.md)). The Helix LT's and Rack's 3.80.0 files work too: they get most of the Floor's options
-([which ones](helix-floor/docs/MODELS_PORT.md), [what is known per model](helix-floor/docs/MODEL_COMPARISON.md)); **these builds have not run on an LT or Rack yet**. Its source is [floor-web/](floor-web/index.html), published by the manual `pages` workflow.
-(Upstream's page builds one firmware with everything of upstream's in it, mix `SMNLFIV`.)
+([which ones](helix-floor/docs/MODELS_PORT.md), [what is known per model](helix-floor/docs/MODEL_COMPARISON.md)); one LT runs HX Unbound from this page; **on a Rack only the fixes have run so far**. Its source is [floor-web/](floor-web/index.html), published by the manual `pages` workflow.
+([Upstream's page](https://suddl3.github.io/hx-unbound-floor/floor-web/) builds one firmware with everything of upstream's in it, mix `SMNLFIV`.)
 
 **The NAM store.** With the builder's **NAM store** option (off by default; `C` in `build_floor2.py --mix`; NAM Full has the
 store too, so ticking NAM Full ticks it) the NAM blocks play the capture at their Model number in the Floor's
