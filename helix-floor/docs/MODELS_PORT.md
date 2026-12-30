@@ -26,7 +26,7 @@ cycle: no message, the line full again, and stuck. The tester went back to Nekos
 - Now: Heap 6 at `0x30dc40..0x325f73` and what follows it from `0x325f80`, worked out from the model's own file (`relink.Dsp.code_ends`);
   `stage_model.expand_blob0` stops a build whose Heap 6 lies on anything the DSP program loads; a test names every number still open, with why.
 - Against the file that hung, the same mix and tag differ in three words of Entry 2: Heap 6's start, end and clear start.
-- Nothing else that the build adds to the DSP program lies on the Rack's own. Headphones Monitor, the first suspect, has not run on a Rack yet.
+- Nothing else that the build adds to the DSP program lies on the Rack's own. (`scripts/dsp_overlap.py STOCK BUILT` says so for any build.) Headphones Monitor, the first suspect, has not run on a Rack yet.
 - Not covered offline: no emulator here starts the DSPs. The emulator also stops on the Rack as it opens the model database, with the stock
   file as well (34 tests, below).
 
