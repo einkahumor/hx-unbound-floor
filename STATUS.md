@@ -11,8 +11,7 @@ Start here. This file is for the owner's own work on branch `hx-unbound-for-all`
 ## Goal
 
 One page that builds for Helix Floor, LT and Rack, with all of the owner's additions **and** every current upstream option.
-HX Stomp, Stomp XL and HX Effects are off the page since 2026-12-29 (owner): HXtra and Stomp DXL do more for them. `models/usb_fix.py` still takes all six;
-the USB fixes are offered to both projects in two drafts (`drafts/issue_hxtra_usb_fixes.md`, `issue_dxl_usb_fixes.md` on `build-log`), not posted.
+HX Stomp, Stomp XL and HX Effects are off the page since 2026-12-29 (owner): HXtra and Stomp DXL do more for them. `models/usb_fix.py` still takes all six.
 
 ## State (2026-12-28)
 
@@ -45,14 +44,19 @@ the USB fixes are offered to both projects in two drafts (`drafts/issue_hxtra_us
   `gh workflow run pages.yml -R einkahumor/hx-unbound-floor --ref hx-unbound-for-all`; it publishes what is **pushed**). The first version couldn't build NAM Full
   (a script was missing from the worker's list for the Floor); fixed and published again the same day (`ca1415e0`): the Floor with NAM Full (= NFU7 without its tag),
   LT and Rack with HX Unbound, built in the live page, match their references. After a change to the page, build in it: `node helix-floor/scripts/page_live.mjs URL STOCK [opt=1 ...]`.
-- The three drafts for testers (`drafts/` on `build-log`) are not posted: the owner's decision.
-- **Upstream's main moved to `7dbaa30b` on 2026-12-28 (#130, metronome options):** not merged here yet, and all six open PRs conflict with it (the page's worker, the map, the
-  settings, the reference builds).
+- **Testers wanted, posted 2026-12-29** (owner): LT on upstream's issue #65, Rack on #64; the Discord text (`drafts/discord_testers.md` on `build-log`) is the owner's to post.
+  **First run on a Rack, 2026-12-30:** samuellloydshelby, step 1 (only the fixes, tag STEP1, `e2ecc516`): starts, shows the tag, connects to stock HX Edit, normal.
+  Jester27 tries the LT next. Don't publish another page while they are on a step without telling them: the MD5s change.
+- The USB fixes are offered to HXtra (their issue #535) and Stomp DXL (#3), 2026-12-29. A draft offering the Sidechain blocks' source to HXtra
+  (`drafts/issue_hxtra_sidechain.md`): not posted, the owner's word.
+- **Upstream's main is `7dbaa30b` since 2026-12-28 (#130, metronome options):** merged into all six open PRs and pushed 2026-12-30, all mergeable; **not merged here yet**
+  (conflicts: the page and its worker, the map, the settings, the tests; upstream dropped most pinned builds from its tests, so take its side there).
+  On the Mac `test_look_boot` fails on upstream's main too (it looks for a font in a Windows folder; with LOOK_FONT set, `test_title_row` fails instead: leave it unset).
 
 ## Next, in this order
 
 1. **The dropout fix:** done: merged here, #129 upstream.
-2. **Publish the page:** done 2026-12-29. Then the drafts for testers, on the owner's word.
+2. **Publish the page:** done 2026-12-29. Testers asked the same day.
 3. **Three PRs upstream, apart** (owner, 2026-12-28), each on a fresh branch from upstream's main (the old fork branches are far behind):
    **Sidechain**: posted as **#131** (branch `sidechain-blocks`, worktree `~/Code/hx-unbound-floor-sk`). Its build before #128 was tested on the Floor as SCP1 (`docs/SCP_TEST1.md`, branch `sidechain-tagged`);
    **the unified builder** after testers for LT and Rack, whom the owner looks for on GitHub and Discord
