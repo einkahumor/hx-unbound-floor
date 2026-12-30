@@ -76,7 +76,7 @@ input[type=text] { font: inherit; padding: 4px 6px; background: var(--bg); color
 <main>
   <h1>HX Unbound for Helix Floor, LT and Rack</h1>
   <p class="lede">Build custom firmware for your Helix from your own Line 6 file. Everything runs in this browser. Nothing is uploaded.</p>
-  <div class="warn"><b>Unofficial and experimental.</b> Not made or supported by Line 6. Tested on one Helix Floor; <b>this page's builds for the other models have not run on a unit</b>. Installing modified firmware is at your own risk and may void your warranty. Read <a href="#recovery">Recovery</a> first.</div>
+  <div class="warn"><b>Unofficial and experimental.</b> Not made or supported by Line 6. Tested on one Helix Floor and, in part, on one Helix LT; <b>on a Helix Rack only the fixes have run</b>. Installing modified firmware is at your own risk and may void your warranty. Read <a href="#recovery">Recovery</a> first.</div>
   <nav class="noprint"><a href="#s1">Build firmware</a><a href="#s2" data-models="Helix_Floor Helix_LT Helix_Rack" data-unbound>Convert captures</a><a href="#recovery">Recovery</a></nav>
 
   <section id="s1">
@@ -88,7 +88,7 @@ input[type=text] { font: inherit; padding: 4px 6px; background: var(--bg); color
       <thead><tr><th>Model</th><th>What this page can add</th></tr></thead>
       <tbody>
         <tr><td>Helix Floor</td><td>every option below</td></tr>
-        <tr><td>Helix LT, Helix Rack</td><td>most of the Floor's options (never run on a unit yet), the USB fixes, build tag</td></tr>
+        <tr><td>Helix LT, Helix Rack</td><td>most of the Floor's options (being tested: only some have run on an LT, none on a Rack yet), the USB fixes, build tag</td></tr>
       </tbody>
     </table></div>
     <div data-models="Helix_Floor">
@@ -225,6 +225,10 @@ var FILES = {
   "c3e306efad194aa007ea0fb56048edaafbbd4292140e3503c42f8c8eeb40ca1f": "Helix_Rack",
 };
 var KEYS = { Helix_Floor: "footswitches 6 + 12", Helix_LT: "footswitches 6 + 12", Helix_Rack: "knobs 1 + 6" };      // held at power-on: update mode
+var RAN = {      // what has run on a unit of the other models (testers, 2026-12-30: docs/MODELS_PORT.md, "On real units")
+  Helix_LT: "On one Helix LT the fixes, HX Unbound, the DSP meter, Focus View and real-gear names have run. The other options have not run on an LT yet.",
+  Helix_Rack: "On a Helix Rack only the fixes have run. HX Unbound hung at the start there: a likely cause is fixed, but the new build has not run on a Rack yet.",
+};
 var tagEl = document.getElementById("tag"), modelSt = document.getElementById("modelStatus");
 function opt(o) { return document.querySelector('[data-opt="' + o + '"]'); }
 function tagOk() { return /^[A-Za-z0-9 ._+-]{0,9}$/.test(tagEl.value.trim()); }
@@ -250,7 +254,7 @@ async function readModel() {
   if (f !== stock.files[0]) return;                  // (another file was chosen meanwhile)
   model = FILES[hex] || null;
   modelSt.className = "status " + (model ? "ok" : "bad");
-  modelSt.textContent = model ? model.replace(/_/g, " ") + " 3.80.0" + (model === "Helix_Floor" ? "" : ". This page's builds for this model have not run on a unit yet.")
+  modelSt.textContent = model ? model.replace(/_/g, " ") + " 3.80.0" + (model === "Helix_Floor" ? "" : ". " + RAN[model])
     : "Not one of Line 6's 3.80.0 files for Helix Floor, LT or Rack, unchanged.";
   showModel(); ready();
 }
@@ -308,7 +312,7 @@ buildBtn.addEventListener("click", async function () {
       document.getElementById("devBox").hidden = !m.live || m.reference === "differs";
       if (m.reference === "differs") { bst.className = "status bad"; bst.textContent = "Built, but it is not the same file as the reference build of this mix. Don't install it; please report this."; }
       else if (m.tested) { bst.className = "status ok"; bst.textContent = "Done. This build has run on a Helix Floor."; }
-      else if (options.other) { bst.className = "status warnText"; bst.textContent = "Done. This page's builds for this model have NOT run on a unit yet: know the recovery steps before you install it."; }
+      else if (options.other) { bst.className = "status warnText"; bst.textContent = "Done. " + RAN[model] + " Know the recovery steps before you install it."; }
       else { bst.className = "status warnText"; bst.textContent = "Done" + (m.reference === "match" ? " (same file as the reference build)" : m.reference === "none" ? ". This build was not checked against a reference build: only a short list of option mixes is, so this is expected for most" : "") + ". This mix has NOT been run on a Floor yet: know the recovery steps before you install it."; }
       free(); busy = false; ready();
     }

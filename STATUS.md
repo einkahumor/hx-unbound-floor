@@ -66,7 +66,7 @@ HX Stomp, Stomp XL and HX Effects are off the page since 2026-12-29 (owner): HXt
 ## Next, in this order
 
 0. **The Rack and the LT:** pushed, published and answered (2026-12-30). Open: the testers' next results; **the boot screen on the LT and Rack** (`stage_splash.py`: their own
-   pictures, 370 and 371); the page and `MODELS_PORT.md` still say that no build has run on an LT; NFU8 on the Floor. `README.md` links this branch's page (keep that out of anything that goes upstream).
+   pictures, 370 and 371); the page says per model what has run (`RAN` in `index.html`): keep it up to date with their results; NFU8 on the Floor. `README.md` links this branch's page (keep that out of anything that goes upstream).
 
 1. **The dropout fix:** done: merged here, #129 upstream.
 2. **Publish the page:** done 2026-12-29. Testers asked the same day.
