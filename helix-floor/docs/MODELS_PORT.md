@@ -1,6 +1,6 @@
 # HX Unbound for the Helix LT and Rack, from the Floor's builder
 
-Status 2026-12-30: **the page builds HX Unbound for both. On a Rack it does not start; on an LT it has not been tried.**
+Status 2026-12-30: **the page builds HX Unbound for both. It runs on an LT (the smallest build so far); on a Rack it does not start.**
 
 ## On real units (testers, upstream's issues #64 and #65)
 
@@ -9,17 +9,19 @@ Status 2026-12-30: **the page builds HX Unbound for both. On a Rack it does not 
 | Rack (samuellloydshelby) | 1: only the fixes, tag STEP1 | `e2ecc516` | starts, shows the tag, connects to stock HX Edit, normal |
 | Rack (samuellloydshelby) | 2: HX Unbound with every box off, tag STEP2 | `0a396285` | **hangs at the start** |
 | LT (Jester27) | 1: only the fixes, no tag | `e05cf675` | installs, all seems normal in a quick test |
+| LT (Jester27) | 2: HX Unbound with every box off but the fixes (`UKBO`), no tag | `14330f27` | **runs**: starts, presets rebuilt; old and newly converted NAM IRs play; the Hard Gate from Sidechain is there and its Sidechain knob changes the input |
 
 **The Rack's hang (2026-12-30).** The update finished and the Rack restarted, then stood at "Will restore select Factory Settings..." with the red progress
 line full, 10 minutes long. After a power cycle: no message, the line full again, and stuck. The tester found it recoverable and went back to Nekoshin00's port.
 
 - The file is `models/build_model.py RACK.hxf --mix KBOH --tag STEP2 -o OUT.hxf`, byte for byte (built again on the Mac): NAM A2 Lite, the faster DSP code,
   the browsing settings, the sidechain blocks (K, B, O) and Headphones Monitor (H). None of the page's boxes, the fixes included, is in it.
-- So the fault is in one of those parts, and the LT's step 2 (`KBO`) has all of them but H. **Not known: which part, or whether the LT hangs too.**
+- The LT's step 2 (`UKBO`) runs with the same parts but Headphones Monitor. So look first at what only the Rack's build has: Headphones Monitor (H), and the Rack's
+  own addresses and room. The Rack's build also had no fixes (U), the LT's did. **Not known which of these it is.**
 - What no test has covered: on the Rack the emulator stops as it opens the model database, with the stock file as well (34 tests, below). The sidechain blocks
   add 38 models to that database. A place to look first, not a finding.
 - The message is stock's own text in Entry 0; on the Floor an install sets boot flag 1 for it. The second start hung without showing it.
-- To narrow it down: the start in the emulator with the stock file and with KBOH; then builds without K, B, O and without H. Few installs: each one costs the tester a recovery.
+- To narrow it down: the start in the emulator with the stock file and with KBOH; then builds without H and without K, B, O. Few installs: each one costs the tester a recovery.
 
 | Option | LT | Rack |
 |---|---|---|

@@ -33,7 +33,7 @@ HX Stomp, Stomp XL and HX Effects are off the page since 2026-12-29 (owner): HXt
   (`tests/test_fn_stored_captures.py`).
 - The Floor's NAM store holds captures: 1 JCM800 (A2 Lite, Lite 16, Lite 14), 2 Boss SD-1 (A2 Lite, Pedal), 3 and 4 their A2 Fulls.
   Finished builds are in `~/Code/floor-builds`. **Never flash** NUM2, CE1 and the others listed in the report, section 3.
-- LT and Rack: they build and pass the emulator tests; **HX Unbound hangs at the start on a real Rack** (2026-12-30, below; `helix-floor/docs/MODELS_PORT.md`). 2026-12-28: a real fault found in the LT's
+- LT and Rack: they build and pass the emulator tests; **HX Unbound runs on a real LT and hangs at the start on a real Rack** (2026-12-30, below; `helix-floor/docs/MODELS_PORT.md`). 2026-12-28: a real fault found in the LT's
   new screens and fixed (additions the compiler wrote as bit operations; `tests/test_models_bits.py`).
 - Posted upstream, open: #122 build tags, #123 the IR/NAM filter's fix, #124 3-Band Comp stereo, #125 Horizon Drive stereo, #129 NAM Full's dropouts, **#131 the Sidechain blocks**; all six with #128 merged in (2026-12-29) and mergeable.
   They share the firmware map and the reference builds: after one is merged, or main moves, the others need a refresh (promised in the PRs):
@@ -50,7 +50,8 @@ HX Stomp, Stomp XL and HX Effects are off the page since 2026-12-29 (owner): HXt
   cycle too. They went back to Nekoshin00's port and wait for something new to test. Facts and where to look: `helix-floor/docs/MODELS_PORT.md`, "On real units".
   The file is `~/Code/floor-builds/Helix_Rack_HANGS_STEP2.hxf` (never hand it out).
   **LT, step 1 passes** (Jester27, `e05cf675`, no tag); their advice for a Mac: keep the updater in front and the screensaver off, or the update fails.
-  The LT's step 2 (`KBO`) has the same parts but Headphones Monitor, so it may hang too. The published page still offers HX Unbound for both.
+  **LT, step 2 RUNS** (Jester27, 2026-12-30, HX Unbound with only the fixes ticked = `UKBO`, `14330f27`): starts, NAM IRs play, the sidechain Hard Gate works. It has the same
+  parts as the Rack's but Headphones Monitor: a first suspect, not proven. The published page still offers HX Unbound for the Rack.
   Don't publish another page while they are on a step without telling them: the MD5s change.
 - The USB fixes are offered to HXtra (their issue #535) and Stomp DXL (#3), 2026-12-29. The Sidechain blocks' source and notes are offered to HXtra
   too (#536, 2026-12-30).
