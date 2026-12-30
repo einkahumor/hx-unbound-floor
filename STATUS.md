@@ -52,21 +52,21 @@ HX Stomp, Stomp XL and HX Effects are off the page since 2026-12-29 (owner): HXt
   **LT, step 1 passes** (Jester27, `e05cf675`, no tag); their advice for a Mac: keep the updater in front and the screensaver off, or the update fails.
   **LT, step 2 RUNS** (Jester27, 2026-12-30, HX Unbound with only the fixes ticked = `UKBO`, `14330f27`): starts, NAM IRs play, the sidechain Hard Gate works. It has the same
   parts as the Rack's but Headphones Monitor. **LT, step 3 RUNS** (Jester27, `536da4d8`): meter, Focus View and names work, but the boot screen stays Line 6's: the option replaces picture 372, the Floor's; the LT and Rack have their own (370, 371).
-  **The Rack's fault (2026-12-30):** the build put the DSPs' Heap 6 on the last 370 words of the Rack's own DSP code, and the start clears it. Fixed here, not pushed:
-  step 2 again, tag STEP2B, is `8ec2c663` (`~/Code/floor-builds/Helix_Rack_STEP2B.hxf`). **The published page still builds the faulty one for the Rack.**
+  **The Rack's fault (2026-12-30):** the build put the DSPs' Heap 6 on the last 370 words of the Rack's own DSP code, and the start clears it. Fixed, pushed and published 2026-12-30 (`da763fa0`):
+  step 2 again, tag STEP2B, is `8ec2c663` (`~/Code/floor-builds/Helix_Rack_STEP2B.hxf`). The live page hands out this file and the LT's step 3 as before (built in it); **#64 and #65 are answered, the testers' next results are awaited.**
   The page of this branch, on the Mac, hands out the same file. The #130 merge had dropped the page's `MODEL_REFERENCE` (every LT and Rack build would have failed at its end; never published): back, with a test.
   Don't publish another page while they are on a step without telling them: the MD5s change.
 - The USB fixes are offered to HXtra (their issue #535) and Stomp DXL (#3), 2026-12-29. The Sidechain blocks' source and notes are offered to HXtra
   too (#536, 2026-12-30).
-- **Upstream's main is `7dbaa30b` since 2026-12-28 (#130, metronome options):** merged into all six open PRs (pushed 2026-12-30, all mergeable) and **here (2026-12-30, not
-  pushed, not on a Floor)**. The LT's and Rack's files stay the same byte for byte (compared: the page's default build of each, and the Rack's step 2); every Floor build changes, so the page's "tested" mark for NFU7's mix is gone.
+- **Upstream's main is `7dbaa30b` since 2026-12-28 (#130, metronome options):** merged into all six open PRs (pushed 2026-12-30, all mergeable) and **here (2026-12-30, pushed
+  and on the page; on the Floor: NFU8, `docs/NFU_TEST8.md`)**. The LT's and Rack's files stay the same byte for byte (compared: the page's default build of each, and the Rack's step 2); every Floor build changes, so the page's "tested" mark for NFU7's mix is gone.
   Upstream's two mixes and 15 of ours have references now; upstream's tests build their two images through `floor/fn_release_image.py`.
   On the Mac `test_look_boot` fails on upstream's main too (it looks for a font in a Windows folder; with LOOK_FONT set, `test_title_row` fails instead: leave it unset).
 
 ## Next, in this order
 
-0. **The Rack:** push this branch and publish the page (the Rack's MD5s change, the Floor's and the LT's stay), then answer on #64 (step 2 again, tag STEP2B) and on #65.
-   Drafts: `helix-floor/docs/drafts/issue64_rack_step2b.md`, `issue65_lt_step3.md` on `build-log`. Then **the boot screen on the LT and Rack** (`stage_splash.py`: their own pictures).
+0. **The Rack and the LT:** pushed, published and answered (2026-12-30). Open: the testers' next results; **the boot screen on the LT and Rack** (`stage_splash.py`: their own
+   pictures, 370 and 371); the page and `MODELS_PORT.md` still say that no build has run on an LT; NFU8 on the Floor. `README.md` links this branch's page (keep that out of anything that goes upstream).
 
 1. **The dropout fix:** done: merged here, #129 upstream.
 2. **Publish the page:** done 2026-12-29. Testers asked the same day.
