@@ -1,4 +1,4 @@
-# Status of the web builder for Helix Floor, LT and Rack (2026-12-29)
+# Status of the web builder for Helix Floor, LT and Rack (2026-12-30)
 
 Start here. This file is for the owner's own work on branch `hx-unbound-for-all`; leave it out of anything that goes upstream.
 
@@ -33,7 +33,7 @@ HX Stomp, Stomp XL and HX Effects are off the page since 2026-12-29 (owner): HXt
   (`tests/test_fn_stored_captures.py`).
 - The Floor's NAM store holds captures: 1 JCM800 (A2 Lite, Lite 16, Lite 14), 2 Boss SD-1 (A2 Lite, Pedal), 3 and 4 their A2 Fulls.
   Finished builds are in `~/Code/floor-builds`. **Never flash** NUM2, CE1 and the others listed in the report, section 3.
-- LT and Rack: they build and pass the emulator tests, and never ran on a unit (`helix-floor/docs/MODELS_PORT.md`). 2026-12-28: a real fault found in the LT's
+- LT and Rack: they build and pass the emulator tests; **HX Unbound hangs at the start on a real Rack** (2026-12-30, below; `helix-floor/docs/MODELS_PORT.md`). 2026-12-28: a real fault found in the LT's
   new screens and fixed (additions the compiler wrote as bit operations; `tests/test_models_bits.py`).
 - Posted upstream, open: #122 build tags, #123 the IR/NAM filter's fix, #124 3-Band Comp stereo, #125 Horizon Drive stereo, #129 NAM Full's dropouts, **#131 the Sidechain blocks**; all six with #128 merged in (2026-12-29) and mergeable.
   They share the firmware map and the reference builds: after one is merged, or main moves, the others need a refresh (promised in the PRs):
@@ -46,7 +46,12 @@ HX Stomp, Stomp XL and HX Effects are off the page since 2026-12-29 (owner): HXt
   LT and Rack with HX Unbound, built in the live page, match their references. After a change to the page, build in it: `node helix-floor/scripts/page_live.mjs URL STOCK [opt=1 ...]`.
 - **Testers wanted, posted 2026-12-29** (owner): LT on upstream's issue #65, Rack on #64; the Discord text (`drafts/discord_testers.md` on `build-log`) is the owner's to post.
   **First run on a Rack, 2026-12-30:** samuellloydshelby, step 1 (only the fixes, tag STEP1, `e2ecc516`): starts, shows the tag, connects to stock HX Edit, normal.
-  Jester27 tries the LT next. Don't publish another page while they are on a step without telling them: the MD5s change.
+  **Step 2 on the Rack FAILED** (HX Unbound with every box off = mix KBOH, tag STEP2, `0a396285`): it hangs at the start with the progress line full, after a power
+  cycle too. They went back to Nekoshin00's port and wait for something new to test. Facts and where to look: `helix-floor/docs/MODELS_PORT.md`, "On real units".
+  The file is `~/Code/floor-builds/Helix_Rack_HANGS_STEP2.hxf` (never hand it out).
+  **LT, step 1 passes** (Jester27, `e05cf675`, no tag); their advice for a Mac: keep the updater in front and the screensaver off, or the update fails.
+  The LT's step 2 (`KBO`) has the same parts but Headphones Monitor, so it may hang too. The published page still offers HX Unbound for both.
+  Don't publish another page while they are on a step without telling them: the MD5s change.
 - The USB fixes are offered to HXtra (their issue #535) and Stomp DXL (#3), 2026-12-29. The Sidechain blocks' source and notes are offered to HXtra
   too (#536, 2026-12-30).
 - **Upstream's main is `7dbaa30b` since 2026-12-28 (#130, metronome options):** merged into all six open PRs and pushed 2026-12-30, all mergeable; **not merged here yet**
@@ -54,6 +59,9 @@ HX Stomp, Stomp XL and HX Effects are off the page since 2026-12-29 (owner): HXt
   On the Mac `test_look_boot` fails on upstream's main too (it looks for a font in a Windows folder; with LOOK_FONT set, `test_title_row` fails instead: leave it unset).
 
 ## Next, in this order
+
+0. **The Rack's hang** (2026-12-30; a session of its own): answer on #64 and #65, find the fault offline first, then a new build for the tester.
+   Work from `70ba8111`, the page's code the testers have; merge upstream's #130 here before or after, not in the same step.
 
 1. **The dropout fix:** done: merged here, #129 upstream.
 2. **Publish the page:** done 2026-12-29. Testers asked the same day.
@@ -86,6 +94,12 @@ Rules from before: fixes go upstream apart from features, a branch and a PR for 
 - Page: `python3 -m http.server 8765 --bind 127.0.0.1` here, then http://localhost:8765/floor-web/
 - After changing anything a build reads: `helix-floor/scripts/builder_references.py STOCK`, `helix-floor/scripts/firmware_map.py check`, and
   `pytest tests/test_floor_web_build.py tests/test_firmware_map.py`.
+- After `refresh_pr.py` on a PR branch: `tests/test_firmware_map.py`, `test_floor_web_build.py`, `test_floor_settings.py`, `test_floor_tables_sdram.py`,
+  `test_floor_emulator.py`, then the branch's own (`test_3band_fix.py`, `test_hdrive_fix.py`, `test_fn_stored_captures.py`; on `sidechain-blocks` the
+  settings packs, sidechain, key names, key defaults, more ids and full-with-sidechain tests).
+- Worktrees: PRs `-bt` #122, `-fk` #123, `-f3` #124, `-fh` #125, `-nd` #129, `-sk` #131. Tagged test builds `-skt`, `-upt`. Checks for the Pi `-ucg`. Build log, reports and
+  drafts `-log`. **Only on this Mac, not on the fork:** `build-log`, `floor-unit-checks-usb`, `full-with-sidechain`, `nam-full-dropouts`, `sidechain-tagged`,
+  `upstream-tagged`, `floor-usb-stall-fix`, `floor-usb-click-fix`, `ce1-build` (their newest commits), and this branch after its last push.
 - Build, flash and test routine: skill `helix-floor-build`. Checks on the Pi: `~/floor-ce` (source: worktree `~/Code/hx-unbound-floor-ucg`,
   branch `floor-unit-checks-usb`). For ALL6's numbers: `HX_NEW_IDS=3 HX_KEYS=pairs`;
   all its checks: `all6_run.sh`. After a check that lost the Floor: `scratch_clear.py 1`.

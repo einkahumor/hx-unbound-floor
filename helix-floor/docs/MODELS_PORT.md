@@ -1,6 +1,25 @@
 # HX Unbound for the Helix LT and Rack, from the Floor's builder
 
-Status 2026-12-28: **the page builds HX Unbound for both, experimental; nothing has run on a unit.**
+Status 2026-12-30: **the page builds HX Unbound for both. On a Rack it does not start; on an LT it has not been tried.**
+
+## On real units (testers, upstream's issues #64 and #65)
+
+| Model | Build | MD5 | Result |
+|---|---|---|---|
+| Rack (samuellloydshelby) | 1: only the fixes, tag STEP1 | `e2ecc516` | starts, shows the tag, connects to stock HX Edit, normal |
+| Rack (samuellloydshelby) | 2: HX Unbound with every box off, tag STEP2 | `0a396285` | **hangs at the start** |
+| LT (Jester27) | 1: only the fixes, no tag | `e05cf675` | installs, all seems normal in a quick test |
+
+**The Rack's hang (2026-12-30).** The update finished and the Rack restarted, then stood at "Will restore select Factory Settings..." with the red progress
+line full, 10 minutes long. After a power cycle: no message, the line full again, and stuck. The tester found it recoverable and went back to Nekoshin00's port.
+
+- The file is `models/build_model.py RACK.hxf --mix KBOH --tag STEP2 -o OUT.hxf`, byte for byte (built again on the Mac): NAM A2 Lite, the faster DSP code,
+  the browsing settings, the sidechain blocks (K, B, O) and Headphones Monitor (H). None of the page's boxes, the fixes included, is in it.
+- So the fault is in one of those parts, and the LT's step 2 (`KBO`) has all of them but H. **Not known: which part, or whether the LT hangs too.**
+- What no test has covered: on the Rack the emulator stops as it opens the model database, with the stock file as well (34 tests, below). The sidechain blocks
+  add 38 models to that database. A place to look first, not a finding.
+- The message is stock's own text in Entry 0; on the Floor an install sets boot flag 1 for it. The second start hung without showing it.
+- To narrow it down: the start in the emulator with the stock file and with KBOH; then builds without K, B, O and without H. Few installs: each one costs the tester a recovery.
 
 | Option | LT | Rack |
 |---|---|---|
@@ -100,7 +119,7 @@ source, chosen by the environment's `HELIX_MODEL` (`input_tap.MISSING`).
 - **Memory card.** The LT and Rack may lay theirs out differently: a read-only look at one unit comes before the NAM store.
 - **Rack's primitive table** has one row more than the Floor's; ids are the same.
 - **LT's model database** is 56 bytes shorter and its Entry 15 is the Floor's; the Rack's Entry 15 is short.
-- **DSP cost, long runs, recovery:** measured on Floors only.
+- **DSP cost and long runs:** measured on Floors only.
 
 ## Before anyone installs one
 
