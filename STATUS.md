@@ -54,14 +54,15 @@ HX Stomp, Stomp XL and HX Effects are off the page since 2026-12-29 (owner): HXt
   Don't publish another page while they are on a step without telling them: the MD5s change.
 - The USB fixes are offered to HXtra (their issue #535) and Stomp DXL (#3), 2026-12-29. The Sidechain blocks' source and notes are offered to HXtra
   too (#536, 2026-12-30).
-- **Upstream's main is `7dbaa30b` since 2026-12-28 (#130, metronome options):** merged into all six open PRs and pushed 2026-12-30, all mergeable; **not merged here yet**
-  (conflicts: the page and its worker, the map, the settings, the tests; upstream dropped most pinned builds from its tests, so take its side there).
+- **Upstream's main is `7dbaa30b` since 2026-12-28 (#130, metronome options):** merged into all six open PRs (pushed 2026-12-30, all mergeable) and **here (2026-12-30, not
+  pushed, not on a Floor)**. The LT's and Rack's files stay the same byte for byte (compared: the page's default build of each, and the Rack's step 2); every Floor build changes, so the page's "tested" mark for NFU7's mix is gone.
+  Upstream's two mixes and 15 of ours have references now; upstream's tests build their two images through `floor/fn_release_image.py`.
   On the Mac `test_look_boot` fails on upstream's main too (it looks for a font in a Windows folder; with LOOK_FONT set, `test_title_row` fails instead: leave it unset).
 
 ## Next, in this order
 
 0. **The Rack's hang** (2026-12-30; a session of its own): answer on #64 and #65, find the fault offline first, then a new build for the tester.
-   Work from `70ba8111`, the page's code the testers have; merge upstream's #130 here before or after, not in the same step.
+   The testers' files come from `70ba8111`; this branch with #130 still builds the same ones for the Rack and the LT.
 
 1. **The dropout fix:** done: merged here, #129 upstream.
 2. **Publish the page:** done 2026-12-29. Testers asked the same day.
@@ -90,7 +91,7 @@ Rules from before: fixes go upstream apart from features, a branch and a PR for 
 - PC build: `helix-floor/floor/build_floor2.py STOCK --mix SPMNLCIVUKBOH5 --tag TAG -o OUT.hxf` (`NAM_STAGE_DIR` = a folder of its own for each parallel build).
 - NUM3's build: on `-ngk`, the four switches = 1, `--mix SPMNUKGXYABERJTQ367891Z420H --tag NUM3`.
 - LT / Rack: `helix-floor/models/build_model.py MODEL.hxf --mix SPMNU -o OUT.hxf`. Their stock files are in iCloud Drive, Downloads. After a change to a source they read:
-  `build_model.py --table FLOOR.hxf MODEL.hxf` for both, then `builder_references.py FLOOR.hxf --model LT.hxf --model RACK.hxf`, then the Floor's references once more.
+  (or a module in `floor/m4`, after a merge too: `test_models_bits.py` says so) `build_model.py --table FLOOR.hxf MODEL.hxf` for both, then `builder_references.py FLOOR.hxf --model LT.hxf --model RACK.hxf`, then the Floor's references once more.
 - Page: `python3 -m http.server 8765 --bind 127.0.0.1` here, then http://localhost:8765/floor-web/
 - After changing anything a build reads: `helix-floor/scripts/builder_references.py STOCK`, `helix-floor/scripts/firmware_map.py check`, and
   `pytest tests/test_floor_web_build.py tests/test_firmware_map.py`.

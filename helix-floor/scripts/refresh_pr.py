@@ -104,8 +104,8 @@ class Refs:
 
 
     def again(self, name):
-        """The same after the files were merged by hand: each reference anew from the side's own version of its line (the last side that has it, so
-        upstream's before ours), found by the line and the four before it without their line numbers."""
+        """The same after the files were merged by hand: each reference anew from a side's own version of its line, found by the line and the
+        four before it without their line numbers: upstream's version where the cited file is upstream's, ours where we changed the file."""
         def keys(ls):
             b = [lineless(l).rstrip(",") for l in ls]
             return {i: tuple(b[max(0, i - 4):i + 1]) for i, l in enumerate(ls) if CITE.search(l)}
@@ -120,12 +120,19 @@ class Refs:
         for i, k in want.items():
             count.setdefault(k, []).append(i)
         for i, k in want.items():
-            s = next((s for s in reversed(self.sides) if len(by_key[s].get(k, ())) == len(count[k])), None)
-            if s is None:
+            have = {s: side_lines[s][by_key[s][k][count[k].index(i)]] for s in self.sides if len(by_key[s].get(k, ())) == len(count[k])}
+            if not have:
                 lost.append(f"{name}:{i + 1}: {now[i].strip()[:120]}")
                 continue
-            line = side_lines[s][by_key[s][k][count[k].index(i)]]
-            new = CITE.sub(lambda m: self.one(s, m, f"{name}:{i + 1}"), line)
+            new, at, cites = "", 0, {s: list(CITE.finditer(l)) for s, l in have.items()}
+            ours, ups = self.sides[0], self.sides[-1]
+            line = have.get(ups) or have[ours]
+            for n_, m in enumerate(cites.get(ups) or cites[ours]):
+                f = self.full(m.group(1))
+                s = ups if ups in have and (ours not in have or f and self.lines(ups, f) == self.lines(".", f)) else ours
+                new += line[at:m.start()] + self.one(s, cites[s][n_], f"{name}:{i + 1}")
+                at = m.end()
+            new += line[at:]
             new = new.rstrip(",") + ("," if now[i].endswith(",") else "")
             n += new != now[i]
             now[i] = new
@@ -178,7 +185,7 @@ def rest(stock, upstream):
     t = open(WORKER, encoding="utf-8").read()
     ref = dict(re.findall(r'"(\w*)": "([0-9a-f]{32})"', re.search(r"var REFERENCE = \{(.*?)\n\};", t, re.S).group(1)))
     m = re.search(r"var TESTED = \{[^\n]*\n(.*?)\};", t, re.S)
-    keep = [l for l in m.group(1).splitlines() if (x := re.search(r'"(\w*)": "([0-9a-f]{32})"', l)) and ref.get(x.group(1)) == x.group(2)]
+    keep = [l for l in m.group(1).splitlines() if not (x := re.search(r'"(\w*)": "([0-9a-f]{32})"', l)) or ref.get(x.group(1)) == x.group(2)]
     gone = len(m.group(1).splitlines()) - len(keep)
     if gone:
         last = t[:m.end(1)].count("\n")                        # the page's lines after the list move up: so do the references to them
@@ -189,7 +196,7 @@ def rest(stock, upstream):
             d = open(DOCS + f, encoding="utf-8").read()
             d = re.sub(r"(floor-worker\.js:)([\d,-]*\d)", lambda x: x[1] + up(x[2]), d)
             open(DOCS + f, "w", encoding="utf-8").write(d)
-    print(f"tested marks: {len(keep)} stay, {gone} gone")
+    print(f"tested marks: {sum(chr(34) in l for l in keep)} stay, {gone} gone")
     if gone:
         run("helix-floor/scripts/builder_references.py", stock)
     run(fm, "measure", stock, "--update")

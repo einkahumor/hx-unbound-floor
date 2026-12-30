@@ -279,16 +279,21 @@ and `NAM_TABLES_SDRAM` are headnoodle's.
     - **Needs:** Offline reading.
     - **Source:** helix-floor/floor/stage_look.py:22.
 
-38. **Which build ran on each Floor, and has any current builder reference image run on one?**
-    - **Why it matters / what it unlocks:** The per-mix Floor record. The page's "tested" list
-      holds one mix: SMNLFIVUKBOH5, whose current file ran as NFU7 on 2026-12-29 (with a build tag). The page warns on every other
-      mix until its current file has run on a Floor. Open points: the image on the test Floor 2026-11-27 15:35 to 11-28 21:17 (d7d321b2, 807b4dbb or
+38. **Which build ran on each Floor, and which current builder reference images have run on one?**
+    - **Why it matters / what it unlocks:** The per-mix Floor record. The page's "tested" list has
+      no build: no mix's current file has run on a Floor (of this branch SMNLFIVUKBOH5 did before the metronome's options: NFU7,
+      54bcd944 without its tag, 2026-12-29; of upstream's builds the one before the metronome's options:
+      SMNLFIV ea6790e1, headnoodle's Floor, 2026-12-28; the one before
+      row B's own input and output had their pictures did: SMNLFIV e8ed8130, headnoodle's Floor, 2026-12-28; those before the input and output
+      pictures: SMNLFIV 72052b31 and SPMNLV b31601f5, both the owner's Floor, 2026-12-27; and those
+      before the Model knob's lock and the page numbers did: SMNLFIV afc927ab, headnoodle's Floor with two Powercab 112 Plus,
+      and SPMNLV 885f9f5f, headnoodle's Floor, both 2026-12-27). Open points: the image on the test Floor 2026-11-27 15:35 to 11-28 21:17 (d7d321b2, 807b4dbb or
       aee26983), whether SPMNL 21a39fdc (Look A) has been on the owner's Floor since 2026-12-02 and its checklist result,
       and which build froze on 2026-12-02.
     - **How to answer:** Ask the owner and savedadodo; record the result of that build; read the `0x4f`
       answer logs; flash one mix.
     - **Needs:** A person (the owner, savedadodo); a Floor to flash (needs the owner's yes).
-    - **Source:** floor-web/floor-worker.js:67-72.
+    - **Source:** floor-web/floor-worker.js:57-59.
 
 39. **Does Look A work with `NAM_TABLES_SDRAM=1` (tables at `0x28001000`)?**
     - **Why it matters / what it unlocks:** Turning headnoodle's flag on for everyone (PR #46).
@@ -309,7 +314,7 @@ and `NAM_TABLES_SDRAM` are headnoodle's.
       with the mirror off; builder images have 3250 with the mirror on, those with NAM Full too (the Full-only fallback 3600).
     - **How to answer:** Read the `DSP_COST` default in `stage_main`; decide which wording is true.
     - **Needs:** Offline reading; a person (the owner).
-    - **Source:** FINDINGS.md:881; helix-floor/README.md:31; floor-web/floor-worker.js:109-117.
+    - **Source:** FINDINGS.md:881; helix-floor/README.md:31; floor-web/floor-worker.js:76-84.
 
 42. **What are SHARC heaps d, e, f and g for (heap e is about 21K words in Block 1)?**
     - **Why it matters / what it unlocks:** Heap e is the only large unexplained on-chip memory. If over-sized it could

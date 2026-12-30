@@ -9,8 +9,8 @@
 // Out: { type: "progress", step, of, text } | { type: "log", text }
 //      { type: "done", file, bytes: ArrayBuffer, md5, mix, reference, tested, live } | { type: "error", text }
 //      live: the developer file (<file>.live.json, as build_floor2.py writes it) for helix-floor/floor/auto's live tools, or null
-//      reference: "match" | "differs" | "none" (the mix is not on REFERENCE's short list: not checked against a PC
-//      build), looked up before the tag goes in; tested: the mix has run on a Floor
+//      reference: "match" | "differs" | "none" (a mix the page does not ask for: not checked against a PC
+//      build); tested: the mix has run on a Floor
 "use strict";
 
 var PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
@@ -33,68 +33,35 @@ var SPLASH = "helix-floor/floor/splash/unbound_boot.png";
 // (stage_hdrive_fix.py), K Hard Gate with a sidechain (stage_sidechain.py), O SC Listen Output (key_listen_settings.py; needs K),
 // H Headphones Monitor + Return 3/4 (stage_phones_menu.py), 5 the expression pedal over USB (screen_mirror.py PEDAL).
 // (P builds the extra NAM blocks together: the layer code is laid out for the pedal kernel.)
-// REFERENCE holds a short list of mixes (helix-floor/scripts/builder_references.py REFERENCE_MIXES says why these):
-// the page builds every mix, and a build of a mix not on it reports reference "none" (not checked against a PC build).
+// REFERENCE holds the two the page asks for (index.html's optionsFor; helix-floor/scripts/builder_references.py REFERENCE_MIXES);
+// any other mix reports reference "none" (not checked against a PC build).
 var REFERENCE = {        // mix -> MD5 of its PC build (build_floor2.py <stock> --mix <mix>): builder_references.py writes it
-  "": "492322061319d1ef7fdcae7d01274f33",
-  "M": "b0644b8d23e1db662e78784e013f35a8",
-  "SPMN": "5d685ffb5fb478384e3025a24ff5d62e",
-  "C": "a89b6c3a6dbe767a04c0adac5875e071",
-  "SPMC": "7e3f54af26d099f1e5406c5a28f040b3",
-  "F": "485469f86e4b83cbda0f87c7b6843853",
-  "SMNLF": "ab84724663a69ad5987ce0d9231174f3",
-  "SPMLI": "c21683bf0ca48ffc7449ac6456de7d58",
-  "MNLFI": "924abd07035499c50cfbe379f30f6e82",
-  "SPMNLV": "a31f2ecd2c8985ad7c68b11fb24ff80e",
-  "PMNLCIV": "54a003d8f83f21fce9bb9c3eacb0cd2e",
-  "SMNLFIV": "5da91b82b2cd13a7bf323abad4402810",
-  "SPMNU": "5b87fc3dbebc9aa6091d4828c9f6b3d2",
-  "SPMNUK": "7ffd8c7471e7e63b2fce4585b69b4a97",
-  "SPMNUH": "eed214dc4870875c9cb1c60e254e7627",
-  "SPMNUKOH": "72e48d785e535fa6934a846ff41cb660",
-  "SPDNUKOH": "38df2f170efe1707c4e12a0b274ed4e6",
-  "SPWNUKOH": "fdc486ac8b2570ddd7c19ea805b5af3a",
-  "SPMNLCIVUKOH": "1970a72c395f849f98f255f9fbf1c33e",
-  "SMNLFIVU": "a67028481cc6d9ce54f6ffe5d42eca08",
-  "SPMNLCIVUKOH5": "ff7d874b9e4cff680d473fe812b52919",
-  "SMNLFIVU5": "71f5398af86caea6baf006702b139b8d",
-  "SPMNUKB": "2eb4625d25e613c62d3a987fe214c6ad",
-  "SPMNLCIVUKBOH5": "418f8130dd2644a19683e9b738ac73f2",
-  "SMNLFIVUKBOH5": "54bcd944d64226bd1eb08adfa284775e",
-  "SPMNUKBOH": "759f172df4351a993d0349fad649698a",
-  "SMNLFIVUKBOH": "26377342e6f6708f58bf332ae24082c2",
+  "SPMNLV": "317ca8cb378b9a8cdd212dc744c068b0",
+  "SMNLFIV": "e2eae304ffa507baddedd142e15d3f60",
+  "SPMNU": "6c81389c3478c982b0e73c514cdb21ac",
+  "SPMNUK": "c599d1eac9dd96e8d82136b1b392ea32",
+  "SPMNUH": "62aa1a03e5af3f2dcbe263f25d44d260",
+  "SPMNUKOH": "ed5931e1fed9efdbc85d94293b5e8905",
+  "SPDNUKOH": "fc45e5a55efea17bf0d5cbd7d1c9e2ab",
+  "SPWNUKOH": "bc9b9effbc4b051939ea256d3789c8b3",
+  "SPMNLCIVUKOH": "143394b4b96ebc7d85873da6641be743",
+  "SMNLFIVU": "84c4e598f6c6e0665a710d8f7e87c755",
+  "SPMNLCIVUKOH5": "23d0eeaf3b0c4b097f076135b529889f",
+  "SMNLFIVU5": "1d92294e1fdc6bdb874941349d3f7454",
+  "SPMNUKB": "f2ba54ed4e8c6a59698a97a0b19124d5",
+  "SPMNLCIVUKBOH5": "be60dfe3a4a86c9c05d6b0962cad268c",
+  "SMNLFIVUKBOH5": "fe4668690478e479cb775fb9e42f4900",
+  "SPMNUKBOH": "facf96dd421734b011026b140c6c28cb",
+  "SMNLFIVUKBOH": "4cd4017180c116c2203e8f890512d89f",
 };
-var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor (short-list mixes only), before the tag
-  // (the 3-Band Comp fix changed every mix; SPMN (cf799a52...) and SPMNU (126cfb46...) ran on a Floor without it)
-  // (the IR/NAM filter's fix changed every mix with I: ALL6, 53df0de6..., ran on 2026-12-27 without it)
-  // (SMNLFIVUKBOH5 ran as NFU6 and NFD2 on 2026-12-28, before upstream's #128; as it is now: NFU7, 2026-12-29)
-  "SMNLFIVUKBOH5": "54bcd944d64226bd1eb08adfa284775e",
-};
-// The same for the Helix LT and Rack (models/build_model.py): not one of them has run on a unit yet.
-var MODEL_REFERENCE = {
-  Helix_LT: {
-    "none": "9154784f95923cc74cc5a371e080b505",
-    "U": "261a40c7aac0815ff6e5b58abcb731ba",
-    "SPMNU": "541108bde01fd89e2f469e48d9f18b44",
-    "SPMNLU": "345dcc9684abb2ceedb5edbec2754472",
-    "SPMNLVU": "62b71397845eb4228066e64d1c3b8a0b",
-    "SPMNUKBO": "265c62d97b4975ef325164d271ce968f",
-    "SMNLVUKBO": "b660ae382213d06feb37a0665a68cbba",
-  },
-  Helix_Rack: {
-    "none": "cc00676ea736fa45afe5f8c2feec6173",
-    "U": "eed4cb8183d5cc66fda8af73c2f84374",
-    "SPMNU": "8f407ef7614123a29a378220b0380357",
-    "SPMNUKBO": "fece50f2dbeb3de2450a0bba54fa4df1",
-    "SPMNIUKBOH5": "81a4754cd81faf0c367e7f8fd12f9966",
-    "SPMNUKBOH": "f5154a2f1ce034f3e4cee2a4834fdb50",
-  },
+var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor (mixes with a reference only), before the tag; none of the current builds yet
+  // (SMNLFIVUKBOH5 ran as NFU7 on 2026-12-29, 54bcd944..., before upstream's #130, the metronome's options)
 };
 // The fingerprint of what the builds read (SOURCES, FULL_SOURCES, NAMES_CSV, SPLASH, BASE_ENV, TOGGLE_ENV; build_floor2.py)
 // when REFERENCE was made.
 // tests/test_floor_web_build.py fails when they change: rebuild the table with helix-floor/scripts/builder_references.py
-// <stock .hxf> (the short list: about 5 minutes).
-var INPUTS_SHA256 = "5664557614d0f4f894bd262c01f0eac6bed5c4f7e332373f7fe838b87c3772d1";
+// <stock .hxf> (about 3 minutes).
+var INPUTS_SHA256 = "d0385c50df8410a8da74067789cdb4d7c8c1b69bdf59843de6f2e4ee84b0e51f";
 
 // Every build: the faster two-NAM kernel layout, the DSP rewrites, the editor's screen mirror, the stopped-clock fix,
 // the model tables in SDRAM, the metronome (helix-floor/floor/stage_metro.py; Off until it is switched on in Global
@@ -312,14 +279,14 @@ var SOURCES = [
   "helix-floor/floor/m4/metronome_100119a4_look.bin",
   "helix-floor/floor/m4/metronome_100119a4_1001fd7f.bin",
   "helix-floor/floor/m4/metronome_100119a4_1001f9d7.bin",
-  "helix-floor/floor/m4/metronome_100119a4_100143a1.bin",
+  "helix-floor/floor/m4/metronome_100119a4_10014bd1.bin",
   "helix-floor/floor/m4/metronome_10016000_look.bin",
   "helix-floor/floor/m4/metronome_10016000_1001fd7f.bin",
   "helix-floor/floor/m4/metronome_10016000_1001f9d7.bin",
-  "helix-floor/floor/m4/metronome_10016000_100189fd.bin",
+  "helix-floor/floor/m4/metronome_10016000_1001922d.bin",
   "helix-floor/floor/m4/metronome_10018000_look.bin",
   "helix-floor/floor/m4/metronome_10018000_1001f9d7.bin",
-  "helix-floor/floor/m4/metronome_10018000_1001a9fd.bin",
+  "helix-floor/floor/m4/metronome_10018000_1001b22d.bin",
   "helix-floor/floor/m4/browse.json",            // browsing settings' code, compiled ahead of time (m4/browse.json lists it)
   "helix-floor/floor/m4/browse.bin",
   "helix-floor/floor/m4/look_panel_browse.bin",
