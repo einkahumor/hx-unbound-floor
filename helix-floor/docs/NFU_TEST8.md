@@ -1,6 +1,6 @@
 # NFU8: NFU7 with upstream's #130 (the metronome's options)
 
-Status: **built 2026-12-30, not flashed**
+Status: **PASSED on the unit 2026-12-30 (scripted); open: metronome mode opened with a foot, and the click by ear**
 
 ## Build
 
@@ -41,3 +41,20 @@ Against NFU7 Entry 0 only (same length); Entries 1 to 15 are the same, so no DSP
 Risk: low to medium. The main program only, but #130's hooks run at every preset load and save; the presets are backed up. Recovery: NFU7 from the Pi; else
 footswitches 6 + 12 at power-on, then Line 6 Updater in Offline Mode.
 Before installing other firmware: Headphones Monitor back to 1..3 (pi_run.sh flash does it itself).
+
+## Result, 2026-12-30
+
+Flashed from the Pi 13:23 to 13:43 UTC (owner: yes). Checks (`nfu8_run.sh`): 9 minutes.
+
+| Check | Result |
+|---|---|
+| Suite R with the tag | pass |
+| Presets, favorites, IRs, setlists; the 7 captures | the same as before, also after the preset test below |
+| NAM Full (captures 3 and 4), A2 Lite 1 | play |
+| The pictures (`io_pictures_check.py`) | all right |
+| SC Listen Output; Listen and Clear Listen, exclusive, path 2 | pass |
+| `metronome_check.py preset`: a preset's own beats written, saved with a block, loaded, kept with the metronome off, taken out | 11 of 11; the scratch preset back byte for byte |
+| `metronome_check.py foot`: the mode, start and stop, Start Click | **not run yet: needs a foot on FS11** |
+
+The first run of the metronome's check failed ("the mode did not open"). That was the check: the mode opens only for a press from the Floor's own
+footswitch scan (`metro_mode.c`, `SCAN_LO`), not for one from MIDI or the mirror's input command; the same in NFU7.
