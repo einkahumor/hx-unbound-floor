@@ -1,3 +1,5 @@
+(Posted: wisemandenny/hxtra #535, 2026-12-29.)
+
 **Title:** Two USB faults in stock 3.80.0 (a 5-second stall, clicks in playback), with fixes that fit HXtra
 
 Hi. While working on a Helix Floor I found two faults in Line 6's 3.80.0 firmware. The HX Stomp and HX Stomp XL have the same code. I have fixes for both and would like to offer them to HXtra.

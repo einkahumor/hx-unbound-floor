@@ -1,3 +1,5 @@
+(Posted: wisemandenny/hxtra #536, 2026-12-30.)
+
 **Title:** Sidechain for more than the Noise Gate: source and notes from the Helix Floor, if you want them
 
 Hi. For the Helix Floor I made Sidechain versions of 19 stock effects, mono and stereo: [HX Unbound Floor #131](https://github.com/Suddl3/hx-unbound-floor/pull/131). HXtra has Input Sidechain on the Noise Gate, and #418 adds more gates, so you may be able to use some of it.

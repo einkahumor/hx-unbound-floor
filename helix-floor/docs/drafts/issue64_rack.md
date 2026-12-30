@@ -1,3 +1,5 @@
+(Posted: #64, 2026-12-29.)
+
 Hi all. On my fork, the Floor's builder page can now build HX Unbound for the Rack too, from your own stock 3.80.0 file.
 
 **No build has been installed on a Rack yet.** I only have a Floor, so this has only run in an emulator (about 940 of the 2,400 tests that pass for the Floor pass for the Rack too; most of the rest can't run there: they need code compiled for the Rack, or cover parts it doesn't get, like the new screens). It may not start on a real unit. I'm looking for someone to try it.

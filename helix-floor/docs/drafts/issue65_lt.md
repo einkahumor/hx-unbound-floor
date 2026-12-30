@@ -1,3 +1,5 @@
+(Posted: #65, 2026-12-29.)
+
 Hi all. On my fork, the Floor's builder page can now build HX Unbound for the LT too, from your own stock 3.80.0 file.
 
 **No build from it has been installed on an LT yet.** I only have a Floor, so this has only run in an emulator (about 1,450 of the 2,400 tests that pass for the Floor pass for the LT too; most of the rest can't run there: they need code compiled for the LT, or cover parts it doesn't get). It may not start on a real unit. I'm looking for someone to try it.
