@@ -9,7 +9,8 @@
 3. with no conflict left: the reference builds (builder_references.py), "tested" marks only where the file is still that one, the map's measures
 
 Then by hand: the listed conflicts, the paragraph on tested builds in FIRMWARE_MAP_UNKNOWNS.md, the tests, the commit. After a conflict was
-merged by hand: refresh_pr.py WORKTREE STOCK.hxf --rest   (step 3 alone)"""
+merged by hand: refresh_pr.py WORKTREE STOCK.hxf --rest   (step 3 alone; it carries the references once more, since the hand merge moved lines).
+After a later edit, before the commit: --refs   (the references alone, no builds)"""
 import argparse
 import difflib
 import json
@@ -102,6 +103,36 @@ class Refs:
         print(f"{name}: references carried in {n} lines")
 
 
+    def again(self, name):
+        """The same after the files were merged by hand: each reference anew from the side's own version of its line (the last side that has it, so
+        upstream's before ours), found by the line and the four before it without their line numbers."""
+        def keys(ls):
+            b = [lineless(l).rstrip(",") for l in ls]
+            return {i: tuple(b[max(0, i - 4):i + 1]) for i, l in enumerate(ls) if CITE.search(l)}
+        now = open(DOCS + name, encoding="utf-8").read().splitlines()
+        want, n, lost = keys(now), 0, []
+        side_lines, by_key, count = {}, {}, {}
+        for s in self.sides:
+            side_lines[s] = (git("show", f"{s}:{DOCS}{name}", check=False) or "").splitlines()
+            by_key[s] = {}
+            for i, k in keys(side_lines[s]).items():
+                by_key[s].setdefault(k, []).append(i)
+        for i, k in want.items():
+            count.setdefault(k, []).append(i)
+        for i, k in want.items():
+            s = next((s for s in reversed(self.sides) if len(by_key[s].get(k, ())) == len(count[k])), None)
+            if s is None:
+                lost.append(f"{name}:{i + 1}: {now[i].strip()[:120]}")
+                continue
+            line = side_lines[s][by_key[s][k][count[k].index(i)]]
+            new = CITE.sub(lambda m: self.one(s, m, f"{name}:{i + 1}"), line)
+            new = new.rstrip(",") + ("," if now[i].endswith(",") else "")
+            n += new != now[i]
+            now[i] = new
+        open(DOCS + name, "w", encoding="utf-8").write("\n".join(now) + "\n")
+        print(f"{name}: references corrected in {n} lines, {len(lost)} lines on neither side as they stand (left alone)", *lost, sep="\n * ")
+
+
 def text(name, real):
     """A Markdown file of the map: the side that changed more than line numbers; tables are written again from the JSON."""
     S = {i: git("show", f":{i}:{DOCS}{name}") for i in (1, 2, 3)}
@@ -130,7 +161,17 @@ def unmerged():
     return git("diff", "--name-only", "--diff-filter=U").split()
 
 
-def rest(stock):
+def refs_again(upstream):
+    fm = "helix-floor/scripts/firmware_map.py"
+    refs = Refs(["HEAD", upstream])
+    for f in ("firmware_map.json", "FIRMWARE_MAP.md", "FIRMWARE_MAP_UNKNOWNS.md"):
+        refs.again(f)
+    print(f"{len(refs.odd)} references to look at", *sorted(set(refs.odd)), sep="\n * ")
+    for a in (("doc",), ("refs", "--update"), ("check",)):
+        subprocess.run([sys.executable, fm, *a], check=True)
+
+
+def rest(stock, upstream):
     run = lambda *a: subprocess.run([sys.executable, *a], check=True)
     fm = "helix-floor/scripts/firmware_map.py"
     run("helix-floor/scripts/builder_references.py", stock)
@@ -152,9 +193,7 @@ def rest(stock):
     if gone:
         run("helix-floor/scripts/builder_references.py", stock)
     run(fm, "measure", stock, "--update")
-    run(fm, "doc")
-    run(fm, "refs", "--update")
-    run(fm, "check")
+    refs_again(upstream)
     run(fm, "stock", stock)
 
 
@@ -164,11 +203,14 @@ def main():
     ap.add_argument("stock")
     ap.add_argument("--upstream", default="upstream/main")
     ap.add_argument("--rest", action="store_true")
+    ap.add_argument("--refs", action="store_true")
     a = ap.parse_args()
     a.stock = os.path.abspath(a.stock)
     os.chdir(a.worktree)
+    if a.refs:
+        return refs_again(a.upstream)
     if a.rest:
-        return rest(a.stock)
+        return rest(a.stock, a.upstream)
     if git("status", "--porcelain").strip():
         raise SystemExit("the worktree is not clean")
     subprocess.run(["git", "merge", "--no-commit", "--no-ff", a.upstream], capture_output=True)
@@ -196,7 +238,7 @@ def main():
     print(f"\n{len(real)} texts changed on both sides (upstream's is in)", *real, sep="\n * ")
     print("\nto merge by hand:", *(others or ["nothing"]))
     if not others:
-        rest(a.stock)
+        rest(a.stock, a.upstream)
 
 
 if __name__ == "__main__":
