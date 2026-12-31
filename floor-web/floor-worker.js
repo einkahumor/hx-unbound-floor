@@ -41,18 +41,18 @@ var REFERENCE = {        // mix -> MD5 of its PC build (build_floor2.py <stock> 
   "SPMNU": "6c81389c3478c982b0e73c514cdb21ac",
   "SPMNUK": "c599d1eac9dd96e8d82136b1b392ea32",
   "SPMNUH": "62aa1a03e5af3f2dcbe263f25d44d260",
-  "SPMNUKOH": "ed5931e1fed9efdbc85d94293b5e8905",
-  "SPDNUKOH": "fc45e5a55efea17bf0d5cbd7d1c9e2ab",
-  "SPWNUKOH": "bc9b9effbc4b051939ea256d3789c8b3",
-  "SPMNLCIVUKOH": "143394b4b96ebc7d85873da6641be743",
+  "SPMNUKOH": "c64df890f43260d43684b969bb5e417b",
+  "SPDNUKOH": "aa02e426bf2fb08b4ffeaa6d7ba0581c",
+  "SPWNUKOH": "1b17b6a4d8fee71a80cc752bf491a53b",
+  "SPMNLCIVUKOH": "9e16a85dbefdd508ea906f45a914dea2",
   "SMNLFIVU": "84c4e598f6c6e0665a710d8f7e87c755",
-  "SPMNLCIVUKOH5": "23d0eeaf3b0c4b097f076135b529889f",
+  "SPMNLCIVUKOH5": "547bd86216b46f7be2f3a5dfbcb43432",
   "SMNLFIVU5": "1d92294e1fdc6bdb874941349d3f7454",
   "SPMNUKB": "f2ba54ed4e8c6a59698a97a0b19124d5",
-  "SPMNLCIVUKBOH5": "be60dfe3a4a86c9c05d6b0962cad268c",
-  "SMNLFIVUKBOH5": "fe4668690478e479cb775fb9e42f4900",
-  "SPMNUKBOH": "facf96dd421734b011026b140c6c28cb",
-  "SMNLFIVUKBOH": "4cd4017180c116c2203e8f890512d89f",
+  "SPMNLCIVUKBOH5": "38102fddeb8c9e98027366351174e6d1",
+  "SMNLFIVUKBOH5": "19ab8785adee78480335cf2945318303",
+  "SPMNUKBOH": "0db5dfc942936eda144f7cea9aaeeced",
+  "SMNLFIVUKBOH": "600f8c9f54979ce03affe358aafda188",
 };
 var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor (mixes with a reference only), before the tag; none of the current builds yet
   // (SMNLFIVUKBOH5 ran as NFU7 on 2026-12-29, 54bcd944..., before upstream's #130, the metronome's options)
@@ -65,23 +65,23 @@ var MODEL_REFERENCE = {
     "SPMNU": "541108bde01fd89e2f469e48d9f18b44",
     "SPMNLU": "345dcc9684abb2ceedb5edbec2754472",
     "SPMNLVU": "62b71397845eb4228066e64d1c3b8a0b",
-    "SPMNUKBO": "265c62d97b4975ef325164d271ce968f",
-    "SMNLVUKBO": "b660ae382213d06feb37a0665a68cbba",
+    "SPMNUKBO": "68696d90857a1f530cb3387ebb963004",
+    "SMNLVUKBO": "ce0bef98eabafeec38008ddbb663a0a0",
   },
   Helix_Rack: {
     "none": "adde040df91dd2b78ad43513643cfa8f",
     "U": "76a58ff7d1cbddadacb8f08b399e2449",
     "SPMNU": "ed8cd4cbd8f0530ec91d5255b720e02c",
-    "SPMNUKBO": "1836070773c6322be38670988e11c138",
-    "SPMNIUKBOH5": "fe418f8757550a21b2927a4befab20b9",
-    "SPMNUKBOH": "15f528c54e3bf1cf820e173a5818e8de",
+    "SPMNUKBO": "638d38685da6117ffa83df95d9be6be5",
+    "SPMNIUKBOH5": "ba63b6785cc5ac1b908d35b463d526e7",
+    "SPMNUKBOH": "10dac0175692cbf8b06cbf17c81923a7",
   },
 };
 // The fingerprint of what the builds read (SOURCES, FULL_SOURCES, NAMES_CSV, SPLASH, BASE_ENV, TOGGLE_ENV; build_floor2.py)
 // when REFERENCE was made.
 // tests/test_floor_web_build.py fails when they change: rebuild the table with helix-floor/scripts/builder_references.py
 // <stock .hxf> (about 3 minutes).
-var INPUTS_SHA256 = "d24ab09c6ba0de144ec7844b23da8ee259e12ca7db496375cfb4f8eb632c01a7";
+var INPUTS_SHA256 = "b9ccdff72673fa9d9e44eaca5bd8273df1964d4b0cfd558dec64a5ef2cfecaba";
 
 // Every build: the faster two-NAM kernel layout, the DSP rewrites, the editor's screen mirror, the stopped-clock fix,
 // the model tables in SDRAM, the metronome (helix-floor/floor/stage_metro.py; Off until it is switched on in Global

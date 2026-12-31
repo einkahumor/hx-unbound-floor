@@ -29,7 +29,10 @@ Failed on the way: the first check of metronome mode on NFU8. That was the check
 ## Open with the owner
 
 - **Metronome mode with a foot:** on the Pi, `cd ~/floor-ce && .venv/bin/python -u metronome_check.py foot checks/nfu8-foot` (stop nothing else; it stops
-  and starts fretwire-serve itself). The owner holds FS11 twice when it says so and listens for the click. Then the page's `TESTED` mark for `SMNLFIVUKBOH5`: `fe466869`.
+  and starts fretwire-serve itself). The owner holds FS11 twice when it says so and listens for the click. No `TESTED` mark from it any more: SC Listen Output's fix
+  (2026-12-31) changed that build, `fe466869` -> `19ab8785`.
+- **SC Listen Output's fix** (no freeze when it is changed over USB, proven on the Floor as DGI2) is in this branch. New MD5s for every build with that
+  setting, Floor, LT and Rack; the live page still builds the old ones until it is published again.
 - Push: this branch's commits after `dbc55c0b`; `build-log` and `floor-unit-checks-usb` (that one was never pushed).
 
 ## Next, in this order
