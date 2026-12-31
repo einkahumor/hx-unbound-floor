@@ -89,7 +89,7 @@ block family on one new DSP primitive, **InputTap**. Plan: nam-lite `helix-floor
   appended to Entry 4 in place.
 - **ARM** (after Key Listen's guards; `listen_store_arm.py`):
   - **W** the store write (`0x2814f448`): a write to pack word 132 also sets HD2_AppDSP1's `keyListenOutput`, under
-    the settings lock, only when it differs;
+    the settings lock, every time. It doesn't ask DSP1 for the value first: that wait has no time limit (the Floor froze, 2026-12-31);
   - **B** boot settings init (`0x28151320`): sends the stored value once.
 - `--graphs` does the DSP1 reads, HD2_AppDSP1's blob and Entry 4, and writes hook W's string index into Entry 0.
 
