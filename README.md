@@ -73,7 +73,7 @@ blocks, the DSP meter, Focus View, real-gear names, new screens (Look A), the NA
 expression pedal over USB for automatic tests and a build tag. In every build: 38 blocks with a [sidechain](helix-floor/docs/SIDECHAIN.md), SC Listen Output and more
 Headphones Monitor choices. What the screens show is set on the Floor, in Global Settings > Unbound
 ([feature settings](helix-floor/docs/SETTINGS.md)). The Helix LT's and Rack's 3.80.0 files work too: they get most of the Floor's options
-([which ones](helix-floor/docs/MODELS_PORT.md), [what is known per model](helix-floor/docs/MODEL_COMPARISON.md)); one LT runs HX Unbound from this page; **on a Rack only the fixes have run so far**. Its source is [floor-web/](floor-web/index.html), published by the manual `pages` workflow.
+([which ones](helix-floor/docs/MODELS_PORT.md), [what is known per model](helix-floor/docs/MODEL_COMPARISON.md)); one LT and one Rack run HX Unbound from this page. Its source is [floor-web/](floor-web/index.html), published by the manual `pages` workflow.
 ([Upstream's page](https://suddl3.github.io/hx-unbound-floor/floor-web/) builds one firmware with everything of upstream's in it, mix `SMNLFIV`.)
 
 **The NAM store.** With the builder's **NAM store** option (off by default; `C` in `build_floor2.py --mix`; NAM Full has the

@@ -76,7 +76,7 @@ input[type=text] { font: inherit; padding: 4px 6px; background: var(--bg); color
 <main>
   <h1>HX Unbound for Helix Floor, LT and Rack</h1>
   <p class="lede">Build custom firmware for your Helix from your own Line 6 file. Everything runs in this browser. Nothing is uploaded.</p>
-  <div class="warn"><b>Unofficial and experimental.</b> Not made or supported by Line 6. Tested on one Helix Floor and, in part, on one Helix LT; <b>on a Helix Rack only the fixes have run</b>. Installing modified firmware is at your own risk and may void your warranty. Read <a href="#recovery">Recovery</a> first.</div>
+  <div class="warn"><b>Unofficial and experimental.</b> Not made or supported by Line 6. Tested on one Helix Floor and, in part, on one Helix LT and one Helix Rack. Installing modified firmware is at your own risk and may void your warranty. Read <a href="#recovery">Recovery</a> first.</div>
   <nav class="noprint"><a href="#s1">Build firmware</a><a href="#s2" data-models="Helix_Floor Helix_LT Helix_Rack" data-unbound>Convert captures</a><a href="#recovery">Recovery</a></nav>
 
   <section id="s1">
@@ -227,7 +227,7 @@ var FILES = {
 var KEYS = { Helix_Floor: "footswitches 6 + 12", Helix_LT: "footswitches 6 + 12", Helix_Rack: "knobs 1 + 6" };      // held at power-on: update mode
 var RAN = {      // what has run on a unit of the other models (testers, 2026-12-30: docs/MODELS_PORT.md, "On real units")
   Helix_LT: "On one Helix LT the fixes, HX Unbound, the DSP meter, Focus View and real-gear names have run. The other options have not run on an LT yet.",
-  Helix_Rack: "On a Helix Rack only the fixes have run. HX Unbound hung at the start there: a likely cause is fixed, but the new build has not run on a Rack yet.",
+  Helix_Rack: "On one Helix Rack the fixes, HX Unbound, the DSP meter and real-gear names have run. The other options have not run on a Rack yet.",
 };
 var tagEl = document.getElementById("tag"), modelSt = document.getElementById("modelStatus");
 function opt(o) { return document.querySelector('[data-opt="' + o + '"]'); }
