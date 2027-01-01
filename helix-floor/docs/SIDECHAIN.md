@@ -205,7 +205,9 @@ four kinds of broken InputTap code, five of broken Key Listen code and seven of 
   - **A larger range works** (`NAM_KEY_NEW_IDS=1`, passed on the Floor 2026-12-26, [NUM_TEST1.md](NUM_TEST1.md)): LA Studio
     Comp Key on 834 and 835. 833 is the firmware's "no model" value and stays that.
     `NAM_KEY_NEW_DEFAULTS=1` ([NUM_TEST2.md](NUM_TEST2.md)) gives them saved defaults too: NUM2 failed (it left a gap in a file from older
-    firmware), NUM2C is the fix. `NAM_KEY_NEW_IDS_ALL=1` ([NUM_TEST3.md](NUM_TEST3.md)) moves the other 30 to 836..865.
+    firmware), NUM2C is the fix. `NAM_KEY_NEW_IDS_ALL=1` ([NUM_TEST3.md](NUM_TEST3.md)) moves the other 30 to 836..865, and since
+    2027-01-01 (NUM4) also Noise Gate (381, 605) to 866 and 867, Hard Gate Stereo (518) to 868 and Transient Shaper (586, 587) to 869 and 870:
+    HXtra bass has blocks of its own on the old ones (https://github.com/Suddl3/hx-unbound/pull/14). Only Hard Gate Key is still on 382.
   - **`NAM_KEY_SC_NAMES=1`** shows "SC" / "Sidechain" where the blocks said "Key" (NUM_TEST3.md). This page keeps the old word: the names inside stay.
   - **Until then, ids of stock Legacy models** (`RECLAIM`; the owner 2026-12-25: legacy effects may go, the delays last).
     Deluxe Comp Key takes 435 and 436 (Vetta Comp, Vetta Juice); the envelope filters 442, 443 and 449..452 (Q Filter,

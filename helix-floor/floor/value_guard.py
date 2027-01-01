@@ -34,10 +34,9 @@ OURS = {                                 # preset id: (the block, its number of 
     517: ("NAM A2 Full's engine", 8),
     572: ("NAM Lite 14", 8),
     768: ("NAM Pedal", 8),
-    # the sidechain blocks (stage_sidechain.py), mono and stereo; 586 and 587 are two stock Transient Shapers no folder shows
-    381: ("Noise Gate SC", 7), 382: ("Hard Gate SC", 9),
-    518: ("Hard Gate SC St", 9), 586: ("Transient SC", 10),
-    587: ("Transient SC St", 10), 605: ("Noise Gate SC St", 7),
+    # the sidechain blocks (stage_sidechain.py), mono and stereo. Up to 2027-01-01 five of them had other numbers: Noise Gate 381 and 605,
+    # Hard Gate St 518, Transient 586 and 587 (HXtra bass has blocks of its own there; 586 and 587 are stock's again)
+    382: ("Hard Gate SC", 9),
     834: ("LA Studio SC", 10), 835: ("LA Studio SC St", 10),
     836: ("Deluxe Comp SC", 11), 837: ("Deluxe Cmp SC St", 11),
     838: ("Mutant Filt SC", 11), 839: ("Mutant Flt SC St", 11),
@@ -54,6 +53,9 @@ OURS = {                                 # preset id: (the block, its number of 
     860: ("Dynamix Flng SC", 19), 861: ("Dyna Flang SC St", 19),
     862: ("Adriatic Swl SC", 17), 863: ("Adri Swell SC St", 19),
     864: ("Vintage Swl SC", 17), 865: ("Vint Swell SC St", 18),
+    866: ("Noise Gate SC", 7), 867: ("Noise Gate SC St", 7),
+    868: ("Hard Gate SC St", 9),
+    869: ("Transient SC", 10), 870: ("Transient SC St", 10),
 }
 
 
