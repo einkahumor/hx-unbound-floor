@@ -65,23 +65,23 @@ var MODEL_REFERENCE = {
     "SPMNU": "541108bde01fd89e2f469e48d9f18b44",
     "SPMNLU": "345dcc9684abb2ceedb5edbec2754472",
     "SPMNLVU": "62b71397845eb4228066e64d1c3b8a0b",
-    "SPMNUKBO": "68696d90857a1f530cb3387ebb963004",
-    "SMNLVUKBO": "ce0bef98eabafeec38008ddbb663a0a0",
+    "SPMNUKBO": "66195aa2c4c29d027d88577b1e3dfcb3",
+    "SMNLVUKBO": "c4f1caa9e111e9e4e09139cdb78cf526",
   },
   Helix_Rack: {
     "none": "adde040df91dd2b78ad43513643cfa8f",
     "U": "76a58ff7d1cbddadacb8f08b399e2449",
     "SPMNU": "ed8cd4cbd8f0530ec91d5255b720e02c",
-    "SPMNUKBO": "638d38685da6117ffa83df95d9be6be5",
-    "SPMNIUKBOH5": "ba63b6785cc5ac1b908d35b463d526e7",
-    "SPMNUKBOH": "10dac0175692cbf8b06cbf17c81923a7",
+    "SPMNUKBO": "3cfcbd312d977dbcaaa5ab523f2c2d11",
+    "SPMNIUKBOH5": "bb54748003c47b70e3b4bf11593b95a9",
+    "SPMNUKBOH": "ae2088b761789c0b01855bb0e099a8f0",
   },
 };
 // The fingerprint of what the builds read (SOURCES, FULL_SOURCES, NAMES_CSV, SPLASH, BASE_ENV, TOGGLE_ENV; build_floor2.py)
 // when REFERENCE was made.
 // tests/test_floor_web_build.py fails when they change: rebuild the table with helix-floor/scripts/builder_references.py
 // <stock .hxf> (about 3 minutes).
-var INPUTS_SHA256 = "cd9b46e19883057e36552072ed3a8edff16c40af1bf2db22eef88d791d5b33e4";
+var INPUTS_SHA256 = "e0a52ff6354b05f6573134a235d7ab24e000d5578d17447b3eb96c97201babed";
 
 // Every build: the faster two-NAM kernel layout, the DSP rewrites, the editor's screen mirror, the stopped-clock fix,
 // the model tables in SDRAM, the metronome (helix-floor/floor/stage_metro.py; Off until it is switched on in Global

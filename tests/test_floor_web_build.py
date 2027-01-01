@@ -1228,7 +1228,9 @@ def test_page_says_where_captures_play_from():
     assert "NAM store" in filt and "NAM Full" not in filt, filt
     conv = page.split('<section id="s2"', 1)[1].split("</section>", 1)[0]
     assert "Only for a build without the NAM store." in conv and "Put on Floor" in conv and "NAM store" in conv, conv[:600]
-    assert not re.search(r"\b(January|February|20\d\d)\b", page.split("<script", 1)[0]), "no release date"
+    old = re.search(r'<div class="warn" id="oldNumbers">.*?</div>', page).group(0)       # (its date says which builds have the old numbers)
+    assert all(w in old for w in ("Noise Gate (mono and stereo)", "Hard Gate (stereo only)", "Transient Shaper (mono and stereo)", "no blocks at all")), old
+    assert not re.search(r"\b(January|February|20\d\d)\b", page.split("<script", 1)[0].replace(old, "")), "no release date"
     assert "Without NAM Full" not in page and "builds without NAM Full" not in page and "PC build" not in page
     assert "<h2>NAM captures by User IR slot (for a build without the NAM store)</h2>" in page
     assert not re.search(r"upstream's builder|port's builder|savedadodo\.github\.io", page), "no hosted IR-slot builder"

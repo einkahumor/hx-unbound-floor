@@ -1,4 +1,4 @@
-# Status of the web builder for Helix Floor, LT and Rack (2027-01-01, 02:30 UTC)
+# Status of the web builder for Helix Floor, LT and Rack (2027-01-01, 20:00 UTC)
 
 The owner's own work on branch `hx-unbound-for-all`. Leave this file, and `README.md`'s link to our page, out of anything that goes upstream.
 Goal: one page that builds for Floor, LT and Rack, with the owner's additions and every current upstream option.
@@ -13,7 +13,8 @@ Goal: one page that builds for Floor, LT and Rack, with the owner's additions an
 
 | What | How it was checked |
 |---|---|
-| **The Floor has NFU8** (`a7b9bf94`, `docs/NFU_TEST8.md`): everything, NAM Full too, with upstream's #130 | on the Floor by script: presets as before, sounds, pictures, Listen, a preset's own beats saved and loaded. Recovery: NFU7 (`d614976c`) |
+| **The Floor has NUM4** (`cd01f7bc`, `docs/NUM_TEST4.md`): this branch plus Digital Input; the sidechain blocks' new numbers 866 to 870 passed there. A preset with one of the old ones (381, 605, 518, 586, 587) comes up with no blocks: the page warns | on the Floor by script |
+| **Before it NFU8** (`a7b9bf94`, `docs/NFU_TEST8.md`): everything, NAM Full too, with upstream's #130 | on the Floor by script: presets as before, sounds, pictures, Listen, a preset's own beats saved and loaded. Recovery: NFU7 (`d614976c`) |
 | **The Rack's hang: cause found and fixed** (`da763fa0`): Heap 6 lay on the Rack's own DSP code, and the start clears it | `scripts/dsp_overlap.py`, tests; **it runs on a Rack** (samuellloydshelby, STEP2B and step 3, 2026-12-30) |
 | **The LT runs HX Unbound**, steps 1 to 3, then the IR/NAM filter; builds with the Pedal and Lite blocks and with Look A start, but those blocks are untried and Look A isn't seen there (Jester27, 2026-12-30) | on their LT; MD5s the same as ours |
 | **The page is live** from `4b54712b` (texts only since `65fbffbf`), with SC Listen Output's fix: https://einkahumor.github.io/hx-unbound-floor/floor-web/ | built in the live page 2027-01-01, each the same as its reference: Floor `19ab8785` (everything) and `0db5dfc9` (as it opens), LT `68696d90`, Rack `10dac017` (as they open). None of them has run on a unit |
