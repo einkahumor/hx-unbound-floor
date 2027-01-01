@@ -15,16 +15,16 @@ Goal: one page that builds for Floor, LT and Rack, with the owner's additions an
 |---|---|
 | **The Floor has NFU8** (`a7b9bf94`, `docs/NFU_TEST8.md`): everything, NAM Full too, with upstream's #130 | on the Floor by script: presets as before, sounds, pictures, Listen, a preset's own beats saved and loaded. Recovery: NFU7 (`d614976c`) |
 | **The Rack's hang: cause found and fixed** (`da763fa0`): Heap 6 lay on the Rack's own DSP code, and the start clears it | `scripts/dsp_overlap.py`, tests; **it runs on a Rack** (samuellloydshelby, STEP2B and step 3, 2026-12-30) |
-| **The LT runs HX Unbound**, steps 1 to 3 (Jester27) | on their LT; MD5s the same as ours |
-| **The page is live** from `65fbffbf`, with SC Listen Output's fix: https://einkahumor.github.io/hx-unbound-floor/floor-web/ | built in the live page 2027-01-01, each the same as its reference: Floor `19ab8785` (everything) and `0db5dfc9` (as it opens), LT `68696d90`, Rack `10dac017` (as they open). None of them has run on a unit |
+| **The LT runs HX Unbound**, steps 1 to 3, then the IR/NAM filter; builds with the Pedal and Lite blocks and with Look A start, but those blocks are untried and Look A isn't seen there (Jester27, 2026-12-30) | on their LT; MD5s the same as ours |
+| **The page is live** from `4b54712b` (texts only since `65fbffbf`), with SC Listen Output's fix: https://einkahumor.github.io/hx-unbound-floor/floor-web/ | built in the live page 2027-01-01, each the same as its reference: Floor `19ab8785` (everything) and `0db5dfc9` (as it opens), LT `68696d90`, Rack `10dac017` (as they open). None of them has run on a unit |
 | #64 (Rack) and #65 (LT) answered 2026-12-30 | posted; drafts on `build-log` |
 
 Failed on the way: the first check of metronome mode on NFU8. That was the check: the mode opens only for a press of the real switch, not for one over USB.
 
 ## Waiting for others
 
-- **samuellloydshelby (#64):** steps 2B and 3 run on the Rack (30 December); asked what to check next. **Jester27 (#65):** goes on with the LT "later today" (30 December).
-- Upstream: #122, #123, #124, #125, #129, #131 are open. After one is merged, or main moves, the others need `scripts/refresh_pr.py` (promised there).
+- **samuellloydshelby (#64):** steps 2B and 3 run on the Rack (30 December); asked what to check next. **Jester27 (#65):** Look A shows no change on their LT; asked for photos of the screens (30 December), none yet.
+- Upstream: #122 (main up to #139 merged in, 2027-01-01) and #131 are open; #123, #124, #125 and #129 are merged. After one is merged, or main moves, the others need `scripts/refresh_pr.py` (promised there).
 
 ## Open with the owner
 
