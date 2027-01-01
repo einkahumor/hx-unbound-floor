@@ -12,7 +12,7 @@ Status 2027-01-01: **the page builds HX Unbound for both. It runs on an LT and, 
 | LT (Jester27) | 2: HX Unbound with every box off but the fixes (`UKBO`), no tag | `14330f27` | **runs**: starts, presets rebuilt; old and newly converted NAM IRs play; the Hard Gate from Sidechain is there and its Sidechain knob changes the input |
 | LT (Jester27) | 3: + boot screen, DSP meter, Focus View, names | `536da4d8` | **runs**: the meter shows P1 and P2, the names switch, Home still goes between Edit and Play; **the boot screen stays Line 6's**: the option replaces the Floor's picture (372), the LT and Rack have their own (370, 371) |
 | Rack (samuellloydshelby) | 2 again, with the fix below, tag STEP2B | `8ec2c663` | **runs** (2026-12-30): full start; a converted capture plays; the Hard Gate from Sidechain is there and its Sidechain knob changes the input |
-| Rack (samuellloydshelby) | 3: + DSP meter, Focus View, names | `230cc806` (the tester's; the boxes were not posted, and it is not made again here) | **runs** (2026-12-30): the meter shows 33/75 for one NAM A2 Lite block and 66/75 for two on a path, the names switch; Focus View not reported |
+| Rack (samuellloydshelby) | 3: + DSP meter, Focus View, names, without the fixes (`MNKBOH`), tag STEP3 | `230cc806` (made again here from `dbc55c0b`: the same) | **runs** (2026-12-30): the meter shows 33/75 for one NAM A2 Lite block and 66/75 for two on a path, the names switch; Focus View and Headphones Monitor are in it, not reported |
 
 **The Rack's hang (2026-12-30): a fault found and fixed offline, and with the fix (STEP2B) it starts.** The update finished and
 the Rack restarted, then stood at "Will restore select Factory Settings..." with the red progress line full, 10 minutes long. After a power
