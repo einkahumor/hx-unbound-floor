@@ -115,11 +115,11 @@ var TOGGLE_ENV = {
   live: { NAM_BRIDGE_PORT: "1", NAM_BLOCK_LOOK: "1" },  // live look: HX Edit Unbound's tools beside HX Edit, per-block looks
   key: { NAM_SIDECHAIN: "1", NAM_KEY_FILTERS: "1", NAM_KEY_LISTEN: "1", NAM_KEY_STEREO: "1", NAM_KEY_TITLE: "1",
          NAM_KEY_PAIRS: "1", NAM_KEY_CUT_OFF: "1",     // (the 14-item list of inputs with stereo ones; the cuts really off at Off)
-         NAM_KEY_SC_NAMES: "1" },                      // ("Sidechain" / "SC" on the screen)
+         NAM_KEY_SC_NAMES: "1",                        // ("Sidechain" / "SC" on the screen)
+         NAM_KEY_NEW_IDS: "1", NAM_KEY_NEW_DEFAULTS: "1", NAM_KEY_NEW_IDS_ALL: "1" },      // block numbers of their own (more_ids.py)
   keymore: { NAM_KEY_NOISE: "1", NAM_KEY_COMP: "1", NAM_KEY_SWELL: "1", NAM_KEY_HORIZON: "1", NAM_KEY_ENVF: "1",
              NAM_KEY_ROCHESTER: "1", NAM_KEY_KINKY: "1", NAM_KEY_STUDIO: "1", NAM_KEY_SQUEEZE: "1", NAM_KEY_3BAND: "1",
              NAM_KEY_OPTO: "1", NAM_KEY_TRANSIENT: "1", NAM_KEY_DELAY: "1", NAM_KEY_FLANGER: "1", NAM_KEY_SWELL_DELAY: "1",
-             NAM_KEY_NEW_IDS: "1", NAM_KEY_NEW_DEFAULTS: "1", NAM_KEY_NEW_IDS_ALL: "1",      // block numbers of their own (more_ids.py)
              NAM_DB_PACK: "1" },                     // the other sidechain blocks; the model database packed to make room for them
   keyout: { NAM_KEY_LISTEN_OUT: "1" },               // SC Listen Output (Global Settings > Ins/Outs, page 3)
   phones: { NAM_PHONES_MENU: "1" },                  // Headphones Monitor + Return 3/4 (never the Digital In: NAM_PHONES_DIGITAL)

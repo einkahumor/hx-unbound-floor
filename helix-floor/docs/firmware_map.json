@@ -10267,7 +10267,7 @@
    "addr": "0x280ac1b4",
    "len": 4,
    "stock": "the block title: the name lookup before the title row's site (0x280ac1b8)",
-   "becomes": "bl to key_title: \"Hard Gate Key\" for preset ids 382 / 518, a title for each other block with a key; with NAM_NAMES the one of the set of names in place (it reads the module's word at 0x2802000c)",
+   "becomes": "bl to key_title: \"Hard Gate Key\" for preset ids 382 / 868, a title for each other block with a key; with NAM_NAMES the one of the set of names in place (it reads the module's word at 0x2802000c)",
    "owner": "key-listen",
    "when": "NAM_SIDECHAIN with NAM_KEY_LISTEN (builder K)",
    "installed": "build",
@@ -10283,7 +10283,7 @@
    "addr": "0x280ac1f0",
    "len": 10,
    "stock": "the block title: the type icon",
-   "becomes": "bl to key_icon: the stereo icon for 518",
+   "becomes": "bl to key_icon: the stereo icon for the stereo ones (868 ..)",
    "owner": "key-listen",
    "when": "NAM_SIDECHAIN with NAM_KEY_LISTEN (builder K)",
    "installed": "build",
@@ -22291,7 +22291,7 @@
   {
    "name": "NAM_KEY_STEREO",
    "default": "off",
-   "what": "Hard Gate Key Stereo: a second Dynamics > Sidechain model, Hard Gate Stereo's composite (0x600035) with InputTap after its L + R sum; preset id 518 (383 up to HGT1: that is NAM A2 Full's)",
+   "what": "Hard Gate Key Stereo: a second Dynamics > Sidechain model, Hard Gate Stereo's composite (0x600035) with InputTap after its L + R sum; preset id 868 (518 up to DGI4, 383 up to HGT1)",
    "needs": [
     "NAM_SIDECHAIN"
    ],
@@ -22319,7 +22319,7 @@
   {
    "name": "NAM_KEY_TITLE",
    "default": "off",
-   "what": "The Dynamics folder is named 'Sidechain', its items 'Hard Gate' / 'Hard Gate Stereo' (names of 16 characters at most, 'Noise Gate St': SLN_TEST1.md); the block title shows 'Hard Gate Key' for preset ids 382 / 518 (0x280ac1b4) and 518 gets the stock stereo icon (0x280ac1f0)",
+   "what": "The Dynamics folder is named 'Sidechain', its items 'Hard Gate' / 'Hard Gate Stereo' (names of 16 characters at most, 'Noise Gate St': SLN_TEST1.md); the block title shows 'Hard Gate Key' for preset ids 382 / 868 (0x280ac1b4) and 868 gets the stock stereo icon (0x280ac1f0)",
    "needs": [
     "NAM_SIDECHAIN"
    ],
@@ -22383,7 +22383,7 @@
   {
    "name": "NAM_KEY_NOISE",
    "default": "off (builder B)",
-   "what": "Noise Gate Key (NGK_TEST1.md): Noise Gate's composite (mono 0x6000ed; stereo 0x600042 with NAM_KEY_STEREO=1) with InputTap and the build's key filters / Key Listen, as Hard Gate Key; preset ids 381 (cost 240) and 605 (cost 280), items after Hard Gate's in the Sidechain folder, Listen-table rows (381, 6) and (605, 6), title 'Noise Gate Key' with NAM_KEY_TITLE. No DSP code",
+   "what": "Noise Gate Key (NGK_TEST1.md): Noise Gate's composite (mono 0x6000ed; stereo 0x600042 with NAM_KEY_STEREO=1) with InputTap and the build's key filters / Key Listen, as Hard Gate Key; preset ids 866 (cost 240) and 867 (cost 280; 381 and 605 up to DGI4), items after Hard Gate's in the Sidechain folder, Listen-table rows (866, 6) and (867, 6), title 'Noise Gate Key' with NAM_KEY_TITLE. No DSP code",
    "needs": [
     "NAM_SIDECHAIN"
    ],
@@ -22598,7 +22598,7 @@
   {
    "name": "NAM_KEY_TRANSIENT",
    "default": "off (builder B)",
-   "what": "Transient Shaper Key, mono and stereo (ODT_TEST1.md): a finished stock model that no menu shows (composites 0x600139, 0x60009b); the key feeds its envelopes; it takes the hidden model's own preset ids 586 / 587 (confirmed by the owner); DSP costs 2295 / 4150; Listen = value 9. No DSP code",
+   "what": "Transient Shaper Key, mono and stereo (ODT_TEST1.md): a finished stock model that no menu shows (composites 0x600139, 0x60009b); the key feeds its envelopes; preset ids 869 / 870 (up to DGI4 the hidden model's own, 586 / 587); DSP costs 2295 / 4150; Listen = value 9. No DSP code",
    "needs": [
     "NAM_SIDECHAIN",
     "NAM_KEY_PAIRS",
@@ -22700,8 +22700,8 @@
   },
   {
    "name": "NAM_KEY_NEW_DEFAULTS",
-   "default": "off (builder B)",
-   "what": "Saved defaults ('save as user default') for the block numbers above 832 too (NUM_TEST2.md): the first save or clear of any block fills Line 6's file of them with blank records from its real end up to 869. Stock reads the longer file as before",
+   "default": "off (builder K)",
+   "what": "Saved defaults ('save as user default') for the block numbers above 832 too (NUM_TEST2.md): the first save or clear of any block fills Line 6's file of them with blank records from its real end up to 873. Stock reads the longer file as before",
    "needs": [
     "NAM_KEY_NEW_IDS"
    ],
@@ -22713,7 +22713,7 @@
   },
   {
    "name": "NAM_KEY_NEW_IDS_ALL",
-   "default": "off (builder B)",
+   "default": "off (builder K)",
    "what": "The other sidechain blocks but Hard Gate Key on numbers of their own as well, 836..870 (NUM_TEST3.md, NUM_TEST4.md), so the 32 Legacy effects they had replaced are back",
    "needs": [
     "NAM_KEY_NEW_IDS"
@@ -22739,10 +22739,10 @@
   },
   {
    "name": "NAM_KEY_NEW_IDS",
-   "default": "off (builder B)",
-   "what": "Block numbers above stock's 832 (NUM_TEST1.md, more_ids.py): LA Studio Comp Key takes 834 / 835 instead of 422 / 423, so Fuzz Pi and Heavy Dist stay. The two tables by number move to 0x28011000 with 873 words, 22 checks take 868 for 832, 6 detours keep 833 'no block' and the saved defaults' file as it is (a number above 832 has no saved default). Stock blocks unchanged",
+   "default": "off (builder K)",
+   "what": "Block numbers above stock's 832 (NUM_TEST1.md, more_ids.py): LA Studio Comp Key takes 834 / 835 instead of 422 / 423, so Fuzz Pi and Heavy Dist stay. The two tables by number move to 0x28011000 with 873 words, 22 checks take 872 for 832, 6 detours keep 833 'no block' and the saved defaults' file as it is (a number above 832 has no saved default). Stock blocks unchanged",
    "needs": [
-    "NAM_KEY_STUDIO",
+    "NAM_SIDECHAIN",
     "NAM_TABLES_SDRAM"
    ],
    "excludes": [

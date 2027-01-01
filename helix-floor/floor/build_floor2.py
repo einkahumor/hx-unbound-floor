@@ -246,7 +246,7 @@ MIX_BASE_ENV = {"NAM_KERNEL": "nam_floor5", "NAM_MAX_BLOCKS": "16", "NAM_DIAG": 
 KEY_MORE = ("NAM_KEY_NOISE", "NAM_KEY_COMP", "NAM_KEY_SWELL", "NAM_KEY_HORIZON", "NAM_KEY_ENVF", "NAM_KEY_ROCHESTER", "NAM_KEY_KINKY",
             "NAM_KEY_STUDIO", "NAM_KEY_SQUEEZE", "NAM_KEY_3BAND", "NAM_KEY_OPTO", "NAM_KEY_TRANSIENT", "NAM_KEY_DELAY",
             "NAM_KEY_FLANGER", "NAM_KEY_SWELL_DELAY")
-# .. on block numbers of their own, 834 to 865, with saved defaults (more_ids.py, docs/NUM_TEST3.md): no Legacy effect gives up its own
+# K and B: on block numbers of their own, 834 to 870 (more_ids.py, docs/NUM_TEST3.md, NUM_TEST4.md), but for the mono Hard Gate (382, free in stock)
 KEY_IDS = ("NAM_KEY_NEW_IDS", "NAM_KEY_NEW_DEFAULTS", "NAM_KEY_NEW_IDS_ALL")
 MIX_TOGGLE_ENV = {"P": {"NAM_PEDAL": "1", "NAM_LAYERS": "1"},
                   "M": {k: _STORE_ENV[k] for k in ("NAM_DSP_METER", "NAM_FOCUS_VIEW", "NAM_EMMC_ART")},
@@ -256,8 +256,8 @@ MIX_TOGGLE_ENV = {"P": {"NAM_PEDAL": "1", "NAM_LAYERS": "1"},
                   "U": {"NAM_USB_FIX": "1", "NAM_3BAND_FIX": "1", "NAM_HDRIVE_FIX": "1"},   # Line 6's own faults
                   "K": {k: "1" for k in ("NAM_SIDECHAIN", "NAM_KEY_FILTERS", "NAM_KEY_LISTEN", "NAM_KEY_STEREO", "NAM_KEY_TITLE",
                                          "NAM_KEY_PAIRS", "NAM_KEY_CUT_OFF",      # (the 14-item Sidechain list, cuts really off at Off)
-                                         "NAM_KEY_SC_NAMES")},                    # ("Sidechain" / "SC" on the screen: key_words.py)
-                  "B": {k: "1" for k in KEY_MORE + KEY_IDS + ("NAM_DB_PACK",)},     # (packed: the model database has no room for them else)
+                                         "NAM_KEY_SC_NAMES") + KEY_IDS},          # ("Sidechain" / "SC" on the screen: key_words.py)
+                  "B": {k: "1" for k in KEY_MORE + ("NAM_DB_PACK",)},     # (packed: the model database has no room for them else)
                   "O": {"NAM_KEY_LISTEN_OUT": "1"},
                   "H": {"NAM_PHONES_MENU": "1"},
                   "5": {"NAM_INPUT_EXT": "1"},
@@ -938,7 +938,7 @@ def key_flags():
                      ("KEY_ROCHESTER", "KEY_PAIRS"), ("KEY_KINKY", "KEY_PAIRS"), ("KEY_STUDIO", "KEY_PAIRS"),
                      ("KEY_SQUEEZE", "KEY_PAIRS"), ("KEY_3BAND", "KEY_PAIRS"), ("KEY_CUT_OFF", "KEY_PAIRS"),
                      ("KEY_OPTO", "KEY_PAIRS"), ("KEY_TRANSIENT", "KEY_PAIRS"), ("KEY_DELAY", "KEY_PAIRS"),
-                     ("KEY_FLANGER", "KEY_PAIRS"), ("KEY_SWELL_DELAY", "KEY_PAIRS"), ("DB_PACK", "SIDECHAIN"), ("KEY_NEW_IDS", "KEY_STUDIO"), ("KEY_NEW_DEFAULTS", "KEY_NEW_IDS"),
+                     ("KEY_FLANGER", "KEY_PAIRS"), ("KEY_SWELL_DELAY", "KEY_PAIRS"), ("DB_PACK", "SIDECHAIN"), ("KEY_NEW_IDS", "SIDECHAIN"), ("KEY_NEW_DEFAULTS", "KEY_NEW_IDS"),
                      ("KEY_LISTEN", "KEY_FILTERS"), ("KEY_LISTEN_OUT", "KEY_LISTEN")):
         assert not on[k] or on[needs], f"NAM_{k}=1 needs NAM_{needs}=1"
     return on["SIDECHAIN"], on["KEY_LISTEN"], on["KEY_LISTEN_OUT"]
