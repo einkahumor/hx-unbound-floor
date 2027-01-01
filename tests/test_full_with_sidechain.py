@@ -189,7 +189,18 @@ def test_full_table_place():
         fc.loader_words(e0 + e0, fc.table_place(e5)[3])
 
 
-def test_loader_finds_the_moved_table():
+@pytest.fixture
+def release_image():
+    """NAM Full's loader takes its lock from the page's image (floor/fn_release_image.py): a skip without the stock .hxf (HX_FLOOR_HXF)."""
+    import fn_release_image as RI
+    try:
+        RI.path()
+    except RI.Missing as e:
+        pytest.skip(str(e))
+
+
+@pytest.mark.firmware
+def test_loader_finds_the_moved_table(release_image):
     """NAM Full's loader in the emulator, the table on the card where NFU3's Entry 5 has it: with the old words it switches itself off
     (reason 4: NFU3 on the unit, 2026-12-27), with the image's own it loads the table and sends it to the DSP."""
     pytest.importorskip("unicorn")
@@ -224,7 +235,8 @@ print(repr((out, R._runs(vm.floats) + R._runs(vm.ints), A.tables()["builtin"])))
 """
 
 
-def test_stored_captures_load_into_the_moved_table(tmp_path):
+@pytest.mark.firmware
+def test_stored_captures_load_into_the_moved_table(tmp_path, release_image):
     """Captures made for the released builds, on the loader of a build with Headphones Monitor (NFU4 refused them: their sum covers the
     addresses that build moves). HX_FULL_CAPTURES=<nam_put.py bundle>: the owner's own too."""
     pytest.importorskip("unicorn")
