@@ -1,4 +1,4 @@
-# Status of the web builder for Helix Floor, LT and Rack (2026-12-30, 14:10 UTC)
+# Status of the web builder for Helix Floor, LT and Rack (2027-01-01, 02:30 UTC)
 
 The owner's own work on branch `hx-unbound-for-all`. Leave this file, and `README.md`'s link to our page, out of anything that goes upstream.
 Goal: one page that builds for Floor, LT and Rack, with the owner's additions and every current upstream option.
@@ -16,7 +16,7 @@ Goal: one page that builds for Floor, LT and Rack, with the owner's additions an
 | **The Floor has NFU8** (`a7b9bf94`, `docs/NFU_TEST8.md`): everything, NAM Full too, with upstream's #130 | on the Floor by script: presets as before, sounds, pictures, Listen, a preset's own beats saved and loaded. Recovery: NFU7 (`d614976c`) |
 | **The Rack's hang: cause found and fixed** (`da763fa0`): Heap 6 lay on the Rack's own DSP code, and the start clears it | offline only (`scripts/dsp_overlap.py`, tests). **No Rack has run the new build yet** |
 | **The LT runs HX Unbound**, steps 1 to 3 (Jester27) | on their LT; MD5s the same as ours |
-| **The page is live** from `dbc55c0b`: https://einkahumor.github.io/hx-unbound-floor/floor-web/ | Rack STEP2B `8ec2c663` and LT step 3 `536da4d8` built in the live page at `da763fa0`; only texts changed since |
+| **The page is live** from `65fbffbf`, with SC Listen Output's fix: https://einkahumor.github.io/hx-unbound-floor/floor-web/ | built in the live page 2027-01-01, each the same as its reference: Floor `19ab8785` (everything) and `0db5dfc9` (as it opens), LT `68696d90`, Rack `10dac017` (as they open). None of them has run on a unit |
 | #64 (Rack) and #65 (LT) answered 2026-12-30 | posted; drafts on `build-log` |
 
 Failed on the way: the first check of metronome mode on NFU8. That was the check: the mode opens only for a press of the real switch, not for one over USB.
@@ -31,9 +31,9 @@ Failed on the way: the first check of metronome mode on NFU8. That was the check
 - **Metronome mode with a foot:** on the Pi, `cd ~/floor-ce && .venv/bin/python -u metronome_check.py foot checks/nfu8-foot` (stop nothing else; it stops
   and starts fretwire-serve itself). The owner holds FS11 twice when it says so and listens for the click. No `TESTED` mark from it any more: SC Listen Output's fix
   (2026-12-31) changed that build, `fe466869` -> `19ab8785`.
-- **SC Listen Output's fix** (no freeze when it is changed over USB, proven on the Floor as DGI2) is in this branch. New MD5s for every build with that
-  setting, Floor, LT and Rack; the live page still builds the old ones until it is published again.
-- Push: this branch's commits after `dbc55c0b`; `build-log` and `floor-unit-checks-usb` (that one was never pushed).
+- **SC Listen Output's fix** (no freeze when it is changed over USB, proven on the Floor as DGI2) is in this branch and on the live page since 2027-01-01. New MD5s for every
+  build with that setting, Floor, LT and Rack. The testers' LT and Rack have builds from before it: not told yet.
+- Push: this branch's commits after `65fbffbf` (this page only); `build-log` and `floor-unit-checks-usb` (that one was never pushed).
 
 ## Next, in this order
 
