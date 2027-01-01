@@ -39,20 +39,20 @@ var REFERENCE = {        // mix -> MD5 of its PC build (build_floor2.py <stock> 
   "SPMNLV": "317ca8cb378b9a8cdd212dc744c068b0",
   "SMNLFIV": "e2eae304ffa507baddedd142e15d3f60",
   "SPMNU": "6c81389c3478c982b0e73c514cdb21ac",
-  "SPMNUK": "c599d1eac9dd96e8d82136b1b392ea32",
+  "SPMNUK": "19da7d6eeeb82d6ce62d3dd64549e9ed",
   "SPMNUH": "62aa1a03e5af3f2dcbe263f25d44d260",
-  "SPMNUKOH": "c64df890f43260d43684b969bb5e417b",
-  "SPDNUKOH": "aa02e426bf2fb08b4ffeaa6d7ba0581c",
-  "SPWNUKOH": "1b17b6a4d8fee71a80cc752bf491a53b",
-  "SPMNLCIVUKOH": "9e16a85dbefdd508ea906f45a914dea2",
+  "SPMNUKOH": "bb2550c8ce73390876f6cfcab59b4f24",
+  "SPDNUKOH": "62631ae42588c9fb8023418abeab4587",
+  "SPWNUKOH": "0465dc067c89df74f33b1d430b8d938e",
+  "SPMNLCIVUKOH": "95bef34ba7ebbc093e977e78f6b58274",
   "SMNLFIVU": "84c4e598f6c6e0665a710d8f7e87c755",
-  "SPMNLCIVUKOH5": "547bd86216b46f7be2f3a5dfbcb43432",
+  "SPMNLCIVUKOH5": "2cc21eb356832ae2d4e280b23507fe66",
   "SMNLFIVU5": "1d92294e1fdc6bdb874941349d3f7454",
-  "SPMNUKB": "f2ba54ed4e8c6a59698a97a0b19124d5",
-  "SPMNLCIVUKBOH5": "38102fddeb8c9e98027366351174e6d1",
-  "SMNLFIVUKBOH5": "19ab8785adee78480335cf2945318303",
-  "SPMNUKBOH": "0db5dfc942936eda144f7cea9aaeeced",
-  "SMNLFIVUKBOH": "600f8c9f54979ce03affe358aafda188",
+  "SPMNUKB": "46a6600258897a2ce83aa2fdd0c94c38",
+  "SPMNLCIVUKBOH5": "cd1e55792e86d94c2533fdfd05fb7002",
+  "SMNLFIVUKBOH5": "1f117f2995bfa08d35f6a68aa02782ef",
+  "SPMNUKBOH": "c22c4927e6d2348a12a85569e37700db",
+  "SMNLFIVUKBOH": "5cf23a2811aae5983f907d137f4028c2",
 };
 var TESTED = {          // mix -> MD5 of the build that was run on a Helix Floor (mixes with a reference only), before the tag; none of the current builds yet
   // (SMNLFIVUKBOH5 ran as NFU7 on 2026-12-29, 54bcd944..., before upstream's #130, the metronome's options)
@@ -81,7 +81,7 @@ var MODEL_REFERENCE = {
 // when REFERENCE was made.
 // tests/test_floor_web_build.py fails when they change: rebuild the table with helix-floor/scripts/builder_references.py
 // <stock .hxf> (about 3 minutes).
-var INPUTS_SHA256 = "b9ccdff72673fa9d9e44eaca5bd8273df1964d4b0cfd558dec64a5ef2cfecaba";
+var INPUTS_SHA256 = "cd9b46e19883057e36552072ed3a8edff16c40af1bf2db22eef88d791d5b33e4";
 
 // Every build: the faster two-NAM kernel layout, the DSP rewrites, the editor's screen mirror, the stopped-clock fix,
 // the model tables in SDRAM, the metronome (helix-floor/floor/stage_metro.py; Off until it is switched on in Global
